@@ -23,6 +23,12 @@ hotfix
 ## Type
 bug
 
+## Route
+R1
+
+## Estimate
+files 4; src 0; layers 1
+
 ## Priority
 P3
 
@@ -93,13 +99,29 @@ The hook never blocks (it always exits 0). The harm is that the warnings lose cr
 - Answered 2026-11-16 by agent-working-designer, with a grep of `tools/` and `.claude/`, excluding tests: no other hook has the push-detection pattern or `is_git_push`. The only hits are in `tools/delivery/pre_push_advisory_hook.py` (lines 79, 98-99, 315), so the fix stays in that file.
 
 ## Implementation Notes
-(to be filled by the implementer)
+- `tools/delivery/push_target.py` reads the command and answers: no push, delete only, a target (folder and ref) or unknown. It imports the
+  shell splitting of `tools/sessions/classify.py`, which is unchanged.
+- All checks take one frozen `PushTarget` record; git runs with the target folder as its working directory (the top of that working tree).
+- Check A looks a ticket up in the pushed ref's tree when that ref is not checked out. Checks D and H read files on disk and are left out then.
+- Unknown target: one line, plus check F (the installed hook). Check B is left out too, because it would have to guess a folder.
+- `$H:dst` counts as `HEAD` when the command sets `H` once from `git rev-parse HEAD`, also after `cd X &&`. The classifier's own rule does not
+  accept `&&` there, so the reader does this itself.
+- Also unknown, beyond the ticket's list: `popd`, a branch switch before a push of `HEAD`, `xargs`, `--git-dir`, `--all`, `--mirror`, `--tags`,
+  `--repo`, and any push after a block or a bracket (`if`, loop, `(`, `{`) in the same command, even when the block has ended.
 
 ## Test Summary
-(to be filled by the implementer)
+- Controls are the first tests in `tests/tools/test_delivery_pre_push_advisory.py`, on a temporary repository with two worktrees.
+- The advisory test file and the five other test files that name the hook pass. The existing tests are unchanged, apart from the removal of an
+  unused `import sys`.
+- The controls were not run against the old code. That the incident control fails there follows from the old hook running every check in the
+  process's own directory.
 
 ## Files Changed
-(to be filled by the implementer)
+- `tools/delivery/push_target.py` (new)
+- `tools/delivery/pre_push_advisory_hook.py`
+- `tests/tools/test_delivery_pre_push_advisory.py`
+- `docs/guides/delivery_process.md`
 
 ## Completion Summary
-(to be filled by the implementer)
+Built. The pre-push advisory now checks the folder and ref that are pushed and fires only on real push commands. The ticket stays open for the
+planner's read.

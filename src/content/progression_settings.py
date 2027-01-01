@@ -42,6 +42,23 @@ class LevelUpChoice:
     rounding_least: float
 
 
+@dataclass(frozen=True, slots=True)
+class BirthRank:
+    """One rank of talent (``birth_talent.ranks``)."""
+    name: str
+    odds: int
+    extra_points: int
+
+
+@dataclass(frozen=True, slots=True)
+class BirthTalent:
+    """The ranks of talent, lowest first, and the family rule's numbers (``birth_talent``)."""
+    ranks: Tuple[BirthRank, ...]
+    takes_after_better: float
+    keeps_rank: float
+    highest_handed_on: str
+
+
 def _read_only_rows(rows: Mapping[Any, Mapping[Any, float]]) -> Mapping[Any, Mapping[Any, float]]:
     return MappingProxyType({key: MappingProxyType(dict(row)) for key, row in rows.items()})
 
@@ -63,6 +80,7 @@ class ProgressionSettings:
     band_factor_min: float
     band_factor_max: float
     level_up_choice: LevelUpChoice
+    birth_talent: BirthTalent
     attribute_gain_per_level: Mapping[str, int]
     skill_unlocks: Mapping[int, Tuple[str, ...]]
     largest_stamina_base: float
@@ -87,6 +105,16 @@ def _choice(record: ProgressionSettingsDefinition) -> LevelUpChoice:
         least_reason=values.least_reason,
         rounding_step=values.rounding_step,
         rounding_least=values.rounding_least,
+    )
+
+
+def _talent(record: ProgressionSettingsDefinition) -> BirthTalent:
+    values = record.birth_talent
+    return BirthTalent(
+        ranks=tuple(BirthRank(name=row.name, odds=row.odds, extra_points=row.extra_points) for row in values.ranks),
+        takes_after_better=values.takes_after_better,
+        keeps_rank=values.keeps_rank,
+        highest_handed_on=values.highest_handed_on,
     )
 
 
@@ -115,6 +143,7 @@ def progression_settings(catalog: Optional[Any] = None) -> ProgressionSettings:
         largest_stamina_base=record.largest_stamina_base,
         largest_stamina_per_endurance=record.largest_stamina_per_endurance,
         largest_stamina_counted_from=record.largest_stamina_counted_from,
+        birth_talent=_talent(record),
         attribute_gain_per_level=MappingProxyType(dict(record.attribute_gain_per_level)),
         skill_unlocks=MappingProxyType({level: tuple(skills) for level, skills in record.skill_unlocks.items()}),
     )

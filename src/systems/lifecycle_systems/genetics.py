@@ -1,8 +1,7 @@
 """
-Genetics and Skill Scaling Systems.
+Skill Scaling System, and the old genetic profile record.
 
 Covers:
-- LEG-RPG-144: Innate Talents (Genetics)
 - LEG-RPG-145: Skill Scaling (Types)
 """
 from __future__ import annotations
@@ -21,10 +20,7 @@ class SkillType(str, Enum):
 
 @dataclass(frozen=True, slots=True)
 class GeneticProfile:
-    """
-    Innate talent multipliers derived from genetics.
-    These are permanent and do not change with level.
-    """
+    """Read only when an old save that names this class by this path is loaded; the birth gift (src/core/birth_gift.py) took its place."""
     strength_mult: float = 1.0
     agility_mult: float = 1.0
     intelligence_mult: float = 1.0
@@ -43,88 +39,6 @@ class SkillDefinition:
     primary_attribute: str = "strength"  # Which attribute drives scaling
     secondary_attribute: str = ""  # Optional secondary scaling
     level_requirement: int = 1
-
-
-class GeneticsSystem:
-    """
-    Derives effective attribute values from base stats + genetic multipliers.
-    """
-
-    @staticmethod
-    def apply_genetic_profile(
-        base_stats: Dict[str, int],
-        profile: GeneticProfile
-    ) -> Dict[str, float]:
-        """
-        LEG-RPG-144: Talent multipliers from genetic profile affect attribute scaling.
-        """
-        multiplier_map = {
-            "strength": profile.strength_mult,
-            "agility": profile.agility_mult,
-            "intelligence": profile.intelligence_mult,
-            "wisdom": profile.wisdom_mult,
-            "constitution": profile.constitution_mult,
-            "charisma": profile.charisma_mult
-        }
-
-        effective = {}
-        for attr, base_value in base_stats.items():
-            mult = multiplier_map.get(attr, 1.0)
-            effective[attr] = base_value * mult
-
-        return effective
-
-    @staticmethod
-    def generate_profile_from_seed(seed: int) -> GeneticProfile:
-        """
-        Generate a deterministic genetic profile from a seed.
-        Each multiplier ranges from 0.8 to 1.3.
-        """
-        import hashlib
-        h = hashlib.md5(str(seed).encode(), usedforsecurity=False).hexdigest()
-
-        def _extract(offset: int) -> float:
-            val = int(h[offset:offset + 2], 16) / 255.0
-            return 0.8 + val * 0.5  # Range: 0.8 to 1.3
-
-        return GeneticProfile(
-            strength_mult=round(_extract(0), 3),
-            agility_mult=round(_extract(2), 3),
-            intelligence_mult=round(_extract(4), 3),
-            wisdom_mult=round(_extract(6), 3),
-            constitution_mult=round(_extract(8), 3),
-            charisma_mult=round(_extract(10), 3)
-        )
-
-    _PROFILE_ATTRS = (
-        "strength_mult", "agility_mult", "intelligence_mult",
-        "wisdom_mult", "constitution_mult", "charisma_mult",
-    )
-
-    @staticmethod
-    def combine_profiles(
-        parent_a: GeneticProfile,
-        parent_b: GeneticProfile,
-        *,
-        seed: int,
-    ) -> GeneticProfile:
-        """
-        Combine two parents' genetic profiles into a child profile via convex
-        combination (average of parents, blended with a seeded perturbation term).
-
-        Every step is a convex combination of values already in [0.8, 1.3], or an
-        explicit clamp -- the result cannot leave [0.8, 1.3] by construction
-        (lifecycle_systems_contract.md Extension rule #2).
-        """
-        perturbation = GeneticsSystem.generate_profile_from_seed(seed)
-
-        result: Dict[str, float] = {}
-        for attr in GeneticsSystem._PROFILE_ATTRS:
-            avg = (getattr(parent_a, attr) + getattr(parent_b, attr)) / 2.0
-            blended = 0.6 * avg + 0.4 * getattr(perturbation, attr)
-            result[attr] = round(min(1.3, max(0.8, blended)), 3)
-
-        return GeneticProfile(**result)
 
 
 class SkillScalingSystem:

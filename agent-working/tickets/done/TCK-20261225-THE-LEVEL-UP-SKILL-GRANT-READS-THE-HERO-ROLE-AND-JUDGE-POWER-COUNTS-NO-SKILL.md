@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-LEVEL-UP-SKILL-GRANT-READS-THE-HERO-ROLE-AND-JUDGE-POWER-COUNTS-NO-SKILL
-phase: open
+phase: done
 date: 2026-12-25
 tags: [combat, progression]
 ---
@@ -15,7 +15,10 @@ tags: [combat, progression]
 The level-up skill grant still reads the hero role, and judge_power counts no skill
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+REPLACED
 
 ## Tier
 standard
@@ -79,9 +82,13 @@ Settle the judgement, then open the grant.
 Revert the PR.
 
 ## Implementation Notes
+Nothing was built on this ticket itself.
 
 ## Test Summary
+The tests are those of TCK-20261227-SKILLS-BY-NATURE-AND-NEED.
 
 ## Files Changed
+None on this ticket.
 
 ## Completion Summary
+Closed without a build of its own. Its first half is done by TCK-20261227-SKILLS-BY-NATURE-AND-NEED: no gain at a level-up reads a role or a kind name, a real-kernel scene with a control shows it, and the allow-list row is gone. Its second half, a fight judged with the skill a body would use, is TCK-20261228-A-BODY-JUDGES-A-FIGHT-WITH-THE-SKILL-IT-WOULD-USE and stays open.

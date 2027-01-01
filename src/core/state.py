@@ -32,7 +32,7 @@ from src.core.pregnancy import PregnancyState
 from src.core.fight import FightRecord
 from src.core.action_record import ActionRecord
 from src.core.held_intent import HeldIntent
-from src.systems.lifecycle_systems.genetics import GeneticProfile
+from src.core.birth_gift import BirthGift
 
 
 def _readonly_mapping(value):
@@ -184,7 +184,8 @@ class LifecycleComponent:
     # before the tick; the births system drops expired entries through LifecycleUpdate.reproduction_cooldowns_remove, so the map stays bounded.
     reproduction_cooldowns: Dict[int, int] = field(default_factory=dict)
     active: bool = True
-    genetic_profile: Optional[GeneticProfile] = None
+    # The rank born with (src/content_semantics/birth_talent.py), in the place the six-multiplier profile held: a record unpickles by position. None reads as the lowest rank.
+    birth_gift: Optional[BirthGift] = None
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
     # Appended LAST (checkpoint_fields.FIELD_RULES fills an older checkpoint); omitted from the canonical dict while None.
     pregnancy: Optional[PregnancyState] = None
@@ -210,7 +211,7 @@ class LifecycleComponent:
             "birth_city_id": self.birth_city_id,
             "reproduction_cooldowns": dict(sorted(self.reproduction_cooldowns.items())),
             "active": self.active,
-            "genetic_profile": asdict(self.genetic_profile) if self.genetic_profile else None
+            "birth_gift": asdict(self.birth_gift) if self.birth_gift else None
         }
         if self.pregnancy is not None:
             res["pregnancy"] = self.pregnancy.to_canonical_dict()
@@ -624,7 +625,7 @@ class IdentityComponent:
 
 @dataclass(frozen=True, slots=True)
 class AptitudeComponent:
-    """Genetic multipliers for stat growth (Pillar 2)."""
+    """Multipliers for attribute growth (Pillar 2)."""
     learning_rate: float = 1.0
     stamina_efficiency: float = 1.0
     str_apt: float = 1.0

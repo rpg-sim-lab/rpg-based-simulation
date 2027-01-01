@@ -15,6 +15,7 @@ import pytest
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.cli import entry
 from src.content.repository import CatalogRepository
+from src.core.birth_gift import BirthGift
 from src.core.builder import V2EntityBuilder
 from src.core.death_cause import DeathCause, DeathRecord
 from src.core.enums import EntityRole, Faction
@@ -29,7 +30,7 @@ from src.observability.config import ObservabilityConfig
 from src.observability.event_recorder import EventRecorder
 from src.observability.reporting.artifact_repository import RunArtifactRepository
 from src.observability.review_record import ReviewRecord, ReviewSettings, load_review_settings
-from src.observability.review_record_rows import body_fields, goal_of, number, terrain_runs
+from src.observability.review_record_rows import body_facts, body_fields, goal_of, number, terrain_runs
 
 SETTINGS = ReviewSettings(keyframe_every_ticks=100, size_cap_mb=200)
 FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "review_record" / "frontier_living_world_42.jsonl"
@@ -129,6 +130,15 @@ def test_arrivals_carry_their_declared_source_and_an_add_with_none_is_unknown(tm
     body_rows = {r["id"]: r for r in rows if r["type"] == "body"}
     assert body_rows[3]["parents"] == [1, 2] and body_rows[4]["kind"] == "goblin" and body_rows[5]["parents"] == []
     assert set(_at(rows, 11)["bodies"]) == {"3", "4", "5"}  # an arrival's full fields are its first change
+
+
+@pytest.mark.parametrize(("species", "rank", "potential"), [("human", "common", 100), ("human", "gifted", 117), ("troll", "common", 125), ("human", None, 100)])
+def test_a_body_row_names_the_birth_rank_and_the_potential(species, rank, potential):
+    """By hand: a common human 100, a gifted one 100 + round(100 x 2 / 12) = 117, a common troll round(100 x 15 / 12) = 125. No gift reads as common."""
+    body = _body(1, species)
+    body = replace(body, lifecycle=replace(body.lifecycle, birth_gift=BirthGift(rank) if rank else None))
+    row = body_facts(body)
+    assert (row["talent"], row["potential"]) == (rank, potential)
 
 
 def test_a_risen_arrival_names_its_corpse_and_the_body_it_was(tmp_path):

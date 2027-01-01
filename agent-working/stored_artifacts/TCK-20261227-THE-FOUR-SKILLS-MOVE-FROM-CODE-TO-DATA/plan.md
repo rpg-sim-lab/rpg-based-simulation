@@ -46,7 +46,7 @@ The catalog fingerprint, and with it the run manifest and a world's provenance i
 
 ## Shared mechanism
 
-One home for what a skill is. The next ticket adds sources and requirements as fields of this row, later ones add effects as words of the enum. Gear and natural strikes read the same accessor.
+One home for what a skill is. A source is a row that offers the skill; the skill row holds what it requires (added by TCK-20261227-SKILLS-BY-NATURE-AND-NEED), later ones add effects as words of the enum. Gear and natural strikes read the same accessor.
 
 ## Revert
 

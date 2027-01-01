@@ -3833,36 +3833,13 @@
   divergence_note: null
   support_boundary: null
 - id: SOC-260
-  text: 'Genetic inheritance/combination (idea 32, Reproduction): GeneticsSystem.combine_profiles(parent_a,
-    parent_b, *, seed) -> GeneticProfile (src/systems/lifecycle_systems/genetics.py)
-    is GeneticsSystem/GeneticProfile''s first real, live, non-test, non-shim caller.
-    Per attribute, the child multiplier is a convex combination of both parents''
-    values, convex-blended with a generate_profile_from_seed(seed) perturbation draw
-    (0.6/0.4 weighting), and the result is clamped to [0.8, 1.3]. Every step is a
-    convex combination of values already in that range or an explicit clamp, so the
-    range law holds by construction. The parents'' occupations do not shape the combination
-    (divergence 2.285). LifecycleComponent gains genetic_profile: Optional[GeneticProfile]
-    (default None, to_canonical_dict() asdict()-serialized), written only through
-    LifecycleUpdate.genetic_profile_set applied via LifecyclePatch.apply -- the sole
-    authoritative LifecycleComponent write path, never a direct replace(). V2EntityBuilder.birth_record()
-    gains parent_a_genetic_profile/parent_b_genetic_profile/parent_a_role/parent_b_role
-    kwargs (all Optional, default None) that trigger combine_profiles() and write
-    the result via .lifecycle(genetic_profile=...); a missing parent profile falls
-    back to generate_profile_from_seed() seeded on that parent''s entity id, since
-    no live spawn path yet populates a parent''s own genetic_profile. Cross-references
-    SOC-259 (the birth-record schema this entry''s write path extends). The natural-creature
-    and magical/demonic parentless spawn paths never pass parent profiles, so genetic_profile
-    stays None for those entities (confirmed by dedicated anti-drift test).
-    Note (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED, 2026-12-22): the parent_a_role/parent_b_role kwargs and the combat-lean bias named above are removed (divergence 2.285).'
+  text: 'Birth talent: a child is born with the better of its own roll and what one parent hands on, the better parent''s more often. The rank is the only thing stored (LifecycleComponent.birth_gift; the father''s copy is kept with the pregnancy) and adds points to every level. The parents'' occupations do not shape it (divergence 2.285). It replaces the blended multipliers of GeneticsSystem.combine_profiles, which no rule read (divergence 2.333).'
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: src/systems/lifecycle_systems/genetics.py (GeneticsSystem.combine_profiles());
-    src/core/state.py (LifecycleComponent.genetic_profile, to_canonical_dict()); src/core/updates.py
-    (LifecycleUpdate.genetic_profile_set, is_noop()/merge()); src/engine/patches.py
-    (LifecyclePatch.apply()); src/core/builder.py (V2EntityBuilder.lifecycle(), V2EntityBuilder.birth_record()).
+  v2_evidence: src/content_semantics/birth_talent.py (child_gift, with_birth_gift); src/world/births.py (BirthService); src/engine/level_up_choice.py (choose_level_up_growth).
   proof_type: regression
-  test_path: tests/unit/progression/test_genetics.py::TestCombineGeneticProfiles::test_two_hero_parents_give_the_same_profile_as_two_citizen_parents
+  test_path: tests/mechanic_scenarios/test_a_child_takes_after_a_parent.py::test_a_child_takes_after_a_parent_or_is_lifted_by_its_own_roll
   divergence_note: null
   support_boundary: null
 - id: SOC-261
@@ -4051,13 +4028,12 @@
     clamped to [0.0, 2.0] (defense-in-depth; two in-range inputs averaged cannot leave
     range by construction). V2EntityBuilder.birth_record() gains parent_a_public_reputation/parent_b_public_reputation
     kwargs (both Optional[float], default None) that trigger the combine and write
-    the result via .social(public_reputation=...) -- an AND-gate, deliberately the
-    opposite of SOC-260''s genetics OR-gate: seeding requires both parent values present,
+    the result via .social(public_reputation=...) -- an AND-gate: seeding requires both parent values present,
     since every entity''s public_reputation always holds a real value (no missing-value
     case to backfill via a fallback-generation function). Supplying zero or exactly
     one parent value falls back to the SocialComponent class default (1.0), never
     a partial single-parent seed. The write goes through the same construction-time
-    direct-construction path genetic_profile uses, already inside the SOC-217 authoritative-writer
+    direct-construction path of the other birth fields, already inside the SOC-217 authoritative-writer
     guard''s allowlisted builder.py exception -- RelationshipService.process_update()
     (SOC-217) remains the sole live-mutation writer and gains zero new fields or decay
     call sites; a birth-seeded value is swamped by ordinary post-birth heroism_delta/notoriety_delta

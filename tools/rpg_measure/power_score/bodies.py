@@ -55,7 +55,8 @@ def _spawned(kind: str, profile: dict) -> EntityState:
 
 
 def grown(body: EntityState, level: int) -> EntityState:
-    """``body`` at ``level``: the experience is given at once and the game's level-up and apply code do the rest."""
+    """``body`` at ``level``: the experience is given at once and the game's level-up and apply code do the rest. The skills those levels teach are
+    taken away again: the power score is tried on bodies without skills."""
     settings = progression_settings()
     xp = sum(LevelingService.get_xp_required(at, settings) for at in range(body.identity.evolution_level, level))
     if xp == 0:
@@ -65,7 +66,7 @@ def grown(body: EntityState, level: int) -> EntityState:
     after = ApplyPath.apply_generation(state, EvolutionSystem.evaluate(state, update)).entities[body.id]
     if after.identity.evolution_level != level:
         raise AssertionError(f"wanted level {level}, the game gave {after.identity.evolution_level}")
-    return after
+    return replace(after, identity=replace(after.identity, learned_skills=frozenset()))
 
 
 def _agility_for(body: EntityState, wanted_factor: float) -> int:
