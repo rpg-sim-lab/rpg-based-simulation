@@ -40,7 +40,15 @@ GIFTS = {MOTHER: BirthGift("legendary"), MATE: BirthGift("excellent")}
 
 
 def _profile(kind: str) -> ReproductionProfileDefinition:
-    return get_catalog().get_reproduction_profile(KINDS[kind][2])
+    profile = get_catalog().get_reproduction_profile(KINDS[kind][2])
+    assert isinstance(profile, ReproductionProfileDefinition), f"{kind!r} has no reproduction profile"
+    return profile
+
+
+def _adult_ticks(kind: str) -> int:
+    stages = life_stages(kind)
+    assert stages is not None, f"{kind!r} declares no life stages"
+    return stages.adult_ticks
 
 
 def _passes_the_draw(kind: str, tick: int) -> bool:
@@ -61,7 +69,7 @@ def _pair(kind: str) -> AuthoritativeState:
                            properties={"faction_id": faction, "archetype_id": archetype})
         if _profile(kind).mate_gate == "bond":
             body = with_social(body, cards=[CreatureCard(subject_id=other_id, feeling=1.0)])
-        lifecycle = dataclasses.replace(body.lifecycle, age_ticks=life_stages(kind).adult_ticks, birth_gift=GIFTS[body_id])
+        lifecycle = dataclasses.replace(body.lifecycle, age_ticks=_adult_ticks(kind),birth_gift=GIFTS[body_id])
         bodies.append(dataclasses.replace(body, lifecycle=lifecycle))
     return make_state(entities=bodies, tick=_conception_tick(kind) - 1, seed=SEED, world_time=1200, next_entity_id=FIRST_YOUNG)
 
@@ -91,7 +99,7 @@ def test_a_staged_pair_conceives_carries_and_bears_young_that_take_after_it_and_
         assert mother.lifecycle.pregnancy is None and not _young(state)
         assert abs(mate.navigation.position[0] - mother.navigation.position[0]) <= profile.mate_radius_tiles
         assert passes_mate_gate(mother, mate, profile)
-        assert life_stages(kind).adult_ticks > ticks, "a child of the control must stay a child for the whole run"
+        assert _adult_ticks(kind) > ticks,"a child of the control must stay a child for the whole run"
         assert mate.identity.life_stage == (LifeStage.ADULT if arm == "treatment" else LifeStage.CHILD)
         return True
 
@@ -122,7 +130,7 @@ def test_a_staged_pair_conceives_carries_and_bears_young_that_take_after_it_and_
         assert gift is not None and gift.rank in ranks, "a real birth must carry a birth gift with a rank of the data"
 
         if gift != own_gift(state.seed, born.id):
-            parents = [state.entities.get(i) for i in (lifecycle.parent_a_entity_id, lifecycle.parent_b_entity_id)]
+            parents = [state.entities.get(i) for i in (MOTHER, MATE)]  # the young's recorded parents, asserted above
             # A parent without a gift counts as the lowest rank, and so does one no longer in the state.
             lower = min(ranks.index(p.lifecycle.birth_gift.rank) if p is not None and p.lifecycle.birth_gift else 0 for p in parents)
             highest = ranks.index(rules.highest_handed_on)
