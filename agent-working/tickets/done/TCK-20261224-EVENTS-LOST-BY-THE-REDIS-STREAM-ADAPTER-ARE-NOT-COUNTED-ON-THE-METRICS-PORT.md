@@ -84,6 +84,7 @@ Revert the PR.
 
 ## Test Summary
 The test plan's scoped run: 81 passed, 1 skipped. Tests 5, 7 and 8 were red against the old adapter first. A later test (an unexpected serialisation error leaves the publisher thread running) was added after the planner's check, red first; 15 passed in the adapter file. `python3 -m codebase.health check` (ruff 0.17.8, complexipy 8.3.0, ast-grep 0.51.4): no new or worse blocking violation. Nothing was run against a live Redis.
+After the PR review: the recovery path reads dropped_count once. test_redis_stream_adapter.py and test_stream_publish_metrics.py: 23 passed. Code-health check OK (report-only rows only); wall-clock inventory matches.
 
 ## Files Changed
 - src/observability/stream/adapters.py, factory.py, publish_metrics.py (new)

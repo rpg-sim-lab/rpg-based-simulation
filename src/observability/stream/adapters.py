@@ -196,8 +196,9 @@ class RedisStreamAdapter(EventStreamAdapter):
 
     def _note_success(self) -> None:
         """Close an open outage. Called after a successful xadd, not after a successful ping."""
+        dropped = self.dropped_count  # read once: publish() on another thread can add to it
         if self._outage_started_at is not None:
-            lost = self._unreported_lost + self.dropped_count - self._dropped_at_last_success
+            lost = self._unreported_lost + dropped - self._dropped_at_last_success
             if self._outage_has_line:
                 logger.warning(
                     "Redis reachable again after %.0f s: %d events lost and not replayed.",
@@ -207,7 +208,7 @@ class RedisStreamAdapter(EventStreamAdapter):
             self._unreported_lost = lost
             self._outage_started_at = None
             self._outage_has_line = False
-        self._dropped_at_last_success = self.dropped_count
+        self._dropped_at_last_success = dropped
 
     def _publish_worker(self) -> None:
         while self._running:
