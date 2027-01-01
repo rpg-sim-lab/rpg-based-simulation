@@ -12,7 +12,7 @@ tags: [strategy]
 # TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT
 
 ## Title
-A body leaves land that hurts it
+A creature knows what land costs it
 
 ## Status
 INPROGRESS
@@ -128,7 +128,11 @@ Tried and failed: importing `engine.rest_tile` into the strategic pass (import c
 
 Left: the event `left_harmful_land`, the real-kernel scenes, docs (ch04, ch05, trace contract), closing.
 
-Open (for rpg-planner):
+Settled by rpg-planner-ubuntu (2027-01-02):
+- The trim: one live `leave_land` project stands outside the capacity trims, like the one hunger and one sleep project of SURV-07. The body keeps its walk off and drops no waiting project and no accepted contract for it. The plan line that the trims need no change was wrong.
+- The lock: ch04 says that it holds only a hurt or threatened body. The margin row stays on the default profile; no guard for a profile that nothing makes.
+
+Open (for rpg-planner), as found:
 - **The capacity trim removes the new `leave_land` project when no place is free.** `CapacityEnforcementPhase` trims by lowest stored score and does not spare the current project; `leave_land` scores 20.
   Run with one place and one waiting project of score 50: the pass makes `leave_land` current, and the same update's trim puts its id in `projects_remove`. The plan says the current project is never removed and the trim is not changed, so nothing was changed. `DetourSuggestionSystem`'s trim does spare the current one.
 - A lock does not hold a body above 80% health with no hostile by (STRAT-236), so "a fresh goal's lock holds up to 10 ticks" is true only of a hurt or threatened body.
