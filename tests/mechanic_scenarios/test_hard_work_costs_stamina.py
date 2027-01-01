@@ -6,12 +6,21 @@ from dataclasses import replace
 import pytest
 
 from src.content.actions import action_row
-from tests.mechanic_scenarios import test_a_shift_stopped_halfway_pays_its_part as shift
+from src.core.state import TaskComponent
+from tests.helpers.scenario import run_scenario
+from tests.helpers.swing import one_tick_swings
+from tests.mechanic_scenarios import (
+    test_a_shift_stopped_halfway_pays_its_part as shift,
+)
+from tests.mechanic_scenarios import (
+    test_an_exhausted_hungry_body_eats_between_its_shifts as meals,
+)
 from tests.mechanic_scenarios import test_gathering_takes_the_rows_ticks as gather
 from tests.mechanic_scenarios.test_a_body_at_work_through_the_kernel import (
     _kernel,
     _wood,
 )
+from tests.mechanic_scenarios.test_the_game_follows_a_changed_action_row import _use
 
 
 def _tired(state, current: float):
@@ -65,3 +74,98 @@ def test_a_heavy_harvest_costs_its_price_for_every_tick_and_brings_the_goods(kin
 
     assert price > 0
     assert stamina == pytest.approx(50.0 - price * ticks)
+
+
+@pytest.mark.parametrize("species", shift.KINDS)
+def test_the_same_body_left_idle_has_its_stamina_back(species):
+    idle = shift._state(species)
+    body = replace(idle.entities[1], task=TaskComponent())
+    body = replace(body, stamina=replace(body.stamina, current=60.0))
+    run = run_scenario(replace(idle, entities={1: body}), ticks=action_row("paid_shift").ticks, seed=1, observe=lambda state: state.entities[1].stamina.current)
+
+    assert run.observed == pytest.approx(100.0)
+
+
+@pytest.mark.parametrize("kind", gather.KINDS)
+def test_a_body_short_of_a_full_bar_that_gathers_a_light_thing_gets_stamina_back(kind):
+    state = _tired(gather._scene(kind), 50.0)  # the bar of this body is at 40 and stands while it gathers
+    node = replace(state.resource_nodes[gather.NODE_ID], kind="herb_patch")
+    kernel = _kernel(replace(state, resource_nodes={gather.NODE_ID: node}))
+    try:
+        for _ in range(gather.TICKS - 1):
+            kernel.tick_once()
+        body = kernel.state.entities[1]
+        assert body.action is not None and body.action.action == "harvest_light"
+        assert body.combat.readiness == gather.BAR
+        assert body.stamina.current >= 50.0 + gather.TICKS
+    finally:
+        kernel.shutdown()
+
+
+@pytest.mark.parametrize("species", shift.KINDS)
+def test_the_price_of_the_changed_row_is_the_price_paid(monkeypatch, tmp_path, species):
+    _use(monkeypatch, tmp_path, changed={"paid_shift": {"stamina_per_tick": 0.4}})
+
+    stamina, gold, length = _shift_end(species)
+
+    assert stamina == pytest.approx(100.0 - 0.4 * length)
+    assert gold > 0
+
+
+@pytest.mark.parametrize("kind", gather.KINDS)
+def test_a_hard_hit_stops_the_work_and_only_the_ticks_done_are_paid(kind):
+    def end(foe_atk: int) -> tuple:
+        kernel = _kernel(gather._scene(kind, foe_atk=foe_atk, working=True))
+        try:
+            for _ in range(8):
+                kernel.tick_once()
+            body = kernel.state.entities[1]
+            return body.action, 100.0 - body.stamina.current
+        finally:
+            kernel.shutdown()
+
+    with one_tick_swings():  # with a real swing the gatherer sees the blow coming and leaves before it lands
+        (hit_action, hit_paid), (left_action, left_paid) = end(40), end(2)
+    price = action_row("harvest_heavy").stamina_per_tick
+
+    assert left_action is not None and left_paid == pytest.approx(8 * price)  # control
+    assert hit_action is None and hit_paid < left_paid
+
+
+@pytest.mark.parametrize("species", shift.KINDS)
+def test_from_a_fight_to_a_shift_the_stamina_comes_back_after_the_work(species):
+    state = _tired(shift._state(species), 70.0)
+    body = state.entities[1]
+    state = replace(state, entities={1: replace(body, combat=replace(body.combat, readiness=40.0))})  # the bar a blow has left
+    kernel = shift._kernel(state)
+    try:
+        record = shift._started(kernel)
+        while kernel.state.entities[1].action is not None:
+            kernel.tick_once()
+        done = kernel.state.entities[1].stamina.current
+        assert done == pytest.approx(70.0 - action_row("paid_shift").stamina_per_tick * (record.until_tick - record.since_tick + 1))
+        seen = []
+        for _ in range(60):
+            kernel.tick_once()
+            seen.append(kernel.state.entities[1].stamina.current)
+        assert max(seen) >= done + 8.0, seen
+    finally:
+        kernel.shutdown()
+
+
+@pytest.mark.parametrize("species", ["human", "goblin"])
+def test_a_poor_hungry_body_that_cannot_pay_a_shift_rests_works_and_eats(species):
+    def run(stamina: float) -> tuple:
+        world = meals._world(species, inn=True)
+        body = world.entities[1]
+        body = replace(body, task=TaskComponent(), biological=replace(body.biological, sleep_debt=0.0),
+                       stamina=replace(body.stamina, current=stamina))
+        scene = run_scenario(replace(world, entities={1: body}), ticks=meals.TICKS, seed=1, observe=meals._row, trace=meals._row)
+        return scene.trace
+
+    tired, rested = run(5.0), run(100.0)
+
+    assert meals._shifts(tired) and meals._shifts(rested), (tired[-1], rested[-1])
+    assert meals._shifts(tired)[0] > meals._shifts(rested)[0], "it rests before it works"
+    assert meals._meals(tired), tired[-1]
+    assert tired[-1][8] and tired[-1][5] > 0, f"it died: {tired[-1]}"
