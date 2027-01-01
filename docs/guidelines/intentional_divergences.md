@@ -4755,7 +4755,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: a body kept from its place by other bodies tried again and again for as long as they stood there, also when it knew another such place close by.
 - **New Behavior**: each time it gives up the way in, it compares the wait still to be expected (the larger of 30 ticks, in data, and the time already waited) with its walk to the nearest other known place for the same service. If the walk is shorter its visit ends ABANDONED, `CROWDED_OUT`, no failure is counted, and the place is passed over for the recheck time. A waiting record (`OCCUPIED`) now keeps the tick the wait began.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: only for selling, working, a meal and joining a guild; not for beds or gear. The body judges by its own way in, so it can leave a place whose far side is free. A body that stands still without giving up its way is not seen by the rule.
+- **Limits**: only for selling, working, a meal and joining a guild; not for beds or gear. The body judges by its own way in, so it can leave a place whose far side is free. A body that stands still without giving up its way is not seen by the rule. If food to gather or hunt has turned up since it set out, it goes for that after leaving.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_kept_from_a_crowded_place_goes_to_another.py`, `tests/unit/engine/test_wait_or_go.py`, `tests/unit/strategic/test_navigation_experience_step.py`.
 
 ### 2.359 Someone On Bad Terms With The Dead Does Not Inherit (ch05, Succession; owner #1093 8067514804; TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT)

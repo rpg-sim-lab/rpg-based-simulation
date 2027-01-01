@@ -124,6 +124,15 @@ def test_the_walk_weighed_is_the_walk_its_next_choice_takes() -> None:
     assert _leaves(replace(body, inventory=replace(body.inventory, items=[]))) == (WORK,)
 
 
+def test_a_body_waiting_for_work_leaves_for_a_sale_but_one_waiting_to_sell_does_not_leave_for_work() -> None:
+    """A sale comes before a shift in its own choice, so only the first is the same or better for it."""
+    body = _body(None)
+    for_work = _knowing(body, _sign(SHOP, "inn", HERE, ("EAT",), work=True), _sign(OTHER, "shop", (28.0, 10.0), ("SELL",), work=False))
+    to_sell = _knowing(body, _sign(SHOP, "shop", HERE, ("SELL",), work=False), _sign(OTHER, "inn", (28.0, 10.0), (), work=True))
+    assert _leaves(for_work) == (WORK,)
+    assert _leaves(to_sell) == ()
+
+
 def test_a_body_at_the_door_is_answered_by_the_door() -> None:
     body = _body((38.0, 10.0))
     at_the_door = replace(body, navigation=replace(body.navigation, position=(19.0, 10.0)))

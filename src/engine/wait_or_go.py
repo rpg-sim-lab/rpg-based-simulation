@@ -32,16 +32,19 @@ from src.strategy.experience_due import waiting_since
 
 def leaves_crowd(state: Any, body: Any, project: Any) -> Tuple[RefusalPurpose, ...]:
     """The services to hold against the crowded place when ``body`` does better elsewhere: those it could use now and the place's remembered sign shows. A service it cannot use yet stays open: a body that
-    leaves a crowded inn to earn elsewhere still has that inn for its meal. Empty means the body waits: nothing pending says the place is crowded, it has arrived (the door answers then), its next choice would
-    not be such a service, or the walk there is no shorter than the wait."""
-    found = _crowded_place(body, project)
-    if found is None:
+    leaves a crowded inn to earn elsewhere still has that inn for its meal. Empty means the body waits: nothing pending says the place is crowded, it has arrived (the door answers then), it
+    knows no other place for the same service or one it prefers, or the walk to its next choice is no shorter than the wait."""
+    crowded = _crowded_place(body, project)
+    if crowded is None:
         return ()
-    record, place = found
+    record, place = crowded
     usable = _usable_now(body, str(getattr(project.kind, "value", project.kind)))
     held = tuple(service for service in usable if _shows(place, service))
-    chosen = next(((service, other) for service in usable if (other := _other_for(state, body, place, service)) is not None), None)
-    if chosen is None or chosen[0] not in held or travel_ticks(body, chosen[1].position) >= _wait_ticks(state, body, project, record):
+    if not held:
+        return ()
+    no_worse = usable[:usable.index(held[-1]) + 1]   # what it would take before the crowded service, or that service elsewhere; it does not leave a sale for a shift
+    other = next((found for service in no_worse if (found := _other_for(state, body, place, service)) is not None), None)
+    if other is None or travel_ticks(body, other.position) >= _wait_ticks(state, body, project, record):
         return ()
     return held
 
