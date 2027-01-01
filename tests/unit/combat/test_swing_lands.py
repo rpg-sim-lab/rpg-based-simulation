@@ -6,6 +6,7 @@ import dataclasses
 
 import pytest
 
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.state import EntityState, StatusEffectState
 from src.core.updates import StateUpdate
 from src.engine.domain.combat_actions import CombatActions
@@ -55,9 +56,9 @@ def test_a_boar_hit_by_another_body_still_lands_the_swing_it_began() -> None:
 
 
 def test_prey_that_walks_out_of_sight_is_still_hit() -> None:
-    prey = _part(_person(), "combat", hp=30, max_hp=30)  # weak enough that the wolf takes it for prey
-    wolf = _mid_swing(_animal("wolf", "wild_beast_pack"), prey)
-    assert _landing(wolf, _part(prey, "navigation", position=(90.0, 0.0))).entity_updates[TARGET].combat.damage_taken > 0
+    record = ActionRecord("blow", ActionTarget(TargetSort.BODY, TARGET), since_tick=TICK, until_tick=TICK + 5)  # the swing under way, as its start left it
+    wolf = dataclasses.replace(_animal("wolf", "wild_beast_pack"), action=record)
+    assert _landing(wolf, _person(pos=(90.0, 0.0))).entity_updates[TARGET].combat.damage_taken > 0
 
 
 @pytest.mark.parametrize("status", ["stunned", "frozen"])
