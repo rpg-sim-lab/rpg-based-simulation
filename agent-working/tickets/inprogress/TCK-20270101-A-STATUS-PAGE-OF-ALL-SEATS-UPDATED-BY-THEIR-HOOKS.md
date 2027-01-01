@@ -40,8 +40,8 @@ message from a seat.
 ## Scope
 1. A hook notes a seat's status in a local file: working (a turn starts), idle or needs the owner (a turn ends), needs the owner (a permission
    prompt), closed (the session ends).
-2. A detached writer puts all seats of the host on one page: an issue body in the private repository that the host's setting file names,
-   replaced in place, plus the same data as one JSON block.
+2. A detached writer puts the seats of its host on the page: one issue in the private repository that the host's setting file names, with one comment per
+   host, edited in place, plus the same data as one JSON block. Each host writes only its own comment; each line names its host.
 3. The page: needs you (questions and merges, oldest first), one line per seat, running workers, test queue, time of the update, and a plain
    line for each thing that could not be read.
 4. `tools/sessions/stop_advisory.py` is removed: no settings entry starts it, and it forbids owner questions, which #1093 8177211410 allows.
@@ -50,7 +50,7 @@ message from a seat.
 ## Out of Scope
 - A timer or any polling.
 - The artifact that shows the page (agent-working-designer-u24).
-- Ubuntu: the same code, its lead decides.
+- Installing it on ubuntu: the same code, through its lead, after u24.
 - The hook lines in `.claude/settings.json`: the planner adds them after the owner's yes.
 
 ## Acceptance Criteria

@@ -41,16 +41,18 @@ first sentence of the last closing text, its time, open asks (text, time, PR num
    `roster.py` or another fitting module first, and keep the roster test that covers the per-ticket rule if the rule still has a user.
 3. **Writer.** One at a time per host (file lock, not waiting: a second writer leaves a mark and ends; the holder looks at the mark before it ends, so no change is
    lost). Wait 3 seconds, read all records, runs and the queue, look up the PRs of the open asks, render. If everything but the update time equals
-   the last page, stop. Otherwise replace the issue body with one call. A failed call is written to a local file with its time; the next
+   the last page, stop. Otherwise replace this host's part with one call. A failed call is written to a local file with its time; the next
    write tries again, no loop.
-   Target: `_seat_board/target.json` (repository, issue), checked with the daily report's private-target check. Without that file the writer ends silently.
+   One issue holds the page; each host has one comment in it and edits only that one, so two hosts never overwrite each other and an edit
+   sends no notification. Target: `_seat_board/target.json` (repository, issue, comment id), checked with the daily report's private-target check. Without that file the writer ends silently.
    The check's answer may be kept for a day.
 4. **Page.** Sections in this order: Needs you, Seats, Workers and test queue, Could not be read, Updated. Then one fenced `json` block with the
    same data and a `schema` number. Times with the host's offset. Plain words, no session ids, no file paths.
    Seats are grouped by domain and then role (Planner, Designer, Lead), both from the roster, not by ticket; implementer seats are left out,
    workers stand under Workers. Fields of the JSON, as the trial page reads them: `at`, `seats` (`domain`, `role`, `busy`, `since`, `last` and
    `ask` as [time, text] or null), `workers` (`domain`, `ticket`, `title`, `start`), `queue` (`domain`, `status`, `asked`, `started`), `prs`
-   (`n`, `title`, `domain`; open ones, without those of bots). Added here: `schema`, `host`, per seat `state` (working, idle, needs_you, closed)
+   (`n`, `title`, `domain`; open ones, without those of bots). Every seat, worker and queue row also has `host` (the host tag of `registries/session_project.yaml`, shown as u24 or ubuntu). Added here:
+   `schema`, `host` of the writer, per seat `state` (working, idle, needs_you, closed)
    and `reason`, and `unread` (what could not be read).
 5. **Daily report:** one line when the last write failed or is older than the newest record by more than an hour. Nothing otherwise.
 6. **Guide:** a short paragraph in `cross_session_messages.md`: what the page is, that no seat writes it by hand, and how a question is recognised
@@ -62,4 +64,4 @@ No timer. No message to a seat. No edit in `.claude/`. No model call. No text fr
 
 ## Planner's part, after the build
 
-Measure a turn end with and without the hook, create the issue and the setting file, add the hook lines after the owner's yes, check criterion 8.
+Measure a turn end with and without the hook, create the issue with the u24 comment and the setting file, add the hook lines after the owner's yes, check criterion 8.
