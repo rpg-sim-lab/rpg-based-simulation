@@ -4,7 +4,7 @@ layer: engine
 authority: P2
 audience: agent
 ticket_id: TCK-20270101-A-HUNTER-DOES-NOT-GO-TO-THE-PREY-ITS-BLOW-KILLED
-phase: open
+phase: inprogress
 date: 2027-01-01
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 A hunter does not go to the prey its own blow killed when the prey fell some tiles away
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard

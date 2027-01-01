@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS
-phase: open
+phase: inprogress
 date: 2026-12-15
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 Held-pursuit fresh-eyes follow-ups: kiting keeps the pursuit's approach memory, the ranged wake diamond ignores the own tile and line of sight, and pursuit settings load late
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard

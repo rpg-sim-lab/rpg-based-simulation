@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-HELD-CHASES-STORED-NAVIGATION-TARGET-IS-ONLY-REFRESHED-WHEN-THE-BRAIN-IS-ASKED
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The stored navigation target of a held chase is only refreshed when the brain is asked
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 hotfix

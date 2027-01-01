@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND
-phase: open
+phase: inprogress
 date: 2026-12-15
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 The pursuit stalemate counter counts decisions, not lost ground: a chase that is gaining still breaks off into a wander after about 11 wakes
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard

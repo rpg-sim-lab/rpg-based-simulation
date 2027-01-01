@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES
-phase: open
+phase: inprogress
 date: 2027-01-01
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 A chaser that reaches its walking quarry stands one tick idle, and the quarry is gone again before it can strike
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
@@ -37,7 +37,7 @@ Seen on a trace of every tick (job q1497, branch evidence/swing-chase-trace). Th
 It strikes only when the person's rest between two steps happens to fall on that one tick (ticks 6 and 50).
 
 ## Scope
-1. A step that brings a chaser into reach of its living quarry ends the chase in that same tick, so that the brain is asked in the next one, with the quarry still beside it. Check first that this is where the tick is lost, and that no other body pays for it.
+1. The tick after a step has brought a chaser into reach of its living quarry belongs to its brain, as after a finished leg of a flight; before, that tick only ended the chase and the brain was asked one tick later. Check first that this is where the tick is lost, and that no other body pays for it.
 2. The brain decides as before; no blow starts by itself.
 3. Count anew on the same scene how many blows land with the real swing and with a swing of one tick. This is where the swing must show that walking away is worth something; the swing's own ticket could only show that it is never worse.
 
