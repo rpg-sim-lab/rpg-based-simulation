@@ -15,7 +15,7 @@ tags: [testing]
 The test of a newborn's inherited traits waits for a birth by chance
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -53,9 +53,12 @@ Measured 2026-12-27 with the governor pinned, main 64421f78f against the branch 
 
 So the test would be red on main too with the governor pinned. Without the pin it was red twice on that branch and green once with the branch's rules switched off; main itself was not run without the pin.
 
+2027-01-01 (testing-planner, agreed with rpg-planner): testing takes this ticket. The checks of the young were restated by #1529 (a birth gift, its rank the young's own roll or what a parent can hand on) and stay as they are. `tests/mechanic_scenarios/test_a_child_takes_after_a_parent.py` already bears young from a staged pregnancy, so this test covers what comes before it: a pair conceives, carries and bears through the real kernel.
+
 ## Scope
 1. Stage the birth: two grown, fed, healthy bodies of one kind beside each other through the real kernel, pinned governor, until the young is born; at least two kinds, one of them not a person. Then the same checks of the inherited traits as today.
 2. Control: two bodies that cannot have young (one of them a child) give none in the same time.
+3. Take the test's row out of `tools/test_architecture/slow_known_reds.yaml`.
 
 ## Out of Scope
 - Another seed or a longer run to turn the test green.
@@ -90,6 +93,13 @@ A red says nothing about inheritance, and a green needs luck.
 
 ## Approach
 One staged scene instead of a long run of a whole world.
+
+The new scene is its own file, `tests/mechanic_scenarios/test_a_staged_pair_conceives_and_bears_young.py`, built with `run_scenario` or `run_with_control` (`tests/helpers/scenario.py`: pinned governor, sequential executor). The old slow test leaves its file; the migration threshold test there stays.
+
+- **Conception without luck and without a changed rate.** The draw of a conception check depends only on seed, tick and the mother's number. The scene asks that same draw for the first check, after a fixed start, at which the staged mother passes the chance of her kind, and starts the world shortly before it. A later change of the rate in the data then only moves the start.
+- **The pair**: grown, past any birth interval, fed, healthy, a few tiles apart, no enemy near. People also need the bond their mate gate asks for. Each parent has a birth gift with a rank.
+- **What is asserted**: the pregnancy is on the mother after that check, names the father and ends after the kind's own time; then the young are born, with both parents named; then the checks of the gift as the old test has them.
+- **Control**: the same pair, same start, but the mate is a child: no pregnancy and no young in the same time.
 
 ## Revert Path
 Revert the PR that lands it.
