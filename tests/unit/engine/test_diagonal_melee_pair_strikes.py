@@ -28,6 +28,9 @@ from src.engine.kernel import Kernel
 from src.engine.pipeline_phases import movement as movement_phase
 from src.platform.rng import DeterministicRNG
 
+# Blows land at once: these ask when the pursuer gets into reach and strikes, so the swing's own length is left out.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
+
 CADENCE = 10
 BOUND = 2 * CADENCE
 
@@ -89,7 +92,7 @@ def test_a_diagonal_pair_strikes_within_two_brain_cadences(monkeypatch):
 
 def _disable_the_completion_tick_guard(monkeypatch):
     """The guard restored to the old rule (only `moved_this_tick` settles an entity)."""
-    monkeypatch.setattr(movement_phase, "_already_settled_this_tick", lambda ent_upd: bool(ent_upd) and ent_upd.moved_this_tick)
+    monkeypatch.setattr(movement_phase, "_already_settled_this_tick", lambda entity, ent_upd: bool(ent_upd) and ent_upd.moved_this_tick)
 
 
 def _disable_conflict_04(monkeypatch):

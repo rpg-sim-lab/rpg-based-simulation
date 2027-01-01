@@ -27,7 +27,7 @@ from src.engine.decision.flight_end import notes_flight_end
 from src.engine.decision.strike_candidates import chosen_target
 from src.engine.tactical_destinations import wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
-from src.engine.tactical_threat import attacked_me_recently
+from src.engine.observed_acts import attacking_me
 from src.engine.tactical_rest import Meal, food_at_hand, gear_at_hand, rest_in_place_update
 from src.engine.sleep_debt import COLLAPSE_LINE, SLEEP_DEBT, collapse_update, must_collapse
 from src.engine.tactical_approach import await_quarry_update, remember_approach, remember_chase, with_haste
@@ -38,7 +38,7 @@ from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical_reflex import note_comparison, note_reflex
-from src.core.busy import ENDED_ACTION_KEY, gathering
+from src.core.busy import ENDED_ACTION_KEY, foe_of, gathering
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
@@ -283,8 +283,8 @@ class TacticalDecisionSystem:
                 
             # CONFLICT-04: a fighter stands its ground, so an adjacent hostile outranks a farther one.
             not_adjacent = 0 if LegalityServiceV2.is_adjacent(entity.navigation.position, h.navigation.position) else 1
-            # TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET: a hostile that hit this entity within the window outranks the group's shared target (D-13)
-            not_attacking_me = 0 if attacked_me_recently(h, entity, state.tick) else 1
+            # TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET: a hostile that hit this entity within the window, or swings at it, outranks the group's shared target (D-13)
+            not_attacking_me = 0 if attacking_me(h, entity, state.tick) else 1
             # after self-defence: the known attacker of an ally the entity holds a danger report on
             return (not_adjacent, not_attacking_me, int(h.id not in ally_attackers), group_bias, h.combat.hp / max(1, h.combat.max_hp), dist, h.id)
 
@@ -446,7 +446,7 @@ class TacticalDecisionSystem:
              # Find ally in same group also targeting this target
              ally_ids = [eid for eid in group.member_ids if eid != entity.id]
              allies = [state.entities[eid] for eid in ally_ids if eid in state.entities]
-             targeting_ally = next((a for a in allies if a.task.payload.get("target_id") == target.id), None)
+             targeting_ally = next((a for a in allies if foe_of(a) == target.id), None)
              
              if targeting_ally:
                  bracket_pos = PositioningService.get_bracketing_position(entity, targeting_ally, target)

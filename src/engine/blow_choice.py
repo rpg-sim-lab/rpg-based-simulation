@@ -5,7 +5,6 @@ a defence per sort of blow as numbers, so a caller may ask with the defences it 
 """
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -15,17 +14,14 @@ from src.content.body_states import skills_barred
 from src.content.skills import SkillRow, active_skill
 from src.core.skills import SkillCategory
 from src.engine.blow_numbers import attack_of, defence_against
+from src.engine.blow_time import bar_rate, ticks_to_fill
 from src.engine.combat import CombatResolutionSystem
 from src.engine.legality import LegalityServiceV2
 from src.engine.rpg_depth import StaminaService
-from src.engine.sleep_debt import recovery_scale as sleep_recovery_scale
-from src.engine.starvation import recovery_scale
 from src.engine.tile_distance import manhattan_tile_distance
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
-
-_FLOAT_SLACK = 1e-9  # repeated addition of the recovery per tick may leave the sum a hair under a whole number of ticks
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,9 +61,7 @@ def _landing_tick(state: AuthoritativeState, entity: EntityState) -> float:
     missing = full_readiness() - entity.combat.readiness
     if missing <= 0:
         return state.tick
-    bio = entity.biological
-    rate = entity.combat.readiness_speed * min(recovery_scale(bio.hunger), sleep_recovery_scale(bio.sleep_debt))
-    return state.tick + math.ceil(missing / rate - _FLOAT_SLACK) if rate > 0 else math.inf
+    return state.tick + ticks_to_fill(missing, bar_rate(entity))
 
 
 def blows_ready(blows: Sequence[Blow], state: AuthoritativeState, entity: EntityState, target: EntityState) -> list[Blow]:

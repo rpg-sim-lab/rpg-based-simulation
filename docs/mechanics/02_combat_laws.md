@@ -194,7 +194,7 @@ A hit is recorded with every body that struck in it. `CombatComponent.last_hit_a
 
 **No strike on sight.** A strike answering danger is aimed at a body that is engaged or closing, or at a near one only if the subject chose to fight it (divergence 2.298). A body that hit the fighter within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. Between bodies of the same standing the order is: in swing reach now, on the body (ch04, "Who can be struck"), the chosen target, the stronger strike weight, the body already held; then the older target order (adjacent, hit the fighter within 10 ticks, a known attacker of an ally, the group's target by trust, lower health, nearer, lower id) (divergence 2.149, as amended). A hostile that targets the fighter but has not hit it has no standing from that.
 
-**Permission ends with the engagement.** A recent hit between two bodies permits an attack between them, whatever their factions, for the engagement hold (21 ticks), so permission and engagement end together after a blow: a pair that traded blows may go on striking until 21 ticks after the last hit. The 10-tick window (`ATTACKED_RECENTLY_WINDOW_TICKS`, D-13 in the deferred tuning decisions register) no longer bounds permission. It still orders equal targets, and still dates a hit where a body is judged to be coming for another or is located by the pain it caused.
+**Permission ends with the engagement.** A recent hit between two bodies permits an attack between them, whatever their factions, for the engagement hold (21 ticks), so permission and engagement end together after a blow: a pair that traded blows may go on striking until 21 ticks after the last hit. A swing seen on its way permits the blow back too (below, "A seen swing counts as a hit would"). The 10-tick window (`ATTACKED_RECENTLY_WINDOW_TICKS`, D-13 in the deferred tuning decisions register) no longer bounds permission. It still orders equal targets, and still dates a hit where a body is judged to be coming for another or is located by the pain it caused.
 
 A strategic retreat (the brain choosing COMBAT_RETREAT) takes no step of its own while there is danger: its step is the flight that wins the comparison, and the retreat goal bids what that flight bids.
 The same holds for every walk, not only the fighter's own: an entity with an engaged, perceived, hostile entity orthogonally
@@ -223,9 +223,34 @@ perceive it. When there is no attack target, a posture and posture target stored
     more it gains nothing, so the tick of a blow brings nothing. A blow takes 100. What is left over is always
     less than one tick's gain, so nobody saves up a second blow. A paid bed fills at most to 100 and takes nothing
     from what is left over; when a cost and a bonus arrive in one tick the cost is taken first. Pages show at most 100.
-*   **Order of blows in one tick**: among the blows of one tick, the attacker with more left over goes first, then
-    the lower id. Only blows change places; eating, resting, selling and working stay in id order.
-*   **Engaged hold**: the hold is at least the longest interval between two blows of one body, 21 ticks.
+*   **The swing of a blow** (#1093 8178806107): a melee blow, a shot and a direct spell take time. The swing lasts half of the
+    time between two blows of the striker (`share` of the `blow` row in `data/content/actions/action_rows.yaml`; a skill's
+    row may name its own `swing_share`, below 1), to the nearest tick, halves up, at least one; a swing of one tick lands in
+    the tick it starts. Bar, stamina and a skill's rest are paid at the start, and reach, sight, permission and stun are
+    asked at the start only. While it swings the body stands still: no step, no other action, no push-aside, no swap, and
+    nothing wakes it. The blow lands at the end of the swing, also when the target has walked away or out of sight. It is
+    lost for two reasons only: the target is dead, or safe inside a building. Only the striker's death or collapse breaks
+    it off; a hit, a stun or a freeze does not, and the striker cannot break it off itself. After it the body decides at
+    once and may move, and it waits the other half while the bar fills before the next blow. A swing that lands on nobody
+    is the event `swing_lost` with its reason. Area spells are not swings: one takes its own cast time on its chosen place
+    (none exists yet), and the blow at everybody around a body stays instant.
+*   **Order of blows in one tick**: among the blows of one tick, the attacker with more left over goes first; blows that
+    start and swings that land take the same rule. Of exactly equal leftovers a seeded draw for the striker, its target and
+    the tick says which goes first, not the lower id. Only blows change places; eating, resting, selling and working stay in
+    id order. A kill stays final within the tick.
+*   **A swing can be seen**: a swing under way at a body is an act of the striker against it, read from the open action
+    record, not from the striker's task. A body that perceives the striker counts it as acting on it, beside a hit and a
+    closing step, so a need that is pressing gives way to it. On the tick after the swing starts its target decides, once,
+    also a body with a running action (`busy_wakes.swing_seen` in `data/content/strategy/interruption_settings.yaml`; a
+    body with no running action whatever that line says). Not a sleeper, a body that does not perceive the striker, a dead
+    or collapsing body, one in its own swing, or one already holding STRIKE on the striker. The swing is also a present
+    threat (next bullet), so `busy_wakes.threat` can wake a busy body for it as for any threat.
+*   **A seen swing counts as a hit would**, also from a striker that was no enemy: the body it is aimed at, when it perceives
+    the striker, may strike back before the hit lands, is engaged with it, reads it as a present threat (within the
+    striker's reach, as for a hit) and ranks it as attacking it. It permits the one swung at only: an own swing permits the
+    swinging body nothing. A swing not yet landed does not count against a flank's ally (the ally test reads hits only).
+*   **Engaged hold**: the hold is at least the longest interval between two blows of one body, 21 ticks, plus how much the
+    swing shares in the data differ in length over that interval (nothing while every blow takes the same share).
 *   **Passive Regeneration**: Every tick, an entity below 100.0 readiness regenerates by its own
     `readiness_speed` stat (`CombatComponent.readiness_speed`). This closes a gap
     between the documented kernel contract (`docs/engine/contracts/minimal_kernel.md` §5,

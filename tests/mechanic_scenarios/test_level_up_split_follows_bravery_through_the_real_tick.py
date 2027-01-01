@@ -22,6 +22,8 @@ from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 from tests.helpers.level_up import hold_rounding_still, settings_with_only
 
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]  # how points split, not a swing's time
+
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 ATTACKER_ID = 1
 TARGET_ID = 2

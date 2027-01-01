@@ -1,7 +1,10 @@
 """TCK-20261225-A-BODY-PINNED-AT-ITS-REGIONS-EDGE-COUNTS-AS-CORNERED-THOUGH-OPEN-LAND-LIES-BEYOND: a hurt body on the inner side of its region's edge runs on over it.
 
 frontier_living_world with the real kernel and default flags, the foe on the body's west. Controls: the same scene on the world's own edge (the body stays on its tile while the foe is beside it) and in the middle of a
-region (the flight point is the plain step away). Every arm prints (-s) the tile, walk target and distance to the foe per tick. A wolf (`speed: large`, quadruped) and a person (`speed: medium`)."""
+region (the flight point is the plain step away). Every arm prints (-s) the tile, walk target and distance to the foe per tick. A wolf (`speed: large`, quadruped) and a person (`speed: medium`).
+
+Blows land at once. With a real swing the goblin's first blow lands when the person is already 4 tiles away; the wound comes then, the goblin keeps pace behind it (never 5
+tiles in 30 ticks), and the scene would ask who outruns whom, not whether a region's edge stops a flight."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -20,7 +23,7 @@ from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import compile_world, run_scenario
 from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
 
-pytestmark = [pytest.mark.domain("tactical"), pytest.mark.level("mechanic_scenario")]
+pytestmark = [pytest.mark.domain("tactical"), pytest.mark.level("mechanic_scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 SEED = 42
 TICKS = 30

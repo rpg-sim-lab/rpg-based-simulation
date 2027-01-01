@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Callable, Dict, List, Set, Optional, TYPE_CHECKING
 
+from src.core.busy import foe_of
 from src.core.enums import GroupDissolutionReason
 from src.core.strategic import ContractStatus
 from src.core.trust import regard_share_in
@@ -197,7 +198,7 @@ class GroupSystem:
             # Domain 7 Hardening: Shared Target Logic
             # Logic ID: SOC-183 (Shared target is valid and alive when assigned)
             # Logic ID: SOC-184 (Shared target clears when invalid/dead)
-            new_shared_target_id = leader.task.payload.get("target_id")
+            new_shared_target_id = foe_of(leader)
             if not new_shared_target_id:
                 new_shared_target_id = leader.navigation.target
             
