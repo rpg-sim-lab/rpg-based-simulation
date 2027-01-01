@@ -8,6 +8,7 @@ from tests.mechanic_scenarios import (
 from tests.mechanic_scenarios import (
     test_combat_engage_objective_kind_through_kernel as engage,
 )
+from tests.helpers.swing import one_tick_swings
 
 REAL = tactical.decide
 KEYS = {}
@@ -56,9 +57,12 @@ def test_trace(monkeypatch) -> None:
 
     monkeypatch.setattr(tactical, "decide", _spy(decided, defence.HOLDER, defence.LOW_AT, defence.LOW_AT + 20))
     monkeypatch.setattr(defence, "_look", look)
+    passed = "control passed"
     try:
-        defence.test_a_defender_under_half_health_flees_though_its_hits_kept_the_report(0.4, True)
+        with one_tick_swings():
+            defence.test_a_defender_under_half_health_flees_though_its_hits_kept_the_report(0.4, True)
     except AssertionError:
-        pass
+        passed = "control failed"
     logging.disable(logging.NOTSET)
+    rows = [passed]
     raise AssertionError("\n".join([*rows, "DEFENDER", *decided[:6], *[f"t{t} {line}" for t, line in looked[:14]]]))
