@@ -4802,3 +4802,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: with no harmless tile or place known the body stays as before. Whether leaving was wise is not measured.
 - **Verification**: `tests/unit/ai/test_leave_land.py`, `tests/mechanic_scenarios/test_a_body_leaves_land_that_harms_it.py`.
+
+### 2.373 A Body Takes Up No Unneeded Fighting Place On Worse Land (ch04, "No Fighting Place On Worse Land"; TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER)
+- **Legacy Behavior**: the bracketing place, the point to intercept at, cover and the group's gathering point were picked with no look at the land, so a body stepped from harmless ground onto land that harms it.
+- **New Behavior**: such a place is left alone when its land takes more health from the body than the land it stands on. A body that endures the land takes it.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: the enemy's own place, guarding an ally and a flight are not covered; kiting and the vanguard's charge point do not look at the land yet.
+- **Verification**: `tests/unit/engine/test_fighting_place_on_worse_land.py`, `tests/mechanic_scenarios/test_no_step_onto_worse_land_for_a_better_fighting_place.py`.

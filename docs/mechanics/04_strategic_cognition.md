@@ -289,7 +289,10 @@ A body whose land takes health from it is offered one more goal, `leave_land`: w
 *   It ends COMPLETED when the land under the body takes nothing, and records `left_harmful_land` once.
 *   It needs no free project place, and one live `leave_land` project stands outside both capacity trims, as one hunger and one sleep project do. So a body with all its places taken walks off and drops no waiting project and no accepted contract for it.
 
-**Limits of both rules.**
+### No Fighting Place On Worse Land (TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER, divergence 2.373)
+In a fight a body leaves a place it does not need alone when the land there takes more health from it per tick than the land it stands on: the far side of the enemy (bracketing), the point ahead of a runner, a place of cover, and the gathering point of its group. It goes on to the next thing it would do: strike, close in on the enemy itself, or hold. A body that endures the land takes the place. Going at the enemy is not covered, since the goal of the fight paid for that land, nor guarding an ally, nor a flight.
+
+**Limits of these rules.**
 *   Land between the body and its target that it does not see is not priced, and the route search still does not go round harmful land. Two places for one goal are not compared by their land: the nearest is chosen, then the goal as a whole is priced.
 *   The hazard level is read as it is now, also for a place the body only remembers.
 *   A project that no goal of this competition scores is not priced: an adventure route without a place, or one of the goals above that share a `ProjectKind`. Once unlocked such a project gives way to leaving at once, since its stored score is small. A detour (score 50 or more, made before the goals are weighed) is not priced either and does not give way: it holds the body until it ends.
@@ -298,6 +301,7 @@ A body whose land takes health from it is offered one more goal, `leave_land`: w
 *   A new goal's lock can hold a **hurt or threatened** body up to 10 ticks longer, a contract's up to 50. A body above 80% of its health with no enemy near is not held by it ("Threat-Resolved Early Release").
 *   A goal whose stay has no act of its own pays its whole stay for as long as it lasts, so a body can leave such a stay and come back. A goal that pays for the way only (a search, curiosity, the rounds) can take a body in again in the same way.
 *   With no harmless tile or place known there is no goal, and the body goes on as it did.
+*   The tile a skirmisher steps back to (kiting) and the point a vanguard charges to are still picked with no look at the land.
 
 ### A Suspended Project Is Bounded (TCK-20261020-SUSPENDED-PROJECTS-ARE-NEVER-RESUMED-SLOT-LEAK)
 A `SUSPENDED` project counts as live (above), so one that never resumed held its slot for the subject's whole life: a subject with `max_active_projects` suspended records could start no new kind of project (every winning goal was refused a place). A suspension is therefore finite. `ProjectState.suspended_since` is the tick the project became `SUSPENDED`; every writer of that status sets it (`suspend_record`: `evaluate_project_switch`, the tactical threat suspend, the near-death interpretation) and `resume_project` clears it. A project `SUSPENDED` for `SUSPENSION_TTL_TICKS` (200) ticks ends (except a held quest, which keeps its own deadline): status `ABANDONED`, `ended_by` `ProjectEnd.SUSPENSION_EXPIRED`, set once through `end_record`. The bound is one for every other project kind, the exempt need projects included. A suspended record with no clock (a checkpoint from before the field) is stamped with the tick on first sight, and its age counts from there.
