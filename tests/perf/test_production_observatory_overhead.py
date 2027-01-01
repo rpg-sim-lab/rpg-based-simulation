@@ -4,19 +4,20 @@ Production Observatory Overhead — Performance validation test.
 Validates that the V2 Observatory LIGHT mode adds less than the configured
 threshold of tick p95 overhead compared to OFF mode.
 """
-import time
 import statistics
+import time
+
 import pytest
 
-from src.engine.kernel import Kernel
-from src.core.state import AuthoritativeState
-from src.config.profiles import RuntimeProfile, HardwareClass
-from src.platform.rng import DeterministicRNG
+from src.config.profiles import HardwareClass, RuntimeProfile
 from src.core.builder import V2EntityBuilder
+from src.core.state import AuthoritativeState
+from src.engine.kernel import Kernel
 from src.observability.config import ObservabilityConfig, ObservabilityMode
 from src.observability.readiness.harness import PRODUCTION_READINESS_CRITERIA
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
+from src.platform.rng import DeterministicRNG
 from tests.tools.perf_assertions import assert_perf_threshold
-
 
 ENTITY_COUNT = 30
 TICK_COUNT = 100
@@ -42,7 +43,7 @@ def _build_kernel(obs_mode: ObservabilityMode, run_id: str) -> Kernel:
 
     state = AuthoritativeState(tick=1, seed=SEED, world_time=100, entities=entities)
     rng = DeterministicRNG(SEED)
-    return Kernel(profile, state, rng, run_id=run_id)
+    return Kernel(profile, state, rng, run_id=run_id, run_observers=STANDARD_RUN_OBSERVERS)
 
 
 @pytest.mark.slow

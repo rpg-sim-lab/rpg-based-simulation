@@ -29,6 +29,8 @@ logger = logging.getLogger("calibrate_simq")
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
+
 
 class CalibrationIntegrityError(Exception):
     """Raised when a calibration run lost SimQ events to queue overflow or to an observability
@@ -286,7 +288,7 @@ def _run_engine(
     # A unique run id per call: the Kernel's default id is ``run_<unix second>_<seeded suffix>``, the same for every run with one seed, so two same-seed runs
     # starting within one second (xdist workers, parallel processes) would share one ``data/runs/<id>`` directory and double each other's events.
     unique_run_id = f"{name}_{seed}_{ticks}_{os.getpid()}_{uuid.uuid4().hex[:8]}"
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=rng, flags={"no_frame_pacing": True, **({"audit_mode": True} if audit_mode else {})}, run_id=unique_run_id)
+    kernel = Kernel(profile=PROD_SMALL, state=state, rng=rng, flags={"no_frame_pacing": True, **({"audit_mode": True} if audit_mode else {})}, run_id=unique_run_id, run_observers=STANDARD_RUN_OBSERVERS)
 
     run_id = getattr(kernel, "_run_id", None)
     start = time.perf_counter()

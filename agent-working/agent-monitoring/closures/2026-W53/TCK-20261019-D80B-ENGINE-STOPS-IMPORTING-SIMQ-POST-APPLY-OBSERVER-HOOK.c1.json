@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5aef5dd9b3977320d16a44d187e61ce184e7b988",
+  "close_ts": "2027-01-01T16:19:40Z",
+  "closure_id": "TCK-20261019-D80B-ENGINE-STOPS-IMPORTING-SIMQ-POST-APPLY-OBSERVER-HOOK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261019-D80B-ENGINE-STOPS-IMPORTING-SIMQ-POST-APPLY-OBSERVER-HOOK",
+    "claude-TCK-20261019-D80B-ENGINE-STOPS-IMPORTING-SIMQ-POST-APPLY-OBSERVER-HOOK-1798820377164"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "566d962b-ce02-447c-ae05-42529976646d": "codebase-implementer"
+  },
+  "session_ids": [
+    "566d962b-ce02-447c-ae05-42529976646d"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261019-D80B-ENGINE-STOPS-IMPORTING-SIMQ-POST-APPLY-OBSERVER-HOOK",
+  "tier": "standard",
+  "writer": "hand"
+}

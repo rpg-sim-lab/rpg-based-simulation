@@ -20,6 +20,7 @@ from src.config.profiles import PROD_LARGE, RuntimeProfile
 from src.core.state import AuthoritativeState
 from src.core.strategic import ProjectStatus
 from src.engine.kernel import Kernel
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from src.platform.rng import DeterministicRNG
 from src.perf.scenarios import SCENARIO_BUILDERS
 
@@ -56,7 +57,8 @@ class ProfilingHarness:
             profile,
             state,
             DeterministicRNG(42),
-            flags=flags
+            flags=flags,
+            run_observers=STANDARD_RUN_OBSERVERS,
         )
         self.last_kernel = kernel
 

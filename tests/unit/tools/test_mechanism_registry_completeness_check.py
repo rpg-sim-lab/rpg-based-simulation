@@ -370,9 +370,11 @@ def test_wider_scope_numbers_pinned():
     # 299 -> 300 (TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK): +src/content/normal_attack_checks.py, a helper of the load with no mechanism of its own (rpg-planner).
     # 298 -> 299 (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE): +src/engine/door_answer.py, not yet cited by a mechanism (rpg-planner binds).
     # 299 -> 301 (TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE): +src/engine/wait_or_go.py and +src/ai/goals/crowd_route.py, not yet cited by a mechanism (rpg-planner binds).
-    # 301 -> 302 (the two lines of the swing and the three of the refused visits together).
-    # 302 -> 303 (with the one line of the normal attacks).
-    assert wider["unbound_files"] == 303
+    # 301 -> 302 (TCK-20261019-D80B): +src/engine/run_observer.py, unbound on purpose: engine infrastructure (the port for observers of a run), no gameplay
+    # mechanism, as governor.py and runtime_status.py.
+    # 302 -> 303 (the line of the swing and the four of main together).
+    # 303 -> 304 (with the one line of the normal attacks).
+    assert wider["unbound_files"] == 304
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

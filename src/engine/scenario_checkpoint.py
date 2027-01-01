@@ -7,7 +7,7 @@ import os
 import struct
 import uuid
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Sequence
 
 from src.engine.action_apply import idle_unknown_actions
 from src.engine.checkpoint_fields import (
@@ -24,6 +24,7 @@ from src.engine.checkpoint_schema import (
 from src.engine.checkpoint_senses import check_restored_body_senses
 
 if TYPE_CHECKING:
+    from src.engine.run_observer import RunObserverFactory
     from src.engine.scenario_runtime import ScenarioRuntimeService
     from src.scenarios.schema import SimulationScenarioDefinition
 
@@ -66,6 +67,7 @@ class ScenarioCheckpointer:
     def restore(
         path: "str | Path",
         spec: "SimulationScenarioDefinition",
+        run_observers: Sequence["RunObserverFactory"] = (),
     ) -> "ScenarioRuntimeService":
         """Restore a ScenarioRuntimeService from a checkpoint file.
 
@@ -133,10 +135,11 @@ class ScenarioCheckpointer:
             state,
             rng,
             flags={"no_replay": True},
+            run_observers=run_observers,
             run_id=f"restored_{spec.id}_{os.getpid()}_{uuid.uuid4().hex[:8]}",
         )
 
-        svc = ScenarioRuntimeService(spec)
+        svc = ScenarioRuntimeService(spec, run_observers=run_observers)
         svc._kernel = kernel
         svc._tick = header["tick"]
         return svc
