@@ -38,7 +38,7 @@ from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical_reflex import note_comparison, note_reflex
-from src.core.busy import ENDED_ACTION_KEY, gathering
+from src.core.busy import ENDED_ACTION_KEY, foe_of, gathering
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
@@ -446,7 +446,7 @@ class TacticalDecisionSystem:
              # Find ally in same group also targeting this target
              ally_ids = [eid for eid in group.member_ids if eid != entity.id]
              allies = [state.entities[eid] for eid in ally_ids if eid in state.entities]
-             targeting_ally = next((a for a in allies if a.task.payload.get("target_id") == target.id), None)
+             targeting_ally = next((a for a in allies if foe_of(a) == target.id), None)
              
              if targeting_ally:
                  bracket_pos = PositioningService.get_bracketing_position(entity, targeting_ally, target)

@@ -30,6 +30,7 @@ class SkillRow:
     cooldown: int
     range: int
     element: Optional[str] = None
+    swing_share: Optional[float] = None
 
 
 _FIELDS = tuple(field.name for field in fields(SkillRow))

@@ -15,6 +15,7 @@ from src.content_semantics.faction import (
     get_faction_semantics_service,
 )
 from src.content_semantics.relation import RelationContext
+from src.core.busy import foe_of
 from src.core.food_taboos import BodyFacts, needs_fact, refuses
 from src.core.species import species_of
 from src.engine.behavior_consumers import (
@@ -220,7 +221,7 @@ def is_engaged(entity: "EntityState", other: "EntityState", tick: Optional[int] 
     """True when ``entity`` itself targets ``other`` (its own intent), or either hit the other within ``engagement_hold_ticks`` (the typed hit record both ways; data, at least the longest default attack interval), or ``other`` is coming
     for ``entity`` (``coming_for``: its last step closed the distance within THREAT_RANGE and within ``closing_recent_ticks`` of the tick, or it hit within the window). The OTHER's task is never read (PERC-02b: a body's intent is not
     observable); a hostile that just came up beside the subject still holds the subject's stored step (CONFLICT-04, divergence 2.89). With no ``tick`` only the entity's own target reads (``coming_for`` is False without a tick)."""
-    if entity.task.payload.get("target_id") == other.id:
+    if foe_of(entity) == other.id:
         return True
     if tick is not None:
         hold = engagement_hold_ticks()  # the data value (>= the longest default attack interval, validated at load), not the 10-tick window: a hit holds the pair across the attacker's cadence

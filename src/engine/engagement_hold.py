@@ -8,11 +8,11 @@ numbers are ``data/content/combat/blow_settings.yaml``). A lower value is refuse
 """
 from __future__ import annotations
 
-import math
 from typing import Any, Optional
 
 from src.content.blow_settings import blow_settings
 from src.content.common_knowledge_seed import warmed_catalog
+from src.engine.blow_time import ticks_between_blows
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVATION
 
@@ -29,7 +29,7 @@ def attack_interval(readiness_speed: Optional[float] = None, recovery_scale: flo
     """The ticks between two blows: ``ceil(full_readiness / (readiness_speed x recovery_scale)) + 1``; with no speed, that of a body that is not quick (``readiness_per_tick``)."""
     numbers = blow_settings(catalog)
     speed = numbers.readiness_per_tick if readiness_speed is None else readiness_speed
-    return math.ceil(numbers.full_readiness / (speed * recovery_scale)) + 1
+    return int(ticks_between_blows(speed * recovery_scale, catalog))
 
 
 def longest_default_attack_interval(catalog: Optional[Any] = None) -> int:

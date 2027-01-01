@@ -90,9 +90,15 @@ One more row and sort of the action record; combat keeps the hit.
 Revert the commit; an old save with an open swing loads with an idle body.
 
 ## Implementation Notes
+Step 1 of plan.md section 6 (nothing changes in play; no blow uses the row yet):
+- Row `blow` (sort `strike`) and the columns `share`, `stopped_by`, `paid`; a skill row's `swing_share`.
+- The id of the normal attack or skill a swing began with goes into the record's existing field `ActionRecord.what`; no new saved field.
+- `ticks_between_blows` (src/engine/blow_time.py), `foe_of` (the six places), `verify_blow_landing` and `land_blow`.
+- For step 2: `stopped_by` and `paid` have no reader yet; `leash_return_update`, `swing_target_left` and the saliency of perceived neighbours still read the task's target only (not among the six places).
 
 ## Test Summary
 
 ## Files Changed
+src/content/{action_schema,actions,settings_schema,skills}.py; src/core/busy.py; src/engine/{blow_time,blow_choice,engagement_hold,combat,legality,body_verdicts,positioning,tactical,danger_reports}.py; src/systems/world_systems/groups.py; data/content/actions/action_rows.yaml; data/content/progression/skills.yaml (comment); tests/unit/combat/test_swing_pieces.py
 
 ## Completion Summary

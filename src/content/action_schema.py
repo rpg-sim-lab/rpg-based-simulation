@@ -4,7 +4,7 @@ A wrong name or an impossible number stops the load with a message that names th
 from __future__ import annotations
 
 from dataclasses import fields
-from typing import Any, Literal, Mapping, Optional, Union
+from typing import Any, List, Literal, Mapping, Optional, Union
 
 from pydantic import Field, ValidationError, field_validator, model_validator
 
@@ -15,6 +15,10 @@ ACTION_ROWS_FILE = "data/content/actions/action_rows.yaml"
 ACTION_SETTINGS_FILE = "data/content/actions/action_settings.yaml"
 #: ``ticks`` of a row whose length the worked thing's own row gives.
 FROM_TARGET = "from_target"
+#: ``ticks`` of a strike: a share of the striker's own time between two blows.
+FROM_BAR = "from_bar"
+#: What may end a running action early besides death, collapse and the hit numbers: the target leaves, or the body chooses something else.
+TARGET_LEAVES, OWN_CHOICE = "target_leaves", "own_choice"
 #: The rows the code names itself (picking up, the loot of a corpse or a chest, a paid shift) and the sort it expects of each. None of them has a thing that says its length.
 ROWS_THE_CODE_NAMES = {"pick_up": "take", "loot": "take", "paid_shift": "work"}
 _BODY_ATTRIBUTES = tuple(f.name for f in fields(AttributeComponent) if f.init)
@@ -35,8 +39,11 @@ class ActionSettingsDefinition(CatalogBaseDefinition):
 
 class ActionRowDefinition(CatalogBaseDefinition):
     """One action. The sorts are the ones the code carries out: a new sort needs code."""
-    sort: Literal["take", "work"]
-    ticks: Union[int, Literal["from_target"]] = Field(..., union_mode="left_to_right", description="length in ticks, or from_target")
+    sort: Literal["take", "work", "strike"]
+    ticks: Union[int, Literal["from_target", "from_bar"]] = Field(..., union_mode="left_to_right", description="length in ticks, from_target or from_bar")
+    share: Optional[float] = Field(None, gt=0.0, lt=1.0, strict=True, allow_inf_nan=False, description="from_bar only: share of the time between two blows")
+    stopped_by: List[Literal["target_leaves", "own_choice"]] = Field(default_factory=lambda: [TARGET_LEAVES, OWN_CHOICE], description="what ends it early")
+    paid: Literal["at_start", "at_end"] = "at_end"
     quicker_with: Optional[str] = None
     per_point: Optional[float] = Field(None, ge=0.0, strict=True, allow_inf_nan=False)
     most: Optional[float] = Field(None, ge=0.0, le=1.0, strict=True, allow_inf_nan=False)
@@ -52,9 +59,9 @@ class ActionRowDefinition(CatalogBaseDefinition):
     @field_validator("ticks", mode="before")
     @classmethod
     def validate_ticks(cls, value: Any) -> Any:
-        """A whole number of at least 1, or from_target."""
-        if value != FROM_TARGET and (type(value) is not int or value < 1):
-            raise ValueError(f"ticks is a whole number of at least 1, or {FROM_TARGET!r}; got {value!r}")
+        """A whole number of at least 1, from_target or from_bar."""
+        if value not in (FROM_TARGET, FROM_BAR) and (type(value) is not int or value < 1):
+            raise ValueError(f"ticks is a whole number of at least 1, {FROM_TARGET!r} or {FROM_BAR!r}; got {value!r}")
         return value
 
     @field_validator("quicker_with")
@@ -76,6 +83,18 @@ class ActionRowDefinition(CatalogBaseDefinition):
             raise ValueError(f"ticks: {FROM_TARGET} needs sort: take (only a node says its length)")
         if self.quicker_with is None and (self.per_point is not None or self.most is not None):
             raise ValueError("per_point and most need quicker_with")
+        return self
+
+    @model_validator(mode="after")
+    def validate_strike_fields(self) -> "ActionRowDefinition":
+        """A strike takes a share of the time between two blows, which already counts how quick the body is."""
+        from_bar = self.ticks == FROM_BAR
+        if from_bar != (self.sort == "strike"):
+            raise ValueError(f"ticks: {FROM_BAR} and sort: strike need each other")
+        if from_bar != (self.share is not None):
+            raise ValueError(f"share and ticks: {FROM_BAR} need each other")
+        if from_bar and self.quicker_with is not None:
+            raise ValueError(f"ticks: {FROM_BAR} takes no quicker_with (the bar already has the body's quickness)")
         return self
 
 
