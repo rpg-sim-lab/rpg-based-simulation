@@ -96,13 +96,12 @@ CLASSES = ("outcome", "validity")
 VALIDITY_ID_RE = re.compile(r"^V\d+$")
 MAIN_REF = "refs/heads/main"
 CI_FIELDS = ("run_id", "run_attempt", "event_name", "ref")
-# The owner approvals log, in order of use: #715 until 2026-12-01, when it reached GitHub's 2,500-comment cap, then #1045. Ids on #715 stay valid.
-# If the log moves again, this tuple gains one entry (TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE).
-APPROVAL_ISSUES = (715, 1045)
-_APPROVAL_ISSUES_TEXT = " or ".join(f"#{n}" for n in APPROVAL_ISSUES)
-_RULING_REF_SHAPE = " or ".join(f"'#{n} <comment id>'" for n in APPROVAL_ISSUES)
-# an owner-ruling comment on an approvals issue, as v2 records it: "#715 6920465555"
-MILESTONE_RULING_REF_RE = re.compile(r"#(?:" + "|".join(str(n) for n in APPROVAL_ISSUES) + r") \d+")
+# The owner log, in order of use, as its comments are cited (owner rpg-private#2 8248514558). Ids on an older log stay valid.
+APPROVAL_LOGS = ("#715", "#1045", "#1093", "rpg-private#2")
+_APPROVAL_LOGS_TEXT = " or ".join(APPROVAL_LOGS)
+_RULING_REF_SHAPE = " or ".join(f"'{log} <comment id>'" for log in APPROVAL_LOGS)
+# an owner-ruling comment on the owner log, as v2 records it: "#715 6920465555"
+MILESTONE_RULING_REF_RE = re.compile("(?:" + "|".join(re.escape(log) for log in APPROVAL_LOGS) + r") \d+")
 REASON_FIRST_OF_MILESTONE = "first of milestone"
 PROVENANCE_FIELDS = ("commit_sha", "harness_hash", "worlds", "seeds", "ticks", "recorded_at", "stale_after", "cites")
 SCOPES = ("run", "pooled")
@@ -277,8 +276,8 @@ def lint_baseline(doc: Any, filename: Optional[str] = None) -> List[str]:
     if not doc.get("milestone"):
         problems.append("missing milestone")
     problems.extend(_lint_provenance(doc.get("provenance"), version))
-    if "owner_ruling" in doc and _ruling_problem(doc["owner_ruling"]):
-        problems.append(_ruling_problem(doc["owner_ruling"]))
+    if "owner_ruling" in doc and (why := _ruling_problem(doc["owner_ruling"])):
+        problems.append(why)
     problems.extend(_lint_metrics(doc.get("metrics")))
     problems.extend(_lint_omitted_validity(doc.get("omitted_validity"), doc.get("metrics")))
     problems.extend(_lint_undefined_rows(doc.get("undefined_rows"), doc.get("metrics")))
@@ -383,7 +382,9 @@ def _lint_relative_floor(label: str, row: Mapping[str, Any], scope: Any) -> List
         if name in row and not _is_number(row[name]):
             out.append(f"{label}: {name} must be a number")
     if "floor_rel" in row:
-        rel, base, floor = row["floor_rel"], row.get("floor_base"), row.get("floor")
+        rel = row["floor_rel"]
+        base: Any = row.get("floor_base")
+        floor: Any = row.get("floor")
         if _is_number(rel) and not 0 < rel <= 1:
             out.append(f"{label}: floor_rel {rel} is not in (0, 1]")
         if "floor_base" not in row:
@@ -446,12 +447,12 @@ def _ruling_problem(ruling: Any) -> Optional[str]:
 
 
 def _milestone_ruling_problem(ruling: Any) -> Optional[str]:
-    """A ruling that names a baseline its milestone's reference must be an owner ruling that is a comment on an approvals issue (``#715 <comment id>`` or ``#1045 <comment id>``)."""
+    """A ruling that names a baseline its milestone's reference must be an owner ruling that is a comment on the owner log (one of ``APPROVAL_LOGS``, as ``#1093 <comment id>``)."""
     problem = _ruling_problem(ruling)
     if problem:
         return problem
     if not MILESTONE_RULING_REF_RE.fullmatch(str(ruling["ref"])):
-        return f"owner_ruling ref {ruling['ref']!r} is not a comment on an owner approvals issue {_APPROVAL_ISSUES_TEXT} (expected {_RULING_REF_SHAPE})"
+        return f"owner_ruling ref {ruling['ref']!r} is not a comment on the owner log {_APPROVAL_LOGS_TEXT} (expected {_RULING_REF_SHAPE})"
     return None
 
 
@@ -462,7 +463,7 @@ def _recorded_ruling(doc: Mapping[str, Any]) -> Any:
 
 
 def _lint_milestone_reference(doc: Mapping[str, Any]) -> List[str]:
-    """``milestone_reference`` is optional and boolean; true needs the owner ruling recorded on this baseline, a comment on an approvals issue, #715 or #1045 (baseline_change_policy.md rule 10)."""
+    """``milestone_reference`` is optional and boolean; true needs the owner ruling recorded on this baseline, a comment on the owner log (baseline_change_policy.md rule 10)."""
     if "milestone_reference" not in doc:
         return []
     marker = doc["milestone_reference"]
@@ -471,7 +472,7 @@ def _lint_milestone_reference(doc: Mapping[str, Any]) -> List[str]:
     if not marker:
         return []
     problem = _milestone_ruling_problem(_recorded_ruling(doc))
-    return [f"milestone_reference: needs an owner ruling recorded on this baseline, a comment on {_APPROVAL_ISSUES_TEXT} ({problem}; baseline_change_policy.md rule 10)"] if problem else []
+    return [f"milestone_reference: needs an owner ruling recorded on this baseline, a comment on {_APPROVAL_LOGS_TEXT} ({problem}; baseline_change_policy.md rule 10)"] if problem else []
 
 
 def _lint_rebaseline(record: Any, version: Any, cites: Any = None) -> List[str]:
@@ -587,6 +588,7 @@ def staleness(baseline: Mapping[str, Any], now: dt.datetime, current_harness_has
         reasons.append("the current harness hash is unknown, so the baseline's cannot be verified")
     elif prov["harness_hash"] != current_harness_hash:
         reasons.append(f"harness hash differs (baseline {prov['harness_hash']}, current {current_harness_hash})")
+    wanted: Any  # a list for worlds and seeds, a number for ticks
     for name, wanted in (("worlds", list(config.worlds)), ("seeds", list(config.seeds)), ("ticks", config.ticks)):
         have = prov[name]
         if (set(have) != set(wanted)) if name != "ticks" else (have != wanted):
@@ -657,7 +659,7 @@ def rebaseline(
     ``refs/heads/main``, or with a missing or malformed ``provenance.known_file_sha256`` (the same check as the lint, ``_lint_ci_provenance``): only a main CI run's own candidate is a baseline source. There is no override; ``milestone`` overrides the candidate's. A candidate that omitted owned validity
     fails needs ``known`` (the current ``rpg_gate_known.yaml`` entries): each omission's ``known_match`` must still be a ``state: fail`` entry and not expired."""
     directory = Path(directory)
-    if milestone_reference:  # rule 10: only an owner ruling that is a comment on an approvals issue names a milestone's reference
+    if milestone_reference:  # rule 10: only an owner ruling that is a comment on the owner log names a milestone's reference
         if not owner_ruling:
             raise RebaselineRefused(f"baseline_change_policy.md rule 10: naming a baseline its milestone's reference needs an owner ruling {{ref, date}} (--owner-ruling-ref {_RULING_REF_SHAPE} --owner-ruling-date)")
         ruling_problem = _milestone_ruling_problem(owner_ruling)
@@ -757,7 +759,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     reb.add_argument("--owner-ruling-ref")
     reb.add_argument("--owner-ruling-date")
     reb.add_argument("--undecided-world-semantic-change", action="store_true")
-    reb.add_argument("--milestone-reference", action="store_true", help="name this baseline its milestone's reference (policy rule 10); needs --owner-ruling-ref '#715 <comment id>' or '#1045 <comment id>' (the owner approvals issue: #715 until 2026-12-01, #1045 after) and --owner-ruling-date")
+    reb.add_argument("--milestone-reference", action="store_true", help=f"name this baseline its milestone's reference (policy rule 10); needs --owner-ruling-ref {_RULING_REF_SHAPE} (a comment on the owner log) and --owner-ruling-date")
     args = parser.parse_args(argv)
     if args.cmd == "lint":
         problems = lint_dir(args.dir)
