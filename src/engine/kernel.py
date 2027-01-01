@@ -252,19 +252,19 @@ class Kernel:
         elif hasattr(self._replay, "_run_dir"):
             run_dir_str = str(self._replay._run_dir)
 
-        # Build SimQ hub before EventRecorder so quality_fn is wired at worker construction.
+        # Build SimQ hub before EventRecorder so its envelope function is wired at worker construction.
         self._quality_feed = self._quality_hub = None
         if obs_mode != ObservabilityMode.OFF:
             from src.simulation_quality.wiring import build_quality_wiring
             self._quality_feed, self._quality_hub = build_quality_wiring(self._run_id, run_dir_str)
-        _quality_fn = self._quality_hub.on_envelope if self._quality_hub is not None else None
+        _envelope_fns = (self._quality_hub.on_envelope,) if self._quality_hub is not None else ()
 
         self._event_recorder = EventRecorder.for_run(
             self._run_id,
             run_dir=run_dir_str,
             max_events=5000,
             enabled=(obs_mode != ObservabilityMode.OFF),
-            quality_fn=_quality_fn,
+            envelope_fns=_envelope_fns,
         )
 
         if self._quality_feed is not None and self._quality_hub is not None:

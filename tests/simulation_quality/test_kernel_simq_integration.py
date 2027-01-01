@@ -57,8 +57,8 @@ def test_no_second_drain_worker(minimal_kernel):
 def test_event_recorder_worker_has_quality_fn(minimal_kernel):
     """EventRecorder's drain worker must have quality_fn set."""
     worker = minimal_kernel._event_recorder._worker
-    assert worker.quality_fn is not None, (
-        "EventRecorder._worker.quality_fn is None — G1 not fixed"
+    assert worker.envelope_fns, (
+        "EventRecorder._worker has no envelope function — G1 not fixed"
     )
 
 
@@ -162,7 +162,7 @@ def test_kernel_shutdown_persists_in_flight_quality_write(monkeypatch, tmp_path)
         reason="test", event_type="test_event", entity_id=1, region_id="r1",
         tags=("t",),
     )
-    recorder._worker.quality_fn = lambda env: persistence.write(record)
+    recorder._worker.envelope_fns = (lambda env: persistence.write(record),)
 
     # Halt the background drain worker before anything is queued so the injected event
     # can only be handled by EventRecorder.shutdown()'s own final drain.
