@@ -113,7 +113,7 @@ def test_a_striker_hit_in_the_middle_of_its_swing_weighs_that_hit_when_it_decide
     middle = make_state(entities=[me, foe], tick=TICK + 1, world_time=1200)
     assert TICK + 1 < me.action.until_tick and not attacking_me(foe, me, TICK + 1)
     with one_tick_swings():  # the foe's blow is a real one, landed at once
-        hit = CombatActions.execute_attack(foe, {"target_id": ME}, TICK + 1, None, middle)[ME]
+        hit = CombatActions.execute_attack(foe, {"target_id": ME}, TICK + 1, [], middle)[ME]
     me = ApplyPath._apply_entity_update(me, hit)
     assert me.action is not None and FOE in me.combat.last_hit_attackers, "the hit breaks nothing off"
 

@@ -133,7 +133,7 @@ def _walking_away(walker):
     return replace(walker, navigation=navigation, task=task, combat=replace(walker.combat, readiness=0.0))
 
 
-def _blows_on_a_walker(walker_kind, seed):
+def _blows_on_a_walker(walker_kind, seed, seen=None):
     walker = _body(TARGET, WALKER_AT[0], *WALKERS[walker_kind], 100000, 1)
     state = make_state(entities=[_wolf(), walker], tick=1, seed=seed, world_time=1200, town_center=(900.0, 900.0))
     may_run = walking_clock.may_run
@@ -148,6 +148,14 @@ def _blows_on_a_walker(walker_kind, seed):
                 hit = kernel.state.entities[TARGET].combat
                 if ATTACKER in hit.last_hit_attackers:
                     hits.add(hit.last_hit_tick)
+                tick, wolf = kernel.state.tick, kernel.state.entities[ATTACKER]
+                if seen is not None and (tick < 30 or tick % 10 == 0):
+                    project = wolf.strategic.projects.get(wolf.strategic.current_project_id)
+                    seen.append(f"{tick}:{wolf.navigation.position[0]:.0f},{wolf.navigation.position[1]:.0f}/{staged.navigation.position[0]:.0f}"
+                                f" {wolf.task.payload.get('action') or wolf.task.work_kind} {getattr(project, 'kind', None)} s{wolf.stamina.current:.0f} b{wolf.combat.readiness:.0f}"
+                                f"{' sw' if wolf.action else ''}{' h' if tick - 1 in hits or tick in hits else ''}")
+            if seen is not None:
+                seen.append(f"hits={sorted(hits)}")
             return len(hits)
         finally:
             kernel.shutdown()
@@ -158,7 +166,9 @@ def test_a_wolf_after_a_walker_lands_clearly_fewer_blows_than_with_a_swing_of_on
     with one_tick_swings():  # the control
         instant = [_blows_on_a_walker(walker_kind, seed) for seed in CHASE_SEEDS]
     swung = [_blows_on_a_walker(walker_kind, seed) for seed in CHASE_SEEDS]
-    assert min(swung) > 1 and sum(swung) * 4 <= sum(instant) * 3, (swung, instant)
+    seen = []
+    _blows_on_a_walker(walker_kind, SEED, seen)
+    assert min(swung) > 1 and sum(swung) * 4 <= sum(instant) * 3, (swung, instant, "; ".join(seen))
 
 
 # kind: (faction, victim kind, victim faction)
