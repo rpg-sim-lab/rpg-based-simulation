@@ -1,13 +1,12 @@
 """What the load of the content asks of the skills: every skill a level or a class names has a row, and what a row requires exists and can be reached."""
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Dict
+from typing import TYPE_CHECKING, Dict, Optional
 
 from pydantic import BaseModel
 
-from src.content.requirement_rule import LearnerFacts, meets
 from src.content.schema import PROPERTY_BANDS
-from src.content.settings_schema import ATTRIBUTE_NAMES
+from src.content.settings_schema import ATTRIBUTE_NAMES, BodyRequirement
 from src.core.classes import CLASS_REGISTRY
 
 if TYPE_CHECKING:
@@ -40,8 +39,7 @@ def _check_natural_skills(repo: "CatalogRepository") -> None:
                 raise SkillUnlockError(f"{offered}, for which progression/skills.yaml has no valid row")
             body_model = repo.body_models.get(species.body_model)
             traits = frozenset(species.natural_traits) | frozenset(body_model.traits if body_model is not None else ())
-            kind_facts = LearnerFacts(traits=traits, attributes={}, skills=frozenset(), wits=species.wits)
-            unmet = [need for need in repo.skills[skill_id].requires if (need.trait is not None or need.wits is not None) and not meets((need,), kind_facts)]
+            unmet = [need for need in repo.skills[skill_id].requires if _the_kind_lacks(need, traits, species.wits)]
             if unmet:
                 raise SkillUnlockError(f"{offered}, which requires {unmet[0].model_dump(exclude_none=True)} that the kind does not have")
 
@@ -51,6 +49,13 @@ def _check_class_skills(repo: "CatalogRepository") -> None:
         for skill_id in definition.starting_skills:
             if skill_id not in repo.skills:
                 raise SkillUnlockError(f"class {class_id!r} starts with skill {skill_id!r}, for which progression/skills.yaml has no valid row")
+
+
+def _the_kind_lacks(need: BodyRequirement, traits: frozenset, wits: Optional[str]) -> bool:
+    """Whether a trait or wits entry cannot hold for any body of the kind. ``requirements.meets`` is the check on a body; it cannot be imported here (it reads the catalog this load builds)."""
+    if need.trait is not None:
+        return need.trait not in traits
+    return need.wits is not None and (wits is None or PROPERTY_BANDS.index(wits) < PROPERTY_BANDS.index(need.wits))
 
 
 def _check_skill_requirements(repo: "CatalogRepository") -> None:
