@@ -80,6 +80,22 @@ Left: the count (stands over 600 ticks beside an occupied place: with an OCCUPIE
 
 Moved pins: none. Changed old tests: none.
 
+**The count (planner, 2027-01-01): step 4 is built, 4b and 4c included.**
+
+Real kernel, 3000 ticks each of crowded_frontier 43 and 45 and urban_political 42. A stand: a body within 8 tiles of the building its project is for, not at it, with another body on or beside that building.
+
+| Stands longer than | All | Mostly asleep | Awake that long | Of these, with an OCCUPIED record |
+|---|---|---|---|---|
+| 60 ticks | 47 | 24 | 26 | 23 |
+| 200 ticks | 17 | 11 | 7 | 6 |
+| 600 ticks | 2 | 1 | 1 | 1 |
+
+- A stand without a record is nearly always a body asleep on its tile, which has chosen its next project (hunger) before it wakes. It files nothing while it sleeps, so it makes no choice; that needs no code of its own.
+- A body that wants in walks to and fro, as read above, and files OCCUPIED again mostly every 30 to 32 ticks; gaps up to 158 ticks were seen inside one stand, under the 200 ticks (`wayround_quiet_ticks`) the plan allows.
+- No stand ended by the wait replan alone.
+- The project kinds are hunger and fatigue at an inn; one was the guild at the town hall.
+- Limit: three worlds, one seed each, humans only. The scenes show a second kind.
+
 ## Test Summary
 
 ## Files Changed
