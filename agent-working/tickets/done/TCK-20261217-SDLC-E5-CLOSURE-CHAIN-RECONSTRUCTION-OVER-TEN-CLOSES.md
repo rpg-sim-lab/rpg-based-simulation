@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES
-phase: open
+phase: done
 date: 2026-12-17
 tags: [ai, agent-monitoring, observability]
 ---
@@ -15,7 +15,7 @@ tags: [ai, agent-monitoring, observability]
 E5: rebuild ten closes made after the closure record landed, ticket to sessions to PR to CI to decision, and name every missing link
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -80,9 +80,16 @@ Wait for 10 qualifying closes, run the e5 subcommand, store its output, and repo
 Delete the stored artifact. Nothing else changes.
 
 ## Implementation Notes
+Run on main 2d647e844c from the parent's merge time. Besides the ten, the same view was built over all 530 records, because ten is a small
+sample. The run takes about ten minutes, most of it waiting for GitHub.
 
 ## Test Summary
+No code changed. The `e5` and the `build` run agree on the ten chains.
 
 ## Files Changed
+This ticket's stored artifacts: e5_chains.md, e5_chains.jsonl, investigation, plan and test_plan.
 
 ## Completion Summary
+10 of 10 chains are complete (target: at least 95%), and so are all 529 closes since the closure record landed. The page says what this does
+not prove: a merge alone counts as the decision, so only the session link and the way back to the PR are really tested. One close has no
+record and two have a double one. No ticket is filed; the page gives the reason for each gap.
