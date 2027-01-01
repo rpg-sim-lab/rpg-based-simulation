@@ -277,7 +277,7 @@ class MovementCandidateSelector:
         """A step brought a chase into reach of its living, perceived quarry: the brain decides in this tick (2.362). Starts no blow or step."""
         if entity.task.work_kind != "ENTITY_MOVE" or not entity.combat.alive or MovementCandidateSelector.tracked_move_kind(entity) not in ("pursuit", "intercept", "bracketing"):
             return False
-        quarry = state.entities.get(entity.task.payload.get("target_id"))
+        quarry = state.entities.get(entity.task.payload.get("target_id", -1))
         return (quarry is not None and quarry.lifecycle.active and quarry.combat.alive and just_came_into_swing_reach(state, entity, quarry)
                 and perceives(entity, quarry, night=is_night(state.world_time), tick=state.tick))
 

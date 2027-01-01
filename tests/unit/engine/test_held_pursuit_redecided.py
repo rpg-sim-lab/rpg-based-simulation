@@ -244,7 +244,7 @@ def test_the_count_is_of_decisions_without_a_new_nearest_distance(kwargs, neares
 
 def _chased(decisions, quarry_steps):
     """Decide ``decisions`` times for a hunter that walks one tile between two decisions behind a quarry that walks ``quarry_steps[i % len]``. Returns the first reason of a break-off."""
-    memory, here, there, recent = None, 10.0, 30.0, []
+    memory, here, there, recent = None, 10.0, 18.0, []  # near enough to be seen, far enough not to be reached in `decisions`
     for i in range(decisions):
         me = _fighter(1, (here, 10.0), Faction.HERO_GUILD)
         quarry = _fighter(2, (there, 10.0), Faction.MONSTER_HORDE)
