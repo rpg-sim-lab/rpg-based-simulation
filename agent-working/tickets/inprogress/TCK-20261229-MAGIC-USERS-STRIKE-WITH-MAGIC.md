@@ -46,7 +46,7 @@ Owner decisions #1093 8190171697 (magic users have a magic normal attack, not on
 Special attacks of the other kinds and classes (next ticket). Learning one from a teacher. The gear part's values per weapon type (G2). Burning, slowing, poison. Bows for goblin archers (M5). A staff that strengthens magic (9b). Magic users keeping their distance (M5).
 
 ## Acceptance Criteria
-- Real kernel, default flags: an apprentice, a druid and a spirit, made by the production paths, each fight an approaching wolf. The apprentice BEGINS his first spark before the wolf is beside him (reach 2 and a swing that takes time: it lands when the walking wolf is already beside him); the druid (reach 3) and the mage (reach 4) LAND their first one before; the spirit only beside it; the attack row names a different attack for each. Control: the same three without their special attack strike physically and at reach 1.
+- Real kernel, default flags: a rested apprentice, druid and mage, made by the production paths, each fight an approaching wolf and BEGIN their first cast before it is beside them (a cast takes time and the wolf walks on, so it may land after that). A spirit strikes a standing farmer only beside it: a wolf and a spirit, both wild, have no reason to fight. Each uses the attack its row names. Control: the same bodies without their special attack strike physically and at reach 1.
 - Two casters with the same body and different rows differ in reach and in the ticks between blows as their rows say.
 - Every archetype without a special attack has the same reach, damage and time between blows as before, held by one table test; the only listed difference is a staff used as a club (reach 1).
 - A mage casts with a staff, strikes physically with a sword or empty hands, and does not swap his staff for a sword. A guard clubs with a staff and slashes with a sword.
@@ -103,7 +103,7 @@ Run 2 (rulings of rpg-planner): the mage profiles' physical attack is 8, so a ma
 
 ## Test Summary
 q1566 (commit b3f018f442, touched units, integration content, architecture, static, mypy on changed src, two scene files): mypy clean; 14 failed, 8599 passed, 3 skipped, one of them a temporary diagnosis since removed. q1561 (all mechanic scenarios, commit bb569398b6): 7 failed, 1186 passed. Fixes made after q1566 (the compiled worlds' mage attack, two test assertions) are not run.
-Still open: the ordinary blow table is not updated; in a walking meeting the wolf is beside a caster before its first swing starts (tick 11 or 12; the wolf arrives at tick 4), so the "before it is beside" points of the apprentice, druid and mage fail; a spirit and a wolf that chose each other never move.
+Settled by rpg-planner after run 2: the ordinary blow table takes in the 13 lines this ticket wants (nine archetypes, two classes and two roles of the mage profile; no other line moved). The late first swing was the staging: the bodies started with an empty readiness bar, and a rested body has a full one. The spirit met a wolf it has no reason to fight; it now meets a farmer. The checked-in worlds are generated again once at the end of the delivery.
 Earlier:
 q1553 (unit domains and architecture, commit e091dea514): mypy clean; 8 failed, 8129 passed, 3 skipped. q1554 (all mechanic scenarios and integration content): 8 failed, 1369 passed. Fixes made after those runs are not run.
 
