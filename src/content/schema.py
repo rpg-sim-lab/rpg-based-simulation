@@ -763,9 +763,18 @@ class PursuitSettingsDefinition(CatalogBaseDefinition):
         return self
 
 
+class GoalLandRow(BaseModel):
+    """What the land costs one goal kind (`src.engine.land_cost`)."""
+    model_config = ConfigDict(extra="forbid")
+    priced: bool = Field(..., strict=True, description="False: the goal's score never carries the price of land")
+    stay_ticks: int = Field(..., ge=0, strict=True, description="Ticks the goal keeps the body at its target, where the scorer sets none")
+
+
 class HazardSettingsDefinition(CatalogBaseDefinition):
-    """Schema for the pace of the terrain hazard drain: a one-record family like `defaults`, so the value is part of the catalog fingerprint (the run's identity)."""
+    """Schema for the pace of the terrain hazard drain: a one-record family like `defaults`, so the value is part of the catalog fingerprint (the run's identity).
+    That every goal kind has a row is checked by `src.engine.land_cost`."""
     full_health_ticks: int = Field(..., gt=0, strict=True, description="Ticks in which a level 1.0 region takes a body's whole max_hp, before healing")
+    goals: Dict[str, GoalLandRow] = Field(..., description="goal kind -> whether the land's price is taken off it, and its default stay")
 
 
 class DecisionSettingsDefinition(CatalogBaseDefinition):
