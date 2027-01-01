@@ -40,10 +40,10 @@ class _WithoutNaturalSkills:
 
 
 def _attacker(archetype_id):
-    """A body made the way a catalog spawn is, made sturdy enough to fight the whole run."""
+    """A body made the way a catalog spawn is, made sturdy enough to fight the whole run and hungry enough for a wolf to hunt (past the hunting line, below weakness)."""
     contract = resolved_archetype_to_contract(EntityArchetypeResolver(seed.warmed_catalog()).resolve(archetype_id))
     body = ArchetypeEntityFactory().build_entity(ATTACKER, contract, EntitySpawnContext(position=(0.0, 0.0)), SEED)
-    return dataclasses.replace(body, combat=dataclasses.replace(body.combat, hp=600, max_hp=600))
+    return dataclasses.replace(body, combat=dataclasses.replace(body.combat, hp=600, max_hp=600), biological=dataclasses.replace(body.biological, hunger=65.0))
 
 
 def _world(attacker, target):
