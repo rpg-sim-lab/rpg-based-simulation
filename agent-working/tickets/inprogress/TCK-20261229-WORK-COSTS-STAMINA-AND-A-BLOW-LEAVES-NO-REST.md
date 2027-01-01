@@ -85,6 +85,8 @@ Steps 1 (work has a price), 2 (no return between blows) and 3 (scenes) are writt
 - `action_checks.py` is bound under `resource_harvesting` in the mechanism registry; the unbound-file pin is 303 again.
 - The red unit row was written before the change but not run red: unit folders run only as a queued job.
 - Older unit tests that counted stamina over ticks with an empty bar now stage a full bar: `test_out_of_breath` (the win-back case) and `test_walking_clock` (the weak walker). Reason: nothing comes back while the bar is short.
+- Older scenes that count one tick's stamina (`test_act_proposal_effects_once...`, `test_xp_without_a_level...`): 2 more is gone, because an act, also a refused swing, empties the bar and nothing comes back on that tick. Expectations moved, not re-run.
+- Findings, scenes red after step 2 and left as they are (behaviour, not numbers): `test_a_walker_takes_clearly_fewer_blows...[orc-wolf]`, `test_navigation_target_tracks_a_fleeing_opponents_live_position[the_human_chases]`, `test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decision`. Causes not read. The spider with reach 4 was red before this change.
 - Finding: walking with a short bar is now paid and not won back (a weak wolf that walked 100 ticks from an empty bar ended at 30, not 50 or more). Chapter 01 and 2.367 say so.
 
 - Heavy harvest and paid shift 0.2 a tick. The return of 2 and 8 a tick is in `actions/action_settings.yaml`. The saved fields `regen_rate` and `rest_regen_rate` of the stamina component stay and are no longer read.
@@ -95,10 +97,11 @@ Steps 1 (work has a price), 2 (no return between blows) and 3 (scenes) are writt
 - SimQ coverage: no claim yet; an anchor sample is still to be measured, and no scorer reads stamina rest between blows as far as is known.
 
 ## Test Summary
-See the worker report of run 1.
+- d3a8f4fc86, units, architecture, static: mypy passed; 4 failed, 8588 passed, 3 skipped. One red is the known missing import; three were empty-bar setups, changed in e1bebcd56d and passing in the next run.
+- e1bebcd56d, all scenes and the two unit files: 20 failed, 1229 passed, 2 xfailed, 1 xpassed. The new fight scenes passed. One known red, 3 behaviour findings, 14 one-tick counts and 2 cases of the new hard-hit scene, both edited afterwards and not re-run.
 
 ## Files Changed
-`data/content/actions/`, `src/content/` (action_checks, action_schema, repository), `src/core/` (state, update_models/combat), `src/engine/` (compactor, rpg_depth), `docs/mechanics/01_entity_anatomy.md`, tests.
+`data/content/actions/`, `data/content/combat/blow_settings.yaml`, `src/content/` (action_checks, action_schema, repository, settings_schema), `src/core/` (state, update_models/combat), `src/engine/` (action_apply, apply, compactor, rpg_depth), `registries/mechanisms.yaml`, `docs/mechanics/` (01, 02), `docs/guidelines/intentional_divergences.md`, tests.
 
 ## Completion Summary
 Not started.

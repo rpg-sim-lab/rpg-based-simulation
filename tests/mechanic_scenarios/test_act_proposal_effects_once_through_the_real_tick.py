@@ -38,6 +38,11 @@ def _one_tick(entities, route, **kw):
     return S.tick(S.combat_state(entities, **kw), route)._state
 
 
+def _drained(state, eid):
+    """What the actor's own pool lost. An act empties the bar and nothing comes back while it is short, so the idle control's return is no part of it."""
+    return S.START_STAMINA - state.entities[eid].stamina.current
+
+
 def test_K_a_killing_attack_wears_the_weapon_once_and_advances_the_hunt_once(route):
     """Stamina is NOT asserted here: the kill's XP refills an armed body's hp and stamina to max (apply.py:657-690: stats dirty from the weapon wear and `evolution_level_set` set on every XP gain, evolution.py:121), a finding about main with its own repro and ticket. N, A and R2 carry the drain."""
     after = _one_tick([S.attacker(1, (10.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1)], route)
@@ -50,14 +55,14 @@ def test_N_a_landed_non_kill_wears_the_weapon_once_and_advances_no_quest(route):
     after = _one_tick([S.attacker(1, (10.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1000)], route)
     wear, quest = S.wear_and_quest(after, 1)
     assert after.entities[10].combat.hp < 1000, "the row needs a landed hit"
-    assert (wear - S.START_DURABILITY, quest, S.stamina_spent(after, 1)) == (-1.0, 0.0, 5.0)  # main (-2.0, 0.0, 10.0)
+    assert (wear - S.START_DURABILITY, quest, _drained(after, 1)) == (-1.0, 0.0, 5.0)  # main (-2.0, 0.0, 10.0)
 
 
 def test_A_an_aoe_kill_advances_the_hunt_once_and_drains_ten_stamina_once(route):
     payload = {"action": "AOE_ATTACK", "target_pos": (11.0, 10.0), "radius": 1}
     after = _one_tick([S.attacker(1, (10.0, 10.0), payload), S.victim(10, (11.0, 10.0), 1)], route)
     _, quest = S.wear_and_quest(after, 1)
-    assert (quest, S.stamina_spent(after, 1)) == (1.0, 10.0)  # main (2.0, 20.0)
+    assert (quest, _drained(after, 1)) == (1.0, 10.0)  # main (2.0, 20.0)
 
 
 def test_A2_an_aoe_kill_of_the_target_and_of_a_splash_victim_pays_xp_and_creates_no_coin(route):
@@ -77,7 +82,7 @@ def test_R2_the_attacker_refused_on_the_dead_target_changes_nothing(route):
     w1, q1 = S.wear_and_quest(after, 1)
     w2, q2 = S.wear_and_quest(after, 2)
     # attacker 2 (this row's own claim) is asserted FIRST: on main attacker 1 also fails (-2.0, 2.0), which is K's cause, and must not hide this row's point
-    assert (w2 - S.START_DURABILITY, q2, S.stamina_spent(after, 2)) == (0.0, 0.0, 0.0), "main: the refused swing kept the proposal's wear (-1.0), quest step (+1) and stamina"
+    assert (w2 - S.START_DURABILITY, q2, _drained(after, 2)) == (0.0, 0.0, 0.0),"main: the refused swing kept the proposal's wear (-1.0), quest step (+1) and stamina"
     assert (w1 - S.START_DURABILITY, q1) == (-1.0, 1.0)
 
 
@@ -100,7 +105,7 @@ def test_S1u_the_same_skill_by_an_unarmed_body_lands_once_and_drains_stamina_onc
     a = after.entities[1]
     assert after.entities[10].combat.hp < 1000, "the skill must land (on main it never did)"
     assert "power_strike" in a.identity.cooldowns
-    assert S.stamina_spent(after, 1) == one_drain, "stamina drained once"
+    assert _drained(after, 1) == one_drain, "stamina drained once"
 
 
 def _refill(state, eid):
