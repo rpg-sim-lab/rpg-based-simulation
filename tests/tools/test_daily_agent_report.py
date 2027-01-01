@@ -456,6 +456,18 @@ def test_the_report_is_posted_once_to_the_private_issue(post: Callable) -> None:
     assert MARKER_LINE in body and "The written text is missing today" in body
 
 
+def test_the_report_says_when_the_status_page_could_not_be_written(post: Callable, tmp_path: Path) -> None:
+    """One line, and only then."""
+    board = tmp_path / "_seat_board"
+    board.mkdir()
+    (board / "target.json").write_text("{}", encoding="utf-8")
+    (board / "failure.json").write_text(json.dumps({"at": "2026-03-10T01:00:00+00:00", "error": "OSError"}),
+                                        encoding="utf-8")
+    gh = _Gh()
+    post(gh, {"repo": TARGET, "issue": 7})
+    assert "Status page: the last write failed at 2026-03-10T01:00:00+00:00 (OSError)." in gh.sent[0][1]
+
+
 @pytest.mark.parametrize("target, visibility", [
     (None, "PRIVATE"),
     ({"repo": TARGET}, "PRIVATE"),
