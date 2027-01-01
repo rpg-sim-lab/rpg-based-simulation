@@ -39,9 +39,8 @@ class ProgressionShaper:
     (`IdentityUpdate`): every event except `progression_plateau_detected` reads an already-typed
     delta field directly — `evolution_points_delta`/`evolution_level_set`/`learned_skills`
     (confirmed a per-tick accumulator, not a full-snapshot replacement, by tracing its
-    construction site: `src/engine/evolution.py:122-125`'s
-    `learned_skills=list(set(id_upd.learned_skills + skills_to_learn))` unions newly-unlocked
-    skill IDs into whatever the update already carries)/`traits_add`/`breakthroughs_add`/
+    construction site, `EvolutionSystem.evaluate`, which adds the newly learned skill IDs to
+    whatever the update already carries)/`traits_add`/`breakthroughs_add`/
     `unspent_ap_delta`. `progression_plateau_detected` is cross-tick derived (XP unchanged for
     `_XP_PLATEAU_TICKS`, or level>=5 with zero skills) — same shaper-local per-run state pattern
     `StrategyShaper` already established for `belief_stale`/`route_family_first_use`, not new

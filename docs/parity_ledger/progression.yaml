@@ -1260,7 +1260,7 @@
   support_boundary: null
 - id: PROG-114
   text: 'When an entity gains a skill not previously in learned_skills, EventExtractor
-    emits skill_unlocked (event_category=lifecycle) with payload skill_id. One event
+    emits skill_unlocked (event_category=lifecycle) with payload skill_id and source. One event
     per newly added skill per tick. (TCK-20260701-SIMQ-EMIT-PROGRESSION)
 
     '

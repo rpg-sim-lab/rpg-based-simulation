@@ -27,7 +27,7 @@ Simulates "tunnel vision" and cognitive limits. Entities filter their viewport b
 
 ---
 
-## 🏛️ Pillar 2: The Body (Genetic Determinism)
+## 🏛️ Pillar 2: The Body (Born Different)
 *Ensuring every entity is a unique, persistent agent.*
 
 ### 2.1 Birth Talent

@@ -625,7 +625,7 @@ class IdentityComponent:
 
 @dataclass(frozen=True, slots=True)
 class AptitudeComponent:
-    """Genetic multipliers for stat growth (Pillar 2)."""
+    """Multipliers for attribute growth (Pillar 2)."""
     learning_rate: float = 1.0
     stamina_efficiency: float = 1.0
     str_apt: float = 1.0

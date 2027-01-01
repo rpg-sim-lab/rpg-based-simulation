@@ -22,7 +22,7 @@ Define the complete attribute progression law: how entities accumulate XP, when 
 
 ## RPG Meaning
 
-Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain attribute points that are spent at once (each body places its points on strength, vitality, endurance, agility, perception and spirit by its own life) and hero-role bodies unlock specific skills at set levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
+Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain attribute points that are spent at once (each body places its points on strength, vitality, endurance, agility, perception and spirit by its own life) and learn each offered skill whose requirements they meet, whatever their role. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
 
 ---
 

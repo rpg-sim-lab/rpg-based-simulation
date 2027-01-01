@@ -1062,25 +1062,14 @@ mechanisms:
       - src/content/requirements.py::meets
       - src/content/requirements.py::body_facts
       - src/content/skill_checks.py::check_skill_unlocks
-    # Since TCK-20261227-SKILLS-BY-NATURE-AND-NEED the callers are `level_offers` and `learnable`, for every role; the note below describes the hero-only function it replaced (deleted).
     verified:
-      instrument: code_trace
+      instrument: scenario
       verdict: observed
-      date: "2026-09-20"
+      date: "2027-01-01"
       note: >-
-        TCK-20260920-MECHANISM-ENTITY-LAYER-UNBOUND-CLAIMS-RESOLUTION. Real, wired implementation:
-        `LevelingService.get_unlocked_skills()` (`src/progression/leveling.py`), called from
-        `EvolutionSystem.evaluate()` (`src/engine/evolution.py:119`,
-        `skills_to_learn.extend(LevelingService.get_unlocked_skills(lvl))`) for HERO-role entities
-        on level-up -- a real, non-test caller in the authoritative apply path, not merely defined.
-        Method-level binding used (not class- or file-level) because `LevelingService` also
-        implements unrelated leveling concerns via other methods (`get_xp_required`,
-        `process_progression`, `recalculate_combat_stats`, already bound to `readiness_speed_scaling`
-        below) -- previously left unbound for exactly this reason
-        (TCK-20260917-MECHANISM-IMPLEMENTED-BY-COVERAGE-EXTENSION) until method-level binding syntax
-        existed. State stays `partial`, not re-verified upward to `done` here (out of scope for a
-        binding-only pass) -- this confirms the code exists and is wired, not that its real-world
-        outcome is fully verified.
+        TCK-20261227-SKILLS-BY-NATURE-AND-NEED: `EvolutionSystem.evaluate()` asks `learnable(level_offers(...), ...)` at every level-up, for every role. Seen through
+        the real kernel (tests/mechanic_scenarios/test_any_body_that_meets_a_skill_learns_it.py): a goblin that reaches level 2 learns Power Strike, an equally strong
+        troll with small wits does not, and with no offer nobody learns. State stays `partial`: how often bodies reach the levels in long play is not measured here.
   - id: breakthrough_bonuses
     layer: entity
     summary: "Breakthroughs would give a creature lasting stat bonuses. The bonuses can be applied, but nothing in the world grants a breakthrough yet, so they do not show up in play."

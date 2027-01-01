@@ -9,6 +9,7 @@ from src.content.progression_settings import progression_settings
 from src.content.requirements import LearnerFacts, body_facts, meets
 from src.content.settings_schema import BodyRequirement, SkillDefinition
 from src.content.skills import Offer, learnable, level_offers
+from src.core.birth_gift import BirthGift
 from src.core.state import AttributeComponent, AuthoritativeState, PersonalityComponent
 from src.core.updates import EntityUpdate, IdentityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
@@ -79,6 +80,15 @@ def test_this_levels_own_points_count(monkeypatch):
     grown = _level_up(body)
     assert body.attributes.strength < _power_strike_strength() <= grown.attributes.strength
     assert set(grown.identity.learned_skills) == {"power_strike"}
+
+
+def test_a_gifted_body_gets_the_skill_sooner_than_its_equal_brother(monkeypatch):
+    """The gift's extra points of the level are placed before the skills are asked."""
+    _no_taste_no_chance(monkeypatch)
+    brother = _goblin(strength=4)
+    gifted = dataclasses.replace(brother, lifecycle=dataclasses.replace(brother.lifecycle, birth_gift=BirthGift("legendary")))
+    assert set(_level_up(brother).identity.learned_skills) == set()
+    assert set(_level_up(gifted).identity.learned_skills) == {"power_strike"}
 
 
 @pytest.mark.parametrize("first, second", [("swift_reflexes", "fireball"), ("fireball", "swift_reflexes")])
