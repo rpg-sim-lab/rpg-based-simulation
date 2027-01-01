@@ -36,7 +36,7 @@ files 4; src 0; layers 1
 Sent by lead-planner-u24: the direct way of working, until now u24 only, holds on ubuntu too (rpg-private#2 8277887841).
 
 ## Scope
-Four rows of the common rules page, and the places in the delivery guide and the message guide that limited the rule to u24.
+Five rows of the common rules page, and the places in the delivery guide and the message guide that limited the rule to u24.
 
 ## Out of Scope
 The fresh reviewer (#1093 8248399543) and who reads the daily reports (#1093 8189113021) stay u24 only.
@@ -76,6 +76,8 @@ Revert the commit; the rule is then u24 only again.
 
 ## Implementation Notes
 The guide said that the lead checks the design review when it hands the owner a merge command. Leads no longer hand over these commands, so the sentence now names the planner that asks for the merge, and the test that pins the sentence follows it.
+
+Added after the close, on the lead's word: the planner no longer sends the lead every design review, only what #1093 8177692824 names (guide and the row #1093 7800006115), and the guide names the current milestone epic.
 
 ## Test Summary
 The files in tests/tools and tests/static that name the changed documents: 897 passed. The format check of both rules pages is OK.
