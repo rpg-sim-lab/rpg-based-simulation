@@ -147,6 +147,8 @@ Scene files that count blow ticks (of 31 run; they pass with a swing of one tick
 - `test_combat_attributes_real_fight_outcome_value_differential.py`: 1 case.
 - `test_a_defender_that_keeps_hitting_keeps_its_report.py`: 3 cases.
 
+Step 3b, open for rpg-planner: `test_combat_engage_objective_kind_through_kernel.py::test_control_a_timid_body_that_breaks_off_leaves_the_foe_alone` fails with `[(19, 2)]`, also on 58a1d42f52, and passes with swings of one tick (q1458). It counts no blow ticks. Trace (q1459): body 1 starts a swing at tick 13 on body 2 beside it; body 2 flees at tick 15, is hit at tick 18 from 4 tiles off, and holds STRIKE on body 1 again at tick 20. Scene and code unchanged. The other red scenes of that run are the tick-counting ones listed above (2 cases of `conflict04_fighter_holds_between_blows`, 3 of `a_defender_that_keeps_hitting`).
+
 One case is about order, not time: in the queued-attack case of the same-tick kill, both bars are full and the draw now lets the victim (the higher id) strike first. Its expectation is not changed; it needs a ruling.
 
 Earlier:
