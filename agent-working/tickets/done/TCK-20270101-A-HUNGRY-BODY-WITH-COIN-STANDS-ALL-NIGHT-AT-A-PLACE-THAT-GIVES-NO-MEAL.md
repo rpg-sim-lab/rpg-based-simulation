@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL
-phase: inprogress
+phase: done
 date: 2027-01-01
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL
 
 ## Title
-A hungry body with coin stands all night at a place that gives no meal
+A search for food that cannot go on now ends, and the body does the next thing
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -49,11 +49,11 @@ A hungry body with coin that knows no inn walks at dusk to the nearest known tow
 A visit that the place refuses (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE). Asking somebody the way (TCK-20261228-ONE-BODY-TELLS-ANOTHER-OF-ONE-PLACE-FACE-TO-FACE). No new record, no new number.
 
 ## Acceptance Criteria
-- [ ] The cause is shown on a trace before the change.
-- [ ] rpg-designer's rule is written in the Bible.
-- [ ] Real kernel, human and orc, coin in hand, a shop known and no inn, start at dusk: never more than 100 ticks awake on one tile for hunger, sleeps or rests away from the door, finds the inn in the morning and eats. Control 1: the same start in the morning. Control 2: a goblin, which sees at night, searches on (rpg-designer, 2027-01-02).
-- [ ] Unit: a body that can pay and has spare goods does not choose a shop for food.
-- [ ] After the merge, in the daily world report: long stands on hunger at night. Wrong if more bodies starve because they now sleep hungry.
+- [x] The cause is shown on a trace before the change.
+- [x] rpg-designer's rule is written in the Bible.
+- [x] Real kernel, human and orc, coin in hand, a shop known and no inn, start at dusk: never more than 100 ticks awake on one tile for hunger, sleeps or rests away from the door, finds the inn in the morning and eats. Control 1: the same start in the morning. Control 2: a goblin, which sees at night, searches on (rpg-designer, 2027-01-02).
+- [x] Unit: a body that can pay takes one look at a town through any place it knows there (rpg-designer, 2027-01-02; replaces "does not choose a shop for food").
+- [ ] After the merge (stays open until then), in the daily world report: long stands on hunger at night. Wrong if more bodies starve because they now sleep hungry.
 
 ## Related Tickets
 - TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE (found on the way; changes the first step of the same search)
@@ -92,7 +92,7 @@ Revert the pull request.
 - Tried: counting every awake stand. The body sleeps (40 debt is soon slept off), wakes in the night with no goal at all and stands 324 ticks until sleep bids again: the gap rpg-designer named on 2027-01-02. The scene counts stands under a hunger goal, as the acceptance says. Also seen: at dusk, after the search ended, the gear goal walked the body to the shop before it rested.
 - Changed old tests: `test_at_dawn_the_probe_passes_...` is now `test_a_search_closed_for_darkness_ends_its_project_and_is_open_again_at_dawn` (rule of 2027-01-01, replaces "held on its project", 2026-12-09 (b)); `test_a_place_that_refused_the_body_is_no_first_step` uses a broke body (rule 4: a sale helps only a body that lacks the price of a meal).
 - Changed old tests (second pass, same rule of 2027-01-01 that ends a search closed for darkness): the seven rows of `test_project_lookup_live_record_first.py` about a running search staged their scene at midnight; the scene is now in daylight, no assertion changed (two duplicate import lines and a missing blank fixed with it). `test_project_end_sites.py` lists `ai/goals/live_record_route.py` as a caller of `end_record`.
-- Left: Bible ch04, divergences and parity (plan step 3); the daily world report watch; wide tests and world pins (none measured here).
+- Docs written after the build: Bible ch04, divergences 2.375 to 2.378, STRAT-386 to 389.
 - Decided (rpg-designer, 2027-01-02, after review): "A body that can pay and knows no place that serves meals takes one look at a town it knows through any place there, if that town has not refused it, with or without goods to sell. The look is over when that cell is searched. This look comes before the blind search of unswept cells; with several such towns the nearest goes first. The cell's ordinary searched mark keeps the body from going back; no new record. When the mark has faded it may look again." Built as: every known place in a town helps such a body unless the place refused it (`_can_help_now`). This replaces rule 4 of 2027-01-01 for the look ("only a place that serves a meal or whose sign is unread").
 - Measured (scene, human with 284 coin, forest by day, shop 70 tiles off): the walk to town starts at tick 80 after 3 forest cells (`search_look_wait_cells`), meal at tick 220, with goods and without. `look_open` is unchanged.
 - Decided (rpg-designer, 2027-01-02, after review): a search also ends when the SEARCH step says `SEARCHED_OUT` (`hunger_way_closed` asks the step itself, and only for a body whose current step is the search). It opens again when a mark has faded or a food place is learned. A step closed for another reason is left as it is.
@@ -102,10 +102,29 @@ Revert the pull request.
 - Moved pins: none measured (no world report or measurement run on this host).
 
 ## Test Summary
-`tests/mechanic_scenarios/test_a_search_in_the_dark_ends_and_the_body_sleeps.py` (human, orc; controls: morning start, goblin, known inn), unit rows in `test_opening_steps.py`, `test_search_step.py`, `test_the_choice_of_a_place.py`: green.
+- Real kernel: `test_a_search_in_the_dark_ends_and_the_body_sleeps.py` (human and orc; controls morning, goblin that sees at night, known inn) and `test_a_paying_body_looks_at_a_town_and_a_searched_out_search_ends.py` (a shop 70 tiles off; a small world without an inn).
+- Units: `test_hunger_way_closed.py`, rows in `test_opening_steps.py`, `test_search_step.py`, `test_the_choice_of_a_place.py`.
+- Wide runs of the six tickets together (fast set). On c1e25be5c: units 17,401 passed, integration 1,429, arena and regression 409. On f58c0b3bf, after the review changes: mechanic scenes 1,178 passed; units of the brain, engine, observability and tools 9,390; tests of the tools 9,967; API, docs and architecture 1,389.
+- What failed there: five arena tests, the 5k run and the bravery quartile, all known failures on main (rpg-planner owns them); one worker-sandbox test expects its folder under /tmp and passes there.
 
 ## Files Changed
-- `src/ai/goals/live_record_route.py`, `src/ai/goals/opening_steps.py`, `src/systems/strategic_systems/intelligence.py`
-- the test files above, `tests/unit/ai/test_hunger_way_closed.py`
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/parity_ledger/strategic_cognition.yaml
+- src/ai/goals/live_record_route.py
+- src/ai/goals/opening_steps.py
+- src/systems/strategic_systems/intelligence.py
+- tests/mechanic_scenarios/test_a_finished_goal_is_followed_in_the_kernel.py
+- tests/mechanic_scenarios/test_a_paying_body_looks_at_a_town_and_a_searched_out_search_ends.py
+- tests/mechanic_scenarios/test_a_search_in_the_dark_ends_and_the_body_sleeps.py
+- tests/unit/ai/test_hunger_way_closed.py
+- tests/unit/ai/test_opening_steps.py
+- tests/unit/ai/test_search_step.py
+- tests/unit/engine/test_the_choice_of_a_place.py
+- tests/unit/strategic/test_project_end_sites.py
+- tests/unit/strategic/test_project_lookup_live_record_first.py
 
 ## Completion Summary
+A search for food ends when the body cannot see to search or has searched every cell, and opens again by itself (light, a faded mark, a food place learned). In the night scene a human and an orc stood awake 950 to 975 ticks at a door; now the longest stand under the hunger goal is 20, they sleep, and eat at world time 3,399 instead of about 4,000. A body that can pay and knows no place with meals looks once at a town through any place it knows there: shop 70 tiles off, three nearer cells first, meal at tick 220.
+
+Changed from the acceptance list: a shop is again worth a look for a body that can pay (rpg-designer, 2027-01-02). Known gap: hungry in the dark and not tired, or with everything searched, the body stands without a goal until sleep bids. The daily world report after the merge is watched by rpg-planner-ubuntu.

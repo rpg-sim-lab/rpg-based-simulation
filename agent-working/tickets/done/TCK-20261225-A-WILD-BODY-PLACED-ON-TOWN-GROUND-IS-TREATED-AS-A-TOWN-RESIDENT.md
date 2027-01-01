@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P2
 audience: agent
 ticket_id: TCK-20261225-A-WILD-BODY-PLACED-ON-TOWN-GROUND-IS-TREATED-AS-A-TOWN-RESIDENT
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261225-A-WILD-BODY-PLACED-ON-TOWN-GROUND-IS-TREATED-AS-A-TOWN-RESIDENT
 
 ## Title
-A wild body placed on town ground is treated as a town resident
+A town draws only a body that keeps coin
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -86,12 +86,13 @@ Revert the PR.
 - Changed old test: `test_a_finished_goal_is_followed_in_the_kernel.py`, plant eater row from seed 43 to 42. On seed 43 its only goal was the walk to the town centre, the fault this ticket removes; on seed 42 it rests to recover, as the row says.
 
 ## Test Summary
-`tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py`: 6 passed. mypy: no new error.
+- Units: `tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py` (wild body on town ground not scored, resident scored). One seed of `test_a_finished_goal_is_followed_in_the_kernel.py` was changed: that plant eater's only goal had been the walk to town.
+- Wide runs of the six tickets together (fast set). On c1e25be5c: units 17,401 passed, integration 1,429, arena and regression 409. On f58c0b3bf, after the review changes: mechanic scenes 1,178 passed; units of the brain, engine, observability and tools 9,390; tests of the tools 9,967; API, docs and architecture 1,389.
+- What failed there: five arena tests, the 5k run and the bravery quartile, all known failures on main (rpg-planner owns them); one worker-sandbox test expects its folder under /tmp and passes there.
 
 ## Files Changed
-- `src/ai/goals/scorers.py`
-- `tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py`
-
+- src/ai/goals/scorers.py
+- tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py
 
 ## Completion Summary
-
+The return to town is scored only for a body that keeps coin and only while the town is not held against it. Where a body was placed says nothing any more.

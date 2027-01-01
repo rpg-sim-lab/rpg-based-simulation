@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST
 
 ## Title
-A hungry plant eater standing where a town and wild land overlap searches the town first and does not reach the cover beside it
+A body no town can feed searches the town last
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -89,17 +89,24 @@ Revert the PR.
 - Seen failing before the change: the scene row, the wolf row (both wild regions, town cells last) and the homed row. The human-with-coin row and the town-only row are guards and pass before and after.
 - Moved pins: none measured (no world report or measurement run on this host).
 - Finding, not changed: `test_a_finished_goal_is_followed_in_the_kernel.py`, the two `small_plant_eater-43` rows, fail on this branch with and without item 4. They pass when `_uses_town` is set back to not asking `keeps_coin` (87b6cd616, TCK-20261225-A-WILD-BODY-PLACED-ON-TOWN-GROUND-IS-TREATED-AS-A-TOWN-RESIDENT): the setup expects the hurt plant eater's twin to hold a goal.
-- Left: that finding; Bible ch04, divergences and parity (plan step 3); acceptance 4 (daily world report).
+- Docs written after the build: Bible ch04, divergences 2.375 to 2.378, STRAT-386 to 389. The finding above was the walk to town itself; the row uses another seed.
 - Decided (rpg-designer, 2027-01-02, after review): a body that keeps no coin is helped by no building, also one whose sign shows no service (town hall, healer hut), so the first search step never sends it to one (`_can_help_now`, `src/ai/goals/opening_steps.py`).
 - Seen failing before this change: wolf and small plant eater took a known town hall as their first target.
 - Changed old tests (rule of 2027-01-02, above): the two rule-0 rows of `test_search_step.py` that walked a wolf to a known smithy use a broke human; no assertion changed. Moved pins: none measured.
 
 ## Test Summary
-`tests/unit/strategic` and `tests/unit/ai`: 1633 passed. `test_search_cells.py` and `test_grazing_on_plant_cover.py`: 68 passed. Search, curious-walk and errand scene and unit files by name: 349 passed, 2 failed (the finding above).
+- Units: `test_search_cells.py`, `test_search_step.py`. Real kernel in a shipped world: `test_grazing_on_plant_cover.py`, its known-failing marker removed.
+- Wide runs of the six tickets together (fast set). On c1e25be5c: units 17,401 passed, integration 1,429, arena and regression 409. On f58c0b3bf, after the review changes: mechanic scenes 1,178 passed; units of the brain, engine, observability and tools 9,390; tests of the tools 9,967; API, docs and architecture 1,389.
+- What failed there: five arena tests, the 5k run and the bravery quartile, all known failures on main (rpg-planner owns them); one worker-sandbox test expects its folder under /tmp and passes there.
 
 ## Files Changed
-- `src/engine/search_cells.py`
-- `tests/unit/engine/test_search_cells.py`, `tests/mechanic_scenarios/test_grazing_on_plant_cover.py`
+- src/ai/goals/opening_steps.py
+- src/engine/search_cells.py
+- tests/mechanic_scenarios/test_grazing_on_plant_cover.py
+- tests/unit/ai/test_search_step.py
+- tests/unit/engine/test_search_cells.py
 
 ## Completion Summary
+A body that keeps no coin starts its search from the wild land it stands on and takes the town's cells last in each ring; no building is a place to look for food for it. The plant eater of the ticket reaches the cover 15 tiles away at tick 468, after the night, where it never did before. A body with coin searches as before.
 
+The town comes last inside each ring, not after the whole area; what grows on the wild land is not judged. Starved per kind in the daily world report is watched after the merge.

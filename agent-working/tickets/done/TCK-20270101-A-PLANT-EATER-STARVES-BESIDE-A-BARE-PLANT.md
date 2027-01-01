@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT
-phase: inprogress
+phase: done
 date: 2027-01-01
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT
 
 ## Title
-A plant eater stands hungry beside a plant it has eaten bare
+A plant eaten bare ends the visit
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -43,9 +43,9 @@ Found by rpg-planner in a daily run: a plant eater loses health on one tile for 
 Food yields and regrowth times.
 
 ## Acceptance Criteria
-- [ ] The cause is shown on a trace before the change.
-- [ ] Real kernel, two kinds of plant eater: beside a bare plant and knowing a nearer way than the wait, the body goes there and eats.
-- [ ] It does not turn back to the same bare plant. Control: a plant with enough left keeps the body.
+- [x] The cause is shown on a trace before the change.
+- [x] Real kernel, two kinds of plant eater: beside a bare plant and knowing a nearer way than the wait, the body goes there and eats.
+- [x] It does not turn back to the same bare plant. Control: a plant with enough left keeps the body.
 
 ## Related Tickets
 - TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL (same batch)
@@ -81,13 +81,20 @@ Revert the pull request.
 - Decided: the end check is `hunger_way_closed` in `src/ai/goals/live_record_route.py`, beside `errand_record_closed`; the step counts as a node step only when the remembered node stands at the step's tile, because a building and a node can share a number.
 - Seen failing before the change: on both kinds the body stayed on the bare plant (hunger rising, never at the other one).
 - Tried: a goblin control with 20 charges ran the plant dry by gathering; the control plant now has 500.
-- Left: Bible ch04 and parity (plan step 3); carcass targets were not probed. Moved world pins: none measured (no long run).
+- Docs written after the build: Bible ch04, divergences 2.375 to 2.378, STRAT-386 to 389.
 
 ## Test Summary
-`tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py` (small plant eater and goblin; control with plenty of charges) and `tests/unit/ai/test_hunger_way_closed.py`: 10 passed. The hunger and search test files of the investigation: green.
+- Real kernel: `test_a_bare_plant_ends_the_visit.py` (small plant eater and goblin; control: a plant with enough left keeps the body). Units: `test_hunger_way_closed.py`.
+- Wide runs of the six tickets together (fast set). On c1e25be5c: units 17,401 passed, integration 1,429, arena and regression 409. On f58c0b3bf, after the review changes: mechanic scenes 1,178 passed; units of the brain, engine, observability and tools 9,390; tests of the tools 9,967; API, docs and architecture 1,389.
+- What failed there: five arena tests, the 5k run and the bravery quartile, all known failures on main (rpg-planner owns them); one worker-sandbox test expects its folder under /tmp and passes there.
 
 ## Files Changed
-- `src/ai/goals/live_record_route.py`, `src/systems/strategic_systems/intelligence.py`
-- the two test files above
+- src/ai/goals/live_record_route.py
+- src/systems/strategic_systems/intelligence.py
+- tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py
+- tests/unit/ai/test_hunger_way_closed.py
 
 ## Completion Summary
+A body that remembers the plant it eats at as bare ends the visit and goes to another it knows, or searches. It does not wait, because it does not know how long the plant stays bare; its own memory keeps it from turning back. The control "it stays when the other plant is farther than the wait" was dropped by rpg-designer.
+
+Carcasses were not examined.

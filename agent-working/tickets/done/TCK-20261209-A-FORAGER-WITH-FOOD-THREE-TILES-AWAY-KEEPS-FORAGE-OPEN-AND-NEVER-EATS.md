@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS
-phase: inprogress
+phase: done
 date: 2026-12-09
 tags: [cognition]
 ---
@@ -12,10 +12,10 @@ tags: [cognition]
 # TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS
 
 ## Title
-A goblin with food 3 tiles away keeps its forage step open for 1376 ticks and does not eat
+A forager leaves a bare plant for the one it knows nearby
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -83,9 +83,14 @@ Revert the fix commit.
 - Left: the `USE_OPEN_NO_EAT` figure on the gate worlds and the 11-19 hunger rows were not measured (no measurement form on this host).
 
 ## Test Summary
-`test_a_forager_with_food_three_tiles_from_a_bare_thicket_eats_soon` in `tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py`: passes (meal within 60 ticks).
+- Real kernel: the forager scene of `test_a_bare_plant_ends_the_visit.py`. Units: `test_hunger_way_closed.py`.
+- Wide runs of the six tickets together (fast set). On c1e25be5c: units 17,401 passed, integration 1,429, arena and regression 409. On f58c0b3bf, after the review changes: mechanic scenes 1,178 passed; units of the brain, engine, observability and tools 9,390; tests of the tools 9,967; API, docs and architecture 1,389.
+- What failed there: five arena tests, the 5k run and the bravery quartile, all known failures on main (rpg-planner owns them); one worker-sandbox test expects its folder under /tmp and passes there.
 
 ## Files Changed
-- `tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py`
+- tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py
 
 ## Completion Summary
+The forager held its goal on a plant it had eaten bare. The visit now ends, and it walks to the plant three tiles away and eats within 60 ticks. One cause, one change with TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT.
+
+Not measured: how often bodies stand with forage open and do not eat in the long worlds (the daily world report shows it after the merge). The episode of 2026-12-09 itself was not played again.

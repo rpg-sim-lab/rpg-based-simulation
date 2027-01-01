@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING
-phase: inprogress
+phase: done
 date: 2026-12-27
 tags: [cognition]
 ---
@@ -12,10 +12,10 @@ tags: [cognition]
 # TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING
 
 ## Title
-A paused search whose time is over still interrupts another goal, and ends at once
+A paused errand past its time ends before the choice
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -45,8 +45,8 @@ Found by the finished-diff check of PR #1456 together with the curious search (m
 - Item 2: at most one goal pass (10 ticks) of walking; kept as it is unless item 1's change also covers it.
 
 ## Acceptance Criteria
-- [ ] A body with a paused search past its time keeps its running goal; the search ends with TIME_SPENT.
-- [ ] Control: the same search inside its time is resumed by the margin rule.
+- [x] A body with a paused search past its time keeps its running goal; the search ends with TIME_SPENT.
+- [x] Control: the same search inside its time is resumed by the margin rule.
 
 ## Related Tickets
 - TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN
@@ -83,14 +83,18 @@ Revert the PR that lands it.
 - Seen failing before the change: the four past-time rows (the record was taken up again and stayed `ACTIVE`).
 - Failing on 8911eb54d before this change, not touched here: seven rows of `test_project_lookup_live_record_first.py` (their scenes run at `world_time` 0, so the hunger search now ends in the dark) and `test_project_end_sites.py::test_the_files_that_end_a_project_are_the_known_ones` (`ai/goals/live_record_route.py` is not listed).
 - Moved world pins: none measured. Old tests changed: none.
-- Left: Bible ch04 and the divergence note (planner step).
+- Docs written after the build: Bible ch04, divergences 2.375 to 2.378, STRAT-386 to 389.
 
 ## Test Summary
-- `test_project_lookup_live_record_first.py`: six new rows (explore and ask; at, past and inside `until_tick`), all pass.
-- Eight files of paused, quest, errand and curiosity tests: 184 pass, the 8 rows named above fail.
+- Units: `tests/unit/strategic/test_project_lookup_live_record_first.py`.
+- Wide runs of the six tickets together (fast set). On c1e25be5c: units 17,401 passed, integration 1,429, arena and regression 409. On f58c0b3bf, after the review changes: mechanic scenes 1,178 passed; units of the brain, engine, observability and tools 9,390; tests of the tools 9,967; API, docs and architecture 1,389.
+- What failed there: five arena tests, the 5k run and the bravery quartile, all known failures on main (rpg-planner owns them); one worker-sandbox test expects its folder under /tmp and passes there.
 
 ## Files Changed
-- `src/core/strategic.py`
-- `tests/unit/strategic/test_project_lookup_live_record_first.py`
+- src/core/strategic.py
+- tests/unit/strategic/test_project_lookup_live_record_first.py
 
 ## Completion Summary
+A paused curious search, ask or lesson whose own time is over ends before the goals are scored, so it cannot interrupt the running goal only to end.
+
+One that learned its place while paused also ends as out of time, not as arrived.
