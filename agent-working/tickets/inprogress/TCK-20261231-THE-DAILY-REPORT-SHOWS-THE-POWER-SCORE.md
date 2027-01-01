@@ -83,13 +83,21 @@ Side work, behind the planned changes of the game.
 Revert the pull request.
 
 ## Implementation Notes
-Not started.
+- Numbers per run: `nightly_batch_power.py`, filled into the cell's `power` key by `nightly_batch_metrics.power`. Page: `daily_report_power.py`.
+- The start event's tick is the blow row's tick (both the state after apply), so only an event on a fight's first tick is used.
+- Of two first blows in one tick, the first row of the record is taken as "began".
+- A helper whose every blow lands on the same tick as a partner's is not seen: the record keeps one attacker per struck body and tick.
+- Smaller choices are in plan.md, "Changes made while building". Not yet tried on a real run.
 
 ## Test Summary
-Not started.
+Queued check not yet run.
 
 ## Files Changed
-None.
+- `tools/test_architecture/nightly_batch_power.py`, `daily_report_power.py` (new)
+- `tools/test_architecture/nightly_batch_metrics.py`, `nightly_batch_activity.py`, `daily_report_sections.py`, `daily_report_growth.py`
+- `tools/test_architecture/nightly_batch/daily_report_activity.yaml`
+- `tests/unit/tools/test_nightly_batch_power.py`, `test_daily_report_power.py` (new), `test_daily_report_growth.py`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
 Not started.

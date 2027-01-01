@@ -45,3 +45,10 @@ Title `### How strong are they?` Use the kinds' plain names and order of the gro
 Under the pairs table of `daily_report_growth.py` add the sentence: "Full health only: bodies that differ in strength, endurance, agility, perception or spirit do not show here."
 
 ## 4. Runbook: one row for the new part and one short paragraph on how a fight is put together.
+
+## Changes made while building
+
+- `power_of` takes no `kind_of`: the beginner's kind is in the blow row, and each living body is passed with its kind.
+- The settings are named `gap_ticks`, `equal_up_to` (1.2), `double` (2) and `watch_fewest`.
+- The watch line picks the kind with the largest share of such fights (among kinds with `watch_fewest` fights or more), then the largest count.
+- The record keeps one attacker per struck body and tick, so a helper whose every blow lands on the same tick as a partner's is not seen. Said in the runbook.
