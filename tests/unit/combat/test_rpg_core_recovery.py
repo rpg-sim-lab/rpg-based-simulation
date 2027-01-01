@@ -6,14 +6,9 @@ from src.engine.executor import LocalSequentialExecutor
 from src.platform.rng import DeterministicRNG
 from src.config.loader import ConfigLoader
 from src.engine.pipeline import AuthoritativeApplyPipeline
-from tests.helpers.swing import one_tick_swings
 
-
-@pytest.fixture(autouse=True)
-def _short_swings():
-    """These ask what a blow does, not when it lands."""
-    with one_tick_swings():
-        yield
+# Blows land at once: these ask what a blow does, not when it lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def test_combat_progression_rewards():

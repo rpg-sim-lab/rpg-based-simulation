@@ -21,14 +21,9 @@ from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.domain.action_router import ActionRouter
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
-from tests.helpers.swing import one_tick_swings
 
-
-@pytest.fixture(autouse=True)
-def _short_swings():
-    """These ask who may strike, not when the blow lands."""
-    with one_tick_swings():
-        yield
+# Blows land at once: these ask who may strike, not when the blow lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 
 REJECTED_POSTURES = ["watch", "avoid", "panic_flee", "retreat"]

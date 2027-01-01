@@ -12,14 +12,9 @@ from src.core.enums import Faction, ReasonCode
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
-from tests.helpers.swing import one_tick_swings
 
-
-@pytest.fixture(autouse=True)
-def _short_swings():
-    """These ask what a refused or a taken attack writes, not when it lands."""
-    with one_tick_swings():
-        yield
+# Blows land at once: these ask what a refused or a taken attack writes, not when it lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _fighter(eid, pos, faction, readiness=100.0):

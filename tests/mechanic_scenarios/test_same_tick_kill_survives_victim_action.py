@@ -26,14 +26,9 @@ from tests.mechanic_scenarios.test_combat_death_trace_encounterability import (
     _compile_world,
     _force_lethal_attack,
 )
-from tests.helpers.swing import one_tick_swings
 
-
-@pytest.fixture(scope="module", autouse=True)
-def _swings_land_at_once():
-    """The scenes ask what survives a kill inside one pass, so the kill has to fall in that pass, not at the end of a swing."""
-    with one_tick_swings():
-        yield
+# Blows land at once: the scenes ask what survives a kill inside one pass, so the kill has to fall in that pass, not at the end of a swing.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _killer_goes_first(state):
