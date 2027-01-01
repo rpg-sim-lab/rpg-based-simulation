@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING
-phase: open
+phase: inprogress
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A blow takes a swing: the body stands still, and the hit lands at its end
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

@@ -54,7 +54,7 @@ The owner agreed to the swing after being told that the one attacked can start i
 - The first change of the action record needs nothing of this: its new columns come with their defaults here.
 - The graze and agility change needs nothing: a quicker bar gives a shorter swing.
 - The guess of blows on the way (TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN) takes the longer gap here: about 28 ticks for a wolf after a walking person.
-- No new saved field and no change of the saved form: a new row and the record's own fields. A save in the middle of a swing goes on from there.
+- No new saved field in this change (one follows with the strike bundle, see the end) and no change of the saved form: a new row and the record's own fields. A save in the middle of a swing goes on from there.
 - **Event:** a swing that landed on nobody, with its reason (striker dead, striker collapsed, target dead, target inside, not allowed any more). A landed hit is recorded already. SimQ does not see the standing.
 
 ## 6. Steps
@@ -65,3 +65,5 @@ The owner agreed to the swing after being told that the one attacked can start i
 
 ## Added after version 5 (rpg-designer, 2026-12-31)
 Landings of one tick keep the order "more left over first". Only an exactly equal leftover changes: a seeded draw for that pair and tick parts it, not the lower id. Chapter 02, "Order of blows in one tick", is corrected with it. A kill stays final within the tick.
+
+**Which attack (rpg-designer, 2027-01-01).** The record keeps the id of the normal attack or skill the swing began with. The landing uses that row (sort, strength, damage marks) also when the weapon broke or was lost meanwhile. The numbers of both bodies are read as they are at the landing (section 2), so the lost weapon's own Attack no longer counts. An id the content does not know any more (an old save) falls back to the basic row of what is in the hand. The id may come in with the core of TCK-20270101-HOW-A-CREATURE-STRIKES-EPIC, since until then there is only one normal attack; the swing's record is built so that it can take it.
