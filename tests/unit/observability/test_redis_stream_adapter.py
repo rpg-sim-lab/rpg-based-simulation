@@ -1,5 +1,6 @@
 from __future__ import annotations
 import sys
+import threading
 import time
 import pytest
 from unittest.mock import MagicMock, patch
@@ -245,3 +246,221 @@ def test_flush_also_waits_for_dropped_count_bookkeeping():
         assert adapter.dropped_count == 1
 
         adapter.close()
+
+
+# --- outage logging (TCK-20261224-EVENTS-LOST-BY-THE-REDIS-STREAM-ADAPTER-ARE-NOT-COUNTED-ON-THE-METRICS-PORT) ---
+
+ADAPTER_LOGGER = "src.observability.stream.adapters"
+
+
+def _mock_redis(ping_error=None, xadd_side_effect=None):
+    client = MagicMock()
+    client.ping.return_value = True
+    if ping_error is not None:
+        client.ping.side_effect = ping_error
+    if xadd_side_effect is not None:
+        client.xadd.side_effect = xadd_side_effect
+    module = MagicMock()
+    module.from_url.return_value = client
+    return module, client
+
+
+class _SteppedClock:
+    """Stands in for the adapter's `time` module: monotonic() moves only when the test says so."""
+
+    def __init__(self):
+        self.now = 1000.0
+        self.perf_counter = time.perf_counter
+        self.sleep = time.sleep
+
+    def monotonic(self):
+        return self.now
+
+
+def _adapter_lines(caplog):
+    return [(r.levelname, r.getMessage()) for r in caplog.records if r.name == ADAPTER_LOGGER]
+
+
+def _publish_and_flush(adapter, count):
+    for _ in range(count):
+        adapter.publish(make_mock_event())
+    adapter.flush()
+
+
+def test_a_long_outage_writes_one_warning_and_no_error(caplog):
+    module, _ = _mock_redis(ping_error=Exception("Redis unreachable"))
+    with patch.dict("sys.modules", {"redis": module}), caplog.at_level("INFO", logger=ADAPTER_LOGGER):
+        adapter = RedisStreamAdapter(max_queue_size=100, offline_warning_interval_s=3600.0)
+        _publish_and_flush(adapter, 50)
+        adapter.close()
+
+    assert adapter.dropped_count == 50
+    assert [level for level, _ in _adapter_lines(caplog)] == ["WARNING"]
+
+
+@pytest.mark.parametrize("failing", ["connect", "xadd"])
+def test_the_repeat_line_carries_the_number_lost_since_the_last_line(caplog, monkeypatch, failing):
+    error = Exception("Redis unreachable")
+    module, _ = _mock_redis(ping_error=error if failing == "connect" else None,
+                            xadd_side_effect=error if failing == "xadd" else None)
+    clock = _SteppedClock()
+    monkeypatch.setattr("src.observability.stream.adapters.time", clock)
+    with patch.dict("sys.modules", {"redis": module}), caplog.at_level("INFO", logger=ADAPTER_LOGGER):
+        adapter = RedisStreamAdapter(max_queue_size=100, offline_warning_interval_s=60.0)
+        _publish_and_flush(adapter, 5)
+        clock.now += 61.0
+        _publish_and_flush(adapter, 3)
+        adapter.close()
+
+    messages = [message for _, message in _adapter_lines(caplog)]
+    assert len(messages) == 2, messages
+    # The first line opens at the connect in __init__ (nothing lost yet) or at the first failed xadd (1 lost).
+    first_lost = 0 if failing == "connect" else 1
+    assert f"{first_lost} lost since the last line" in messages[0]
+    assert f"{6 - first_lost} lost since the last line, 6 in this outage" in messages[1]
+
+
+def test_the_recovery_line_gives_the_total_lost(caplog):
+    entered, release = threading.Event(), threading.Event()
+    calls = []
+
+    def xadd(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 2:
+            entered.set()
+            release.wait(5.0)
+            raise Exception("connection reset")
+
+    module, _ = _mock_redis(xadd_side_effect=xadd)
+    with patch.dict("sys.modules", {"redis": module}), caplog.at_level("INFO", logger=ADAPTER_LOGGER):
+        adapter = RedisStreamAdapter(max_queue_size=2, offline_warning_interval_s=3600.0)
+        _publish_and_flush(adapter, 1)
+        adapter.publish(make_mock_event())  # blocks inside xadd
+        assert entered.wait(5.0)
+        for _ in range(5):  # two are queued, three do not fit
+            adapter.publish(make_mock_event())
+        release.set()
+        adapter.flush()
+        adapter.close()
+
+    messages = [message for _, message in _adapter_lines(caplog)]
+    assert len(messages) == 2, messages
+    assert "reachable again" in messages[1] and "4 events lost" in messages[1], messages[1]
+
+
+def test_drops_before_an_earlier_successful_send_are_not_in_the_outage_total(caplog):
+    fail = []
+
+    def xadd(*args, **kwargs):
+        if fail:
+            fail.pop()
+            raise Exception("connection reset")
+
+    module, _ = _mock_redis(xadd_side_effect=xadd)
+    with patch.dict("sys.modules", {"redis": module}), caplog.at_level("INFO", logger=ADAPTER_LOGGER):
+        adapter = RedisStreamAdapter(max_queue_size=10, offline_warning_interval_s=3600.0)
+        adapter.dropped_count = 7  # full-queue drops made while Redis was healthy
+        _publish_and_flush(adapter, 1)
+        fail.append(1)
+        _publish_and_flush(adapter, 2)
+        adapter.close()
+
+    messages = [message for _, message in _adapter_lines(caplog)]
+    assert "1 events lost" in messages[-1], messages
+
+
+def test_a_ping_that_works_while_every_write_fails_stays_bounded(caplog):
+    module, _ = _mock_redis(xadd_side_effect=Exception("OOM command not allowed"))
+    with patch.dict("sys.modules", {"redis": module}), caplog.at_level("INFO", logger=ADAPTER_LOGGER):
+        adapter = RedisStreamAdapter(max_queue_size=100, offline_warning_interval_s=3600.0)
+        _publish_and_flush(adapter, 50)
+        adapter.close()
+
+    lines = _adapter_lines(caplog)
+    assert len(lines) == 1, lines
+    assert "reachable again" not in lines[0][1]
+
+
+def test_a_flapping_connection_writes_one_outage_and_one_recovery_line(caplog, monkeypatch):
+    calls = []
+
+    def xadd(*args, **kwargs):
+        calls.append(1)
+        if len(calls) % 2 == 1:
+            raise Exception("connection reset")
+
+    module, client = _mock_redis(xadd_side_effect=xadd)
+    clock = _SteppedClock()
+    monkeypatch.setattr("src.observability.stream.adapters.time", clock)
+    with patch.dict("sys.modules", {"redis": module}), caplog.at_level("INFO", logger=ADAPTER_LOGGER):
+        adapter = RedisStreamAdapter(max_queue_size=200, offline_warning_interval_s=60.0)
+        _publish_and_flush(adapter, 100)  # 50 failures, each followed by a success
+        assert len(_adapter_lines(caplog)) == 2, _adapter_lines(caplog)
+        clock.now += 61.0
+        _publish_and_flush(adapter, 1)
+        adapter.close()
+
+    messages = [message for _, message in _adapter_lines(caplog)]
+    assert len(messages) == 3, messages
+    assert "50 lost since the last line" in messages[2], messages[2]  # 49 silent outages and this one
+
+
+def test_an_event_that_cannot_be_serialised_is_not_an_outage(caplog):
+    module, client = _mock_redis()
+    broken = make_mock_event()
+    object.__setattr__(broken, "payload", {"bad": object()})
+    with patch.dict("sys.modules", {"redis": module}), caplog.at_level("INFO", logger=ADAPTER_LOGGER):
+        adapter = RedisStreamAdapter(max_queue_size=10)
+        adapter.publish(broken)
+        adapter.flush()
+        adapter.publish(make_mock_event())
+        adapter.flush()
+        adapter.close()
+
+    assert adapter.dropped_count == 1
+    assert client.xadd.call_count == 1
+    lines = _adapter_lines(caplog)
+    assert len(lines) == 1 and "serialis" in lines[0][1], lines
+
+
+def test_a_connected_flag_cleared_from_outside_does_not_lose_the_event_in_silence():
+    module, client = _mock_redis(ping_error=Exception("Redis unreachable"))
+    with patch.dict("sys.modules", {"redis": module}):
+        adapter = RedisStreamAdapter(max_queue_size=10)
+        client.ping.side_effect = None
+        connect = adapter._connect
+
+        def connect_then_lose_the_flag():
+            connected = connect()
+            adapter._connected = False  # what health() on another thread does
+            return connected
+
+        adapter._connect = connect_then_lose_the_flag
+        adapter.publish(make_mock_event())
+        adapter.flush()
+        adapter.close()
+
+    assert client.xadd.call_count == 1
+    assert adapter.published_count == 1
+    assert adapter.dropped_count == 0
+
+
+def test_an_unexpected_serialisation_error_does_not_end_the_publisher_thread(monkeypatch):
+    def explode(self, *args, **kwargs):
+        raise RuntimeError("serialiser broke")
+
+    module, client = _mock_redis()
+    with patch.dict("sys.modules", {"redis": module}):
+        adapter = RedisStreamAdapter(max_queue_size=10)
+        with monkeypatch.context() as broken:
+            broken.setattr(SimulationEvent, "model_dump_json", explode)
+            adapter.publish(make_mock_event())
+            adapter.flush()
+        adapter.publish(make_mock_event())
+        adapter.flush()
+        alive = adapter._worker_thread.is_alive()
+        adapter.close()
+
+    assert alive
+    assert (adapter.dropped_count, adapter.published_count) == (1, 1)
+    assert client.xadd.call_count == 1
