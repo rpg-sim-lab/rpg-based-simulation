@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE
-phase: inprogress
+phase: done
 date: 2026-12-30
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A visit ends when the place refuses the body, and the body looks elsewhere
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -147,7 +147,7 @@ Changed old tests, each with its rule: the threat question moved into `door_answ
 - `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py`: five scenes on the real kernel, a human and an orc, each with a control.
 - `tests/unit/engine/test_door_answer.py`: the answers of selling, work, meal, bed and membership, and that a refusal bars neither another shop nor this one once it serves. Buying is in `test_gear_offer.py`.
 - mypy on the changed files: the same errors as main, file by file.
-- Wide run (`tests/unit`, `tests/architecture`, not slow): 17644 passed, 5 skipped. Made just before the fixes that followed the design read; the engine, strategic, AI, docs and tools tests were repeated after them, AFTER_RUN
+- Wide run (`tests/unit`, `tests/architecture`, not slow): 17644 passed, 5 skipped. Made just before the fixes that followed the design read; the engine, strategic, AI, docs and tools tests were repeated after them, 15458 passed. Four tool tests failed there, none of them on this change: the status page clock (repaired on main by #1538, passes after the merge), a test that needs its temporary folder under /tmp, and two that read the session records of this machine and fail the same way on plain main (a dead link left by a worker run).
 
 ## Files Changed
 - `src/engine/door_answer.py` (new): one answer of a place to one service.

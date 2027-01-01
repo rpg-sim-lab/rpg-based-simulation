@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE
-phase: inprogress
+phase: done
 date: 2026-11-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body waiting on an occupied place can try another place that serves the same purpose
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -133,7 +133,7 @@ The open points of run 5 are settled: the allowlist rows, the scene with both sh
 ## Test Summary
 - `tests/mechanic_scenarios/test_a_body_kept_from_a_crowded_place_goes_to_another.py`: a near shop is taken; a far one, none known and both crowded are the controls. A human and an orc, real kernel.
 - `tests/unit/engine/test_wait_or_go.py`: the sum, the pace, each service, the walk weighed, the door.
-- Wide run (`tests/unit`, `tests/architecture`, not slow): 17644 passed, 5 skipped. Made just before the fixes that followed the design read; the engine, strategic, AI, docs and tools tests were repeated after them, AFTER_RUN
+- Wide run (`tests/unit`, `tests/architecture`, not slow): 17644 passed, 5 skipped. Made just before the fixes that followed the design read; the engine, strategic, AI, docs and tools tests were repeated after them, 15458 passed. Four tool tests failed there, none of them on this change: the status page clock (repaired on main by #1538, passes after the merge), a test that needs its temporary folder under /tmp, and two that read the session records of this machine and fail the same way on plain main (a dead link left by a worker run).
 
 ## Files Changed
 - `src/engine/wait_or_go.py`, `src/ai/goals/crowd_route.py` (new): the choice, and the end of the project.
