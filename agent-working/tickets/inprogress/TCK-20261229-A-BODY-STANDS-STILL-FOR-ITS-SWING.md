@@ -52,11 +52,11 @@ It counts for melee blows, arrows and direct spells.
 - Placing points at a level-up stays instant.
 
 ## Acceptance Criteria
-- [ ] Two standing fighters strike at today's rate.
+- [x] Two standing fighters strike at today's rate. (`test_two_bodies_that_stand_and_fight_strike_as_often_as_with_a_swing_of_one_tick`)
 - [ ] A wolf after a walking person strikes clearly less often than today, but more than once.
-- [ ] A body killed in its swing lands nothing; a target that enters a building is not hit.
-- [ ] A target that walked away is hit.
-- [ ] A target that perceives the swing decides at its start; of two equal fighters the second blow lands at most 2 ticks after the first.
+- [x] A body killed in its swing lands nothing; a target that enters a building is not hit. (`test_a_swing_on_nobody_is_told_with_its_reason`, `test_a_lost_blow_lands_nothing`)
+- [x] A target that walked away is hit. (`test_the_blow_lands_at_the_end_of_the_swing_also_on_a_target_that_walked_away`)
+- [x] A target that perceives the swing decides at its start; of two equal fighters the second blow lands at most 2 ticks after the first. (`test_the_target_that_perceives_its_striker_is_woken`, `test_the_second_of_two_equal_fighters_lands_its_first_blow_at_most_two_ticks_after_the_first`)
 - [ ] The share changed in data only changes the swing.
 
 ## Related Tickets
