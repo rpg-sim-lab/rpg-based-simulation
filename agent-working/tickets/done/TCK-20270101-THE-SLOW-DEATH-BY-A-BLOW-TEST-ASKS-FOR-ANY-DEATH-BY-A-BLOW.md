@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20270101-THE-SLOW-DEATH-BY-A-BLOW-TEST-ASKS-FOR-ANY-DEATH-BY-A-BLOW
-phase: open
+phase: done
 date: 2027-01-01
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The slow test of deaths by a blow asks for any such death, not for a "defeat"
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -46,9 +46,9 @@ Source: rpg-planner, 2027-01-01, split from TCK-20261229-NO-BLOW-ENDS-IN-A-DEFEA
 Any change in `src/`: the unused choice of a blow that does not kill stays with TCK-20261229-NO-BLOW-ENDS-IN-A-DEFEAT-ANY-MORE (rpg-planner).
 
 ## Acceptance Criteria
-- [ ] The test passes within the normal time limit on main.
-- [ ] It fails when the reason of one death is taken away.
-- [ ] Its limit leaves room for a blow that lands some ticks after it starts (TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING).
+- [x] The test passes within the normal time limit on main.
+- [x] It fails when the reason of one death is taken away.
+- [x] Its limit leaves room for a blow that lands some ticks after it starts (TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING).
 
 ## Related Tickets
 - TCK-20261229-NO-BLOW-ENDS-IN-A-DEFEAT-ANY-MORE
@@ -86,7 +86,8 @@ Revert the commit.
 - With it, the docstring of `tests/api/test_all_routes_require_auth.py` no longer describes the route walk that #1530 replaced.
 
 ## Test Summary
-Not started.
+- Trial run q1453 on f54a83e6e1 (with a probe line, since removed): the first death by a blow is in seed 44 at tick 97, its record without a fault.
+- Final check q1457 on a44dd356cc, both tickets together: 342 passed, mypy clean on the two test files.
 
 ## Files Changed
 - `tests/mechanic_scenarios/test_entity_death_authority_boundary.py`
@@ -94,4 +95,6 @@ Not started.
 - `tests/api/test_all_routes_require_auth.py` (docstring)
 
 ## Completion Summary
-Not started.
+Every death by a blow in the played world must carry its reason, typed cause, tick and killer, and the body is neither alive nor active. The death is found from health and hits, not from the record, so a missing record is caught. The first one comes at tick 97 of 400, which leaves room for a blow that lands later.
+
+Known limit: a seed's run stops at its first tick with such a death, so a passing run checks few deaths (one today).

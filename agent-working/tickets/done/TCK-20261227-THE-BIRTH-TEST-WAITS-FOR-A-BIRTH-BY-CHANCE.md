@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-THE-BIRTH-TEST-WAITS-FOR-A-BIRTH-BY-CHANCE
-phase: open
+phase: done
 date: 2026-12-27
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The test of a newborn's inherited traits waits for a birth by chance
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -65,8 +65,8 @@ So the test would be red on main too with the governor pinned. Without the pin i
 - Any change of the birth rules or rates.
 
 ## Acceptance Criteria
-- [ ] The test does not depend on a birth by chance or on the speed of the host.
-- [ ] The checks of the inherited traits are unchanged.
+- [x] The test does not depend on a birth by chance or on the speed of the host.
+- [x] The checks of the inherited traits are unchanged.
 
 ## Related Tickets
 - TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE (found there)
@@ -115,9 +115,14 @@ Revert the PR that lands it.
 - Queued check q1448 on 2e5f74b0d9: tests 338 passed, mypy passed. Paths: the new scene, `test_a_child_takes_after_a_parent.py`, the corpus test file, `test_slow_regression_report.py` and `tests/static`.
 - The first run (q1447, on 348e953aa2) passed the same 338 tests and failed mypy on four typing errors in the new file; they are fixed.
 - ruff passed on the changed test files.
+- Final check q1457 on a44dd356cc, both tickets together: 342 passed, mypy clean on the two test files.
+
 ## Files Changed
 - `tests/mechanic_scenarios/test_a_staged_pair_conceives_and_bears_young.py` (new)
 - `tests/simulation_quality/test_reproduction_cohort_seeding_corpus.py` (old birth test removed)
 - `tools/test_architecture/slow_known_reds.yaml` (its row removed)
 
 ## Completion Summary
+The long wait for a birth by chance is replaced by a staged scene: a human and a wolf pair conceive, carry and bear through the real kernel, with a child as the mate for the control. The start is found from the mother's own draw, so neither luck nor the speed of the host decides. The checks of the young's birth gift are the ones of the old test. No game rule or rate changed.
+
+Known limit: a played world no longer has a test that asks for at least one birth; the stability score of the daily world report weighs births against deaths.
