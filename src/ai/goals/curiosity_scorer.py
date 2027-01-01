@@ -10,6 +10,7 @@ from typing import List, Optional, Tuple
 from src.ai.goals.base import GoalScore, GoalScorer
 from src.ai.goals.present_threat import present_threat_to
 from src.content.curiosity_settings import curiosity_settings
+from src.content.errand_settings import errand_settings
 from src.content.settings_schema import CuriosityOptionRow, CuriositySettingsDefinition
 from src.core.arrival import has_arrived
 from src.core.cognition import PLACE_ID_PREFIX, KnownPlace, known_places_of
@@ -96,7 +97,7 @@ def _utility(entity: EntityState, settings: CuriositySettingsDefinition, option:
 def _bid(utility: float, option: CuriosityOptionRow, target: Tuple[str, Position]) -> GoalScore:
     place_id, position = target
     return GoalScore(kind=GoalKind.CURIOSITY, utility=utility, target_id=place_id, target_pos=position, errand_act=option.act.value,
-                     metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
+                     metadata={"obj_kind": ObjectiveKind.REACH_LOCATION}, stay_ticks=errand_settings().look_ticks if option.act is ErrandAct.LOOK else 0)
 
 
 def _visit_bid(entity: EntityState, state: AuthoritativeState, option: CuriosityOptionRow, utility: float) -> Optional[GoalScore]:

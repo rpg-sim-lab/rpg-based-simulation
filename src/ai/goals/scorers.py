@@ -18,6 +18,7 @@ from src.ai.goals.present_threat import (
 )
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach, known_bed
+from src.content.actions import gather_ticks, known_gather_ticks
 from src.content.body_states import recovered_health_share, wounded_health_share
 from src.content.guild_affinity import guild_settings
 from src.content.perception_settings import perception_settings
@@ -91,7 +92,7 @@ def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
             if known_node is not None and known_node.seen_state.open:
                 px, py = entity.navigation.position
                 dist = max(1.0, abs(known_node.position[0] - px) + abs(known_node.position[1] - py))
-                return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position)
+                return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position, stay_ticks=known_gather_ticks(known_node.place_kind, entity.attributes))
     return None
 
 
@@ -112,7 +113,7 @@ class HarvestScorer(GoalScorer):
         if best_node:
             dist = max(1.0, abs(best_node.position[0] - entity.navigation.position[0]) + abs(best_node.position[1] - entity.navigation.position[1]))
             best_score = 50.0 / dist
-            return GoalScore(kind=GoalKind.HARVESTING, utility=best_score, target_id=str(best_node.id), target_pos=best_node.position)
+            return GoalScore(kind=GoalKind.HARVESTING, utility=best_score, target_id=str(best_node.id), target_pos=best_node.position, stay_ticks=gather_ticks(best_node.kind, best_node.required_ticks, entity.attributes))
         
         return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)
 
@@ -199,7 +200,8 @@ def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, uti
         scored = utility + perception_settings().search_night_utility_factor * (scored - utility)   # only the escalation part is scaled
     return GoalScore(
         kind=GoalKind.HUNGER, utility=scored, escalation=scored - utility, target_id=step.target_id,
-        target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=NeedAccess.NO_KNOWN_WAY if step.kind is OpeningStepKind.SEARCH else access, opening_step=step.kind)
+        target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=NeedAccess.NO_KNOWN_WAY if step.kind is OpeningStepKind.SEARCH else access, opening_step=step.kind,
+        stay_ticks=0 if step.kind is OpeningStepKind.SEARCH else step.stay_ticks)
 
 
 class EatScorer(GoalScorer):

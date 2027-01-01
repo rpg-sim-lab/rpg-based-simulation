@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
 from src.ai.goals.base import OpeningStepKind
+from src.content.actions import action_ticks, gather_ticks
 from src.content.perception_settings import perception_settings
 from src.core.cognition import KnownPlace
 from src.core.items import food_hunger_recovery
@@ -76,6 +77,7 @@ class OpeningStep:
     onward_pos: Optional[Tuple[float, float]] = None  # where it goes next to meet the need (the meal after the shift), if the step is not the last leg
     purpose: str = ""  # SEARCH only (S2b-i, rpg-planner condition 1): WHY it opened, "food" or "earn" (a body that keeps coin looks for a place to hire or buy), so the trace and a reviewer can tell them apart
     night: bool = False  # SEARCH only: it opened in the dark at the night line, at a reduced reach (the hunger scorer scales its pull)
+    stay_ticks: Optional[int] = None  # how long the step's act keeps the body at the target, for the price of land; None = the hunger goal's data row
 
 
 def _has_room_for(entity: EntityState, item_id: str) -> bool:
@@ -93,7 +95,7 @@ def _forage_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
         return OpeningStep(OpeningStepKind.FORAGE, False, "no food node with charges left")
     if not _has_room_for(entity, best.yields_item):
         return OpeningStep(OpeningStepKind.FORAGE, False, "no room to carry what it would gather")
-    return OpeningStep(OpeningStepKind.FORAGE, True, target_id=str(best.id), target_pos=best.position)
+    return OpeningStep(OpeningStepKind.FORAGE, True, target_id=str(best.id), target_pos=best.position, stay_ticks=gather_ticks(best.kind, best.required_ticks, entity.attributes))
 
 
 # Fiction reasons: a scavenger smells carrion from farther than a hunter can track living prey; a hunt is held to the radius an entity-targeted
@@ -134,7 +136,7 @@ def _scavenge_step(entity: EntityState, state: AuthoritativeState) -> OpeningSte
     known = known_place_of(state, entity, CLASS_CARCASS, accept=lambda p: _within(entity, p.position, SCAVENGE_RADIUS) is not None)
     if known is None:
         return OpeningStep(OpeningStepKind.SCAVENGE, False, "no carcass within reach holding food its diet can eat")
-    return OpeningStep(OpeningStepKind.SCAVENGE, True, target_id=known.place_id.split(":", 1)[1], target_pos=known.position)
+    return OpeningStep(OpeningStepKind.SCAVENGE, True, target_id=known.place_id.split(":", 1)[1], target_pos=known.position, stay_ticks=action_ticks("loot", entity.attributes))
 
 
 def _hunt_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
@@ -192,13 +194,13 @@ def _earn_then_buy_step(entity: EntityState, state: AuthoritativeState) -> Openi
         return OpeningStep(OpeningStepKind.EARN_THEN_BUY, False, CARRIES_FOOD_NO_EARN)
     shop = shop_sale_in_reach(entity, state)
     if shop is not None:
-        return OpeningStep(OpeningStepKind.EARN_THEN_BUY, True, target_id=shop.place_id.split(":", 1)[1], target_pos=(shop.position[0], shop.position[1]))
+        return OpeningStep(OpeningStepKind.EARN_THEN_BUY, True, target_id=shop.place_id.split(":", 1)[1], target_pos=(shop.position[0], shop.position[1]), stay_ticks=0)  # a sale on arrival
     inn = work_in_reach(entity, state)
     if inn is None:
         return OpeningStep(OpeningStepKind.EARN_THEN_BUY, False, "it knows no shop that buys and no place that offers a shift it can finish before the starvation line (a place that refused it is not tried again until the recheck window ends)")
     meal = meal_position_after(state, inn.position, entity)  # the meal the wage is for: the shift is followed by the walk to it
     return OpeningStep(OpeningStepKind.EARN_THEN_BUY, True, target_id=inn.place_id.split(":", 1)[1], target_pos=(inn.position[0], inn.position[1]),
-                       ticks_at_target=float(shift_ticks(entity)), onward_pos=meal)
+                       ticks_at_target=float(shift_ticks(entity)), onward_pos=meal, stay_ticks=shift_ticks(entity))
 
 
 def _ask_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:

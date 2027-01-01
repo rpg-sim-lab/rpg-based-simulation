@@ -42,7 +42,7 @@ def _trace_goal_choice(entity_id: int, tick: int, scores: tuple[Any, Any], winne
 
 
 def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> List[Any]:
-    """PH9 routine and role boosts, then the score modifiers; returns the candidates sorted best first (utility
+    """PH9 routine and role boosts, the price of the land (`ai.goals.land_price`), then the score modifiers; returns the candidates sorted best first (utility
     descending, ties by kind). Moved out of evaluate_strategic_intent unchanged (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP,
     to keep that function inside its length ceiling)."""
     # PH9: Routine & Life-Rhythm Biasing
@@ -53,7 +53,7 @@ def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> Li
         for s in all_scores
     ]
 
-    modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, all_scores)
+    modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, price_land(entity, state, all_scores))
     modified_scores.sort(key=lambda x: (-x.utility, x.kind))
     return modified_scores
 
@@ -113,6 +113,7 @@ from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
 from src.ai.goals import GoalRegistry
 from src.ai.goals.escalation import escalated_need_wins
+from src.ai.goals.land_price import price_land
 from src.ai.goals.perceived_view import noticing_context_for, perceived_nearby, perceived_nearby_with_ids
 from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows

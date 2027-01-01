@@ -65,6 +65,17 @@ def action_ticks(action_id: str, attributes: "AttributeComponent", target_ticks:
     return action_length(base, int(getattr(attributes, row.quicker_with)), per_point, most, counted_from=shared.counted_from)
 
 
+def gather_ticks(node_kind: str, required_ticks: int, attributes: "AttributeComponent") -> int:
+    """How long gathering a node of ``node_kind`` that asks ``required_ticks`` takes this body."""
+    return action_ticks(harvest_action_for(node_kind), attributes, required_ticks)
+
+
+def known_gather_ticks(node_kind: str, attributes: "AttributeComponent") -> Optional[int]:
+    """The same for a body that only remembers the node: by what its content row says every node of the kind asks; None for a kind with no row."""
+    definition = getattr(warmed_catalog(), "resources", {}).get(node_kind)
+    return None if definition is None else gather_ticks(node_kind, definition.required_ticks, attributes)
+
+
 def harvest_action_for(node_kind: str, catalog: Optional[Any] = None) -> str:
     """The row that gathering a node of ``node_kind`` runs on: the one its resource row names (the runtime registry, else the catalog), else the shared default."""
     named = ResourceRegistry.get(node_kind).harvest_action if ResourceRegistry.contains(node_kind) else None
