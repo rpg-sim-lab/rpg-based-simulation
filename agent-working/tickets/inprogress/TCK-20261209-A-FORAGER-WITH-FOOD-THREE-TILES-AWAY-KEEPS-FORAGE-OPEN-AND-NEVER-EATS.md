@@ -78,9 +78,14 @@ Trace, then name the cause, then fix it with tests.
 Revert the fix commit.
 
 ## Implementation Notes
+- Decided: no code of its own; the cause is the bare plant kept as the hunger project's target (TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT). The 2026-12-09 episode itself was not reproduced (investigation.md §4).
+- Seen failing before that change: the goblin stood on the emptied thicket with the other 3 tiles off and ate nothing.
+- Left: the `USE_OPEN_NO_EAT` figure on the gate worlds and the 11-19 hunger rows were not measured (no measurement form on this host).
 
 ## Test Summary
+`test_a_forager_with_food_three_tiles_from_a_bare_thicket_eats_soon` in `tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py`: passes (meal within 60 ticks).
 
 ## Files Changed
+- `tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py`
 
 ## Completion Summary

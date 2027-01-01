@@ -1,4 +1,4 @@
-"""TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT, through the real kernel: a hungry body that takes a plant's last
+"""TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT and TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS, through the real kernel: a hungry body that takes a plant's last
 charge while still hungry gives the plant up and eats at another it knows; it does not turn back. Two kinds with different food. The control differs in the first plant's charges only: it has enough, and the
 body stays there."""
 from dataclasses import replace
@@ -68,6 +68,12 @@ def test_a_plant_eaten_bare_is_left_for_another_and_not_gone_back_to(species, ga
     assert trace[emptied][0] > 20.0, "it was still hungry when the plant went bare"
     left = next(i for i, r in enumerate(trace) if i > emptied and r[1] != trace[emptied][1])
     assert not any(r[1] == trace[emptied][1] or r[4] == FIRST_AT for r in trace[left:]), "it turned back to the bare plant"
+
+
+def test_a_forager_with_food_three_tiles_from_a_bare_thicket_eats_soon():
+    trace = run_scenario(_world("goblin", first_charges=1, gap=3.0), ticks=TICKS, observe=_row, trace=_row).trace
+    emptied = next(i for i, r in enumerate(trace) if r[2] == 0)
+    assert any(emptied < i <= emptied + 60 and trace[i][3] < 20 for i in _meals(trace)), f"no meal within 60 ticks of the thicket going bare: {trace[emptied:emptied + 61:10]}"
 
 
 @pytest.mark.parametrize("species", ["small_plant_eater", "goblin"])
