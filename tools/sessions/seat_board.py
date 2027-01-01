@@ -1,8 +1,8 @@
 """The status page of all seats: the rules and each seat's local record
 (TCK-20270101-A-STATUS-PAGE-OF-ALL-SEATS-UPDATED-BY-THEIR-HOOKS).
 
-`note` turns one hook payload into the seat's new record, `<state root>/_seat_board/<seat>.json`. No network and no
-subprocess here; `seat_board_post.py` is the writer that puts the records on the page.
+`note` turns one hook payload into the seat's new record, `<state root>/_seat_board/<seat>.json`. No network here,
+and no subprocess but the start of `seat_board_post.py`, the writer that puts the records on the page.
 """
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import datetime as dt
 import json
 import os
 import re
+import subprocess
 import sys
 from collections.abc import Iterator, Mapping
 from pathlib import Path
@@ -264,3 +265,20 @@ def note(payload: dict, *, root: Path | None = None, environ: Mapping[str, str] 
     else:
         mark.unlink(missing_ok=True)
     return True
+
+
+def start_writer(root: Path) -> None:
+    """The writer in its own session with no inherited pipe, so that the hook does not wait for it."""
+    subprocess.Popen(  # noqa: S603 - this interpreter and the script beside this one
+        [sys.executable, str(Path(__file__).with_name("seat_board_post.py")), "--root", str(root)],
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+    )
+
+
+def hook(payload: dict) -> None:
+    """The hook's part: note the event, and start the writer when the record changed."""
+    from tools.sessions import state as st  # noqa: PLC0415 - not needed by the writer's readers
+
+    root = st.state_root(payload.get("cwd") or ".")
+    if note(payload, root=root):
+        start_writer(root)

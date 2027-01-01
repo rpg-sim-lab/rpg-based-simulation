@@ -16,7 +16,7 @@ import yaml
 
 from tools.agent_working_paths import TICKETS
 from tools.sessions import roster as roster_mod
-from tools.sessions import state, stop_advisory
+from tools.sessions import state
 from tools.sessions import validate as validate_mod
 from tools.sessions.host_queue import identity
 from tools.sessions.roster import RosterError, load_authority, load_roster
@@ -408,7 +408,7 @@ def test_no_real_role_has_the_disposable_fields_yet():
     ({"lifetime": "per_ticket", "phases": ["build"], "max_sessions": 2}, True),
     ({}, False),
 ])
-def test_both_readers_of_lifetime_understand_a_loaded_role(fixture_root, tmp_path_factory, placement, per_ticket):
+def test_the_reader_of_lifetime_understands_a_loaded_role(fixture_root, tmp_path_factory, placement, per_ticket):
     assert _placed(fixture_root, **placement) == []
     roster = load_roster(fixture_root)
     state_root = tmp_path_factory.mktemp("state")
@@ -421,5 +421,3 @@ def test_both_readers_of_lifetime_understand_a_loaded_role(fixture_root, tmp_pat
             identity.resolve_approver(env, roster, state_root)
     else:
         assert identity.resolve_approver(env, roster, state_root).role == "d1-implementer"
-    payload = {"session_id": "s1", "last_assistant_message": "Want me to push?"}
-    assert (stop_advisory.stop_advisory(payload, roster, state_root) is None) is per_ticket

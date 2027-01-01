@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import datetime as dt
+import io
 import json
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -11,6 +13,7 @@ from typing import Any
 import pytest
 
 from tools.sessions import seat_board as sb
+from tools.sessions import seat_hook
 from tools.sessions import state as st
 
 SEAT = "agent-working-planner-u24"
@@ -224,3 +227,57 @@ def test_a_session_outside_the_roster_writes_nothing(root: Path) -> None:
     _bind(root, "stranger", "s2")
     assert _note(root, "UserPromptSubmit", session_id="s2") is False
     assert not (root / sb.BOARD_DIR).exists()
+
+
+@pytest.fixture()
+def hooked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """`seat_hook` over a repository of its own, with the writer's start recorded instead of run."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    state_root = st.state_root(repo)
+    _bind(state_root)
+    started: list[Path] = []
+    monkeypatch.setattr(sb, "start_writer", started.append)
+    monkeypatch.setattr("tools.sessions.roster.load_roster", lambda *a, **k: ROSTER)
+    monkeypatch.delenv("HEADLESS_RUN_ID", raising=False)
+
+    def run(event: str, **extra: Any) -> int:
+        payload = {"hook_event_name": event, "session_id": "s1", "cwd": str(repo), **extra}
+        monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
+        monkeypatch.setattr("sys.argv", ["seat_hook.py"])
+        return seat_hook.main()
+
+    return SimpleNamespace(run=run, root=state_root, started=started, repo=repo)
+
+
+def test_the_hook_notes_the_turn_prints_nothing_and_starts_the_writer_once(
+        hooked: SimpleNamespace, capsys: pytest.CaptureFixture) -> None:
+    """Only a changed record starts the writer."""
+    assert hooked.run("Stop", last_assistant_message=ASK) == 0
+    assert hooked.run("PostToolUse") == 0
+    assert capsys.readouterr().out == ""
+    assert _record(hooked.root)["status"] == "needs_you"
+    assert hooked.started == [hooked.root]
+
+
+@pytest.mark.parametrize("extra", [{"agent_id": "sub-1"}, {"session_id": "unknown"}])
+def test_the_hook_starts_no_writer_for_others(hooked: SimpleNamespace, extra: dict) -> None:
+    """A subagent and an unknown session."""
+    assert hooked.run("UserPromptSubmit", **extra) == 0
+    assert hooked.started == []
+
+
+def test_a_broken_payload_and_a_write_error_exit_0_without_output(
+        hooked: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+    """Also with a transcript that is not there."""
+    assert hooked.run("Stop", last_assistant_message=12, transcript_path="/nowhere") == 0
+
+    def full(*args: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(sb, "write_json", full)
+    assert hooked.run("UserPromptSubmit") == 0
+    monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
+    assert seat_hook.main() == 0
+    assert capsys.readouterr().out == ""

@@ -2,8 +2,9 @@
 """The one hook entry point for per-seat checks (TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING).
 
 A check is a function of the hook payload that returns a line or None. This runs the checks registered for the payload's
-`hook_event_name` and prints their lines as one `additionalContext` (`Stop` prints the `decision` of
-`stop_advisory.py` instead, `PreCompact` the plain text of `seat_notes.precompact_text`). `SessionStart` here only prints
+`hook_event_name` and prints their lines as one `additionalContext` (`PreCompact` prints the plain text of
+`seat_notes.precompact_text`). The events of `BOARD_EVENTS` are also noted for the status page (`seat_board.py`),
+which prints nothing. `SessionStart` here only prints
 the owner rules after a compaction, in two entries (`--rules-part 2` prints what did not fit the first); the role card is
 `session_start_hook.py`'s. They are separate entries because Claude Code limits each hook's output on its own.
 A subagent's call (`agent_id`) is silent, and any error gives no output and exit 0.
@@ -42,13 +43,17 @@ def unread_line(payload: dict) -> str | None:
     return f"{len(result.lines)} unread status lines{mark} (python3 tools/sessions/status_lines.py read)"
 
 
-def _stop(payload: dict) -> dict | None:
-    """The Stop event has its own output shape (`decision`), not `additionalContext`."""
-    from tools.sessions import state as st  # noqa: PLC0415 - fail-open
-    from tools.sessions.roster import load_roster  # noqa: PLC0415
-    from tools.sessions.stop_advisory import stop_advisory  # noqa: PLC0415
+BOARD_EVENTS = ("UserPromptSubmit", "Stop", "StopFailure", "Interrupt", "Notification", "PostToolUse", "SessionEnd")
 
-    return stop_advisory(payload, load_roster(), st.state_root(payload.get("cwd") or "."))
+
+def _note_on_board(payload: dict) -> None:
+    """The status page's part; it never costs the hook anything."""
+    try:
+        from tools.sessions import seat_board  # noqa: PLC0415 - fail-open
+
+        seat_board.hook(payload)
+    except Exception:  # noqa: BLE001 - a broken page never costs the turn
+        pass
 
 
 def _checks(event: str, rules_part: int) -> tuple:
@@ -64,6 +69,14 @@ def run(payload: dict, rules_part: int = 1) -> dict | str | None:
     """The hook's output for `payload`, or None for silence."""
     if not isinstance(payload, dict) or payload.get("agent_id"):
         return None
+    output = _output(payload, rules_part)
+    if payload.get("hook_event_name") in BOARD_EVENTS:
+        _note_on_board(payload)
+    return output
+
+
+def _output(payload: dict, rules_part: int) -> dict | str | None:
+    """What the registered checks of the event say."""
     event = payload.get("hook_event_name")
     if event == "PreCompact":
         try:
@@ -71,11 +84,6 @@ def run(payload: dict, rules_part: int = 1) -> dict | str | None:
 
             return precompact_text(payload)
         except Exception:  # noqa: BLE001 - a broken check never blocks a compaction
-            return None
-    if event == "Stop":
-        try:
-            return _stop(payload)
-        except Exception:  # noqa: BLE001 - a broken check never costs the turn
             return None
     lines = []
     for check in _checks(event, rules_part):

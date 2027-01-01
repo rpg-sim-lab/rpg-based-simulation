@@ -69,8 +69,7 @@ the ledger. Lines live under the session state root, never in the repo.
 - **Kinds:** `status`, `question` (needs `--requires-action`), `finding`, `owner_flag`. The legal states per kind
   are in `tools/sessions/status_schema.py`.
 - **Owner flags:** `owner_flag` goes to a lead seat only, which turns it into an owner ask. Who may ask the owner
-  without one: "Who asks the owner" below. A Stop-time advisory (`tools/sessions/stop_advisory.py`) sends every seat
-  but the lead to an `owner_flag`; it does not run, and must learn that rule before it is switched on.
+  without one: "Who asks the owner" below.
 - **Urgent:** `--urgent` needs `--urgency` (blocked_work, new_defect, data_loss_or_security, broken_shared_infra
   or real_deadline), `--severity`, `--expected-response` and `--fallback <seat>`. Nothing wakes the recipient by
   itself: `post` prints `WAKE <seat> now: <id>` and the **posting** seat sends that line with `SendMessage`. With
