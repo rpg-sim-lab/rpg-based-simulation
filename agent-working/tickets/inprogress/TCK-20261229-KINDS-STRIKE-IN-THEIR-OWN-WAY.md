@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-KINDS-STRIKE-IN-THEIR-OWN-WAY
-phase: open
+phase: inprogress
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Kinds strike in their own way: wolves bite, orcs strike heavily, spirits burst
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
