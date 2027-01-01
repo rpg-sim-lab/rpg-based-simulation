@@ -4,13 +4,16 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Iterable, Mapping, NamedTuple, Optional
 
+from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
+from src.engine.appraisal import perceives
 from src.engine.hostility import is_engaged, perceived_hostile
 from src.engine.legality import LegalityServiceV2
 from src.engine.phase_governor import ScanPolicy
 from src.engine.rpg_depth import LeashService
 from src.engine.sleep_debt import must_collapse
+from src.engine.tactical_hold import just_came_into_swing_reach
 from src.engine.tile_distance import manhattan_tile_distance
 
 if TYPE_CHECKING:
@@ -270,14 +273,22 @@ class MovementCandidateSelector:
                 or manhattan_tile_distance(entity.navigation.position, entity.task.payload.get("target_position") or entity.navigation.position) > 0))
 
     @staticmethod
-    def end_finished_flight_leg(entity: "EntityState", tick: int, update: EntityUpdate) -> EntityUpdate:
-        """The brain's ``update``, ending a finished flight leg it gave no new task: the brain ran instead of the dispatcher that ends the move, so the held move would stay."""
+    def chase_arrived(entity: "EntityState", state: "AuthoritativeState") -> bool:
+        """A step brought a chase into reach of its living, perceived quarry: the brain decides in this tick (2.362). Starts no blow or step."""
+        if entity.task.work_kind != "ENTITY_MOVE" or not entity.combat.alive or MovementCandidateSelector.tracked_move_kind(entity) not in ("pursuit", "intercept", "bracketing"):
+            return False
+        quarry = state.entities.get(entity.task.payload.get("target_id"))
+        return (quarry is not None and quarry.lifecycle.active and quarry.combat.alive and just_came_into_swing_reach(state, entity, quarry)
+                and perceives(entity, quarry, night=is_night(state.world_time), tick=state.tick))
+
+    @staticmethod
+    def end_finished_move(entity: "EntityState", state: "AuthoritativeState", update: EntityUpdate) -> EntityUpdate:
+        """``update``, ending a finished flight leg or an arrived chase it gave no new task: no dispatcher ran to end the move."""
         task = update.task or TaskUpdate()   # a task update that only writes the held intent issues no task
-        if task.work_kind_set is not None or task.payload_set is not None or not MovementCandidateSelector.flight_leg_done(entity, tick):
+        if task.work_kind_set is not None or task.payload_set is not None or not (MovementCandidateSelector.flight_leg_done(entity, state.tick) or MovementCandidateSelector.chase_arrived(entity, state)):
             return update
         navigation = update.navigation or NavigationUpdate()
-        if navigation.target_set is None:
-            navigation = replace(navigation, target_clear=True)
+        navigation = replace(navigation, target_clear=True) if navigation.target_set is None else navigation
         return replace(update, task=replace(task, work_kind_set="ENTITY_ACT", payload_set={}), navigation=navigation)
 
     @staticmethod

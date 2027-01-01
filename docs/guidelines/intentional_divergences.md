@@ -4786,3 +4786,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: the count is of decisions, so more wakes spend it faster. A blow, a wait and a kiting move start it again.
 - **Rationale**: **Bug Fix**.
 - **Verification**: `tests/unit/engine/test_held_pursuit_redecided.py`, `tests/unit/combat/test_anti_stalemate.py`.
+
+### 2.362 A Chase That Has Arrived Is The Brain's Business In That Same Tick (ch02; TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES)
+- **Legacy Behavior**: the tick after a chaser came into reach only ended its held move; the brain was asked one tick later, when a walking quarry had stepped away again, so the chaser struck only when the quarry's rest fell on that one tick.
+- **New Behavior**: a pursuit, intercept or bracketing move that a step of the previous tick brought into attack reach of its living, perceived quarry wakes the brain in that tick, whatever its readiness. A move it gives no new task ends there. No blow and no step starts by itself.
+- **Limits**: only the change from out of reach to in reach wakes; in reach without a way to strike costs no further brain turn. Each wake also spends the chase count of 2.361. Hunters land more blows in every chase.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py`, `tests/unit/engine/test_flight_leg_done_wakes_the_brain.py`.

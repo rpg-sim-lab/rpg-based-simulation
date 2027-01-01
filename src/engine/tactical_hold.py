@@ -41,6 +41,17 @@ def just_left_swing_reach(state: "AuthoritativeState", entity: "EntityState", ta
     return LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state))
 
 
+def just_came_into_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "EntityState") -> bool:
+    """``target`` stands in attack reach and did not before the steps of the previous tick (the subject's, the target's or both): a chase that has just arrived.
+    Read from the last position and the tick of the last move of both bodies; when neither stepped there is no change."""
+    if not in_swing_reach(state, entity, target):
+        return False
+    before = [body.navigation.last_position if body.navigation.last_position is not None and body.navigation.last_moved_tick == state.tick - 1
+              else body.navigation.position for body in (entity, target)]
+    distance = manhattan_tile_distance(before[0], before[1])
+    return not LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state))
+
+
 def swing_target_left(state: "AuthoritativeState", entity: "EntityState") -> bool:
     """True for a held attack or skill waiting on readiness whose target no longer stands in its reach (the attack's or the skill's range), or is not
     perceived (gone, dead or out of its senses). Such a swing cannot land when readiness is back, so it is no wait: the body chooses again."""

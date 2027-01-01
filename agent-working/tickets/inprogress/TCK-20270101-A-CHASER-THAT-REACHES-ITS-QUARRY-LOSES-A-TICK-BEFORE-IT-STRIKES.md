@@ -67,4 +67,4 @@ where a chase ends on reaching its target, and the wake of a body with an idle s
 More blows land in every chase, so hunters eat more and the hunted die sooner. That is a shift to state, not a reason against it.
 
 ## Implementation Notes
-Not started.
+The wake is `MovementCandidateSelector.chase_arrived`; `end_finished_move` replaces `end_finished_flight_leg`. Scope 1 is met another way than written: the brain is asked in the tick after arrival, the movement step does not end the chase. The dispatchers stay as fallback. Divergence 2.362.
