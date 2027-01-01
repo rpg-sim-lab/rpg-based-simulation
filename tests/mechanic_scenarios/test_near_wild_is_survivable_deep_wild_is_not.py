@@ -43,7 +43,8 @@ SEED = 42
 HOME = (35.0, 25.0)  # inside hometown
 DEEP_FOREST_TILE = (2.0, 71.0)  # inside deep_forest, outside every other region's box
 WINDOW = 1600  # a human dies of staying in the deep forest in about 1370 ticks
-STAGED_HUNGER = 10.0  # low enough that starvation does not act inside the window (hunger grows 5 in 100 ticks)
+STAGED_HUNGER = 40.0  # low enough that starvation does not act during a there-and-back walk
+STAYING_HUNGER = 10.0  # the same for the whole window (hunger grows 5 in 100 ticks)
 FOOD_KIND = "berry_thicket"
 
 
@@ -71,7 +72,7 @@ def _move_to(entity, destination):
                    task=TaskComponent(work_kind="ENTITY_ACT", payload={}))  # a stored target on an idle body, walked to the exact point
 
 
-def _walk(destination_kind: str, turn_round: bool = False) -> Walk:
+def _walk(destination_kind: str, turn_round: bool = False, hunger: float = STAGED_HUNGER) -> Walk:
     state = compile_world(WORLD, SEED)
     node = next(n for n in state.resource_nodes.values()
                 if n.kind == FOOD_KIND and _region_id(state, n.position) == "near_forest")
@@ -79,7 +80,7 @@ def _walk(destination_kind: str, turn_round: bool = False) -> Walk:
     worker = next(e for e in state.entities.values()
                   if e.identity.role == EntityRole.WORKER and species_of(e) == "human")
     assert (worker.identity.properties or {}).get("faction_id") == "town_council"
-    worker = replace(worker, biological=replace(worker.biological, hunger=STAGED_HUNGER),
+    worker = replace(worker, biological=replace(worker.biological, hunger=hunger),
                      inventory=replace(worker.inventory, gold=0, items=[]),
                      navigation=replace(worker.navigation, position=HOME), combat=replace(worker.combat, hp=worker.combat.max_hp))
     worker = _move_to(worker, destination)
@@ -129,7 +130,7 @@ def main_arm() -> Walk:
 
 @pytest.fixture(scope="module")
 def control_arm() -> Walk:
-    return _walk("deep_forest")
+    return _walk("deep_forest", hunger=STAYING_HUNGER)
 
 
 @pytest.fixture(scope="module")
