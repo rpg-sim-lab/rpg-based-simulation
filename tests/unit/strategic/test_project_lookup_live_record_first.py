@@ -23,7 +23,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
-    SEARCH_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus,
+    SEARCH_TARGET_ID, ErrandBrief, GoalKind, ObjectiveKind,ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus,
     is_live_project, live_projects, project_target_matches, same_kind_record, supersede_record,
 )
 from src.core.updates import EntityUpdate, StateUpdate
@@ -390,6 +390,31 @@ def test_a_paused_goal_takes_the_place_of_the_running_one_only_over_the_margin(m
     assert set(after) == {"cur", "sus"}
     assert (after["cur"].status, after["cur"].suspended_since) == (ProjectStatus.SUSPENDED, 500)
     assert (after["sus"].status, after["sus"].suspended_since, after["sus"].score) == (ProjectStatus.ACTIVE, None, utility)
+
+
+@pytest.mark.parametrize("act", ["explore", "ask"])
+@pytest.mark.parametrize("until, spent", [(500, True), (499, True), (501, False)], ids=["its last tick", "past its time", "inside its time"])
+def test_a_paused_errand_past_its_time_ends_before_the_choice_and_one_inside_it_returns_over_the_margin(monkeypatch, act, until, spent):
+    """The state tick is 500, and an errand is spent from ``until_tick`` on. The stand-in bids for the paused errand only while its record is live, as the held bid does."""
+    brief = ErrandBrief(("inn",), (), until)
+    paused = _paused(GoalKind.CURIOSITY)
+    paused = replace(paused, objectives=[replace(paused.objectives[0], errand_act=act, errand_search=brief)])
+    goal = GoalScore(kind=GoalKind.CURIOSITY, utility=65.0, target_id=INN, target_pos=(5.0, 5.0), errand_act=act, errand_search=brief)
+
+    def ranked(*args):
+        body = next(a for a in args if hasattr(a, "strategic"))
+        return [goal] if is_live_project(body.strategic.projects["sus"]) else []
+
+    monkeypatch.setattr(intelligence, "_rank_tier5_candidates", ranked)
+    entity = _entity([_running(), paused], current="cur", sleep_debt=0.0)
+    update = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(_state(entity), entity, force=True)
+    after = _apply(entity, update)
+    if spent:
+        assert (after["sus"].status, after["sus"].ended_by, after["sus"].ended_tick) == (ProjectStatus.ABANDONED, ProjectEnd.TIME_SPENT, 500)
+        assert after["cur"].status == ProjectStatus.ACTIVE and update.current_project_id_set is None
+    else:
+        assert update.current_project_id_set == "sus" and after["sus"].status == ProjectStatus.ACTIVE
+        assert after["cur"].status == ProjectStatus.SUSPENDED
 
 
 def _hurt(entity):

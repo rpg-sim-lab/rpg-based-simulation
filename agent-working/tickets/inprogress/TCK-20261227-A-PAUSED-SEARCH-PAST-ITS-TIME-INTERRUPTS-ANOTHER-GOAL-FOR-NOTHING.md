@@ -78,9 +78,19 @@ Read the end tick where a held search is offered again.
 Revert the PR that lands it.
 
 ## Implementation Notes
+- Decided: `expire_suspended` ends a suspended record whose active objective has a brief with `tick >= until_tick` (`ABANDONED` / `TIME_SPENT`), before any goal is scored. The comparison is the one the explore, ask and lesson rules use, so all three are covered. The held bids in `curiosity_scorer.py` are unchanged.
+- Known edge, not tested: a paused search or ask that learned its place while paused and is past its time ends `TIME_SPENT`, where its own rule would say `ARRIVED`; an accepted lesson is the same.
+- Seen failing before the change: the four past-time rows (the record was taken up again and stayed `ACTIVE`).
+- Failing on 8911eb54d before this change, not touched here: seven rows of `test_project_lookup_live_record_first.py` (their scenes run at `world_time` 0, so the hunger search now ends in the dark) and `test_project_end_sites.py::test_the_files_that_end_a_project_are_the_known_ones` (`ai/goals/live_record_route.py` is not listed).
+- Moved world pins: none measured. Old tests changed: none.
+- Left: Bible ch04 and the divergence note (planner step).
 
 ## Test Summary
+- `test_project_lookup_live_record_first.py`: six new rows (explore and ask; at, past and inside `until_tick`), all pass.
+- Eight files of paused, quest, errand and curiosity tests: 184 pass, the 8 rows named above fail.
 
 ## Files Changed
+- `src/core/strategic.py`
+- `tests/unit/strategic/test_project_lookup_live_record_first.py`
 
 ## Completion Summary
