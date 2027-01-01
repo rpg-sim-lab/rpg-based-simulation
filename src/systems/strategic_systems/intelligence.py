@@ -88,8 +88,7 @@ if TYPE_CHECKING:
 
 from src.core.state import EntityState, AuthoritativeState
 from src.strategy.destination_suppression import destination_open, navigation_with_filing_anchor, suppression_anchors
-from src.core.hold_mode import effective_movement_mode, hold_reset_kwargs
-from src.core.movement_modes import MovementMode
+from src.core.hold_mode import hold_reset_kwargs
 from src.core.updates import (
     StrategicUpdate, InventoryUpdate, EntityUpdate, StateUpdate,
     CombatUpdate, BiologicalUpdate, IdentityUpdate
@@ -131,7 +130,7 @@ from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, interrupted_by_a_done_detour, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
-from src.systems.strategic_systems.goal_end import behind_suspension, choose_after_end, goal_pass_view, without_repeat
+from src.systems.strategic_systems.goal_end import behind_suspension, choose_after_end, goal_pass_view, with_what_it_learned, without_repeat
 from src.systems.strategic_systems.work_and_plan import ended_this_tick, stop_work_for_a_new_plan
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
@@ -269,7 +268,6 @@ class StrategicIntelligenceSystem:
         fast_misses = 0
         policy = getattr(update, "current_policy_set", None) or GovernorPolicy()
         woken = woken | ended_this_tick(update)
-        killers = {u.combat.attacker_id for u in update.entity_updates.values() if u.combat is not None and u.combat.alive_set is False}
         candidate_ids = StrategicWorkQueue.build(
             state, update, get_dirty_set(update),
             budget=policy.strategic_budget,
@@ -508,7 +506,7 @@ class StrategicIntelligenceSystem:
 
             # --- 3. Strategic Intents ---
             if eval_intents:
-                temp_entity = goal_pass_view(entity, strat_up)
+                temp_entity = goal_pass_view(with_what_it_learned(entity, ent_upd), strat_up)
                 
                 # Call original intent evaluation but with force=True to bypass its own cadence check
                 # (since we already checked cadence here)
@@ -527,8 +525,7 @@ class StrategicIntelligenceSystem:
             # --- 5. Redirection (Bridge to Navigation) ---
             # (Hoisted logic from StrategicRedirectionSystem)
             
-            stays_put = lodged_stayer or (e_id in killers and effective_movement_mode(entity, ent_upd) == MovementMode.HOLD)   # a killer's hold is not walked over in its kill tick (2.363)
-            has_nav_update = stays_put or (ent_upd.navigation and ent_upd.navigation.target_set is not None)
+            has_nav_update = lodged_stayer or (ent_upd.navigation and ent_upd.navigation.target_set is not None)
             _staged = lambda: replace(ent_upd, strategic=strat_up)  # D1: the update staged so far this tick (the give-up record movement_routing staged, the reviews the consume step staged)
             if entity.navigation.target is not None and not destination_open(entity, entity.navigation.target, state.tick, stored_purpose(entity), _staged()): ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_clear=True, target_clear_anchors=suppression_anchors(entity, entity.navigation.target, state.tick, stored_purpose(entity), _staged())))  # D2(B) + A'': a stored target at a suppressed anchor is cleared, typed, and the clear carries that anchor
             current_project_id = strat_up.current_project_id_set if strat_up.current_project_id_set is not None else entity.strategic.current_project_id
@@ -544,7 +541,7 @@ class StrategicIntelligenceSystem:
             if mat_blockers and not is_resting_step(active_obj):   # resting with no bed: a material blocker starts no walk
                 target_mat = mat_blockers[0].subject
                 goal = material_destination(state, entity, target_mat)  # M1 S3: a coordinate lead, a node the subject knows, or the walk to the told region
-                if goal is not None and not stays_put:
+                if goal is not None and not lodged_stayer:
                     purpose = purpose_of(entity, _staged())
                     if destination_open(entity, goal, state.tick, purpose, _staged()):
                         has_nav_update = True  # F2: a suppressed tile is no destination; held too, so the project's creation-time target_position does not pull the walk back

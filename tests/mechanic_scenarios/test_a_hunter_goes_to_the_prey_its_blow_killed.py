@@ -78,9 +78,7 @@ def test_a_hunter_knows_where_its_blow_killed(kind, reach):
         assert not _knows(_until_the_kill(state, hunter_id, prey_id), hunter_id, prey_id)  # the control: nothing else told it that early
 
 
-# The spider that strikes from four tiles knows the place too, but walks on with its old search until the meal is out of reach
-# (TCK-20270102-A-HUNTER-WITH-AN-OLD-SEARCH-WALKS-AWAY-FROM-THE-PREY-IT-JUST-KILLED adds it here).
-@pytest.mark.parametrize("kind, reach", [("wolf", 1), ("wolf", 4), ("spider", 1)])
+@pytest.mark.parametrize("kind, reach", [(kind, reach) for kind in KINDS for reach in REACHES])
 def test_a_hunter_eats_where_its_blow_killed(kind, reach):
     state, hunter_id, prey_id = _hunt(kind, reach)
     killed = _until_the_kill(state, hunter_id, prey_id)
