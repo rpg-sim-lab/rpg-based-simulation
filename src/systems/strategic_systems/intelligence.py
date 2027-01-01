@@ -245,11 +245,12 @@ class StrategicIntelligenceSystem:
     def fused_strategic_pass(
         state: AuthoritativeState,
         update: StateUpdate,
-        cadence: SystemCadence = None, woken: frozenset[int] = frozenset()
+        cadence: SystemCadence = None, woken: frozenset[int] = frozenset(), sleepers: frozenset[int] = frozenset()
     ) -> StateUpdate:
         """
         Fused pass for strategic intelligence (Blockers, Concerns, Intents).
         Logic ID: STRAT-PERF-001 (Consolidated O(N) pass for strategic state)
+        ``sleepers`` (from the engine, `interruption.sleeping_ids`) choose no goal and take no walk target; their expiry, ends, blockers and concerns go on.
         """
         cadence = cadence or SystemCadence()
         cad_val = cadence.strategic_intelligence
@@ -288,7 +289,7 @@ class StrategicIntelligenceSystem:
             ent_upd = refined_entity_updates.get(e_id)
             has_existing_upd = ent_upd is not None
             strat_up = ent_upd.strategic if ent_upd else None
-            lodged_stayer = is_lodged_stayer(entity)   # F3: a lodger whose rest goes on has no movement intent; the walk-target writers below skip it
+            lodged_stayer = is_lodged_stayer(entity) or e_id in sleepers   # F3: a lodger whose rest goes on has no movement intent, nor has a sleeper; the walk-target writers below skip it
             
             pending_inventory = entity.inventory
             if ent_upd and ent_upd.inventory:
@@ -515,7 +516,7 @@ class StrategicIntelligenceSystem:
                 
                 # Call original intent evaluation but with force=True to bypass its own cadence check
                 # (since we already checked cadence here)
-                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, cadence=cadence, policy=update.current_policy_set)
+                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, policy=update.current_policy_set, chooses=e_id not in sleepers)
                 strat_up = strat_up.merge(behind_suspension(entity, strat_up, without_repeat(entity, strat_up, temp_entity, intent_up)))
 
             # --- 4. Capacity Enforcement (every slow-path evaluation; a fast-path hit skips this block) ---
@@ -954,7 +955,7 @@ class StrategicIntelligenceSystem:
         state: AuthoritativeState,
         entity: EntityState,
         force: bool = False,
-        cadence: SystemCadence | None = None, policy: GovernorPolicy | None = None
+        policy: GovernorPolicy | None = None, chooses: bool = True
     ) -> StrategicUpdate:
         """
         `evaluate_strategic_intent` after the suspension expiry pass: the one entry every production caller uses (a static test pins it).
@@ -968,9 +969,9 @@ class StrategicIntelligenceSystem:
         if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
             return StrategicUpdate()
         expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick)
-        again = partial(StrategicIntelligenceSystem.evaluate_strategic_intent, force=force, cadence=cadence, policy=policy)   # both choices of a pass get the same arguments
+        again = partial(StrategicIntelligenceSystem.evaluate_strategic_intent, force=force, policy=policy, chooses=chooses)   # both choices of a pass get the same arguments
         if expiry is None:
-            first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence, policy=policy)
+            first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, policy=policy, chooses=chooses)
             return choose_after_end(entity, first, state, again)
         ended = {p.id: p for p in expiry.projects_add_or_update}
         strat = entity.strategic
@@ -982,7 +983,7 @@ class StrategicIntelligenceSystem:
             current_objective_id=None if expiry.current_objective_id_set == "" else strat.current_objective_id,
         )
         view = replace(entity, strategic=view_strat)
-        first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, view, force=force, cadence=cadence, policy=policy)
+        first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, view, force=force, policy=policy, chooses=chooses)
         return expiry.merge(choose_after_end(view, first, state, again))
 
     @staticmethod
@@ -1002,15 +1003,15 @@ class StrategicIntelligenceSystem:
         )
 
     @staticmethod
-    def evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool = False, cadence: SystemCadence | None = None, policy: GovernorPolicy | None = None) -> StrategicUpdate:
-        """The next tick's strategic intent, with the current goal project's live score on whatever the pass returns."""
+    def evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool = False, policy: GovernorPolicy | None = None, chooses: bool = True) -> StrategicUpdate:
+        """The next tick's strategic intent, with the current goal project's live score on whatever the pass returns. With ``chooses`` False (a sleeping body) no project is taken up or changed for another; endings go on."""
         scored: List[LiveScore] = []
-        update = StrategicIntelligenceSystem._evaluate_strategic_intent(state, entity, force, cadence, (policy, scored))
+        update = StrategicIntelligenceSystem._evaluate_strategic_intent(state, entity, force, (policy, scored, chooses))
         return update.with_project_score(live_current_score(entity, scored))
 
     @staticmethod
-    def _evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool, cadence: SystemCadence | None, pass_io: Tuple[GovernorPolicy | None, List[LiveScore]]) -> StrategicUpdate:
-        policy, scored = pass_io   # the tick's policy read, and the live scores the caller stamps
+    def _evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool, pass_io: Tuple[GovernorPolicy | None, List[LiveScore], bool]) -> StrategicUpdate:
+        policy, scored, chooses = pass_io   # the tick's policy read, the live scores the caller stamps, and whether a goal is chosen
         # Phase 5: Bounded frequency and early exit (Hardening)
         if not entity.lifecycle.active or not entity.combat.alive:
             return StrategicUpdate()
@@ -1037,7 +1038,7 @@ class StrategicIntelligenceSystem:
             if proj and proj.status == ProjectStatus.ACTIVE:
                 boredom_upd[proj.kind] = 0.1
         # 1. Detour Completion & Project Resumption
-        done_detour = interrupted_by_a_done_detour(strat)
+        done_detour = interrupted_by_a_done_detour(strat) if chooses else None
         if done_detour:
             detour, interrupted = done_detour
             # Phase 6: Resolve associated blockers
@@ -1204,7 +1205,7 @@ class StrategicIntelligenceSystem:
                      except ValueError:
                          pass
                 
-                if strat.blockers and entity.identity.group_id is None:
+                if chooses and strat.blockers and entity.identity.group_id is None:
                     detours = DetourSuggestionSystem.suggest_detours(entity, current_tick)
                     if detours:
                         best = detours[0]
@@ -1235,6 +1236,8 @@ class StrategicIntelligenceSystem:
                             return final_detour
         
         # 4. Goal Scoring & Routine Biasing
+        if not chooses:
+            return StrategicUpdate(boredom_delta=boredom_upd, leads_add_or_update=memory_upd.leads_add_or_update, leads_remove=memory_upd.leads_remove)
         all_scores = GoalRegistry.get_all_scores(entity, state, *held.scorer_args())
 
         modified_scores = _rank_tier5_candidates(entity, state, all_scores)

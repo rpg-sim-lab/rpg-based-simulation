@@ -93,6 +93,15 @@ Skip project changes while the body is asleep and not interrupted; close the fat
 Revert the PR.
 
 ## Implementation Notes
+- Decided: the engine names the sleepers (`interruption.sleeping_ids`: asleep, not yet rested, not woken this tick or the last) and the strategic pass gives them no goal choice (scoring, detour and detour resumption) and no walk target. One rule for every kind.
+- Left going for a sleeper: ends and expiry of projects (they are what keeps records true, and an errand or blocker deadline runs on as before), blockers, concerns, capacity, give-up records. So no deadline is newly hurt; a sleeper only takes up nothing new until it wakes.
+- Decided: a rested body is not a sleeper, so it chooses on the tick its sleep ends.
+- Decided: a sleeper's cry or new danger report no longer changes its goal unless it also wakes it (the rule names `wakes_now` and `woke_last_tick`).
+- Decided: the unused `cadence` argument of `evaluate_strategic_intent` and its `_with_expiry` entry is replaced by `chooses` (the health limit on arguments).
+- Tried and failed: a test that expected a hit to change the goal; the locked rest kept it, so the test reads `sleeping_ids` instead.
+- Left: scope 1 (the counts per kind) is not measured, this host has no form for measurements. Divergence 2.267's limit line and the PR's SimQ coverage are the planner's step 4.
+- Moved pins: none seen.
+- Changed old test: the recording stub in `test_the_pipeline_hands_the_woken_body_to_the_strategic_pass` takes the new `sleepers` argument (plan rule 2).
 
 ## Test Summary
 
