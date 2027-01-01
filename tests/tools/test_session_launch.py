@@ -171,10 +171,13 @@ def test_unknown_role_lists_the_roster_and_exits_2(capsys):
 
 
 def test_instance_names_follow_max_sessions():
-    two = dataclasses.replace(TARGET.role, max_sessions=2)
-    roster = dataclasses.replace(ROSTER, roles=tuple(two if r.role == ROLE else r for r in ROSTER.roles))
-    assert ln.resolve_target(f"{ROLE}-2", roster).instance == f"{ROLE}-2"
-    assert ln.resolve_target(f"{ROLE}-2", ROSTER) is None and ln.resolve_target(f"{ROLE}-3", roster) is None
+    def with_sessions(count):
+        role = dataclasses.replace(TARGET.role, max_sessions=count)
+        return dataclasses.replace(ROSTER, roles=tuple(role if r.role == ROLE else r for r in ROSTER.roles))
+
+    one, two = with_sessions(1), with_sessions(2)
+    assert ln.resolve_target(f"{ROLE}-2", two).instance == f"{ROLE}-2"
+    assert ln.resolve_target(f"{ROLE}-2", one) is None and ln.resolve_target(f"{ROLE}-3", two) is None
 
 
 def test_the_real_roster_gives_rpg_implementer_four_seats_and_no_fifth():
