@@ -116,6 +116,28 @@ Moved world pins: none seen; world runs and measurements were not run.
 
 Changed old tests: `test_mechanism_registry_completeness_check.py`, unbound files 298 -> 300 (the two new src files; rpg-planner binds).
 
+### Step 2, second half: the goal `leave_land` (2027-01-02)
+Decided:
+- `better_gear` by buying ends on arrival: the way's row (`errand_ways.Way.stay_ticks`) is 0, and the gear scorer copies it.
+- `rest_tile.harmless_tile_near` (the rest search, both door clearances, then the nearest known harmless place) and `land_harms`.
+- `ai/goals/leave_land_scorer.py` bids 20 with `GoalScore.last_resort`; `_rank_tier5_candidates` keeps such a score out of boosts, price and modifiers and puts it last; `needs_a_new_place` never refuses it. The goal is met when the land under the body takes nothing.
+- Its target id `leave_spot` is in `_MOVING_TARGET_IDS`, `_walked_to` and the exact-tile rule of `tactical_objective`.
+- The switch rows needed no code: the existing margin gives them.
+
+Tried and failed: importing `engine.rest_tile` into the strategic pass (import contract phase18 refused it); the read goes through the scorer module.
+
+Left: the event `left_harmful_land`, the real-kernel scenes, docs (ch04, ch05, trace contract), closing.
+
+Open (for rpg-planner):
+- **The capacity trim removes the new `leave_land` project when no place is free.** `CapacityEnforcementPhase` trims by lowest stored score and does not spare the current project; `leave_land` scores 20.
+  Run with one place and one waiting project of score 50: the pass makes `leave_land` current, and the same update's trim puts its id in `projects_remove`. The plan says the current project is never removed and the trim is not changed, so nothing was changed. `DetourSuggestionSystem`'s trim does spare the current one.
+- A lock does not hold a body above 80% health with no hostile by (STRAT-236), so "a fresh goal's lock holds up to 10 ticks" is true only of a hurt or threatened body.
+- The margin row reads the default `CognitionProfile` (9). `CapacityService.derive_profile`, which nothing calls, would give up to 27.
+
+Moved world pins: none seen; world runs and measurements were not run.
+
+Changed old tests: `test_land_cost.py`, `leave_land` added to the unpriced kinds (plan step 2, goal table); `test_mechanism_registry_completeness_check.py`, unbound files 303 -> 304 (the new scorer file; rpg-planner binds).
+
 ## Test Summary
 
 ## Files Changed
