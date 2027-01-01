@@ -28,10 +28,10 @@ def with_declared_content(builder: Any, context: Any, declared_species: Optional
         profile = context.entities.get(population_id) if context is not None else None
         archetype_id = getattr(profile, "archetype_id", None)
         builder = builder.begins_with_skills(skills_at_the_start(declared_species, birth_offers(declared_species, archetype_id)))
-    return _with_declared_inventory(builder, context, population_id)
+    return _with_declared_traits_and_inventory(builder, context, population_id)
 
 
-def _with_declared_inventory(builder: Any, context: Any, population_id: str) -> Any:
+def _with_declared_traits_and_inventory(builder: Any, context: Any, population_id: str) -> Any:
     """The traits and the inventory of the profile the context declares for the population; no context or no profile leaves the builder untouched."""
     profile = context.entities.get(population_id) if context is not None else None
     traits = getattr(profile, "traits", None)

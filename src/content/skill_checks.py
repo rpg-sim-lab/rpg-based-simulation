@@ -29,6 +29,13 @@ def check_skill_unlocks(repo: "CatalogRepository") -> None:
         _check_skill_requirements(repo)
     _check_natural_skills(repo)
     _check_starting_skills(repo)
+    _check_ids_apart_from_normal_attacks(repo)
+
+
+def _check_ids_apart_from_normal_attacks(repo: "CatalogRepository") -> None:
+    """A swing's record holds the id of a skill or of a normal attack row in one field (``ActionRecord.what``), so no id may be both."""
+    for row_id in sorted(set(repo.skills) & set(repo.normal_attacks)):
+        raise SkillUnlockError(f"id {row_id!r} is both a skill (progression/skills.yaml) and a normal attack (entities/normal_attacks.yaml); rename one")
 
 
 def _check_starting_skills(repo: "CatalogRepository") -> None:
@@ -65,9 +72,8 @@ def _check_natural_skills(repo: "CatalogRepository") -> None:
             offered = f"living/species.yaml: species {species_id!r} offers skill {skill_id!r}"
             if skill_id not in repo.skills:
                 raise SkillUnlockError(f"{offered}, for which progression/skills.yaml has no valid row")
-            body_model = repo.body_models.get(species.body_model)
-            traits = frozenset(species.natural_traits) | frozenset(body_model.traits if body_model is not None else ())
-            unmet = [need for need in repo.skills[skill_id].requires if _the_kind_lacks(need, traits, species.wits)]
+            traits, wits = _kind_traits_and_wits(repo, species_id)
+            unmet = [need for need in repo.skills[skill_id].requires if _the_kind_lacks(need, traits, wits)]
             if unmet:
                 raise SkillUnlockError(f"{offered}, which requires {unmet[0].model_dump(exclude_none=True)} that the kind does not have")
 

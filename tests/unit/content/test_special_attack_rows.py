@@ -145,11 +145,20 @@ def test_a_starting_skill_the_archetype_does_not_meet_stops_the_load(tmp_path: P
         CatalogRepository(str(_content_with(tmp_path, edit))).load_all(strict=True)
 
 
-def _content_with(tmp_path: Path, edit: Callable[[list], None]) -> Path:
-    """A copy of the shipped content with ``edit`` applied to the archetype rows."""
+def test_an_id_that_is_a_skill_and_a_normal_attack_stops_the_load(tmp_path: Path) -> None:
+    """One field of a swing's record holds either, so the load names both files."""
+    def edit(records: list) -> None:
+        records.append({**records[0], "id": "slash"})
+
+    with pytest.raises(SkillUnlockError, match=r"'slash' .*progression/skills\.yaml.*entities/normal_attacks\.yaml"):
+        CatalogRepository(str(_content_with(tmp_path, edit, "progression/skills.yaml"))).load_all(strict=True)
+
+
+def _content_with(tmp_path: Path, edit: Callable[[list], None], file: str = ARCHETYPES) -> Path:
+    """A copy of the shipped content with ``edit`` applied to the rows of ``file``."""
     root = tmp_path / "content"
     shutil.copytree(REAL, root, ignore=shutil.ignore_patterns("world_modules", "simulation_scenarios"))
-    records = yaml.safe_load((root / ARCHETYPES).read_text(encoding="utf-8"))
+    records = yaml.safe_load((root / file).read_text(encoding="utf-8"))
     edit(records)
-    (root / ARCHETYPES).write_text(yaml.safe_dump(records, sort_keys=False), encoding="utf-8")
+    (root / file).write_text(yaml.safe_dump(records, sort_keys=False), encoding="utf-8")
     return root

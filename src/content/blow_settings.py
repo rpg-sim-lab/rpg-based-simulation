@@ -80,11 +80,18 @@ def _weapon_type(item: Optional[ItemDefinition], cat: Any) -> Optional[str]:
     return None if row is None else row.weapon_type
 
 
+def _special_row(archetype_id: Optional[str], cat: Any) -> Optional[NormalAttackDefinition]:
+    """The special attack row the archetype names, or None."""
+    archetype = getattr(cat, "entity_archetypes", {}).get(archetype_id) if archetype_id else None
+    if archetype is None or not archetype.special_attack:
+        return None
+    return getattr(cat, "normal_attacks", {}).get(archetype.special_attack)
+
+
 def _attack_row(archetype_id: Optional[str], weapon_type: str, cat: Any) -> Optional[NormalAttackDefinition]:
     """The special attack the archetype names, if its row lists ``weapon_type``, else the basic row of that type; None in a catalog with no such rows."""
     rows: Dict[str, NormalAttackDefinition] = getattr(cat, "normal_attacks", {})
-    archetype = getattr(cat, "entity_archetypes", {}).get(archetype_id) if archetype_id else None
-    special = rows.get(archetype.special_attack) if archetype is not None and archetype.special_attack else None
+    special = _special_row(archetype_id, cat)
     if special is not None and weapon_type in special.weapon_types:
         return special
     return next((rows[key] for key in sorted(rows) if not rows[key].special and weapon_type in rows[key].weapon_types), None)
@@ -105,9 +112,7 @@ def normal_attack_row(row_id: str) -> Optional[NormalAttackDefinition]:
 
 def special_attack_of(entity: EntityState) -> Optional[NormalAttackDefinition]:
     """The special attack the body's archetype names, whatever it holds, or None."""
-    archetype_id = entity.identity.properties.get("archetype_id")
-    archetype = getattr(warmed_catalog(), "entity_archetypes", {}).get(archetype_id) if archetype_id else None
-    return None if archetype is None else normal_attack_row(archetype.special_attack)
+    return _special_row(entity.identity.properties.get("archetype_id"), warmed_catalog())
 
 
 def weapon_in_hand(equipment: Optional[EquipmentComponent]) -> Tuple[Optional[str], float]:
