@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_aff5c001cb5862d9",
+  "manifest_id": "prov_9936e6824215979d",
   "world_id": "simq_scale_stress_seed42",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "94c0ca016660ae0fd9dc3d2a3a43b7b537b46684b5db5c3c81665254fe8963f6",
+  "catalog_fingerprint": "1b38f13e947dd8c9cea0a0d9e00999cce474d99f7e7c4faef1a622d716e9abb3",
   "module_fingerprints": {
     "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
@@ -20,8 +20,8 @@
   },
   "composition_fingerprint": "dd358694e8bb6cf9ed8dea16947a1e8d4f83ea1e645fd7ab37242b41e27bd9a7",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "aff5c001cb5862d9f212afc94b6f35dceced000551eae0aa2f5d1889c9b7ab73",
-  "created_at": "2027-01-01T15:15:03.335305Z",
+  "content_fingerprint": "9936e6824215979d050ad824c33ff5a510932ae276eeeb8c659986f950a576e2",
+  "created_at": "2027-01-01T18:51:54.597825Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
