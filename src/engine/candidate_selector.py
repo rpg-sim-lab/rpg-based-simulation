@@ -279,8 +279,7 @@ class MovementCandidateSelector:
             return False
         quarry = state.entities.get(entity.task.payload.get("target_id", -1))
         return (quarry is not None and quarry.lifecycle.active and quarry.combat.alive and just_came_into_swing_reach(state, entity, quarry)
-                and perceives(entity, quarry, night=is_night(state.world_time), tick=state.tick)
-                and LegalityServiceV2.has_line_of_sight(entity.navigation.position, quarry.navigation.position, state))  # behind a wall no blow follows
+                and perceives(entity, quarry, night=is_night(state.world_time), tick=state.tick) and LegalityServiceV2.has_line_of_sight(entity.navigation.position, quarry.navigation.position, state))
 
     @staticmethod
     def end_finished_move(entity: "EntityState", state: "AuthoritativeState", update: EntityUpdate) -> EntityUpdate:
