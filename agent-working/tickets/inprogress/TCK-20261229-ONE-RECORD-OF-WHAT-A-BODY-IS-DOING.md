@@ -160,6 +160,10 @@ Repairs after the two reviews (rpg-planner's rulings; details in plan.md):
 - `busy()` and `Busy` are removed (no caller in the game): the answer to "busy" is the record itself. This changes Scope 1's "one question".
 - Expectation changed (old -> new, rule): the test of a present threat at a shift asserted only that the whole wage was not paid, under the name "no wage" -> it asserts the part done is paid (ruling 14 of step 4).
 
+Repairs after the wide checks (rulings 7 to 12):
+- A body that carries food it can eat has no earn step (`carries_food`, reason `CARRIES_FOOD_NO_EARN`), read by the sale, the shift, the earn step, the known-work reader and the SEARCH blocker; it sells no surplus while it carries that food. A hunger goal with no open step has no target, so the goal pass skips it and opens no project (read, not run).
+- Open (rpg-planner): `test_a_harvester_weighs_its_goals_on_its_way.py` is unchanged and red. The ruled longer walk could not be staged: a harvest goal scores 50 over the distance and the goal pass needs 20, so no node farther than 2.5 tiles is chosen (15 points of role boost would give 10 tiles, still too short). Read, not run.
+
 ## Test Summary
 Step 5a: job q1354 on c40accb37c: 8937 passed, 2 failed, mypy clean. Both failures repaired (the threat cadence test; a moved constant put back in the scheduler). Job q1355 on a7db21dd4f (unit engine, architecture, the hungry worker scene): 4229 passed, mypy clean.
 Step 4, job q1330 on d431fc7f17: 5191 passed, 8 failed, mypy clean. Four were follow-ups and are repaired (access row, place-lookup allowlist, my treasury test; in q1332 they pass). Open:

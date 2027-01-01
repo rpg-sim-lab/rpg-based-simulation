@@ -9,7 +9,12 @@ import pytest
 
 import src.core.registries  # noqa: F401
 from src.ai.goals.base import OpeningStepKind
-from src.ai.goals.opening_steps import CAN_ALREADY_PAY, opening_steps, work_in_reach
+from src.ai.goals.opening_steps import (
+    CAN_ALREADY_PAY,
+    CARRIES_FOOD_NO_EARN,
+    opening_steps,
+    work_in_reach,
+)
 from src.ai.goals.scorers import EatScorer
 from src.ai.goals.ways import WayKind, ways_in_reach
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
@@ -195,6 +200,24 @@ def test_earning_is_a_way_to_food_only_for_a_body_that_cannot_pay_and_the_step_a
     assert (step.reason == CAN_ALREADY_PAY) is (gold == 5)
     assert (WayKind.BUY in ways) is (gold == 0 and known == "shop")
     assert (WayKind.WORK_SHIFT in ways) is (gold == 0 and known == "hall")
+
+
+@pytest.mark.parametrize("carried", [True, False])
+@pytest.mark.parametrize("species", ["human", "orc"])
+def test_a_body_that_carries_food_it_can_eat_has_no_step_that_earns(species, carried):
+    """It eats what it carries once hungry enough, so earning is no way to food; the same body without the food has the step."""
+    hall = _hall()
+    ent = V2EntityBuilder(1).kind(species).properties({"species_id": species, "faction_id": "town_council"}).location(10.0, 10.0).inventory(gold=0).build()
+    ent = replace(ent, biological=replace(ent.biological, hunger=40.0))
+    if carried:
+        ent = replace(ent, inventory=replace(ent.inventory, items=[ItemStack(item_id="wild_berries", quantity=1)]))
+    ent = _knows_work(ent, _state(ent, hall))
+    state = _state(ent, hall)
+    step = next(s for s in opening_steps(ent, state) if s.kind is OpeningStepKind.EARN_THEN_BUY)
+    assert step.available is not carried
+    assert (step.reason == CARRIES_FOOD_NO_EARN) is carried
+    assert (work_in_reach(ent, state) is None) is carried
+    assert (WayKind.WORK_SHIFT in ways_in_reach(ent, state)) is not carried
 
 
 def test_the_pull_of_the_earn_step_escalates_over_the_whole_step(monkeypatch):
