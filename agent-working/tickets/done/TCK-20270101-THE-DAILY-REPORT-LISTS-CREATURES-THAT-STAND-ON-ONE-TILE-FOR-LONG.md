@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20270101-THE-DAILY-REPORT-LISTS-CREATURES-THAT-STAND-ON-ONE-TILE-FOR-LONG
-phase: open
+phase: done
 date: 2027-01-01
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The daily world report lists creatures that stand on one tile for long
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -58,7 +58,7 @@ An alarm, an effect on the stability score, and mending the causes.
 - docs/testing/nightly_batch_runbook.md
 
 ## Related Stored Artifacts
-None.
+- agent-working/stored_artifacts/TCK-20270101-THE-DAILY-REPORT-LISTS-CREATURES-THAT-STAND-ON-ONE-TILE-FOR-LONG/ (investigation.md, plan.md, test_plan.md)
 
 ## Related Code Areas
 `tools/test_architecture/nightly_batch_activity.py`, `daily_report_sections.py`
@@ -85,12 +85,14 @@ Revert the pull request.
 - `nightly_batch_stand.StandSum` holds one open stand per body; `Activity` feeds it each living tick and both bodies of a `fight` mark. The block is the `stands` key of `activity`, made only when `is_night` is handed over; the shard hands over `src.core.calendar.is_night`.
 - A step closes the stand and the next begins on the tick of the step; the same holds for the tick of a blow.
 - One change to the plan: the sentence above the table says "N times a creature held a goal and stayed on one tile ..." and not "N creatures", because N counts stands and one creature can have several.
-- Acceptance criterion 2 (stored records of batch 53050047176) is testing-planner's check and was not run here. Criterion 3 is rpg-designer's reading.
+- Added after the first build: the column "Lost health", which the scope asks for (rpg-designer's wish).
+- Criterion 2: testing-planner ran the table on the stored records of batch 53050047176 and counted the stands with a separate script; every cell is equal to the one in the criterion.
+- Criterion 3: rpg-designer read that table on 2027-01-01 and asked for no change.
 
 ## Test Summary
 - New `tests/unit/tools/test_nightly_batch_stand.py` and `test_daily_report_stand.py`, with hand-worked numbers.
 - `tests/static`: 254 passed. Code health check and import contracts: pass.
-- Unit tests and mypy: queued check, not yet run.
+- Queued check q1443 on 29838eaff8 (all tests of the daily report and the batch, the gate baseline tests, `tests/static`): 515 passed; mypy clean on the changed modules.
 
 ## Files Changed
 - `tools/test_architecture/nightly_batch_stand.py` (new), `daily_report_stand.py` (new)
@@ -100,4 +102,4 @@ Revert the pull request.
 - `tests/unit/tools/test_nightly_batch_stand.py` (new), `test_daily_report_stand.py` (new)
 
 ## Completion Summary
-Not started.
+The daily report lists the creatures that held a goal and stayed on one tile for more than 1,000 ticks, by goal and kind, with how many were mostly at night, how many lost health and where to find the longest.
