@@ -84,29 +84,58 @@ def _leaves(body: Any) -> tuple:
 # The walk from x=18 to the other shop: 20 tiles are 25 ticks for a human, 24 are 30, 40 are 50.
 @pytest.mark.parametrize("x, since, leaves", [(38.0, None, True), (42.0, None, False), (58.0, None, False), (58.0, TICK - 49, False), (58.0, TICK - 51, True)],
                          ids=["nearer_than_the_usual_wait", "as_far_as_it", "farther", "stood_less_than_the_walk", "stood_longer_than_the_walk"])
-def test_it_goes_when_the_walk_is_shorter_than_the_wait_still_to_be_expected(x, since, leaves):
+def test_it_goes_when_the_walk_is_shorter_than_the_wait_still_to_be_expected(x: float, since: int | None, leaves: bool) -> None:
     assert _leaves(_body((x, 10.0), since=since)) == ((SELL,) if leaves else ())
 
 
-def test_a_slower_pace_changes_the_answer():
+def test_a_slower_pace_changes_the_answer() -> None:
     assert _leaves(_body((38.0, 10.0))) == (SELL,)
     assert _leaves(_body((38.0, 10.0), wounded=True)) == ()
 
 
-def test_a_body_that_knows_no_other_place_waits_however_long_it_has_stood():
+def test_a_body_that_knows_no_other_place_waits_however_long_it_has_stood() -> None:
     assert _leaves(_body(None, since=1)) == ()
 
 
-def test_a_place_that_both_buys_and_hires_is_left_for_both():
+def test_a_place_that_both_buys_and_hires_is_left_for_both() -> None:
     assert _leaves(_body((38.0, 10.0), work=True)) == (SELL, WORK)
 
 
-def test_only_a_wait_at_the_place_is_asked_about():
+def _sign(building_id: int, kind: str, at: tuple[float, float], serves: tuple[str, ...], *, work: bool) -> KnownPlace:
+    return KnownPlace(f"building:{building_id}", kind, at, 1, PlaceSign(open=True, serves=serves, work_offered=work))
+
+
+def _knowing(body: Any, *places: KnownPlace) -> Any:
+    spatial = replace(body.cognition.memory.spatial, known_places={})
+    return with_known_places(replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial))), places, 8)
+
+
+def test_a_body_that_leaves_a_crowded_inn_to_earn_elsewhere_keeps_it_for_its_meal() -> None:
+    broke = replace(_body(None), inventory=replace(_body(None).inventory, gold=0, items=[]))
+    body = _knowing(broke, _sign(SHOP, "inn", HERE, ("EAT",), work=True), _sign(OTHER, "shop", (38.0, 10.0), (), work=True))
+    assert _leaves(body) == (WORK,)
+
+
+def test_the_walk_weighed_is_the_walk_its_next_choice_takes() -> None:
+    """Work is near and a sale is far: a body with goods sells before it works, so leaving would send it on the far walk. Without goods the near work is its next choice."""
+    here, near_work, far_sale = _sign(SHOP, "shop", HERE, ("SELL",), work=True), _sign(OTHER, "inn", (28.0, 10.0), (), work=True), _sign(14, "shop", (68.0, 10.0), ("SELL",), work=False)
+    body = _knowing(_body(None), here, near_work, far_sale)
+    assert _leaves(body) == ()
+    assert _leaves(replace(body, inventory=replace(body.inventory, items=[]))) == (WORK,)
+
+
+def test_a_body_at_the_door_is_answered_by_the_door() -> None:
+    body = _body((38.0, 10.0))
+    at_the_door = replace(body, navigation=replace(body.navigation, position=(19.0, 10.0)))
+    assert _leaves(body) == (SELL,) and _leaves(at_the_door) == ()
+
+
+def test_only_a_wait_at_the_place_is_asked_about() -> None:
     assert _leaves(_body((38.0, 10.0), cause=NavCause.OSCILLATION)) == ()
     assert _leaves(_body((38.0, 10.0), kind=GoalKind.SOCIAL)) == ()   # a purchase keeps no refusal, so it waits
 
 
-def test_a_meal_goes_to_another_known_inn():
+def test_a_meal_goes_to_another_known_inn() -> None:
     """A body that can pay for a meal, at a crowded inn: only another inn counts, a shop does not."""
     body = _body((38.0, 10.0))
     inns = [KnownPlace(f"building:{bid}", "inn", at, 1, PlaceSign(open=True, serves=("EAT",))) for bid, at in ((SHOP, HERE), (14, (30.0, 10.0)))]
@@ -116,14 +145,14 @@ def test_a_meal_goes_to_another_known_inn():
     assert _leaves(with_known_places(only_here, inns[:1], 8)) == ()
 
 
-def test_a_step_that_walks_elsewhere_is_not_asked_about():
+def test_a_step_that_walks_elsewhere_is_not_asked_about() -> None:
     body = _body((38.0, 10.0))
     project = body.strategic.projects["p1"]
     step = replace(project.objectives[0], target_position=(20.0, 11.0))   # a node that shares the shop's number
     assert leaves_crowd(_world(body), body, replace(project, objectives=[step])) == ()
 
 
-def test_the_memory_holds_the_place_and_the_consume_step_ends_the_project_without_counting_a_failure():
+def test_the_memory_holds_the_place_and_the_consume_step_ends_the_project_without_counting_a_failure() -> None:
     body = _body((38.0, 10.0))
     state = _world(body)
     assert crowd_refusals(state, body) == {(f"building:{SHOP}", SELL): TICK}
@@ -133,7 +162,7 @@ def test_the_memory_holds_the_place_and_the_consume_step_ends_the_project_withou
     assert [r.project_giveups for r in update.navigation_experience.upserts] == [0]
 
 
-def test_a_body_that_waits_keeps_its_project():
+def test_a_body_that_waits_keeps_its_project() -> None:
     body = _body(None)
     state = _world(body)
     assert crowd_refusals(state, body) == {}

@@ -7,10 +7,11 @@ RNG and nothing kept; of the crowded place only what the body remembers of it is
 """
 from __future__ import annotations
 
-from typing import Any, Iterator, Optional, Tuple
+from typing import Any, Optional, Tuple
 
 from src.content.navigation_experience_settings import navigation_experience_settings
 from src.content.wayround_settings import wayround_settings
+from src.core.arrival import has_arrived
 from src.core.cognition import KnownPlace, RefusalPurpose, known_place
 from src.core.giveup_records import GiveUpRecord, near_anchor
 from src.core.navigation_experience import NavCause, experience_id_of
@@ -30,17 +31,19 @@ from src.strategy.experience_due import waiting_since
 
 
 def leaves_crowd(state: Any, body: Any, project: Any) -> Tuple[RefusalPurpose, ...]:
-    """The services to hold against the crowded place when ``body`` does better elsewhere: every service ``project``'s kind could choose that place for, by the remembered sign (the crowd stands at the place,
-    not at one service). Empty means the body waits: nothing pending says the place is crowded, it knows no other place that fits, or the walk there is no shorter than the wait."""
+    """The services to hold against the crowded place when ``body`` does better elsewhere: those it could use now and the place's remembered sign shows. A service it cannot use yet stays open: a body that
+    leaves a crowded inn to earn elsewhere still has that inn for its meal. Empty means the body waits: nothing pending says the place is crowded, it has arrived (the door answers then), its next choice would
+    not be such a service, or the walk there is no shorter than the wait."""
     found = _crowded_place(body, project)
     if found is None:
         return ()
     record, place = found
-    services = _services(str(getattr(project.kind, "value", project.kind)), place)
-    go = min((travel_ticks(body, other.position) for other in _others(state, body, place, services)), default=None)
-    if go is None or go >= _wait_ticks(state, body, project, record):
+    usable = _usable_now(body, str(getattr(project.kind, "value", project.kind)))
+    held = tuple(service for service in usable if _shows(place, service))
+    chosen = next(((service, other) for service in usable if (other := _other_for(state, body, place, service)) is not None), None)
+    if chosen is None or chosen[0] not in held or travel_ticks(body, chosen[1].position) >= _wait_ticks(state, body, project, record):
         return ()
-    return services
+    return held
 
 
 def _crowded_place(body: Any, project: Any) -> Optional[Tuple[GiveUpRecord, KnownPlace]]:
@@ -55,44 +58,42 @@ def _crowded_place(body: Any, project: Any) -> Optional[Tuple[GiveUpRecord, Know
     place = known_place(body, f"building:{objective.target}")
     if place is None or tuple(objective.target_position) != tuple(place.position):
         return None   # the step walks elsewhere: to no building the body remembers, or to a node that shares its number
+    if has_arrived(body.navigation.position, place.position):
+        return None   # it stands at the door, and the door answers
     record = next((r for r in pending if near_anchor(place.position, r.anchor)), None)
     return None if record is None else (record, place)
 
 
-def _services(kind: str, place: KnownPlace) -> Tuple[RefusalPurpose, ...]:
-    """The services a ``kind`` project could choose ``place`` for, as its sign shows them."""
+def _usable_now(body: Any, kind: str) -> Tuple[RefusalPurpose, ...]:
+    """The services a ``kind`` project of ``body`` would look for now, in the order of its own choice (the opening steps): a meal for a body that can pay for one, otherwise a sale and then a shift."""
     if kind == "guild_join":
         return (RefusalPurpose.MEMBERSHIP,)
     if kind != "hunger":
         return ()
+    if admits(body, "EAT"):
+        return (RefusalPurpose.MEAL,)
+    if carries_food(body):
+        return ()   # no way of earning is open to a body that carries a meal
+    has_goods = any(spare_quantity(body, item) > 0 for item in body.inventory.items)
+    return (RefusalPurpose.SELL, RefusalPurpose.WORK) if has_goods else (RefusalPurpose.WORK,)
+
+
+def _shows(place: KnownPlace, service: RefusalPurpose) -> bool:
+    """True when the remembered sign of ``place`` offers ``service``."""
     sign = place.seen_state
-    shown = ((RefusalPurpose.SELL, "SELL" in sign.serves), (RefusalPurpose.WORK, sign.work_offered), (RefusalPurpose.MEAL, "EAT" in sign.serves))
-    return tuple(service for service, on in shown if on)
-
-
-def _others(state: Any, body: Any, here: KnownPlace, services: Tuple[RefusalPurpose, ...]) -> Iterator[KnownPlace]:
-    """For each service, the nearest OTHER known place the body's own choice would take for it now (its range and shift tests included, so a body never leaves and then chooses nothing)."""
-    for service in services:
-        other = _other_for(state, body, here, service)
-        if other is not None:
-            yield other
+    return {RefusalPurpose.SELL: "SELL" in sign.serves, RefusalPurpose.WORK: sign.work_offered, RefusalPurpose.MEAL: "EAT" in sign.serves}.get(service, True)
 
 
 def _other_for(state: Any, body: Any, here: KnownPlace, service: RefusalPurpose) -> Optional[KnownPlace]:
+    """The nearest OTHER known place the body's own choice would take for ``service`` (its range and shift tests included, so a body never leaves and then chooses nothing)."""
     def elsewhere(place: KnownPlace) -> bool:
         return place.place_id != here.place_id
 
     if service == RefusalPurpose.MEMBERSHIP:
         return known_building_of_kind(state, body, here.place_kind, service, reachable=lambda p: elsewhere(p) and sign_serves(body, p.seen_state))
     if service == RefusalPurpose.MEAL:
-        if not admits(body, "EAT"):
-            return None
         return known_building_of_kind(state, body, "inn", service, reachable=lambda p: elsewhere(p) and way_in_range(body, p.position))
-    if admits(body, "EAT") or carries_food(body):
-        return None   # no way of earning is open to a body that can pay for a meal or carries one
     if service == RefusalPurpose.SELL:
-        if not any(spare_quantity(body, item) > 0 for item in body.inventory.items):
-            return None
         return known_sale_place(state, body, lambda p: elsewhere(p) and way_in_range(body, p.position))
     return known_work_place(state, body, lambda p: elsewhere(p) and way_in_range(body, p.position) and shift_takeable(body, state, p.position))
 
