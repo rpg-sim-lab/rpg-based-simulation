@@ -21,5 +21,6 @@ Main 286331061. Records: daily run 52855949012 (sha 8b4790b6c). "Shown" = run on
 6. **Only one known place (shown).** With shop 20006 refused and nothing else known, the earn step closes and `_nearest_known_settlement_place` still gives (62,23). In the dark the search is closed.
 7. **The joint refusal (read).** `TRADE_OR_WORK` is written only when a building neither buys nor hires. A shop that hires but has no coin is "not refused", so a seller comes back; one refusal bars both.
 8. **Loading (read).** `checkpoint_fields` turns the old single tick into `TRADE_OR_WORK`; the member must stay. A tuple is returned as it is.
-9. **Order in the tick (read).** `KnownPlacesPhase` and the arrival read the same committed state; the bed already writes its refusal in the tick its project ends.
+9. **Order in the tick (read).** `KnownPlacesPhase` and the arrival read the same committed state; the door is judged every tick, the arrival only when the brain is due, and the first refusal tick is kept.
 10. **Other causes, not this batch:** urban_political seed 42 body 19 (own ticket, TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL); frontier_extended seed 42 body 13 stood on an agreed task (no fault shown, rpg-designer).
+11. **Found by the design check and read again in the code:** a successful sale or meal ends its task (`pipeline_phases/actions._survival_action_ends`); `known_sale_place` and `known_work_place` do not test the holder; `_can_pay_shift` reads `global_resources`, which `WorkerPacket` does not declare.

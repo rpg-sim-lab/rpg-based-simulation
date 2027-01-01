@@ -22,14 +22,16 @@ tags: []
 
 ## Unit rows
 - `door_answer`: every service with every answer it can give.
-- The end of a hunger visit for each answer, and for a visit that was served before.
+- Which answer wins when two hold, in the order of the plan's table. A fed body at a shop without coin, at a hostile shop and at a closed inn ends COMPLETED. Under a threat the visit waits also with a hostile holder, with a shift it would not survive and with a wage that cannot be paid. A closed employer: CANNOT_NOW. Kept from today: a fed body without coin starts no shift; a body that keeps no coin is not "refused"; it rests where it rests today; a building without declared beds.
+- The end of a hunger visit for each answer; WAIT keeps it; a body that sold enough for a meal ends COMPLETED; no coin for a bed ends WAY_CLOSED and writes nothing.
+- A worker packet: WORK at a building with open maintenance, a holder and a purse below the wage gives the same answer as the state; the same case through the arrival under both executors; the packet cannot be written to; the choice of a place does not change with a distant treasury.
 - Rule 3: nothing to sell, not hungry, no coin for a meal or a bed: no refusal is written.
 - A refusal of SELL leaves WORK open at that place, and the reverse; both leave other places open.
 - An old save: the single tick, and a tuple holding the joint value. Each bars selling and working until the recheck time, then neither.
 - The inn: the near one out of range or refused, the farther one is taken; the same inn for `inn_in_reach` and `meal_position_after`; the same on a worker packet.
 - Rule 8, both parts; a building whose services were not seen stays.
-- The gear shop: holder as last seen in the choice, the present holder at the door.
-- The event: once per ended visit, with place, need, reason and services; none for a served visit; `latest_intent_results` unchanged.
+- Sale, work and gear choice: the holder as last seen; the present holder at the door.
+- The event: once per ended visit, with place, need, reason and the refusals in force; empty list for a place not remembered; none for a served visit and none for an ended project without a building; `latest_intent_results` unchanged.
 - Ticket 20261214: two inns, sleep and recover; near one refused, closed, out of range; control.
 
 ## Existing tests that will change on purpose
