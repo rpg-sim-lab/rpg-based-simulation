@@ -12,19 +12,20 @@ Ticket: TCK-20261003-PERF-PROFILING-TOOLKIT.
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 import os
 import platform
 import re
+import resource
 import shutil
 import subprocess
 import sys
+import time
 from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
-
-from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUT_ROOT = Path("reports/perf")  # already git-ignored (reports/*); nothing generated is committed
@@ -403,7 +404,6 @@ def apply_flag_override(state: Any, flag: str, mode: str) -> "tuple[Any, Dict[st
 
     Returns ``(new_state, what each mechanism reports)``.
     """
-    import dataclasses
 
     from src.domains.optimization import feature_flags as ff
 
@@ -476,6 +476,7 @@ def run_scenario_ticks(scenario: str, entities: int, seed: int, warmup: int, tic
     """
     from src.config import profiles as profiles_module
     from src.engine.kernel import Kernel
+    from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
     from src.platform.rng import DeterministicRNG
 
     state = build_state(scenario, entities, seed)
@@ -506,7 +507,6 @@ def run_scenario_ticks(scenario: str, entities: int, seed: int, warmup: int, tic
         kernel.shutdown()
     data["events"] = dict(sorted(events.items()))
     data["flag_override"] = override
-    import resource
 
     data["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 1)  # the child's own high-water mark (Linux: KiB)
     return data
@@ -525,7 +525,6 @@ def make_replay_manager(profile: Any, flags: Dict[str, Any], replay_dir: Optiona
 
 
 def _measured_ticks(kernel: Any, ticks: int, tick_events: List[int]) -> Dict[str, Any]:
-    import time
     per_tick: List[Dict[str, Any]] = []
     for _ in range(ticks):
         tick_events[0] = 0
