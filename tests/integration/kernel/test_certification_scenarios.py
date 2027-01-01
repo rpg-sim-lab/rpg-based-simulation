@@ -1,5 +1,4 @@
 import pytest
-import os
 from dataclasses import replace
 from src.engine.kernel import Kernel
 from src.core.state import AuthoritativeState, EntityState, RegionState, NavigationComponent
@@ -91,7 +90,7 @@ def test_rejection_tracking_certification():
     finally:
         kernel.shutdown()
 
-def test_final_certification_report_generation():
+def test_final_certification_report_generation(tmp_path):
     """
     Verifies that the CertificationReporter pulls from real kernel results including rejections.
     """
@@ -116,8 +115,7 @@ def test_final_certification_report_generation():
     # matching this test's pre-existing behavior rather than reactivating scoring
     # against an archived, no-longer-maintained file.
     checklist_path = "logic_checklist_exhaustive.md.retired"
-    output_path = "tests/scratch/certification_report_test.json"
-    os.makedirs("tests/scratch", exist_ok=True)
+    output_path = str(tmp_path / "certification_report_test.json")
     
     report = CertificationReporter.generate_report(kernel_results, checklist_path, output_path)
     

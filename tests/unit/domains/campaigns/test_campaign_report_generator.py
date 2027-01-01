@@ -8,7 +8,7 @@ from src.domains.campaigns.schema import (
 from src.domains.campaigns.reports import CampaignReportGenerator
 
 
-def test_report_generator_writes_markdown_and_json():
+def test_report_generator_writes_markdown_and_json(tmp_path):
     scorecard = CampaignScorecard("pass", "pass", "pass", "pass", "pass", "pass", "pass", "partial", "partial", 10, 0.8, 0.0, 0, "pass")
     diversity = RouteDiversityReport(3, {"cautious_growth": 3}, {}, 0.0, 0.0, False)
     entity_reports = [
@@ -25,7 +25,7 @@ def test_report_generator_writes_markdown_and_json():
         performance_summary={"campaign_ticks": 100, "entity_count": 3}
     )
     generator = CampaignReportGenerator()
-    out = generator.write_reports(result, "tests/scratch/campaign_reports")
+    out = generator.write_reports(result, str(tmp_path / "campaign_reports"))
     
     assert os.path.exists(out["markdown"])
     assert os.path.exists(out["json"])
