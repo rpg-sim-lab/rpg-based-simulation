@@ -13,12 +13,15 @@ from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.core.strategic import (
     LEAVE_SPOT_TARGET_ID,
+    CognitionProfile,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
+    ProjectKind,
     ProjectState,
     ProjectStatus,
+    with_live_current_score,
 )
 from src.engine.tactical_objective import _walk_or_use
 from src.systems.strategic_systems.intelligence import (
@@ -105,6 +108,52 @@ def test_a_body_with_no_project_place_free_still_takes_it() -> None:
     update = StrategicIntelligenceSystem.evaluate_strategic_intent(_state(body), body, force=True)
 
     assert [p.kind for p in update.projects_add_or_update if p.id == update.current_project_id_set] == [GoalKind.LEAVE_LAND]
+
+
+def _switches_from(running_kind: GoalKind | ProjectKind, score: float, lock_until: int = 0, hp: int = 100) -> bool:
+    """Whether the walk off takes the switch from a running project of ``running_kind`` whose stored score is ``score``."""
+    body = _body()
+    body = replace(body, combat=replace(body.combat, hp=hp))
+    running = replace(_leaving(body, "run"), kind=running_kind, score=score, lock_until_tick=lock_until)
+    body = replace(body, strategic=replace(body.strategic, projects={running.id: running}, current_project_id=running.id))
+    return StrategicIntelligenceSystem.evaluate_project_switch(body, _leaving(body), 500, state=_state(body)) is not None
+
+
+def test_a_running_goal_gives_way_once_its_priced_score_is_below_the_floor_less_the_margin() -> None:
+    profile = _body().strategic.profile
+    line = TIER5_WINNER_UTILITY_FLOOR - profile.interruption_resistance * profile.resistance_multiplier
+
+    assert line == pytest.approx(11.0)
+    assert _switches_from(GoalKind.GEAR, line - 0.1)
+    assert not _switches_from(GoalKind.GEAR, line + 0.1)
+
+
+def test_the_price_reaches_the_running_goals_stored_score() -> None:
+    body = _body()
+    running = replace(_leaving(body, "run"), kind=GoalKind.GEAR, score=60.0, lock_until_tick=0)
+    body = replace(body, strategic=replace(body.strategic, projects={running.id: running}, current_project_id=running.id))
+    gear = GoalScore(kind=GoalKind.GEAR, utility=20.0, target_id="3", target_pos=AT)
+    live = with_live_current_score(body, _rank_tier5_candidates(body, _state(body), [gear]))
+
+    assert live.strategic.projects["run"].score < 11.0
+    assert StrategicIntelligenceSystem.evaluate_project_switch(live, _leaving(live), 500, state=_state(live)) is not None
+
+
+def test_a_route_or_contract_gives_way_once_its_priced_goal_is_below_the_floor_and_its_lock_is_over() -> None:
+    body = _body()
+    route = GoalScore(kind=GoalKind.ADVENTURE_ROUTE, utility=TIER5_WINNER_UTILITY_FLOOR, target_id="3")  # no place, so this stands for the priced score
+
+    assert _rank_tier5_candidates(body, _state(body), [_bid(body), route])[0].kind == GoalKind.ADVENTURE_ROUTE
+    assert _switches_from(ProjectKind.EXPLORATION, 2.9)  # its small stored score holds against nothing once the goal is out of the way
+    assert not _switches_from(ProjectKind.EXPLORATION, 2.9, lock_until=550, hp=70)
+    assert _switches_from(ProjectKind.EXPLORATION, 2.9, lock_until=550)  # a lock is over at once for a healthy body with no hostile by (STRAT-236)
+
+
+def test_no_profiles_switch_margin_reaches_the_floor() -> None:
+    """With a margin at or above the floor the walk off could never take the switch, even from a goal worth nothing."""
+    profile = CognitionProfile()
+
+    assert profile.interruption_resistance * profile.resistance_multiplier < TIER5_WINNER_UTILITY_FLOOR
 
 
 def test_the_walk_goes_on_to_the_tile_itself() -> None:
