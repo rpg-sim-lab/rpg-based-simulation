@@ -105,6 +105,16 @@ The new scene is its own file, `tests/mechanic_scenarios/test_a_staged_pair_conc
 Revert the PR that lands it.
 
 ## Implementation Notes
+- One scene per kind (`human` with a bond, `wolf` with none), built with `run_with_control`. The start is one tick before the first births check from tick 600 at which the mother's own draw (`births.BIRTH_DRAW_SUB_ID`) passes the chance in the catalog. No chance, rate or time is patched.
+- The pair has no food placed: starving takes 6000 ticks from the starving line (`src/engine/starvation.py`), longer than the carrying time.
+- Added beyond the old test: every young of the litter is checked, not only the first; the litter size and the birth tick are asserted.
+- The corpus test file no longer has an `extra_slow` test; its migration threshold test gained a return annotation and a docstring for ruff.
+- `search_docs` failed in this run (its lock file is on a read-only file system), so the context scan used file reads and grep.
+
 ## Test Summary
 ## Files Changed
+- `tests/mechanic_scenarios/test_a_staged_pair_conceives_and_bears_young.py` (new)
+- `tests/simulation_quality/test_reproduction_cohort_seeding_corpus.py` (old birth test removed)
+- `tools/test_architecture/slow_known_reds.yaml` (its row removed)
+
 ## Completion Summary
