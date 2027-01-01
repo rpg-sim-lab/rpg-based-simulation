@@ -109,6 +109,8 @@ Speed: `readiness_gain(attributes, pace)`; the engagement hold reckons with the 
 
 So far (the ticket stays in progress). Run 1's queued check q1462: 6676 passed, 5 failed (mended in run 2), mypy clean, the table of ordinary blows green. Run 2: ruff clean on the new test, code health 0 new and 0 worse, import contracts 17 kept. Queued check q1466 on ba8ca59fcf (the unit, integration, scene and architecture folders, mypy on the changed `src` files): result not yet known.
 
+Run 3: q1498 on 9c1aa35c09: 9521 passed, 5 failed, 1 mypy line; q1499 (scenes): 114 passed, 7 failed. Mended after: the mypy line, my new broken-weapon test, the `species` key in `test_assembly`, the magic-number test (a body of an archetype takes its profile's `own_magic`), the old-rule control of the wounded archer. Queued: q1514 on 21a081e584 (the mends) and q1515 on a1c28763c3 (the base, to tell which reds were there before: `test_lifecycle` near-death, `test_rpg_advancement` XP with full inventory, the swing file's two wolf rows, the goblin archer's own-reach shot).
+
 ## Files Changed
 
 So far, resolved worlds aside (`data/worlds/*/resolved/`, made again with the world resolve command):
