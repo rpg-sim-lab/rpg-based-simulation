@@ -82,7 +82,7 @@ class NavigationExperience:
     target_tile: Tuple[int, int]
     need_services: FrozenSet[NeedService]      # the needs the building in reach of the anchor serves (the existing `SERVICE_KINDS` lookup); empty = not a food or bed tile
     project_id: str                            # "" when none
-    observed_tick: int
+    observed_tick: int                         # for OCCUPIED "since when" the subject has waited (``experience_due.waiting_since``), for every other cause "when"
     cycle: int                                 # identity and history only; never enters a due rule
     next_review_tick: Optional[int]            # None when the due rule is trigger-only
     status: NavExperienceStatus

@@ -6,12 +6,13 @@ from dataclasses import replace
 import pytest
 
 from src.core.builder import V2EntityBuilder
+from src.core.cognition import RefusalPurpose
 from src.core.enums import ReasonCode
 from src.core.items import ItemRegistry
 from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.core.updates import EntityUpdate, StateUpdate
+from src.engine.door_answer import DoorAnswer, door_answer
 from src.engine.economy import ResourceTransactionSystem
-from src.engine.known_places import _refused_at_the_door
 from src.engine.shop_sale import plan_sale
 from tests.helpers.entities import stack
 from tests.helpers.scenario import compile_world
@@ -79,9 +80,10 @@ def test_a_full_shop_is_refused_at_the_door_only_by_a_body_with_goods_it_cannot_
     state = _state(full, carrier, empty_handed)
 
     assert plan_sale(state, carrier, full) is None
-    assert _refused_at_the_door(state, carrier, full)
-    assert not _refused_at_the_door(state, empty_handed, full)
-    assert not _refused_at_the_door(_state(_shop(), carrier), carrier, _shop())
+    # TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE: the door answers per service; nothing to spare is the body's own matter
+    assert door_answer(state, carrier, full, RefusalPurpose.SELL) is DoorAnswer.CANNOT_NOW
+    assert door_answer(state, empty_handed, full, RefusalPurpose.SELL) is DoorAnswer.OWN_MATTER
+    assert door_answer(_state(_shop(), carrier), carrier, _shop(), RefusalPurpose.SELL) is DoorAnswer.YES
 
 
 def test_the_compiled_shop_has_the_room_its_data_declares() -> None:

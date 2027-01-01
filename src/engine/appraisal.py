@@ -67,6 +67,12 @@ def can_eat_item(eater: "EntityState", item_id: str) -> bool:
     return kind_can_eat_item(species_of(eater), item_id)
 
 
+def carries_food(entity: "EntityState") -> bool:
+    """True when the body carries food it can eat. It eats that once hungry enough, so earning is then no way to food. Read by the sale half, the shift half, the earn step, the SEARCH blocker and a waiting
+    body's choice of another place, so they cannot disagree."""
+    return any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items)
+
+
 def kind_can_eat_item(species_id: Optional[str], item_id: str) -> bool:
     """``can_eat_item`` for a kind (a species id) rather than an entity: what a camp's creatures, not one individual, can eat."""
     item_class = food_class(item_id)

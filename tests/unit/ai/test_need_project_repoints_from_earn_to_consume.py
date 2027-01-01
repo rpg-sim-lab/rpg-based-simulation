@@ -14,7 +14,7 @@ import pytest
 from src.ai.goals import live_record_route
 from src.ai.goals.base import GoalScore, NeedAccess
 from src.ai.goals.live_record_route import route_live_record
-from src.core.strategic import SEEK_WORK_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.strategic import SEEK_WORK_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus
 from src.engine.building_arrival import building_arrival_update
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.engine.work_shift import shift_held
@@ -180,7 +180,9 @@ def test_a_subject_with_no_affordable_meal_and_no_startable_shift_still_ends_the
     broke_hall = replace(state.buildings[HALL], inventory=replace(state.buildings[HALL].inventory, gold=0), maintenance_shifts_needed=0, maintenance_shifts_done=0)
     state = replace(state, buildings={**state.buildings, HALL: broke_hall})
     out = building_arrival_update(state, ent, project, HALL)
-    assert out.task is None and out.strategic.current_project_id_set == "" and out.strategic.projects_add_or_update[0].status == ProjectStatus.COMPLETED  # this asserts today's COMPLETED for a hunger project ended at a building that cannot serve the need; TCK-20261123-A-NEED-PROJECT-ENDED-AT-A-BUILDING-THAT-CANNOT-SERVE-IT-IS-RECORDED-AS-COMPLETED changes it
+    # TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE: a place that cannot do it now is a failed try, never a silent success
+    ended = out.strategic.projects_add_or_update[0]
+    assert out.task is None and out.strategic.current_project_id_set == "" and (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED)
 
 
 def test_the_arrival_mutant_that_ends_instead_of_repointing_fails_the_arrival_case(monkeypatch):

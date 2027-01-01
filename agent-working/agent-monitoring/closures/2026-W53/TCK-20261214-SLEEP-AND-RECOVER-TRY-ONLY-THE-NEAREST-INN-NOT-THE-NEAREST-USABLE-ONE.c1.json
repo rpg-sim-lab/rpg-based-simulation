@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "65e604d7edbf52e1f8c9fcf3aa59073a1de3a99c",
+  "close_ts": "2027-01-01T12:27:22Z",
+  "closure_id": "TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE",
+    "claude-TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE-1798806440443"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81899860-f69c-4da0-a486-bce16580e8ee": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "81899860-f69c-4da0-a486-bce16580e8ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -408,7 +408,7 @@ def test_second_instance_resolves_to_the_same_role_with_its_own_instance_id():
 
 
 def test_an_instance_id_beyond_max_sessions_is_unknown_and_two_different_instances_disagree():
-    assert resolve(Signals("startup", session_title=f"{WRITER}-2"), ROSTER).status == UNRESOLVED  # max_sessions is 1
+    assert resolve(Signals("startup", session_title=f"{WRITER}-3"), ROSTER).status == UNRESOLVED  # max_sessions is 2
     two = _roster_with_two(WRITER)
     assert resolve(Signals("startup", session_title=f"{WRITER}-2", env_role=WRITER), two).instance == f"{WRITER}-2"
     three = _roster_with_two(WRITER)
