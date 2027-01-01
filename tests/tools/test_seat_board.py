@@ -229,6 +229,41 @@ def test_a_session_outside_the_roster_writes_nothing(root: Path) -> None:
     assert not (root / sb.BOARD_DIR).exists()
 
 
+def _row_of(status: str, reason: str = "", asks: list | None = None, function: str = "planner",
+            domain: str = "testing", **record: Any) -> dict | None:
+    record = {"status": status, "reason": reason, "since": _at(0).isoformat(), **record}
+    return sb.seat_row(record, asks or [], domain, function, "u24")
+
+
+def _page(*rows: dict) -> dict:
+    others = {"workers": [], "queue": [], "prs": [], "unread": ["queue not read"]}
+    return sb.build_page(list(rows), others, "u24", _at(9))
+
+
+def test_an_answered_seat_is_idle_and_an_implementer_without_a_need_is_left_out() -> None:
+    """The state follows the open asks, not the record."""
+    assert _row_of("needs_you")["state"] == "idle"
+    assert _row_of("idle", function="implementer") is None
+    assert _row_of("needs_you", sb.PERMISSION, function="implementer")["ask"][1] == sb.PERMISSION
+
+
+def test_the_page_has_its_sections_in_order_and_the_same_data_as_json() -> None:
+    """Oldest need first; a working line carries its start."""
+    new = {"text": "Newer?", "pr": None, "at": _at(5).isoformat()}
+    old = {"text": "@someone <!-- older?", "pr": None, "at": _at(1).isoformat()}
+    page = _page(_row_of("needs_you", asks=[new], domain="a"), _row_of("needs_you", asks=[old], domain="b"),
+                 _row_of("working", domain="c"))
+    text = sb.render(page)
+    body, block = text.split("```json\n")
+    assert json.loads(block.split("\n```")[0]) == page
+    titles = ["### Needs you", "### Seats", "### Workers and test queue", "### Could not be read", "Updated "]
+    assert sorted(titles, key=body.index) == titles
+    assert [n["domain"] for n in page["needs"]] == ["b", "a"]
+    assert "@someone" not in body and "<!--" not in body
+    assert f"working since {sb._shown(sb._local(_at(0).isoformat()))}" in body
+    assert [s["busy"] for s in page["seats"]] == [False, False, True]
+
+
 @pytest.fixture()
 def hooked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     """`seat_hook` over a repository of its own, with the writer's start recorded instead of run."""

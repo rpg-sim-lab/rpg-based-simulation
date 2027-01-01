@@ -267,6 +267,86 @@ def note(payload: dict, *, root: Path | None = None, environ: Mapping[str, str] 
     return True
 
 
+def _local(value: object) -> str:
+    """An ISO time at the host's offset, to the second; "" when there is none."""
+    at = parse_time(value)
+    return at.astimezone().isoformat(timespec="seconds") if at else ""
+
+
+def _shown(value: str) -> str:
+    """`2027-01-01 10:05 +07:00`."""
+    return f"{value[:10]} {value[11:16]} {value[-6:]}" if value else "time unknown"
+
+
+def seat_row(record: dict, asks: list[dict], domain: str, function: str, host: str) -> dict | None:
+    """The seat's line, from its record and its asks that are still open; None for an implementer that needs nothing
+    (workers stand under Workers, implementer seats are left out)."""
+    permission = record.get("reason") == PERMISSION
+    state = record.get("status") or "idle"
+    if state in ("idle", "needs_you") and not permission:
+        state = "needs_you" if asks else "idle"
+    if function == "implementer" and not (asks or permission):
+        return None
+    waiting = [{"at": _local(a["at"]), "text": a["text"], "pr": a["pr"]} for a in asks]
+    if permission:
+        waiting.append({"at": _local(record.get("since")), "text": PERMISSION, "pr": None})
+    waiting.sort(key=lambda a: a["at"])
+    return {
+        "domain": domain, "role": "Lead" if domain == "lead" else function.capitalize(), "host": host,
+        "state": state, "busy": state == "working", "reason": record.get("reason", ""),
+        "since": _local(record.get("since")),
+        "last": [_local(record.get("last_at")), record["last"]] if record.get("last") else None,
+        "ask": [waiting[0]["at"], waiting[0]["text"]] if waiting else None,
+        "waiting": waiting,
+    }
+
+
+def build_page(rows: list[dict], others: dict, host: str, now: dt.datetime) -> dict:
+    """The page's data: the same for the text and for its JSON block. `others` holds `workers`, `queue`, `prs` and
+    `unread`."""
+    order = {"Planner": 0, "Designer": 1, "Lead": 2, "Implementer": 3}
+    rows = sorted(rows, key=lambda r: (r["domain"], order.get(r["role"], 9), r["since"]))
+    needs = [{"domain": r["domain"], "role": r["role"], "host": r["host"], **ask} for r in rows for ask in r["waiting"]]
+    return {
+        "schema": 1, "at": now.astimezone().isoformat(timespec="seconds"), "host": host,
+        "needs": sorted(needs, key=lambda n: n["at"]),
+        "seats": [{k: v for k, v in r.items() if k != "waiting"} for r in rows],
+        **{name: others[name] for name in ("workers", "queue", "prs", "unread")},
+    }
+
+
+def _plain(text: str) -> str:
+    """Text for a markdown line: it can mention nobody and hide nothing."""
+    return " ".join(str(text).split()).replace("@", "(at)").replace("<", "‹")
+
+
+def _seat_text(row: dict) -> str:
+    state = {"needs_you": "needs you", "working": "working since", "idle": "idle since",
+             "closed": "closed since"}.get(row["state"], row["state"])
+    line = f"- {row['domain']} {row['role']} ({row['host']}): {state}"
+    if row["state"] != "needs_you":
+        line += f" {_shown(row['since'])}"
+    if row["reason"] and row["reason"] != PERMISSION:
+        line += f", {row['reason']}"
+    return line + (f". Last: {_plain(row['last'][1])}" if row["last"] else "")
+
+
+def render(page: dict) -> str:
+    """The comment: the sections and one JSON block."""
+    needs = [f"- {n['domain']} {n['role']} ({n['host']}), since {_shown(n['at'])}: {_plain(n['text'])}"
+             for n in page["needs"]]
+    work = [f"- Worker, {w['domain']} ({w['host']}), since {_shown(w['start'])}: {w['ticket']} {_plain(w['title'])}"
+            for w in page["workers"]]
+    work += [f"- Test run, {q['domain']} ({q['host']}): {q['status']}, asked {_shown(q['asked'])}"
+             + (f", started {_shown(q['started'])}" if q["started"] else "") for q in page["queue"]]
+    parts = [f"## Status of the seats on {page['host']}"]
+    for title, lines in (("Needs you", needs), ("Seats", [_seat_text(r) for r in page["seats"]]),
+                         ("Workers and test queue", work), ("Could not be read", [f"- {u}" for u in page["unread"]])):
+        parts += [f"### {title}", "\n".join(lines) or "Nothing."]
+    parts += [f"Updated {_shown(page['at'])}", f"```json\n{json.dumps(page, ensure_ascii=False)}\n```"]
+    return "\n\n".join(parts) + "\n"
+
+
 def start_writer(root: Path) -> None:
     """The writer in its own session with no inherited pipe, so that the hook does not wait for it."""
     subprocess.Popen(  # noqa: S603 - this interpreter and the script beside this one
