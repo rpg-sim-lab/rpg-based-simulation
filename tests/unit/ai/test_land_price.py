@@ -8,14 +8,16 @@ import pytest
 
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.ai.goals.base import GoalScore, OpeningStepKind
+from src.ai.goals.gear_scorer import _bid
 from src.ai.goals.land_price import price_land
 from src.ai.goals.scorers import EatScorer
+from src.content.gear_settings import gear_settings
 from src.content.recover_settings import recover_settings
 from src.content.repository import CatalogRepository
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, EntityState, RegionState
-from src.core.strategic import GoalKind, ProjectState, ProjectStatus
+from src.core.strategic import ErrandAct, GoalKind, ProjectState, ProjectStatus
 from src.engine.behavior_consumers import (
     configure_behavior_consumers,
     reset_behavior_consumers,
@@ -60,6 +62,16 @@ def test_the_scorers_stay_counts_and_without_one_the_goals_row_does() -> None:
     assert _price_of(_goal(GoalKind.HUNGER), body, state) == pytest.approx(_stay_price(10))  # a meal at a house
     assert _price_of(_goal(GoalKind.HUNGER, stay_ticks=SHIFT), body, state) == pytest.approx(_stay_price(SHIFT))
     assert _price_of(_goal(GoalKind.CURIOSITY), body, state) == 0.0  # a walk, and the body stands at the place
+
+
+def test_gear_bought_on_arrival_pays_no_stay() -> None:
+    body = _body()
+    state = _state(body)
+    option = next(o for o in gear_settings().options if o.act is ErrandAct.BUY)
+    bought = _bid(option, 1.0, "3", HERE)
+
+    assert bought.stay_ticks == 0
+    assert _price_of(bought, body, state) == 0.0  # the body stands at the shop
 
 
 def test_a_retreat_is_never_priced_and_a_goal_without_a_place_is_not() -> None:
