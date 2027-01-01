@@ -103,6 +103,24 @@ def normal_attack_row(row_id: str) -> Optional[NormalAttackDefinition]:
     return getattr(warmed_catalog(), "normal_attacks", {}).get(row_id) if row_id else None
 
 
+def special_attack_of(entity: EntityState) -> Optional[NormalAttackDefinition]:
+    """The special attack the body's archetype names, whatever it holds, or None."""
+    archetype_id = entity.identity.properties.get("archetype_id")
+    archetype = getattr(warmed_catalog(), "entity_archetypes", {}).get(archetype_id) if archetype_id else None
+    return None if archetype is None else normal_attack_row(archetype.special_attack)
+
+
+def weapon_in_hand(equipment: Optional[EquipmentComponent]) -> Tuple[Optional[str], float]:
+    """(id, ``atk_bonus``) of the unbroken thing in the main hand; (None, 0.0) for none."""
+    item = _weapon_in_hand(equipment)
+    return (None, 0.0) if item is None else (item.id, item.properties.get("atk_bonus", 0.0))
+
+
+def weapon_type_of(item: ItemDefinition) -> Optional[str]:
+    """The weapon type the catalog gives ``item``, or None."""
+    return _weapon_type(item, warmed_catalog())
+
+
 @dataclass(frozen=True)
 class AttackNumbers:
     """What a body's normal attacks give it: its own reach (``base_range``), its reach with what it holds, and the pace."""
