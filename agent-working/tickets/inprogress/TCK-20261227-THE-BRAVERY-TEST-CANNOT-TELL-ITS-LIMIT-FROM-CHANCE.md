@@ -95,6 +95,17 @@ Prove the effect of bravery in one controlled scene; ask the owner about the wor
 Revert the PR that lands it.
 
 ## Implementation Notes
+Step 1 (the scene), not yet green. Differences from plan.md:
+- The gap is set by what the observer believes about the foe's kind, not by the foe's strength: a body that has not fought the other judges it by that belief (`judge_power`). The observer's own attack (20) puts it in power band 1, which leaves room for one weaker and two stronger gaps.
+- The weights of control 2 are zeroed where the settings are bound (`BidRules` in `decision_settings`), not in the cached value: every kernel warms a new catalog and binds again, so a patched cache was replaced (run q1464).
+- The factor on bravery in `src/ai/personality.py` is left on for control 2.
+
+Run q1464 on 33204859f8: mypy passed; 12 scene tests failed (the hopeless, in-between and steps rows and control 2, each for three kinds). Control 2 failed on the patched cache and is mended. The cause of the other rows is not yet known.
+
 ## Test Summary
+Pending: run q1469 on 923f6fd5ea.
+
 ## Files Changed
+- `tests/mechanic_scenarios/test_the_braver_of_two_equal_bodies_starts_the_fight.py` (new)
+
 ## Completion Summary
