@@ -242,6 +242,23 @@ def test_stopped_runs_and_failed_checks_are_warned(rules: dict) -> None:
     assert "Serious problems: none" not in report
 
 
+def test_a_stopped_run_says_who_was_asked_and_what_became_of_its_ticket(rules: dict) -> None:
+    """The planner acts only for a ticket nobody went on with."""
+    def stopped(done: bool, taken_up: bool, **more: str) -> dict:
+        return {**_run(status="question"), "ticket_done": done, "taken_up": taken_up, **more}
+
+    runs = [stopped(True, True, question_for="b-planner"), stopped(False, True)]
+    record = _record()
+    here = record["hosts"][HOST]
+    here["worker_runs"] = runs
+    line = _line(render.render(record, _usual(rules), rules), "| 🟠 | **2 of 2")
+    assert "1 had a question for b-planner, 1 had a question. Their tickets since then: 1 finished, 1 in a new run |" in line
+    assert line.endswith("| nobody, all went on |")
+    here["worker_runs"] = [*runs, stopped(False, False)]
+    line = _line(render.render(record, _usual(rules), rules), "| 🟠 | **3 of 3")
+    assert "1 still waiting |" in line and line.endswith("| a-planner |")
+
+
 def test_a_waiting_run_is_no_stopped_run_in_an_old_day_file_too(rules: dict) -> None:
     """Old day files mark it as stopped; the count and the usual leave it out."""
     record = _record()

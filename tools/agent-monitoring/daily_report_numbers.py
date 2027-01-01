@@ -254,18 +254,29 @@ def stopped_early(run: dict) -> bool:
     return run["stopped_early"] and not waited(run)
 
 
+_SEAT_NAME = re.compile(r"[a-z][a-z0-9-]{1,40}")
+
+
+def _asked(question_for: str | None) -> str | None:
+    """Who a worker's question was for; a worker writes this field itself, so only the form of a seat name passes."""
+    return question_for if question_for and _SEAT_NAME.fullmatch(question_for) else None
+
+
 def worker_runs(state_root: Path, day: dt.date, rules: Rules) -> list[dict]:
     """The runs started that day. A run stopped early when it ended with a status other than ok or waiting_host.
-    `ticket_run_ends` counts, by status, all runs its ticket had needed up to the end of the day."""
+    `ticket_run_ends` counts, by status, all runs its ticket had needed up to the end of the day. `taken_up`: a later
+    run of the same ticket had started by the time the day file was made."""
     bounds = day_bounds(day, rules)
     every = headless_runs.all_runs(state_root)
     ends: dict[str, Counter[str]] = {}
     for r in every:
         if (_moment(r.started_at) or bounds[1]) < bounds[1]:
             ends.setdefault(r.ticket_id, Counter())[r.status] += 1
+    last = {t: max(r.started_at for r in every if r.ticket_id == t) for t in ends}
     return [
         {"ticket": r.ticket_id, "status": r.status, "phase": r.phase, "seat": r.seat, "planner": r.planner,
          "cost_usd": r.cost_usd, "denials": len(r.denials), "stopped_early": bool(r.ended_at) and r.status not in ("ok", "waiting_host"),
+         "question_for": _asked(r.question_for), "taken_up": last[r.ticket_id] > r.started_at,
          "ticket_run_ends": dict(ends[r.ticket_id])}
         for r in every if _within(r.started_at, bounds)]
 
@@ -322,7 +333,7 @@ def _ticket(repo: Path, rev: str, ticket: str, path: str, day: dt.date) -> dict:
 def ticket_moves(repo: Path, day: dt.date, rules: Rules) -> dict:
     """New, closed, waiting and in-progress tickets of the ref in the rules, from its state before and after the day.
     `ids_on_main` is every ticket id at the end of the day, `done_long_ago` those already done the
-    `named_closed_days` of the rules before it."""
+    `named_closed_days` of the rules before it, `done_by_now` those done when this is read."""
     start, end = day_bounds(day, rules)
     zone = dt.timezone(dt.timedelta(hours=rules["utc_offset_hours"]))
     end_rev = _rev_at(repo, rules["ticket_ref"], end)
@@ -341,6 +352,7 @@ def ticket_moves(repo: Path, day: dt.date, rules: Rules) -> dict:
     past = _rev_at(repo, rules["ticket_ref"], end - dt.timedelta(days=rules["limits"]["named_closed_days"]))
     return {
         "done_long_ago": sorted(t for t, (state, _) in _ticket_tree(repo, past).items() if state == "done"),
+        "done_by_now": sorted(t for t, (state, _) in _ticket_tree(repo, rules["ticket_ref"]).items() if state == "done"),
         "new": [_ticket(repo, end_rev, t, path, day) for t, (_, path) in sorted(after.items()) if t not in before],
         "closed": [_ticket(repo, end_rev, t, path, day) for t, (state, path) in sorted(after.items())
                    if state == "done" and before.get(t, ("", ""))[0] != "done"],
@@ -508,9 +520,12 @@ def collect_day(day: dt.date, rules: Rules, sources: Sources, *, checks: bool = 
         verdicts = _part(missing, "closing checks", lambda: check_rows(tickets))
         closed = {t["id"] for t in tickets["closed"]}
         if here["worker_runs"] is not None:
+            done = set(tickets["done_by_now"])
+            for run in here["worker_runs"]:
+                run["ticket_done"] = run["ticket"] in done
             here["worker_built"] = _part(missing, "worker runs", lambda: sorted(
                 closed & {r.ticket_id for r in headless_runs.all_runs(state_root)}))
-        del tickets["ids_on_main"], tickets["done_long_ago"]
+        del tickets["ids_on_main"], tickets["done_long_ago"], tickets["done_by_now"]
     prs = _part(missing, "pull requests", lambda: pull_requests(sources.gh, day, rules, checks))
     made = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {"v": DAY_FILE_VERSION, "day": day.isoformat(), "made_at": made, "hosts": {sources.host: here},

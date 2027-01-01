@@ -85,10 +85,10 @@ _MUTATING_METHODS = {
 _MOCK_CONFIGURATION_ATTRS = {"return_value", "side_effect"}
 
 # Deliberately short and incomplete (per investigation.md/plan.md) — mined only from
-# `src/core/models/inventory.py:42` (`InventoryComponent.items`) and `src/core/state.py:1124`
+# `InventoryComponent.items`, `SocialComponent.cards` and `src/core/state.py:1124`
 # (`AuthoritativeState.global_resources`). Must be extended by hand as new mutable durable-state
 # fields are added; this is an accepted, ongoing maintenance cost, not a bug.
-_KNOWN_MUTABLE_CONTAINER_FIELDS = {"items", "global_resources", "trust_history"}
+_KNOWN_MUTABLE_CONTAINER_FIELDS = {"items", "global_resources", "cards"}
 
 
 def _is_object_setattr_call(node: ast.Call) -> bool:
