@@ -68,7 +68,7 @@ No timer. No message to a seat. No edit in `.claude/`. No model call. No text fr
   reading the record: the record is named by seat, and finding the seat is the costly part.
 - `role_of` went to `resolve.py` (`roster.py` cannot import `instance_ids` without a cycle).
 - An implementer seat is on the page only while it needs the owner, so that its prompt or question is not lost.
-- The JSON also has `needs` (every open ask, oldest first) and `host` per seat.
+- The JSON also has `text` per seat, its whole last message up to 2,000 characters (asked by the designer), and `needs` (every open ask, oldest first) and `host` per seat.
 - A PR's domain is that of the seat whose merge ask names it, else the branch name's domain prefix, else empty.
 - The queue folder is `queue` in `target.json`, else `$HOST_QUEUE_ROOT`.
 - The daily report line is added by `daily_agent_report.py` after the report is rendered.

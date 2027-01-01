@@ -324,3 +324,25 @@ def test_a_broken_payload_and_a_write_error_exit_0_without_output(
     monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
     assert seat_hook.main() == 0
     assert capsys.readouterr().out == ""
+
+
+def test_the_whole_message_is_kept_up_to_its_limit_and_scanned_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cut at the limit; a text with a secret is left out as a whole, also when the secret lies behind the cut."""
+    assert sb.message_text("  One.\n\nTwo. ") == "One.\n\nTwo."
+    assert len(sb.message_text("x" * 5000)) == sb.TEXT_CHARS
+    monkeypatch.setattr(sb, "safe_text", lambda text: sb.LEFT_OUT if "SECRET" in text else text)
+    assert sb.message_text("x" * 5000 + "SECRET") == sb.LEFT_OUT
+
+
+def test_a_page_too_long_for_one_comment_goes_without_the_whole_messages() -> None:
+    """The sentence of each seat stays."""
+    at = dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc)
+    record = {"status": "idle", "since": at.isoformat(), "last": "Done.", "last_at": at.isoformat(), "text": "w" * 2000}
+    others: dict = {"workers": [], "queue": [], "prs": [], "unread": []}
+
+    def body(count: int) -> str:
+        rows = [sb.seat_row(record, [], "rpg", "planner", "u24") for _ in range(count)]
+        return sb.render(sb.build_page([r for r in rows if r], others, "u24", at))
+
+    assert "w" * 2000 in body(2)
+    assert "www" not in body(40) and len(body(40)) < sb.PAGE_CHARS and "Done." in body(40)

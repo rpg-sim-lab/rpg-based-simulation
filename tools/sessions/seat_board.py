@@ -28,6 +28,8 @@ PERMISSION = "waiting at a permission prompt"
 LEFT_OUT = "(text left out)"
 ASK_CHARS = 400
 LAST_CHARS = 200
+TEXT_CHARS = 2000
+PAGE_CHARS = 60_000  # a GitHub comment holds 65,536
 MAX_ASKS = 10
 BLOCK_BYTES = 256 * 1024
 
@@ -109,6 +111,12 @@ def first_sentence(text: str) -> str:
     if len(sentence) > LAST_CHARS:
         sentence = sentence[: LAST_CHARS - 1] + "…"
     return safe_text(sentence)
+
+
+def message_text(text: str) -> str:
+    """The whole closing text, cut at `TEXT_CHARS`; scanned before the cut, which could hide half a secret."""
+    found = safe_text(text.strip())
+    return found if len(found) <= TEXT_CHARS else found[: TEXT_CHARS - 1] + "…"
 
 
 def parse_time(value: object) -> dt.datetime | None:
@@ -201,7 +209,7 @@ def _closing(record: dict, payload: dict, now: str) -> tuple[str, str]:
     record["asks"] = open_asks(record["asks"], record["transcript"])
     text = payload.get("last_assistant_message")
     if isinstance(text, str) and text.strip():
-        record["last"], record["last_at"] = first_sentence(text), now
+        record["last"], record["last_at"], record["text"] = first_sentence(text), now, message_text(text)
         record["asks"] = merge_asks(record["asks"], asks_in(text), now)
     return ("needs_you" if record["asks"] else "idle"), ""
 
@@ -249,7 +257,7 @@ def note(payload: dict, *, root: Path | None = None, environ: Mapping[str, str] 
         return False
     stamp = (now or dt.datetime.now().astimezone()).isoformat()
     old = read_record(root, seat)
-    record = {"seat": seat, "status": "", "reason": "", "since": stamp, "last": "", "last_at": "", "asks": [],
+    record = {"seat": seat, "status": "", "reason": "", "since": stamp, "last": "", "last_at": "", "text": "", "asks": [],
               "transcript": "", **old, "session_id": session_id}
     record["transcript"] = str(payload.get("transcript_path") or record["transcript"])
     found = _next_status(record, payload, stamp)
@@ -297,6 +305,7 @@ def seat_row(record: dict, asks: list[dict], domain: str, function: str, host: s
         "state": state, "busy": state == "working", "reason": record.get("reason", ""),
         "since": _local(record.get("since")),
         "last": [_local(record.get("last_at")), record["last"]] if record.get("last") else None,
+        "text": record.get("text", ""),
         "ask": [waiting[0]["at"], waiting[0]["text"]] if waiting else None,
         "waiting": waiting,
     }
@@ -333,7 +342,14 @@ def _seat_text(row: dict) -> str:
 
 
 def render(page: dict) -> str:
-    """The comment: the sections and one JSON block."""
+    """The comment: the sections and one JSON block. A page too long for one comment goes without the whole messages."""
+    body = _render(page)
+    if len(body) > PAGE_CHARS:
+        body = _render({**page, "seats": [{**row, "text": ""} for row in page["seats"]]})
+    return body
+
+
+def _render(page: dict) -> str:
     needs = [f"- {n['domain']} {n['role']} ({n['host']}), since {_shown(n['at'])}: {_plain(n['text'])}"
              for n in page["needs"]]
     work = [f"- Worker, {w['domain']} ({w['host']}), since {_shown(w['start'])}: {w['ticket']} {_plain(w['title'])}"
