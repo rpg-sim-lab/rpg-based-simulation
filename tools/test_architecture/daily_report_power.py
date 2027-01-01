@@ -38,7 +38,7 @@ def _began(blocks: Sequence[Block], order: Sequence[str], label_of: Callable[[st
             kinds[name] = _sum([kinds.get(name, [0, 0, 0, 0]), counts])
     rows = [_began_row(name, kinds[name]) for name in order if name in kinds]
     rows.append(_began_row(HELPED, _sum([block["began_helped"] for block in blocks])))
-    out = _table("Who begins a fight against whom", ("Kind", "Fights begun", "Against a weaker one", "About equal", "Against a stronger one",
+    out = _table("Who begins a fight against whom", ("Kind", "Fights begun", "Against a weaker one", "About equal", "Against a stronger one, up to twice",
                                                      "Against one more than twice as strong"), rows)
     watched = [(counts[3] / sum(counts), counts[3], name, sum(counts)) for name, counts in kinds.items() if sum(counts) >= fewest and counts[3]]
     if watched:

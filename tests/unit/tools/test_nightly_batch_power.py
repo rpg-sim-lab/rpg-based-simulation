@@ -6,7 +6,6 @@ import pytest
 import yaml
 
 from tools.rpg_measure import cause_record_reader
-from tools.rpg_measure.power_score import bodies
 from tools.test_architecture import nightly_batch_metrics as metrics, nightly_batch_power as power
 from tools.test_architecture.nightly_batch_activity import Power, load_settings
 
@@ -37,13 +36,14 @@ def _block(events, attacks, deaths=(), living=()):
     return power.power_of(events, attacks, list(deaths), list(living), PLAIN, LIMITS)
 
 
-def test_the_arena_sheets_give_the_scores_written_with_the_weights():
+def test_the_sheets_of_the_arena_fights_give_the_scores_written_with_the_weights():
+    """The stats each body had in those fights, not today's: the level-up rules change, the fights behind the weights do not."""
     written = yaml.safe_load(power.WEIGHTS.read_text(encoding="utf-8"))["scores"]
     weights = power.load_weights()
-    table = bodies.bodies()
-    assert set(written) <= set(table)
-    for name, expected in written.items():
-        assert power.score(bodies.sheet(name, table[name]), weights) == pytest.approx(expected, abs=1), name
+    fought = {"human-1": (100, 10, 0, 10, 0.05), "wolf-1": (45, 12, 3, 10, 0.05), "orc-5+quickness": (172, 33.5, 7.7, 15, 0.05),
+              "orc-5+graze": (172, 33.5, 7.7, 10, 0.2), "troll-10": (329, 58, 17, 10, 0.05)}
+    for name, stats in fought.items():
+        assert power.score(dict(zip(power.STATS, stats)), weights) == pytest.approx(written[name], rel=0.005), name
 
 
 def test_no_attack_is_zero_and_a_missing_stat_or_full_graze_is_no_score():

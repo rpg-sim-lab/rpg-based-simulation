@@ -216,7 +216,7 @@ def _run_set(paths: Sequence[str]) -> RunSet:
     if len(paths) != RUNS:
         raise _RefusedError(f"--run is needed {RUNS} times, not {len(paths)}")
     given = [_run_of(path) for path in paths]
-    runs = sorted((entry for _, _, entry in given), key=lambda entry: entry["seeds"])
+    runs: List[Block] = sorted((entry for _, _, entry in given), key=lambda entry: entry["seeds"])
     seeds = [seed for entry in runs for seed in entry["seeds"]]
     if len({entry["run"] for entry in runs}) != RUNS:
         raise _RefusedError("a run is given twice")

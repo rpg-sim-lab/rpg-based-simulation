@@ -20,7 +20,7 @@ tags: [testing]
 
 | What | Test (`tests/unit/tools/test_nightly_batch_power.py`, `test_daily_report_power.py`) |
 |---|---|
-| formula | the sheets of `tools.rpg_measure.power_score.bodies` give the scores written in the yaml, to 1 |
+| formula | the stats five bodies had in the arena fights (its result page) give the scores written in the yaml, within half a percent; today's bodies do not, because the level-up rules changed after the fights |
 | formula | no attack gives 0; a graze of 1 or a missing stat gives no score |
 | fights | the struck body hits back and a second start event is written: one fight, begun by the first striker |
 | fights | a pause of exactly the limit keeps the fight, one tick more parts it; a death ends it |
