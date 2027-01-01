@@ -9,9 +9,9 @@ ecologies: ["sacred_grove_ecology"]
 regions:
   - id: "sacred_grove"
     type: "wilderness"
-    grid_bounds: [40, 70, 80, 120]
+    grid_bounds: [61, 70, 80, 120]  # starts where the old mine ends: two places do not cover the same ground
     terrain: "forest"
-    hazard_level: 1.5
+    hazard_level: 0.0  # the wardens live here: nobody's home harms him
     hazard_kind: "NATURAL_TERRAIN"
     tags: [forest]
   - id: "deep_forest"

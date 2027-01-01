@@ -80,6 +80,13 @@ Revert the slice PR.
 
 ## Implementation Notes
 
+**Homes and generated worlds (planner, 2027-01-01).**
+- The worker's home test counts by tile, the plan counted by region name. It found a fourth home: `old_mine` (level 2) lay over the west half of `sacred_grove` and harmed the elf wardens who start there, in both worlds that have a grove. The grove now starts at x 61, where the mine ends. It loses two of its cover patches with the area.
+- Generated again with `python -m src.worldbuilding.cli resolve <world>` for dungeon_crawl, generated_frontier_3_42, simq_scale_stress_seed42 and frontier_extended. The worker's own limits refuse this command; the planner runs it.
+- Camp spawns are in the home test. Bodies born later start beside a parent and are not checked apart.
+- Doc lines that still say endurance belongs to a faction: ch05 "Native Endurance", divergences 2.20 and 2.30, scenario SPC-S13, the evidence of ENV-02, ENV-08 and BODY-08.
+- Still to do: the real-kernel scene.
+
 ## Test Summary
 
 ## Files Changed
