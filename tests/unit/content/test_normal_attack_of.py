@@ -1,6 +1,8 @@
 """The one function for a body's normal attack, and the reach and speed worked out from its row (TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK, step 3)."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from src.content.actions import swing_length
@@ -54,8 +56,8 @@ def test_a_body_without_a_special_attack_has_the_basic_blows() -> None:
 def test_the_weapon_in_the_hand_is_asked_and_a_broken_one_counts_as_none() -> None:
     armed = _recomputed(_body("goblin_archer"), {EquipSlot.MAIN_HAND: "iron_sword"})
     assert normal_attack_of(armed).id == "sword_blow"
-    armed.equipment.durability[EquipSlot.MAIN_HAND] = 0.0
-    assert normal_attack_of(armed).id == "ranged_archer"
+    broken = replace(armed, equipment=replace(armed.equipment, durability={EquipSlot.MAIN_HAND: 0.0}))
+    assert normal_attack_of(broken).id == "ranged_archer"
 
 
 def test_one_special_attack_serves_every_weapon_type_it_lists_and_the_reach_follows_the_row(monkeypatch: pytest.MonkeyPatch) -> None:

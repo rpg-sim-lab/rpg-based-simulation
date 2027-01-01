@@ -433,7 +433,6 @@ def test_resolved_bundle_includes_compile_context_and_preserves_profiles(repos):
                 count=5,
                 faction="town_council",
                 spawn_region="hometown",
-                species="human",
                 archetype_id="frontier_guard",  # as the shipped worlds' guards: a guard's reach comes from its archetype
                 stats_profile="elite_monster"  # Explicitly override standard role defaults
             )

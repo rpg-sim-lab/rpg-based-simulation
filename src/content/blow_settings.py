@@ -5,7 +5,7 @@ naming the file: there is no number in code."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Optional, Set, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Optional, Set, Tuple
 
 from src.content.attribute_uses import attribute_uses
 from src.content.common_knowledge_seed import warmed_catalog
@@ -82,7 +82,7 @@ def _weapon_type(item: Optional[ItemDefinition], cat: Any) -> Optional[str]:
 
 def _attack_row(archetype_id: Optional[str], weapon_type: str, cat: Any) -> Optional[NormalAttackDefinition]:
     """The special attack the archetype names, if its row lists ``weapon_type``, else the basic row of that type; None in a catalog with no such rows."""
-    rows = getattr(cat, "normal_attacks", {})
+    rows: Dict[str, NormalAttackDefinition] = getattr(cat, "normal_attacks", {})
     archetype = getattr(cat, "entity_archetypes", {}).get(archetype_id) if archetype_id else None
     special = rows.get(archetype.special_attack) if archetype is not None and archetype.special_attack else None
     if special is not None and weapon_type in special.weapon_types:
