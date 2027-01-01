@@ -45,10 +45,10 @@ A hungry body with goods to sell stands at a shop that does not serve it until i
 Whom a shop serves. The memory of a purchase refused for coin or stock (TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP); whoever comes second uses the first one's way to end a visit.
 
 ## Acceptance Criteria
-- [ ] The cause is shown on a trace before the change: the same sale asked again and again under one hunger project.
-- [ ] Real kernel, two kinds: a hungry body without coin but with goods, a shop that refuses it, and an inn with paid work that takes it. It leaves the shop and reaches the inn. Control: the shop serves it, and it sells.
-- [ ] A unit row for each of the five services.
-- [ ] A refusal does not bar the body from another shop, nor from this one once it is served there again.
+- [x] The cause is shown on a trace before the change: the same sale asked again and again under one hunger project.
+- [x] Real kernel, two kinds: a hungry body without coin but with goods, a shop that refuses it, and an inn with paid work that takes it. It leaves the shop and reaches the inn. Control: the shop serves it, and it sells.
+- [x] A unit row for each of the five services.
+- [x] A refusal does not bar the body from another shop, nor from this one once it is served there again.
 
 ## Related Tickets
 - TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP (same family)
@@ -143,7 +143,20 @@ Moved pins: none seen in what ran.
 Changed old tests, each with its rule: the threat question moved into `door_answer` (step 1): `test_a_broke_hungry_worker_earns_and_then_eats` patches it there; assertions unchanged.
 
 ## Test Summary
+- Before the change, on a trace: body 14 stands at the shop that refuses it from tick 2,233 to 3,026 (investigation.md, cause 1).
+- `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py`: five scenes on the real kernel, a human and an orc, each with a control.
+- `tests/unit/engine/test_door_answer.py`: the answers of selling, work, meal, bed and membership, and that a refusal bars neither another shop nor this one once it serves. Buying is in `test_gear_offer.py`.
+- mypy on the changed files: the same errors as main, file by file.
+- Wide run (`tests/unit`, `tests/architecture`, not slow): 17644 passed, 5 skipped. Made just before the fixes that followed the design read; the engine, strategic, AI, docs and tools tests were repeated after them, AFTER_RUN
 
 ## Files Changed
+- `src/engine/door_answer.py` (new): one answer of a place to one service.
+- `src/engine/building_arrival.py`, `known_places.py`, `work_shift.py`, `gear_offer.py`, `tactical_rest.py`, `src/ai/goals/opening_steps.py`, `scorers.py`: the arrival, the memory and the choice of a place read it.
+- `src/core/worker_protocol.py`, `src/engine/executor.py`: the packet carries the treasuries.
+- `src/observability/`: the event `visit_ended_unserved`.
+- Law text in ch04, divergences 2.354 to 2.357, the parity row, `hunger_need_floor` in data.
 
 ## Completion Summary
+A visit now ends when the place can do nothing for the body, with the reason on the ended project, and the next choice of a place passes over the one that refused. Selling, buying, working, eating, a bed and guild membership use the same answer at the door. The design was read twice; the faults found in the finished code were in the waiting part (TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE) and are fixed there.
+
+Limit: a hungry body with coin can still stand all night at a place that gives no meal (TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL, filed).

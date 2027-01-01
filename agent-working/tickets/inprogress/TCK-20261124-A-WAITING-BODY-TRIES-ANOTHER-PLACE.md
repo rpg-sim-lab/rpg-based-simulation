@@ -38,8 +38,8 @@ Deferred from #996 by the owner's scope freeze (#715 7132422805). Under #996 a b
 - The real queue (TCK-20261124-A-CROWDED-PLACE-HAS-A-REAL-QUEUE).
 
 ## Acceptance Criteria
-1. Owner approval recorded on #715.
-2. A test where a second known place is taken while the first is occupied, with a failing control where none is known.
+1. [x] Owner approval recorded (rpg-private#2 8277212831).
+2. [x] A test where a second known place is taken while the first is occupied, with a failing control where none is known.
 
 ## Related Tickets
 - TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON (#996)
@@ -51,7 +51,7 @@ Deferred from #996 by the owner's scope freeze (#715 7132422805). Under #996 a b
 - docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-- none yet
+- agent-working/stored_artifacts/TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE/ (the plan is step 4 of the plan of TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE)
 
 ## Related Code Areas
 - src/strategy/, src/systems/strategic_systems/intelligence.py
@@ -60,7 +60,7 @@ Deferred from #996 by the owner's scope freeze (#715 7132422805). Under #996 a b
 - Filed under the owner's scope freeze (#715 7132422805): a follow-up, not part of the PR it came from.
 
 ## Durable state, lifecycle and clocks
-To be set at planning.
+No new field. A waiting record keeps its first `observed_tick` while the body goes on waiting; eviction reads its last filing instead. The refusal at the crowded place uses the known place's refusals and their recheck time.
 
 ## Implementation Notes
 
@@ -122,8 +122,25 @@ Open:
 
 Left: docs, divergence 2.358, parity and closing.
 
+**After the design read of the finished code (planner, 2027-01-01).** Each point has a test row that failed before it:
+- only the services the body could use now are held against the crowded place, so an inn left for work stays open for the meal;
+- the walk weighed is the walk to the body's next choice: a near job does not send it to a far shop;
+- a body at the door is answered by the door;
+- a body waiting for work leaves for a sale it prefers, never a sale for a shift.
+
+The open points of run 5 are settled: the allowlist rows, the scene with both shops crowded and the event page are in.
+
 ## Test Summary
+- `tests/mechanic_scenarios/test_a_body_kept_from_a_crowded_place_goes_to_another.py`: a near shop is taken; a far one, none known and both crowded are the controls. A human and an orc, real kernel.
+- `tests/unit/engine/test_wait_or_go.py`: the sum, the pace, each service, the walk weighed, the door.
+- Wide run (`tests/unit`, `tests/architecture`, not slow): 17644 passed, 5 skipped. Made just before the fixes that followed the design read; the engine, strategic, AI, docs and tools tests were repeated after them, AFTER_RUN
 
 ## Files Changed
+- `src/engine/wait_or_go.py`, `src/ai/goals/crowd_route.py` (new): the choice, and the end of the project.
+- `src/engine/known_places.py`, `walking_clock.py`, `appraisal.py`, `src/strategy/experience_due.py`, `src/systems/strategic_systems/`: the refusal, one travel time, since when the body waits.
+- `usual_wait_ticks` in the navigation settings, ch04, divergence 2.358, the parity row.
 
 ## Completion Summary
+A body kept from a crowded place goes to another place it knows when the walk there is shorter than the wait it must still expect: the larger of 30 ticks and the time it has already waited. It decides from its own memory. With nowhere better to go it stays, as before.
+
+Limits: a body that stands still without giving up its way is not seen by the rule. Food to gather or hunt that turned up since it set out comes first after it leaves.
