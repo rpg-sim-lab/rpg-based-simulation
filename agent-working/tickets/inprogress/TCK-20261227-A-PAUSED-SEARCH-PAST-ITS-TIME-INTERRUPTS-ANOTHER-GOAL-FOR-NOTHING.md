@@ -4,7 +4,7 @@ layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING
-phase: open
+phase: inprogress
 date: 2026-12-27
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A paused search whose time is over still interrupts another goal, and ends at once
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix

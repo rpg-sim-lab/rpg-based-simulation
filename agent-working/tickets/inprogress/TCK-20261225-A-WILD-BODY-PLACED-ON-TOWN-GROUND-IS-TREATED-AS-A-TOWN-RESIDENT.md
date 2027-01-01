@@ -4,7 +4,7 @@ layer: ai
 authority: P2
 audience: agent
 ticket_id: TCK-20261225-A-WILD-BODY-PLACED-ON-TOWN-GROUND-IS-TREATED-AS-A-TOWN-RESIDENT
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A wild body placed on town ground is treated as a town resident
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

@@ -4,7 +4,7 @@ layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT
-phase: open
+phase: inprogress
 date: 2027-01-01
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A plant eater stands hungry beside a plant it has eaten bare
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -37,7 +37,7 @@ Found by rpg-planner in a daily run: a plant eater loses health on one tile for 
 
 ## Scope
 1. A trace with the body's hunger and the plant's state. That the plant was bare and the body waited for it to grow is inferred, not seen. If the trace shows another cause, stop and say so.
-2. If confirmed: a bare plant is a place that cannot help now, so it asks the wait-or-go comparison that exists (the rough wait against the walk to another plant it knows, or a search). No second rule.
+2. Confirmed: a bare plant ends the visit, with no comparison (rpg-designer, 2027-01-02; the waits are 1,200 ticks and more, and the body does not know them).
 
 ## Out of Scope
 Food yields and regrowth times.
@@ -45,7 +45,7 @@ Food yields and regrowth times.
 ## Acceptance Criteria
 - [ ] The cause is shown on a trace before the change.
 - [ ] Real kernel, two kinds of plant eater: beside a bare plant and knowing a nearer way than the wait, the body goes there and eats.
-- [ ] Control: it stays when the other plant is farther than the wait.
+- [ ] It does not turn back to the same bare plant. Control: a plant with enough left keeps the body.
 
 ## Related Tickets
 - TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL (same batch)

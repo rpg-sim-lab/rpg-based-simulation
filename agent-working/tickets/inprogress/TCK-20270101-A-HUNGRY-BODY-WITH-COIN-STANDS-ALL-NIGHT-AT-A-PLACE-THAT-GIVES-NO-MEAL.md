@@ -4,7 +4,7 @@ layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL
-phase: open
+phase: inprogress
 date: 2027-01-01
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A hungry body with coin stands all night at a place that gives no meal
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -41,7 +41,7 @@ A hungry body with coin that knows no inn walks at dusk to the nearest known tow
 2. Build rpg-designer's rule (2027-01-01, read on main after #1539, nothing run): **a search that cannot go on now is no way, so the body does what else it would do at that hour, and searches on when it can see.**
    1. A search closed for darkness ends its leg and its hold. With no open step the hunger goal offers nothing and keeps no project alive; sleep, rest and the others bid as always. At dusk the body looks for a bed or a resting tile, never a door tile.
    2. At first light the search opens again by itself, by the same test as today.
-   3. Starving stays as it is: from the night line the body searches in the dark at its short reach. No new line, and no better sight in a town (#1093 7651419538).
+   3. Starving stays as it is: from the night line a body that can still perceive food in the dark searches at its short reach; one that is blind in the dark does not. No new line, and no better sight in a town (#1093 7651419538).
    4. A place helps only with what the body lacks. For a body that can already pay for a meal, `_can_help_now` is true only for a place that serves a meal or whose sign it has not read; no sale and no shift helps it.
    5. The look at a known town stays, as a look: standing there without seeing an inn, that cell is searched and the next unswept cell is the target.
 
@@ -51,7 +51,7 @@ A visit that the place refuses (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-L
 ## Acceptance Criteria
 - [ ] The cause is shown on a trace before the change.
 - [ ] rpg-designer's rule is written in the Bible.
-- [ ] Real kernel, human and goblin, coin in hand, a shop known and no inn, start at dusk: never more than 100 ticks awake on one tile for hunger, sleeps or rests away from the door, finds the inn in the morning and eats. Control 1: the same start in the morning. Control 2: starving, it searches at night.
+- [ ] Real kernel, human and orc, coin in hand, a shop known and no inn, start at dusk: never more than 100 ticks awake on one tile for hunger, sleeps or rests away from the door, finds the inn in the morning and eats. Control 1: the same start in the morning. Control 2: a goblin, which sees at night, searches on (rpg-designer, 2027-01-02).
 - [ ] Unit: a body that can pay and has spare goods does not choose a shop for food.
 - [ ] After the merge, in the daily world report: long stands on hunger at night. Wrong if more bodies starve because they now sleep hungry.
 

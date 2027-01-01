@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS
-phase: open
+phase: inprogress
 date: 2026-12-09
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A goblin with food 3 tiles away keeps its forage step open for 1376 ticks and does not eat
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

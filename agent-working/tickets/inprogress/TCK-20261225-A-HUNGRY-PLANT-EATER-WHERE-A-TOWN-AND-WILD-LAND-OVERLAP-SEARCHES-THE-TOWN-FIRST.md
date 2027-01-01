@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A hungry plant eater standing where a town and wild land overlap searches the town first and does not reach the cover beside it
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -40,8 +40,8 @@ A searcher looks first where its kind's food can be, judged from what it knows (
 
 rpg-designer's rule (2027-01-01, read on main after #1539, nothing run): **a place counts only for what it can give this body.**
 1. "A town can feed it" is the existing question `keeps_coin(body)`: it can buy, sell or earn there. No kind, no new list.
-2. Overlap counts as wild. For this rule a tile is town land only if every region that holds it is of a settlement type (`settlement_region_types`). The body at (78,38) therefore stands on wild land too: its first tier is made from the wild regions there (near_forest, wolf_den), not from the one region that wins the tile. A tile that lies only in a town starts from that.
-3. For a body no town can feed, town-only cells come after all other cells of its whole search area, whatever the ring. Last, not never: what it sees on the way it still takes. A wolf in the middle of a town walks out first.
+2. A cell that any town holds is a town cell, also where wild land lies over it (rpg-designer, 2027-01-02; replaces "overlap counts as wild", with which the cover was reached only at tick 1,180).
+3. For a body no town can feed, town cells come last inside their distance ring (rpg-designer, 2027-01-02). Last, not never: what it sees on the way it still takes.
 4. For a body a town can feed, nothing changes.
 5. Inside each group the order stays: nearest ring, then nearest unswept cell. The same order holds for a homed body inside its range. No new number, no new record.
 
