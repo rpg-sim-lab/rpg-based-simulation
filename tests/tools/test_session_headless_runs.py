@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+import yaml
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_REPO_ROOT) not in sys.path:
@@ -30,6 +31,7 @@ from tools.sessions import headless_worker as hw  # noqa: E402
 from tools.sessions import seat_status  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
 from tools.sessions import status_lines as sl  # noqa: E402
+from tools.sessions.roster import load_roster  # noqa: E402
 
 ROLE = "agent-working-implementer-u24"
 PLANNER = "agent-working-planner-u24"
@@ -238,9 +240,10 @@ def test_the_settings_file_keeps_the_four_edit_guards_and_allows_only_the_queue_
 
 
 @pytest.mark.parametrize("tag,roles,scripts", [
-    ("u24desktop", (ROLE, "rpg-implementer", "testing-implementer"),
+    ("u24desktop", (ROLE, "rpg-implementer", "testing-implementer", "architecture-implementer-u24", "platform-implementer-u24"),
      {"ruff", "python", "rpg_light.sh", "host_ask.sh", "host_wait.sh"}),
-    ("ubuntu", ("rpg-implementer-ubuntu",), {"ruff", "python", "worker_tests.sh", "worker_mypy.sh"}),
+    ("ubuntu", ("rpg-implementer-ubuntu", "codebase-implementer", "asset-implementer", "perf-implementer",
+                "architecture-implementer", "platform-implementer", "agent-working-implementer"), {"ruff", "python", "worker_tests.sh", "worker_mypy.sh"}),
 ])
 def test_every_command_a_hosts_check_rules_name_is_one_its_workers_may_use(monkeypatch, tag, roles, scripts):
     monkeypatch.setattr(hw, "host_tag", lambda *a, **k: tag)
@@ -610,6 +613,39 @@ def test_the_ubuntu_check_rules_say_to_let_the_test_run_end_before_the_type_chec
     monkeypatch.setattr(hw, "host_tag", lambda *a, **k: "ubuntu")
     rules = hw.load_limits(_REPO_ROOT, "HEAD").check_rules
     assert "let your own test run end before you start it" in " ".join(rules.split())
+
+
+def test_the_ubuntu_rules_say_that_a_busy_check_script_is_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two workers share one lock there; the words are those the scripts print."""
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: "ubuntu")
+    rules = " ".join(hw.load_limits(_REPO_ROOT, "HEAD").check_rules.split())
+    assert "busy, not a refused command: call `sleep 60`, then run the same command again" in rules
+    for script, words in (("worker_tests.sh", "another worker test run holds"), ("worker_mypy.sh", "another worker check holds")):
+        assert f"`{words}`" in rules
+        assert f'refuse "{words} ' in (_REPO_ROOT / "tools/sessions" / script).read_text(encoding="utf-8")
+
+
+def _start_grants() -> list[tuple[str, str]]:
+    """(planner, the role its workers have) of every start grant in the registry."""
+    roles = yaml.safe_load((_REPO_ROOT / "registries/session_authority.yaml").read_text(encoding="utf-8"))["authority"]
+    return [(seat, grant["scope"].split()[0]) for seat, entry in roles.items() for grant in entry.get("grants", [])
+            if "start_headless_worker" in grant["action"]]
+
+
+@pytest.mark.parametrize("planner,role", _start_grants())
+def test_every_granted_planner_can_start_its_worker(planner: str, role: str) -> None:
+    """The role takes work from that planner, has a slot besides the regular seat, and has its permission file."""
+    found = load_roster().role(role)
+    assert found is not None and planner in found.accepts_dispatch_from
+    assert found.max_sessions >= 2  # slot 1 is never given to a worker
+    assert (_REPO_ROOT / hw.HEADLESS_DIR / f"{role}.json").is_file()
+
+
+@pytest.mark.parametrize("tag,limit", [("u24desktop", 3), ("ubuntu", 2)])
+def test_the_host_limits_are_the_owners(monkeypatch: pytest.MonkeyPatch, tag: str, limit: int) -> None:
+    """rpg-private#2 8282540644 for ubuntu."""
+    monkeypatch.setattr(hw, "host_tag", lambda *a, **k: tag)
+    assert hw.load_limits(_REPO_ROOT, "HEAD").max_open_runs_per_host == limit
 
 
 def test_a_third_run_gets_the_decisions_and_failed_tries_of_the_first_but_not_its_text(tmp_path):

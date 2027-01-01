@@ -4,13 +4,14 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Dict, Optional, Tuple
 
+from src.ai.goals.crowd_route import crowded_out_update
 from src.content.blocker_settings import access_giveup_limit, service_refusal_settings
 from src.content.navigation_experience_settings import navigation_experience_settings
 from src.core.busy import gathering
 from src.core.giveup_records import HeldTargetAtAnchorCounts, near_anchor
 from src.core.navigation_experience import NavCause, NavigationExperienceUpdate
 from src.core.service_refusals import consecutive_refusals, service_blocker_id
-from src.core.state import EntityState
+from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     CONGESTION_BLOCKER_ID,
     BlockerKind,
@@ -198,12 +199,13 @@ def giveup_project_end_update(entity: EntityState, staged: StrategicUpdate, expe
     )
 
 
-def consume_giveup_records(entity: EntityState, staged: StrategicUpdate, ent_upd: Optional[EntityUpdate], tick: int) -> Tuple[StrategicUpdate, EntityUpdate]:
+def consume_giveup_records(entity: EntityState, staged: StrategicUpdate, ent_upd: Optional[EntityUpdate], tick: int,
+                           state: Optional[AuthoritativeState] = None) -> Tuple[StrategicUpdate, EntityUpdate]:
     """The give-up consume step of one strategic pass (F2, divergence 2.220): ``staged`` with the typed project end of `giveup_project_end_update` folded in, and ``ent_upd`` carrying the
     typed clear of the records, so none outlives a pass (also when no project is current). A subject holding no record is returned unchanged; the limit is read from the catalog only then.
     The #996 rework: the same step also computes the subject's navigation experience update (`navigation_experience_update`: reviews of due records, an upsert per pending give-up, evictions at the cap) and
     stages it on ``ent_upd``; it runs whenever the subject holds a pending record or an experience, so a due record is reviewed on any pass that serves the subject. It files NO ACCESS blocker: ``staged`` gets only
-    the typed project end (`giveup_project_end_update`)."""
+    the typed project end (`giveup_project_end_update`) or, when that ends nothing, `crowded_out_update`, which reads ``state`` (None: a caller with no world, which can know of no other place)."""
     cur = ent_upd if ent_upd is not None else EntityUpdate(entity_id=entity.id)
     nx = NavigationExperienceUpdate()
     if entity.navigation.giveup_records or entity.cognition.memory.navigation.records:
@@ -217,6 +219,8 @@ def consume_giveup_records(entity: EntityState, staged: StrategicUpdate, ent_upd
     if held is not None and any(near_anchor(held, r.anchor) for r in entity.navigation.giveup_records):
         HeldTargetAtAnchorCounts.note()  # v2.1c: report only, never cleared here: only a writer that skips `destination_suppressed` can hold a target at the anchor
     filed = giveup_project_end_update(entity, staged, nx, tick, access_giveup_limit())
+    if filed is None and state is not None:
+        filed = crowded_out_update(entity, staged, state, tick)
     clear = NavigationUpdate(giveup_records_clear=True)
     return (staged if filed is None else staged.merge(filed)), replace(cur, navigation=(cur.navigation or NavigationUpdate()).merge(clear))
 

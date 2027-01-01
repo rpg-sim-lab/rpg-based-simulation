@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-SEAT-COMMS-AFTER-REPORT
-phase: open
+phase: done
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 Before/after report six days after the cut
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -73,10 +73,14 @@ Run the C4 tool.
 Delete the report file.
 
 ## Implementation Notes
-C3 and C2 are done, 2026-12-29: agent-working/agent-monitoring/reports/seat-comms-after-2026-12-29.md. C1: planner reading 2026-12-29, its cut is the full switch to workers, 2026-12-26T15:15:42Z (#1093 8096321376); run `--compare-at` with it after 2027-01-01T15:15:42Z, add it to the report, then close this ticket.
+C3 and C2 were reported on 2026-12-29. C1 is the full switch to workers, 2026-12-26T15:15:42Z (#1093 8096321376), and was added on 2027-01-01 after its
+six days had ended. Only changes are published, no amounts.
 
 ## Test Summary
+Three comparison runs and two median runs of token_report.py ended with 0 and filled every section. The medians were read from one PR list per run.
 
 ## Files Changed
+agent-working/agent-monitoring/reports/seat-comms-after-2026-12-29.md
 
 ## Completion Summary
+The report compares six days before and after each of the three changes, with medians per PR and the reasons why no saving can be credited to one of them.

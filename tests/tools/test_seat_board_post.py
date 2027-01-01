@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import fcntl
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -13,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from tools.agent_working_paths import TICKETS
 from tools.sessions import seat_board as sb
 from tools.sessions import seat_board_post as post
 from tools.sessions.host_queue.ledger import CLOSED_STATUSES
@@ -39,6 +41,7 @@ class FakeGh:
         self.visibility, self.pr_state = visibility, pr_state
         self.sent: list[str] = []
         self.prs: list[dict] = []
+        self.branch_prs: dict[str, list[str]] = {}
         self.fail_send = False
 
     def __call__(self, args: list[str]) -> str:
@@ -47,6 +50,8 @@ class FakeGh:
             if self.visibility is None:
                 raise OSError("no network")
             return json.dumps({"visibility": self.visibility})
+        if "--head" in args:
+            return json.dumps([{"state": s} for s in self.branch_prs.get(args[args.index("--head") + 1], [])])
         if args[:2] == ["pr", "list"]:
             return json.dumps(self.prs)
         if self.pr_state is None:
@@ -74,6 +79,7 @@ def _seat(root: Path, seat: str = PLANNER, **record: Any) -> None:
     full = {"seat": seat, "status": "working", "reason": "", "since": NOW.isoformat(), "last": "", "last_at": "",
             "asks": [], "transcript": "", **record}
     sb.write_json(sb.record_path(root, seat), full)
+    os.utime(sb.record_path(root, seat), (NOW.timestamp(), NOW.timestamp()))  # its age is judged against the write at NOW
 
 
 def _page(gh: FakeGh) -> dict:
@@ -235,3 +241,84 @@ def test_open_runs_and_jobs_are_listed_and_broken_ones_are_named(root: Path, tmp
     ledger.write_text("one\ttwo\n", encoding="utf-8")
     post.write_once(root, _reach(gh), NOW)
     assert "the test queue: its format is not known" in _page(gh)["unread"] and _page(gh)["queue"] == []
+
+
+def _run(root: Path, name: str, report: dict | None = None, **change: Any) -> None:
+    """A run of TCK-X that ended an hour ago and waits for a test."""
+    folder = root / "_runs" / change.get("ticket_id", "TCK-X") / name
+    folder.mkdir(parents=True)
+    record = {"ticket_id": "TCK-X", "role": PLANNER, "started_at": "2027-01-01T10:00:00Z", "branch": "b-x",
+              "ended_at": "2027-01-01T11:00:00Z", "status": "waiting_host", "worktree": str(root / "tree"), **change}
+    (folder / "run.json").write_text(json.dumps(record), encoding="utf-8")
+    if report is not None:
+        (folder / "report.json").write_text(json.dumps(report), encoding="utf-8")
+
+
+def _listed(root: Path, gh: FakeGh, now: dt.datetime = NOW) -> list[dict]:
+    post.write_once(root, _reach(gh), now)
+    return _page(gh)["workers"]
+
+
+@pytest.mark.parametrize("status,shown", [("waiting_host", "waiting_host"), ("question", "question"),
+                                          ("blocked", "blocked"), ("stalled", "stalled"), ("failed", "failed"),
+                                          ("died", "failed"), ("ok", None), ("stopped", None)])
+def test_a_run_that_ended_without_finishing_stays_listed(root: Path, status: str, shown: str | None) -> None:
+    """A finished step and a run stopped on purpose are not."""
+    _run(root, "r1", status=status)
+    assert [w["state"] for w in _listed(root, FakeGh())] == ([shown] if shown else [])
+
+
+def test_a_worker_row_carries_what_the_run_reported(root: Path) -> None:
+    """The question comes first; a running worker has said nothing yet."""
+    _run(root, "r1", {"evidence": ["Built it. Two tests."], "left": ["Read q7."]}, status="question",
+         question="Which limit holds? It is 4 or 5.")
+    _run(root, "r2", ticket_id="TCK-Y", status="running", ended_at=None)
+    gh = FakeGh()
+    ended, running = _listed(root, gh)
+    assert ended["last"] == "Which limit holds?" and ended["text"].endswith("Built it. Two tests.\nLeft: Read q7.")
+    assert (running["state"], running["last"], running["text"]) == ("running", "", "")
+    assert "question, since" in gh.sent[-1] and "Last: Which limit holds?" in gh.sent[-1]
+
+
+def test_a_workers_report_is_cut_and_scanned(root: Path) -> None:
+    """The scan reads the whole report, also what the cut leaves out."""
+    _run(root, "r1", {"evidence": ["a" * 3000]})
+    _run(root, "r2", {"evidence": ["a" * 3000 + " " + FAKE_SECRET]}, ticket_id="TCK-Y")
+    long, secret = _listed(root, FakeGh())
+    assert len(long["text"]) == sb.TEXT_CHARS and secret["text"] == sb.LEFT_OUT
+
+
+def test_an_ended_run_goes_with_a_later_run_and_after_a_day(root: Path) -> None:
+    """Whatever the later run's state is."""
+    _run(root, "r1")
+    _run(root, "r2", ticket_id="TCK-Y")
+    _run(root, "r3", ticket_id="TCK-Y", started_at="2027-01-01T11:30:00Z", status="ok")
+    gh = FakeGh()
+    assert [w["ticket"] for w in _listed(root, gh)] == ["TCK-X"]
+    assert _listed(root, gh, NOW + dt.timedelta(hours=22))
+    assert not _listed(root, gh, NOW + dt.timedelta(hours=24))
+
+
+@pytest.mark.parametrize("states,listed", [(["OPEN"], False), (["MERGED"], False), (["CLOSED"], True), ([], True)])
+def test_an_ended_run_goes_when_its_pull_request_is_open_or_merged(root: Path, states: list[str], listed: bool) -> None:
+    """A PR closed without a merge leaves the ticket unfinished."""
+    _run(root, "r1")
+    gh = FakeGh()
+    gh.branch_prs["b-x"] = states
+    assert bool(_listed(root, gh)) is listed
+
+
+def test_an_ended_run_goes_when_its_ticket_is_closed_in_its_tree(root: Path) -> None:
+    """The work may go out under another branch's PR."""
+    _run(root, "r1")
+    done = root / "tree" / TICKETS / "done"
+    done.mkdir(parents=True)
+    (done / "TCK-X.md").write_text("x", encoding="utf-8")
+    assert _listed(root, FakeGh()) == []
+
+
+def test_a_host_without_a_test_queue_reports_nothing_unread(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No folder in the setting file and none in the environment: this host has no queue."""
+    monkeypatch.delenv("HOST_QUEUE_ROOT", raising=False)
+    page = post.gather(root, _reach(FakeGh()), {}, NOW)
+    assert (page["queue"], page["unread"]) == ([], [])

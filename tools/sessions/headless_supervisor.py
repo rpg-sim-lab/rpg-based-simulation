@@ -22,6 +22,7 @@ from tools.sessions import headless_runs as hr  # noqa: E402
 from tools.sessions import headless_sandbox as sb  # noqa: E402
 from tools.sessions import headless_stream as hs  # noqa: E402
 from tools.sessions import headless_worker as hw  # noqa: E402
+from tools.sessions import seat_board  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
 from tools.sessions.launch import Target, card_path, resolve_target  # noqa: E402
 from tools.sessions.resolve import instance_ids  # noqa: E402
@@ -142,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
         supervise(state_root, record, target, request.timeout_s, a.settings_ref)
     finally:
         hr.notify_ended(state_root)
+        seat_board.start_writer(state_root)  # the status page shows how the run ended
     return 0
 
 

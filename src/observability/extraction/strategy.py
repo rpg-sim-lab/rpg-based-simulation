@@ -5,6 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any, Optional
 
+from src.content.perception_settings import perception_settings
 from src.core.cognition import PLACE_ID_PREFIX, known_place, known_places_of
 from src.core.strategic import ErrandAct, GoalKind, ProjectEnd, is_live_project
 from src.observability.events import SimulationEvent
@@ -115,10 +116,10 @@ def belief_events(ctx: ExtractContext, eid: int, e_upd_ext: Any) -> list[Simulat
     return events
 
 
-def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = None) -> list[SimulationEvent]:
+def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = None, prior_state: Any = None) -> list[SimulationEvent]:
     """The COGNITION events one entity update carries, in this order: blocker_removed (divergence 2.214),
     one per blocker removed with a typed reason (``blockers_removed_for``, ordered by blocker id; the reason
-    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle, then the search events, then the told-fact events."""
+    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle, then the search events, the errand events, the told-fact events and the unserved visits."""
     removed = getattr(getattr(e_upd, "strategic", None), "blockers_removed_for", None) or {}
     events = [
         SimulationEvent(
@@ -140,6 +141,58 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = No
     events.extend(_gear_errand_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
     events.extend(_strength_errand_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
     events.extend(_fact_events(eid, prior_ent, getattr(e_upd, "cognition_bundle_set", None), tick))
+    events.extend(_unserved_visit_events(eid, prior_ent, e_upd, prior_state, tick))
+    return events
+
+
+#: The typed ends of a visit that the place could not serve.
+_UNSERVED_ENDS = (ProjectEnd.REFUSED, ProjectEnd.WAY_CLOSED, ProjectEnd.CROWDED_OUT)
+
+
+def _visited_building(project: Any, prior_state: Any) -> Optional[int]:
+    """The id of the building the project's active objective walks to, or None. A resource node id wins over a building id, as the resolver reads a target."""
+    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    try:
+        target = int(objective.target) if objective is not None else None
+    except (TypeError, ValueError):
+        return None
+    if target is None or target in prior_state.resource_nodes or target not in prior_state.buildings:
+        return None
+    return target
+
+
+def _refused_there(cognition: Any, place_id: str, tick: int) -> list[str]:
+    """The services the remembered place refused that are still inside the recheck time; empty for a place that is not remembered."""
+    after: Any = SimpleNamespace(cognition=cognition)
+    place = known_place(after, place_id)
+    if place is None:
+        return []
+    window = perception_settings().place_recheck_ticks
+    return sorted(refusal.purpose.value for refusal in place.refusals if 0 <= tick - refusal.tick < window)
+
+
+def _unserved_visit_events(eid: int, prior_ent: Any, e_upd: Any, prior_state: Any, tick: int) -> list[SimulationEvent]:
+    """visit_ended_unserved, once, when a project that walks to a building ends refused, with its way closed or left for its crowd. Compared from the records; nothing is stored."""
+    strategic = getattr(e_upd, "strategic", None)
+    if prior_ent is None or prior_state is None or strategic is None:
+        return []
+    events: list[SimulationEvent] = []
+    for project in getattr(strategic, "projects_add_or_update", None) or []:
+        prior = prior_ent.strategic.projects.get(project.id)
+        if project.ended_by not in _UNSERVED_ENDS or (prior is not None and prior.ended_by is not None):
+            continue
+        building = _visited_building(project, prior_state)
+        if building is None:
+            continue
+        place_id = f"building:{building}"
+        cognition = getattr(e_upd, "cognition_bundle_set", None) or prior_ent.cognition  # the refusal may be written in this same tick
+        events.append(SimulationEvent(
+            event_type="visit_ended_unserved", event_category="strategy",
+            tick=tick, entity_id=eid, severity="INFO",
+            source_system="event_shapers", message="",
+            payload={"entity_id": eid, "place_id": place_id, "need": project.kind.value, "ended_by": project.ended_by.value,
+                     "refused": _refused_there(cognition, place_id, tick), "tick": tick},
+        ))
     return events
 
 

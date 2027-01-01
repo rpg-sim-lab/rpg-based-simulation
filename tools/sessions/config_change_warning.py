@@ -19,7 +19,8 @@ What reaches whom (code.claude.com/docs/en/hooks.md, "ConfigChange decision cont
 Input (stdin JSON): `hook_event_name` "ConfigChange", `source` (user_settings, project_settings, local_settings,
 policy_settings or skills) and optionally `file_path`. Output: `{"terminalSequence": "..."}` on stdout, an OSC 9
 notification, an OSC 777 notification and a bell, all control characters stripped from the values put into them. Log:
-one JSON line per event in `<repo>/tmp/config_change.log` (gitignored): time, hook_event_name, source, file_path, session_id
+one JSON line per event in `_config_change.log` in the state folder that all worktrees share (`state.state_root`), so that
+the trace outlives its worktree: time, hook_event_name, source, file_path, session_id
 (an identifier, so a line can be tied to the session that saw the change; several sessions in one worktree each log) and the
 sorted top-level key names of the event, nothing else from it. The log and the notification fail independently. Always
 exits 0 and never blocks (fail open: an advisory must never break a session).
@@ -36,7 +37,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 _LOG_ENV = "CONFIG_CHANGE_WARNING_LOG"
-_DEFAULT_LOG = Path(__file__).resolve().parents[2] / "tmp" / "config_change.log"
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_LOG_NAME = "_config_change.log"
 _VALUE_CAP = 200
 _ESC, _BEL = "\x1b", "\x07"
 
@@ -69,8 +71,17 @@ def log_line(payload: dict, now: datetime | None = None) -> str:
     )
 
 
+def default_log() -> Path:
+    """The log all worktrees share."""
+    if str(_REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(_REPO_ROOT))
+    from tools.sessions import state  # noqa: PLC0415 - a broken import costs the log line, not the notification
+
+    return state.state_root(_REPO_ROOT) / _LOG_NAME
+
+
 def _append_log(payload: dict, log_path: Path | None) -> None:
-    path = log_path or Path(os.environ.get(_LOG_ENV) or _DEFAULT_LOG)
+    path = log_path or Path(os.environ.get(_LOG_ENV) or default_log())
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(log_line(payload) + "\n")
