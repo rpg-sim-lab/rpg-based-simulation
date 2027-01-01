@@ -45,9 +45,8 @@ The mypy part leaves out errors that are in the committed baseline, and a mypy c
 errors only in the files you name, not in files they import: name every file you changed. CI checks the rest.
 The tests run in two processes, as in CI; a measurement runs in one. Measured on 2027-01-01: the same 8,984 tests took 12 minutes
 instead of 21. The two share 2 GB. When they need more, the step is stopped and the verdict line says `OUT OF MEMORY`; that is no
-finding about a test. `MEM_WANT=3G` gives the test step 3 GB. Ask with it for the largest checks only: about ten whole folders in one
-job, such as all of `tests/unit/engine`, `combat`, `content` and `kernel` with `tests/architecture` (2.3 GB at its peak). Single
-files, all scenes or all integration tests stayed between 0.4 and 1.2 GB.
+finding about a test. `MEM_WANT=3G` gives the test step 3 GB. Ask with it only after a
+job ended that way: the largest jobs so far, seven to nine whole folders of `tests/unit` with `tests/architecture`, stayed near 1.2 GB.
 A job asked with `MEASURE_WANT` or `MEM_WANT` counts as a measure job: only rpg-planner approves it.
 The kit's memory limit is a variable, and it is read only when the installed kit equals the one in the repository. After a change to
 the kit, planners' own approvals of its jobs are refused until the new copy is installed; rpg-planner can still approve them.
