@@ -15,7 +15,7 @@ tags: [combat, testing]
 The test that brave heroes fight more cannot tell its limit from chance
 
 ## Status
-INPROGRESS
+OPEN
 
 ## Tier
 standard
@@ -46,6 +46,8 @@ Measured 2026-12-27, main 1e02979e1 against the helper branch d3b06916e (no othe
 The top quarter is above the bottom one in 48 of 72 seeds on main and 55 of 72 on the branch.
 
 ## Scope
+2027-01-01: part 1, the scene, is built (testing-planner). Parts 2 and 3 are rpg-planner's: what this test checks belongs to the game's seats (rpg-private#2 8280745333).
+
 1. One scene through the real kernel, at least three kinds, same body and situation, only bravery differs (rpg-designer and rpg-planner, 2026-12-27):
    - clearly winning odds: both the bravest and the least brave fight;
    - hopeless odds with a way out: neither fights;
@@ -60,7 +62,7 @@ The top quarter is above the bottom one in 48 of 72 seeds on main and 55 of 72 o
 - Any change of how bravery works.
 
 ## Acceptance Criteria
-- [ ] The scene passes for three kinds with every row and both controls.
+- [x] The scene passes for three kinds with every row and both controls.
 - [ ] The owner's answer on the world-wide ratio is cited, and the test matches it.
 - [ ] The known-red entry is gone.
 
