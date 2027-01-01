@@ -83,7 +83,8 @@ Added the same evening, found by rpg-planner-ubuntu:
 - two outputs of our own tests, `tests/scratch/campaign_reports/` and `tests/scratch/certification_report_test.json`, kept merged worktrees too and
   are on the list now; any other file under `tests/scratch/` still keeps one;
 - two tests in `test_session_record_seat.py` failed on both computers because a finished worker's folder holds a link that points at nothing;
-  they read links as links now. 118 tests passed.
+  they read links as links now. They also failed whenever a worker was running, because its log grew between the two looks; they leave out the
+  two folders that running programs write to and that the checked tool never touches.
 
 ## Test Summary
 The test files of both removal checks, of the hook and of the settings baseline: 119 passed, 1 skipped. One run of the hook wrote to the shared file.
