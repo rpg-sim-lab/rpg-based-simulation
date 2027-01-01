@@ -316,7 +316,7 @@ All previously listed gaps resolved by TCK-20260701-SIMQ-EMIT-PROGRESSION.
 
 | contract_type | resolved by |
 |---|---|
-| `skill_unlocked` | `event_shapers (ProgressionShaper)` — learned_skills set diff |
+| `skill_unlocked` | `event_shapers (ProgressionShaper)` — learned_skills set diff; payload `skill_id`, `source` |
 | `trait_expressed` | `event_shapers (ProgressionShaper)` — traits set diff |
 | `pillar_trait_unlocked` | `event_shapers (ProgressionShaper)` — active_breakthroughs set diff |
 | `progression_conversion_applied` | `event_shapers (ProgressionShaper)` — unspent_ap decrease |

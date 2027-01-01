@@ -4714,3 +4714,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: in long worlds the share of common bodies falls over the generations, listed and not tuned. A body from an old save has no rank and grows as common. A campaign survivor from an old record is common.
 - **Verification**: `tests/mechanic_scenarios/test_a_child_takes_after_a_parent.py`, `tests/mechanic_scenarios/test_a_gifted_body_grows_faster_than_its_brother.py`, `tests/unit/content_semantics/test_birth_talent.py`, `tests/unit/content_semantics/test_birth_rank_readers.py`, `tests/unit/engine/test_checkpoint_birth_gift.py`, `tests/unit/world/test_every_created_body_has_a_birth_gift.py`, `tests/unit/domains/campaigns/test_carry_forward_birth_gift.py`.
+
+### 2.331 Any Body That Meets A Skill's Requirements Learns It (ch01 "Level Up Rewards"; TCK-20261227-SKILLS-BY-NATURE-AND-NEED)
+- **Legacy Behavior**: a level-up taught the skills of exactly the levels passed, to hero-role bodies only; no skill asked anything of a body.
+- **New Behavior**: the level list offers a skill from its level on; each skill row says what it `requires` (natural trait or body part, least attribute, earlier skill, wits); at every level-up any body learns each offered skill it meets, whatever its role. Power Strike needs medium wits and strength 8, Swift Reflexes and Fireball medium wits. `skill_unlocked` names the source.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8122652005, 8120809778).
+- **Limits**: nothing but the level list offers a skill; kinds of small wits learn none; practice, teachers, scrolls and inheritance are not built. Survival shifts are not tuned. The rollback extractor's `skill_unlocked` names no source.
+- **Verification**: `tests/mechanic_scenarios/test_any_body_that_meets_a_skill_learns_it.py`, `tests/unit/progression/test_learning_offered_skills.py`, `tests/unit/content/test_skill_requirements.py`.

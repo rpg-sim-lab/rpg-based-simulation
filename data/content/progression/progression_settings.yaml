@@ -33,7 +33,7 @@
 #   kind_word: the name a species' attribute_tendencies uses for an open attribute, when it is not the attribute's own.
 #   wits: each reason's multiplier by the kind's wits (undeclared = small). height_ratio: an attribute over this many times the
 #   others' average is slowed. least_reason: the least difference of push for the level_up event to name a reason.
-# skill_unlocks: level -> the skills learned on reaching it (LevelingService.get_unlocked_skills).
+# skill_unlocks: level -> the skills offered from that level on (src/content/skills.py level_offers); a body learns one if it meets the skill row's `requires`.
 # largest_stamina_*: a body's largest stamina = largest_stamina_base + largest_stamina_per_endurance x its endurance above largest_stamina_counted_from
 #   (never below the base), endurance as the body acts with it (src/content/progression_settings.largest_stamina). A body being made is given it from its own
 #   endurance: the classes a spawn table names and a newborn give none.

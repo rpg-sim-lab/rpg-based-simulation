@@ -11,6 +11,9 @@
 #   cost         stamina one use takes (means nothing on an evasion row)
 #   cooldown     ticks before the next use (means nothing on an evasion row); 60 is about six blows at ordinary speed
 #   range        tiles the blow reaches (means nothing on an evasion row): the skill's own reach, longer or shorter than the body's
+#   requires     what a body must have to learn it, every entry (src/content/requirements.py); [] requires nothing. One word per entry: {trait: a natural trait or body part},
+#                {attribute: name, at_least: value}, {skill: an earlier skill's id}, {wits: small | medium | large} (that band or a higher one). Who offers a skill is not
+#                written here: a source is a row that offers it (skill_unlocks in progression_settings.yaml).
 - id: "power_strike"
   display_name: "Power Strike"
   description: "A heavy blow."
@@ -20,6 +23,9 @@
   cost: 10
   cooldown: 60
   range: 1
+  requires:
+    - {wits: "medium"}
+    - {attribute: "strength", at_least: 8}
 - id: "HEAVY_STRIKE"
   display_name: "Heavy Strike"
   description: "A massive blow."
@@ -29,6 +35,7 @@
   cost: 15
   cooldown: 60
   range: 1
+  requires: []
 - id: "fireball"
   display_name: "Fireball"
   description: "Launch a ball of fire at a foe."
@@ -39,6 +46,8 @@
   cost: 25
   cooldown: 60
   range: 1
+  requires:
+    - {wits: "medium"}
 - id: "swift_reflexes"
   display_name: "Swift Reflexes"
   description: "Quick reactions: a blow more often only grazes this body."
@@ -48,3 +57,5 @@
   cost: 0
   cooldown: 0
   range: 1
+  requires:
+    - {wits: "medium"}

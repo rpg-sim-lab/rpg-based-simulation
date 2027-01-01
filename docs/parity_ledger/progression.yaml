@@ -837,9 +837,9 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11. A learned, ready active skill lands (its cost and cooldown apply once; the proposal's cooldown no longer makes the routing refuse the first use), tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py S1, S1u, S2, S3 (divergence 2.257)
+  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11. A learned, ready active skill lands (its cost and cooldown apply once; the proposal's cooldown no longer makes the routing refuse the first use), tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py S1, S1u, S2, S3 (divergence 2.257). The row's `cost` and `cooldown` are applied by `SkillActions.execute_skill` (src/engine/domain/skill_actions.py)
   proof_type: null
-  test_path: null
+  test_path: tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py
   divergence_note: null
   support_boundary: null
 - id: PROG-078
@@ -907,9 +907,9 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
+  v2_evidence: "`SkillActions.execute_skill` (src/engine/domain/skill_actions.py) refuses a skill that is not learned or not ready before any effect applies"
   proof_type: null
-  test_path: null
+  test_path: tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py
   divergence_note: null
   support_boundary: null
 - id: PROG-085
@@ -937,7 +937,7 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: "Skill unlocks: LevelingService.get_unlocked_skills reads skill_unlocks from data/content/progression/progression_settings.yaml (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, unchanged {2: power_strike, 5: swift_reflexes, 10: fireball}). Unchanged by levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES), which changed only the XP sources. Implementation proven via exhaustive checklist audit Phase 1-11"
+  v2_evidence: "Skill unlocks: src/content/skills.py::level_offers reads skill_unlocks from data/content/progression/progression_settings.yaml (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, unchanged {2: power_strike, 5: swift_reflexes, 10: fireball}). Unchanged by levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES), which changed only the XP sources. Implementation proven via exhaustive checklist audit Phase 1-11"
   proof_type: null
   test_path: tests/unit/progression/test_progression_settings_in_data.py::test_the_data_values_equal_todays_literals
   divergence_note: null

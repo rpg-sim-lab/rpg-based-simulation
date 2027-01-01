@@ -238,6 +238,28 @@ class BodyStateDefinition(CatalogBaseDefinition):
         return self
 
 
+class BodyRequirement(BaseModel):
+    """One thing required of a body, one of four words: a natural trait or body part, a least attribute, an earlier skill, or a wits band (that band or a higher one). Read by ``src.content.requirements``."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    trait: Optional[str] = Field(None, min_length=1)
+    attribute: Optional[str] = Field(None, min_length=1)
+    at_least: Optional[int] = Field(None, ge=1, strict=True, description="Least value; with attribute only")
+    skill: Optional[str] = Field(None, min_length=1)
+    wits: Optional[str] = Field(None, min_length=1)
+
+    @model_validator(mode="after")
+    def validate_one_word(self) -> "BodyRequirement":
+        """Exactly one word, at_least exactly with an attribute, and a wits band of the coarse vocabulary."""
+        words = [w for w in (self.trait, self.attribute, self.skill, self.wits) if w is not None]
+        if len(words) != 1:
+            raise ValueError(f"a requirement is exactly one of trait, attribute, skill, wits; got {len(words)}")
+        if (self.attribute is None) != (self.at_least is None):
+            raise ValueError("at_least goes with an attribute, and only with one")
+        if self.wits is not None and self.wits not in PROPERTY_BANDS:
+            raise ValueError(f"wits must be one of {list(PROPERTY_BANDS)}; got {self.wits!r}")
+        return self
+
+
 class SkillDefinition(CatalogBaseDefinition):
     """Schema for one skill (data/content/progression/skills.yaml says what each field means). Every field is written out; the rows are part of the catalog fingerprint."""
     display_name: str = Field(..., min_length=1, description="Shown name")
@@ -249,6 +271,7 @@ class SkillDefinition(CatalogBaseDefinition):
     cost: int = Field(..., ge=0, strict=True, description="Stamina one use takes")
     cooldown: int = Field(..., ge=0, strict=True, description="Ticks before the next use")
     range: int = Field(..., ge=1, strict=True, description="Tiles the blow reaches")
+    requires: Tuple[BodyRequirement, ...] = Field(..., description="What a body must have to learn it; every entry must hold")
 
 
 class AskSettingsDefinition(CatalogBaseDefinition):
@@ -514,7 +537,7 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     level_up_choice: LevelUpChoiceValues = Field(..., description="How a body places the points of its open attributes")
     birth_talent: BirthTalentValues = Field(..., description="The ranks of talent a body is born with and how a child takes after a parent")
     attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: any attribute names, each an integer >= 0; their sum is the points a level of a kind without its own points_a_level")
-    skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
+    skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids offered from that level on")
     largest_stamina_base: float = Field(..., gt=0.0, strict=True, description="The largest stamina of a body with no endurance above the counted-from point")
     largest_stamina_per_endurance: float = Field(..., ge=0.0, strict=True, description="Largest stamina per endurance point above the counted-from point")
     largest_stamina_counted_from: int = Field(..., ge=0, strict=True, description="Endurance above this counts")

@@ -57,10 +57,10 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
 
 5. **Attribute points per level** are the kind's `points_a_level`, or the general number 12 (the sum of the gains), plus the extra points of the body's birth rank (`01_entity_anatomy.md` "Birth talent"), times aptitude, spent as given (`unspent_ap` is unchanged). The body places all of them itself on strength, vitality, endurance, agility, perception and spirit (base weights 3, 3, 2, 2, 1, 1), by its kind, temperament, taste, remembered fights and flights, recorded wounds and chance, scaled by its wits (`01_entity_anatomy.md` "Level Up Rewards"; divergences 2.326, 2.348, 2.350, 2.351, 2.352, 2.332 and 2.333). No role or kind name is read.
 
-6. **Skill unlocks are level-gated** and, until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE, go to hero-role bodies only:
-   - Level 2: `power_strike`
-   - Level 5: `swift_reflexes`
-   - Level 10: `fireball`
+6. **Skills are offered by level and learned by requirement** (`01_entity_anatomy.md` "Level Up Rewards"; divergence 2.331). Any body that meets the skill row's `requires` learns it at a level-up at or above the offering level:
+   - From level 2: `power_strike` (medium wits, strength 8)
+   - From level 5: `swift_reflexes` (medium wits)
+   - From level 10: `fireball` (medium wits)
 
 7. **Stat recalculation is triggered** whenever attributes or equipment change (level-up, AP spend, item equip/unequip, durability break).
 
@@ -101,7 +101,7 @@ Each combat XP transfer carries its terms (`ResourceTransferIntent.xp_grant`: pe
 1. while level < 100 and points >= XP_required(level): points -= XP_required(level); level += 1
 2. growth = choose_level_up_growth(body, settings, world_seed, levels_gained)   # totals by attribute and reasons (rule 5)
 3. attribute deltas = int(total x aptitude)
-4. hero-role bodies learn the skill unlocks of every level passed (rule 6)
+4. the body learns each offered skill whose requirements it meets, asked with the attributes after step 3 (rule 6)
 5. the identity update carries level_growth, which the level_up event reports
 ```
 
@@ -300,7 +300,7 @@ Threshold for level 4: int(100 * 3**1.5) = int(100 * 5.196) = 519
 new_level = 4
 rem_xp = 523 - 519 = 4 XP carry-over
 growth = strength 3, vitality 3, endurance 2, agility 2, perception 1, spirit 1 (here: no reason moves a point), times aptitude
-unlocked = []  (level 4 has no skill unlock)
+offered = power_strike (from level 2 on): learned here if this body lacks it and meets its requirements
 
 IdentityUpdate(evolution_level_set=4, evolution_points_delta=4-523=-519, level_growth=growth)
 AttributeUpdate(strength_delta=3, vitality_delta=3, endurance_delta=2, agility_delta=2, perception_delta=1, spirit_delta=1)   # aptitude 1.0
@@ -341,7 +341,8 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 
 | Module | Role |
 |---|---|
-| `src/progression/leveling.py` | `LevelingService` — threshold formula, XP accounting, skill unlock table |
+| `src/progression/leveling.py` | `LevelingService` — threshold formula, XP accounting |
+| `src/content/skills.py`, `src/content/requirements.py` | `level_offers`, `learnable`, `meets` — which skills a level offers and whether a body meets what they require |
 | `src/engine/evolution.py` | The evolution phase: the one place that grants levels |
 | `src/engine/level_up_choice.py` | `choose_level_up_growth` — where the points of the levels gained go, and why |
 | `src/engine/rpg_depth.py` | `SkillScalingService` — attribute-driven skill power scaling |
@@ -376,7 +377,7 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 
 To add a new skill unlock:
 1. Add the level and skill ID to `skill_unlocks` in `data/content/progression/progression_settings.yaml`
-2. Add the skill's row to `data/content/progression/skills.yaml` with its `effect` (`blow` or `evasion`); a new effect is a new word of `SkillEffect` and the code that reads it
+2. Add the skill's row to `data/content/progression/skills.yaml` with its `effect` (`blow` or `evasion`) and its `requires` (`[]` for none); a new effect is a new word of `SkillEffect` and the code that reads it, a new sort of requirement a new word of `BodyRequirement`
 3. An `evasion` row needs no code: Step 3 of `recalculate_combat_stats()` reads the effect
 4. A `blow` row needs no code either; a new `category` formula goes in `SkillScalingService`
 5. Add regression tests covering: unlock fires at correct level, stat contribution applies, scaling formula verified

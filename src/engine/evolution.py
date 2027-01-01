@@ -4,10 +4,13 @@
 from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
-from src.content.settings_schema import APTITUDE_OF
+from src.content.requirements import body_facts
+from src.content.settings_schema import APTITUDE_OF, ATTRIBUTE_NAMES
+from src.content.skills import learnable, level_offers
 from src.engine.level_up_choice import choose_level_up_growth
+from src.core.species import species_of
 from src.core.state import EntityState
-from src.core.updates import EntityUpdate, IdentityUpdate, CombatUpdate, RewardUpdate
+from src.core.updates import AttributeUpdate, EntityUpdate, IdentityUpdate, CombatUpdate, RewardUpdate
 from src.content.progression_settings import ProgressionSettings, progression_settings
 
 if TYPE_CHECKING:
@@ -17,6 +20,15 @@ if TYPE_CHECKING:
 def xp_multiplier(entity: EntityState, tick: int) -> float:
     """What this body's experience gained at ``tick`` is multiplied by."""
     return 1.5 if entity.biological.well_rested_until >= tick else 1.0
+
+
+def _with_learned_skills(id_upd: IdentityUpdate, entity: EntityState, attr_upd: AttributeUpdate, level: int, settings: ProgressionSettings) -> IdentityUpdate:
+    """``id_upd`` with the offered skills this body learns at ``level``: asked with its attributes after the level's points and the skills it held before."""
+    after = replace(entity.attributes, **{name: getattr(entity.attributes, name) + getattr(attr_upd, f"{name}_delta") for name in ATTRIBUTE_NAMES})
+    facts = body_facts(species_of(entity), entity.identity.traits, after, entity.identity.learned_skills)
+    new = [offer for offer in learnable(level_offers(level, settings), facts) if offer.skill_id not in id_upd.learned_skills]
+    return replace(id_upd, learned_skills=sorted(set(id_upd.learned_skills) | {offer.skill_id for offer in new}),
+                   skill_sources=(*id_upd.skill_sources, *((offer.skill_id, offer.source) for offer in new)))
 
 
 class EvolutionSystem:
@@ -89,28 +101,22 @@ class EvolutionSystem:
             # Default state (no level up)
             new_level = current_eval_level
             new_slots = eq_upd.slot_updates
-            
+
             # Level Up Logic
             if levels_gained > 0:
-                old_level = entity.identity.evolution_level
-                
                 # M1 step 4: the goblin-gear block that stood here matched the substring "goblin" in `kind` and then a tier digit ("1"/"2") in it. No writer
                 # produces a digit (the step-4 inventory, Table 1), so it never assigned a slot; with `kind` now the species id it would have matched "goblin"
                 # and still assigned nothing. It is removed (a goblin evolution tier is not authored in content, so there is nothing to read).
-                from src.core.updates import AttributeUpdate
                 growth = choose_level_up_growth(entity, settings, state.seed, levels_gained)
                 attr_upd = ent_upd.attributes or AttributeUpdate()
-                ent_upd = replace(ent_upd, attributes=replace(attr_upd, **{
+                grown = replace(attr_upd, **{
                     f"{attribute}_delta": getattr(attr_upd, f"{attribute}_delta") + int(total * getattr(entity.aptitude, APTITUDE_OF[attribute]))
                     for attribute, total in growth.points
-                }))
+                })
+                ent_upd = replace(ent_upd, attributes=grown)
                 id_upd = replace(id_upd, level_growth=growth)
 
-                # Skills by level are still the hero role's alone, until skill blows respect armour (TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE).
-                from src.core.enums import EntityRole
-                if entity.identity.role == EntityRole.HERO:
-                    skills_to_learn = [skill for lvl in range(old_level + 1, new_level + 1) for skill in LevelingService.get_unlocked_skills(lvl, settings)]
-                    id_upd = replace(id_upd, learned_skills=sorted(set(id_upd.learned_skills + skills_to_learn)))
+                id_upd = _with_learned_skills(id_upd, entity, grown, new_level, settings)  # any body that meets a skill's requirements
 
             update.entity_updates[e_id] = replace(
                 ent_upd,

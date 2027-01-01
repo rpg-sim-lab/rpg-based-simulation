@@ -50,7 +50,7 @@ last_verified: "2026-12-28"
 
 The other nine names in the attribute file: stealth, craftsmanship and survival become **skills** (as the lead says). I differ on the rest: **memory and willpower are stats** (from intelligence and spirit), **instinct and discipline are temperament** (wits and drives already say it), **magic affinity is a birth trait**, and **faith is not inborn**: it can be won and lost, so it belongs to a later path.
 
-**2. Skills.** One row per skill: effect, cost, range, rest time, **sources** and **requirements**. A body learns it when one source is present and all requirements hold.
+**2. Skills.** One row per skill: effect, cost, range, rest time and **requirements**. A source is a row that offers the skill; the skill row holds what it requires. A body learns it when one source offers it and all requirements hold.
 - Sources: *natural* (kind, from an age), *inherited* (one skill of a parent, drawn at birth), *practice and deeds*, *another creature*, *scroll or artifact*.
 - Requirements: a body part or natural trait, a least attribute, an earlier skill, wits. Never a kind or role name.
 - **How well:** 0 to 100, with the original bands (25 less tiring, 50 stronger, 75 faster, 100 master, +35% at most). It rises only by use against a worthy opponent or task, slower near the top. **Too weak to teach:** a foe at half my level or below, or a dummy (one first value in data, asked in one place). A lesson stops at 75; the rest is practice.

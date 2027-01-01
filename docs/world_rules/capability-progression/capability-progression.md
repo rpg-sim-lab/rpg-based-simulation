@@ -45,7 +45,7 @@ Passes the admission test: no earlier Rule states that capability acquisition/lo
 to a declared mechanism *and* that multiple, non-unified mechanisms are legitimate — CAP-01–05
 (Batch 03) establish eligibility semantics, not acquisition/loss plurality.
 
-**Repository evidence: SUPPORTED, by real plurality** (as written 2026-10-01; the HERO split it names in (1) and (2) is history for the rule, amended below, and is still the code). At least five independent, non-unified
+**Repository evidence: SUPPORTED, by real plurality** (as written 2026-10-01; the HERO split it names in (1) and (2) is history for the rule, amended below; the code no longer has it: skills follow what a body meets, points are the same for all). At least five independent, non-unified
 mechanisms exist in this repository: (1) XP/Level → `LevelingService._execute_level_up()`
 grants `+5` Attribute Points and level-gated skill unlocks for `EntityRole.HERO`; (2) direct
 attribute deltas (`vitality`/`strength`/`endurance`, scaled by `entity.aptitude`) for non-HERO

@@ -221,6 +221,7 @@ class IdentityUpdate:
     territory_maturity_delta: float = 0.0
     occupation_set: Optional[str] = None  # a content role id (roles.yaml), never an EntityRole name (item 8 stage 8a)
     level_growth: Optional[LevelGrowth] = None  # set on a level-up, for the level_up event; never applied to state
+    skill_sources: Tuple[Tuple[str, str], ...] = ()  # (skill_id, source) of this tick's learned skills, for the skill_unlocked event; never applied to state
 
     def is_noop(self) -> bool:
         return (self.role_set is None and self.faction_set is None and not self.recipes_learned and
@@ -248,7 +249,9 @@ class IdentityUpdate:
         if other.veterancy_points_delta != 0: changes["veterancy_points_delta"] = self.veterancy_points_delta + other.veterancy_points_delta
         if other.breakthroughs_add: changes["breakthroughs_add"] = sorted(set(self.breakthroughs_add + other.breakthroughs_add))
         if other.unspent_ap_delta != 0: changes["unspent_ap_delta"] = self.unspent_ap_delta + other.unspent_ap_delta
-        if other.learned_skills: changes["learned_skills"] = sorted(set(self.learned_skills + other.learned_skills))
+        if other.learned_skills:
+            changes["learned_skills"] = sorted(set(self.learned_skills + other.learned_skills))
+            changes["skill_sources"] = tuple(sorted(set(self.skill_sources + other.skill_sources)))
         if other.traits_add: changes["traits_add"] = sorted(set(self.traits_add + other.traits_add))
         if other.traits_remove: changes["traits_remove"] = sorted(set(self.traits_remove + other.traits_remove))
         if other.cooldown_updates: changes["cooldown_updates"] = {**self.cooldown_updates, **other.cooldown_updates}

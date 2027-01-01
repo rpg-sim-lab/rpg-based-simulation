@@ -130,12 +130,13 @@ class ProgressionShaper:
         events: List[SimulationEvent] = []
         # skill_unlocked / trait_expressed / pillar_trait_unlocked — each field is a
         # per-tick accumulator of newly-unlocked IDs, not a full snapshot (class docstring).
+        sources = dict(getattr(id_upd, "skill_sources", None) or ())
         for sk in sorted(getattr(id_upd, "learned_skills", None) or [], key=lambda _id: _id):
             events.append(SimulationEvent(
                 event_type="skill_unlocked", event_category="lifecycle",
                 tick=tick, entity_id=eid, severity="INFO",
                 source_system="event_shapers", message="",
-                payload={"skill_id": sk, "tick": tick},
+                payload={"skill_id": sk, "tick": tick, "source": sources.get(sk)},
             ))
         for tr in sorted(getattr(id_upd, "traits_add", None) or [], key=lambda _id: _id):
             events.append(SimulationEvent(

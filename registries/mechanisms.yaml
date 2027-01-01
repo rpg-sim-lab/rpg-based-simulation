@@ -1051,13 +1051,17 @@ mechanisms:
         fixed): TCK-20260917-XP-LEVEL-UP-THRESHOLD-VS-CORPUS-COMBAT-VOLUME.
   - id: skill_unlocks
     layer: entity
-    summary: "Heroes learn new skills when they level up. This works, but level-ups are rare, so few skills are learned in practice."
+    summary: "A creature that meets what a skill requires learns it when it levels up. This works, but level-ups are rare, so few skills are learned in practice."
     systems: [combat]
     depends_on: []
     state: partial
     implemented_by:
-      - src/progression/leveling.py::LevelingService::get_unlocked_skills
+      - src/content/skills.py::level_offers
+      - src/content/skills.py::learnable
       - src/content/skills.py::skill_row
+      - src/content/requirements.py::meets
+      - src/content/requirements.py::body_facts
+    # Since TCK-20261227-SKILLS-BY-NATURE-AND-NEED the callers are `level_offers` and `learnable`, for every role; the note below describes the hero-only function it replaced (deleted).
     verified:
       instrument: code_trace
       verdict: observed
@@ -1133,6 +1137,9 @@ mechanisms:
         own compiled role) takes the other real branch instead and grants no AP (negative control)
         -- confirms `role`'s own value, not merely that a level-up happened, selects the outcome.
         Same-tick, immediate (no §5.1 horizon concern).
+
+        Since TCK-20261227-SKILLS-BY-NATURE-AND-NEED the role gates no skill at a level-up, so the value-differential above no longer shows the role selecting an outcome: the
+        scenario file now holds that both roles learn the same skills.
 
         `open_job_of` bound 2026-12-22 (TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION, item 8 stage 8a, rpg-planner-ubuntu ruling): it decides which role and
         occupation a body has after a job change or on coming of age. It reads `open_job` and `legacy_engine_role` from the warmed role catalog, and has two callers:
