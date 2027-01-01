@@ -66,6 +66,24 @@ where a chase ends on reaching its target, and the wake of a body with an idle s
 ## Assumptions / Open Questions
 More blows land in every chase, so hunters eat more and the hunted die sooner. That is a shift to state, not a reason against it.
 
+## Route
+R2
+
+## Estimate
+files 12; src 40-80; layers 2
+
+## Durable state, lifecycle and clocks
+None new: the wake reads the path of the finished move and is not saved.
+
+## Problem
+A hunter that reached its prey waited one tick before its blow, and a walking prey was gone by then.
+
+## Approach
+A finished step into reach, with a clear line, wakes the body for the next tick; one more term of the existing wake.
+
+## Revert Path
+Revert the PR.
+
 ## Implementation Notes
 The wake is `MovementCandidateSelector.chase_arrived`; `end_finished_move` replaces `end_finished_flight_leg`. Scope 1 is met another way than written: the brain is asked in the tick after arrival, the movement step does not end the chase. The dispatchers stay as fallback. Divergence 2.362.
 The wake also needs a line of sight: without it each arrival behind a wall cost two brain turns.
