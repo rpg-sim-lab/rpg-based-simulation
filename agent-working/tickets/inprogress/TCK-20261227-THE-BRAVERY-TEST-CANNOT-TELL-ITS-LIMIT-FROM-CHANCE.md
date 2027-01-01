@@ -95,15 +95,13 @@ Prove the effect of bravery in one controlled scene; ask the owner about the wor
 Revert the PR that lands it.
 
 ## Implementation Notes
-Step 1 (the scene), not yet green. Differences from plan.md:
-- The gap is set by what the observer believes about the foe's kind, not by the foe's strength: a body that has not fought the other judges it by that belief (`judge_power`). The observer's own attack (20) puts it in power band 1, which leaves room for one weaker and two stronger gaps.
+Step 1 (the scene) is built and green. Step 2 (the world-wide ratio, the known-red entry) is not started. Differences from plan.md:
+- The gap is set by two things that must agree: the foe's true power and what the observer believes about the foe's kind. `judge_power` goes by the belief before the observer has seen the foe and by the true power after, so setting one alone gave a different gap inside the run (run q1469: a bravery 0 body started on a foe built as strong as itself). The observer's attack (20) puts it in power band 1, which leaves room for one weaker and two stronger gaps.
 - The weights of control 2 are zeroed where the settings are bound (`BidRules` in `decision_settings`), not in the cached value: every kernel warms a new catalog and binds again, so a patched cache was replaced (run q1464).
 - The factor on bravery in `src/ai/personality.py` is left on for control 2.
 
-Run q1464 on 33204859f8: mypy passed; 12 scene tests failed (the hopeless, in-between and steps rows and control 2, each for three kinds). Control 2 failed on the patched cache and is mended. The cause of the other rows is not yet known.
-
 ## Test Summary
-Pending: run q1469 on 923f6fd5ea.
+Host queue run q1475 on 06d7a5eb17 (the new scene file and `tests/static`): 275 passed, 1 warning; mypy passed on the new file. Ruff passed on it. The scene file's own run time was not measured, so it has no `slow` marker yet.
 
 ## Files Changed
 - `tests/mechanic_scenarios/test_the_braver_of_two_equal_bodies_starts_the_fight.py` (new)
