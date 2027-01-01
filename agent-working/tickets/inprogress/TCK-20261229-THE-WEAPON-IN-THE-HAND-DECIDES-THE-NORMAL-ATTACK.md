@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK
-phase: open
+phase: inprogress
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The type of the weapon in the hand decides the normal attack: a basic one for everybody, one special one for each class or kind
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
