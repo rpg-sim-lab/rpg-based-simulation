@@ -5044,7 +5044,7 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.358.
   support_boundary: 'Unit rows and hand-built kernel scenes. No world-scale measurement.'
 - id: STRAT-384
-  text: 'A goal is worth less when its land harms the body (TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT): 80 times the share of the health the body has left that the seen way there and the stay would take comes off the score, once, before the modifiers, never below 0. Every goal kind has a data row, priced or not; a retreat is not priced. In a fight a place the body does not need (bracketing, intercept, cover, regroup) is left alone when its land takes more than the land underfoot (TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER, divergence 2.373, tests/unit/engine/test_fighting_place_on_worse_land.py).'
+  text: 'A goal is worth less when its land harms the body (TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT): 80 times the share of the health the body has left that the seen way there and the stay would take comes off the score, once, before the modifiers, never below 0. Every goal kind has a data row, priced or not; a retreat is not priced. In a fight, and when it closes up to its group, a place the body does not need (bracketing, intercept, cover, regroup) is left alone when its land takes more than the land underfoot (TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER, divergence 2.373, tests/unit/engine/test_fighting_place_on_worse_land.py).'
   status: verified
   priority: P1
   legacy_evidence: null

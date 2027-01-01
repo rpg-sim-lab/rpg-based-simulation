@@ -66,7 +66,9 @@ def _decide(scene: Callable[[str], tuple], kind: str, harmful: tuple) -> tuple:
     bodies, groups, terrain, place = scene(kind)
     low, high = harmful
     land = RegionState(id="wild", name="wild", bounds=(low, 0, high, 80), hazard_level=2.0, hazard_kind="NATURAL_TERRAIN")
-    state = AuthoritativeState(tick=1, seed=1, world_time=DAY_WORLD_TIME, entities={b.id: b for b in bodies}, groups=groups, terrain=terrain, regions={"wild": land})
+    ground = RegionState(id="ground", name="ground", bounds=(0, 0, 80, 80))  # the map; the harmful land lies in it
+    regions = {"wild": land, "ground": ground}
+    state = AuthoritativeState(tick=1, seed=1, world_time=DAY_WORLD_TIME, entities={b.id: b for b in bodies}, groups=groups, terrain=terrain, regions=regions)
     update = TacticalDecisionSystem.evaluate_entity_intent(state, state.entities[SUBJECT])
     payload = (update.task.payload_set if update.task is not None else None) or {}
     return payload.get("reason"), payload.get("target_position"), place
@@ -77,7 +79,7 @@ def test_a_place_on_harmful_land_is_not_taken_from_harmless_ground(reason: str, 
     """The place alone lies on the harmful land."""
     decided, target, place = _decide(scene, "human", beyond)
 
-    assert decided != reason and target != place, (decided, target)
+    assert target != place, (decided, target)
 
 
 @pytest.mark.parametrize("reason, scene, beyond", PLACES)
@@ -94,3 +96,21 @@ def test_a_body_that_endures_the_land_takes_the_place(reason: str, scene: Callab
     decided, target, place = _decide(scene, "goblin", beyond)
 
     assert (decided, target) == (reason, place)
+
+
+def test_harmless_cover_beside_the_harmful_one_is_taken() -> None:
+    """(20, 30) is as near and the first found; (21, 29) is out of the enemy's sight too, and harmless."""
+    decided, target, _ = _decide(_cover, "human", (0, 20))
+
+    assert (decided, target) == ("SEEK_COVER", (21.0, 29.0))
+
+
+@pytest.mark.parametrize("harm_from, closes_up", [(27, True), (21, False)])
+def test_a_member_closes_up_when_it_stops_before_the_harmful_land(harm_from: int, closes_up: bool) -> None:
+    """The anchor is 7 tiles off and lies on the harmful land both times; the walk ends 5 tiles from it, at x 22."""
+    def scene(kind: str) -> tuple:
+        bodies, _, terrain, _ = _regroup(kind)
+        group = GroupRecord(id=GROUP, leader_id=SUBJECT, member_ids={SUBJECT}, anchor=(27.0, 30.0), cohesion_radius=5.0)
+        return bodies, {GROUP: group}, terrain, group.anchor
+
+    assert (_decide(scene, "human", (harm_from, 80))[0] == "REGROUP") is closes_up

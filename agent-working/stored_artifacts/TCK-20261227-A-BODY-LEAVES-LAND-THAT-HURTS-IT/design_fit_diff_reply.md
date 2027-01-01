@@ -63,3 +63,28 @@ No test suite and no simulation was run. Findings 1 to 3 were executed on small 
 - Trauma above 50 raises a region's hazard with no way down. A town with that kind of land is now left by its people, where before they stayed and died.
 
 Identity: one `leave_land` project per body. Coupling: none. Seams as planned, plus `GoalScore.land_pos`, `land_price` and `Way.stay_ticks`, all neutral.
+
+## Second part (2027-01-02)
+
+Read: `47e98e062`, `72f1972b9`, `d7d6f045d`, `ab01b9ee0`, and the whole of `land_cost.py`, `land_price.py`, `leave_land_scorer.py` with their call. Fresh reader, head `ab01b9ee0`. No test suite was run; findings 1 and 2 were executed on the unit file's own hand-made states, the rest was read.
+
+Verdict: FIT_WITH_NOTES. Findings 1 and 2 are faults in play and belong in this PR; 3 to 5 are text.
+
+1. **A body gives up cover although harmless cover is beside it, and walks at the archer.** `src/engine/tactical.py:433-435` asks `find_nearest_cover` for one tile and drops the whole step when that tile lies on worse land. Ties go to the lowest x, so the side of the map decides. Executed on the `SEEK_COVER` row of `test_fighting_place_on_worse_land.py`: (20, 30) is harmful, (22, 30) is harmless, free, out of sight and just as near; the body instead gets the enemy's own tile (21, 33) as its target. The row only asserts that the harmful tile is not taken, so it passes.
+   Fix: give `find_nearest_cover` an optional test of a tile and pass `harms_more_than_here` from the strike's cover step (the flight's call, `tactical_avoid.py:79`, stays as it is). Row: the harmless cover is taken; with none, no cover step.
+
+2. **A group member does not close up over harmless ground.** `src/engine/tactical.py:358` judges the land at the anchor, but a REGROUP ends within `cohesion_radius` of it (`arrival_radius`). Executed: body at (20, 30), anchor (27, 30), harm from x 27, radius 5: two harmless steps to (22, 30) would do; the body idles. It stands between 5 and 10 tiles off until the anchor moves, and `GroupSystem` drops it beyond 10. It is not lost for good (the anchor is the mean of the members, and a live contract forms the group again).
+   Fix: judge the point of the straight way at the cohesion radius from the anchor instead of the anchor. Row: this case walks; an anchor deep in the harm does not.
+
+3. **ch04 says the goal of the fight paid for the land at the enemy; a defence did not.** `src/engine/decision/decide.py`, `_defence_candidate` and `_strike_inputs`, lets a body strike an engaged or closing enemy with no project, and no term there reads the land. Such a body can be drawn onto harmful land unpriced. Read, not run.
+   Fix: one line in the limits of ch04 (and in 2.373): a strike in defence is not priced. Pricing it is another ticket.
+
+4. **The gathering point is not "in a fight".** ch04 "No Fighting Place On Worse Land" and STRAT-384 begin with "In a fight", but REGROUP is reached only when the body strikes nobody, and what follows a refusal is standing idle.
+   Fix: "In a fight, and when it closes up to its group, a body ...".
+
+5. **The investigation of the hazard-cluster ticket is wrong on one point.** It says the group's shared target is read only by the group's own upkeep. `target_score` in `tactical.py` reads it (`group_bias`) and orders the defence targets by it.
+   Fix: correct the sentence; the conclusion (no change needed today) can stand, as it is a tie-break only.
+
+**The seven findings above:** 1 repaired, for the paused and the not current record, with a row that would fail on the old code. 2 and 3 named in ch04. 4 repaired (`_wilderness`). 5 repaired: one list, and ch05 says a region's name is not checked. 6 repaired, all three. 7 left, as allowed.
+
+**Checked and right:** a refused bracketing or intercept place falls through to the strike or the pursuit, so no body is stuck there. No back and forth at a land border comes from the new check: it refuses only a step from better to worse land, and the walk off goes the other way. `hazard_rate` is still the only rate. No random draw, no state written, no kind named. In the three files and their call no further fault: a zero-length way, a goal without a place, a running act and the escalation part are handled, and the price is taken once.

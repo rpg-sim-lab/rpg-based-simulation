@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING, List, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, List, Optional, Tuple
 from src.core.busy import foe_of
 from src.engine.legality import LegalityServiceV2
 
@@ -17,10 +17,11 @@ class PositioningService:
         entity: EntityState, 
         threat: EntityState, 
         state: AuthoritativeState,
-        max_dist: int = 5
+        max_dist: int = 5,
+        allows: Optional[Callable[[Tuple[float, float]], bool]] = None,
     ) -> Optional[Tuple[float, float]]:
         """
-        Finds the nearest walkable tile that has NO line of sight to the threat.
+        Finds the nearest walkable tile that has NO line of sight to the threat, among the tiles ``allows`` takes (default: all).
         Used by Skirmishers or low-HP entities when facing ranged threats.
         """
         start_x, start_y = int(entity.navigation.position[0]), int(entity.navigation.position[1])
@@ -41,11 +42,19 @@ class PositioningService:
 
                 # 2. Cover check: No LoS to threat
                 if not LegalityServiceV2.has_line_of_sight((tx, ty), threat.navigation.position, state):
-                    if dist < min_dist:
+                    if dist < min_dist and (allows is None or allows((float(tx), float(ty)))):
                         min_dist = dist
                         best_tile = (float(tx), float(ty))
 
         return best_tile
+
+    @staticmethod
+    def closing_up_point(entity: EntityState, anchor: Tuple[float, float], radius: float) -> Tuple[float, float]:
+        """Where ``entity``, further than ``radius`` from ``anchor``, ends a straight walk that stops within ``radius`` of it."""
+        x, y = entity.navigation.position
+        dx, dy = x - anchor[0], y - anchor[1]
+        share = radius / (dx * dx + dy * dy) ** 0.5
+        return (float(round(anchor[0] + dx * share)), float(round(anchor[1] + dy * share)))
 
     @staticmethod
     def identify_chokepoints(
