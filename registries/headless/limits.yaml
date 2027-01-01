@@ -49,7 +49,7 @@ hosts:
       - ~/.claude/projects/*/memory
       - /mnt/data2/rpg-measure/lib/*.sh
   ubuntu:
-    max_open_runs: 1
+    max_open_runs: 2  # rpg-private#2 8282540644
     check_rules: |
       - Checks run only in these forms, each called by its full path with no `VAR=` prefix (PY and WORKER_TEST_TMP are already set):
         - `/data/vboxuser/Work/rpg-based-simulation/.venv/bin/ruff check <paths>`
@@ -60,6 +60,9 @@ hosts:
         - `/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_tests.sh <worktree> <test paths>`
         - `/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_mypy.sh <worktree>` after a change under src/ (types of all of src/, only new errors shown;
           rc 2 = not checked, say so in the report). It shares a lock with the tests: let your own test run end before you start it
+      - Both scripts answer `REFUSED` with `another worker test run holds` or `another worker check holds` while another worker's check runs on
+        this host. That means busy, not a refused command: call `sleep 60`, then run the same command again, up to 15 times. If it is still
+        busy, name the checks that did not run in the report. Any other `REFUSED` is a refused command.
       - There is no form for measurements on this host: say in the report that they were not run.
     worker_env:
       PY: /data/vboxuser/Work/rpg-based-simulation/.venv/bin/python
