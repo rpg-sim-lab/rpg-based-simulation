@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: website
 authority: P2
 audience: agent
 ticket_id: TCK-20270101-THE-DOCS-WEBSITE-PINS-DOMUTILS-WS-AND-JS-YAML-WITH-OPEN-SECURITY-ALERTS
-phase: open
+phase: done
 date: 2027-01-01
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The docs website pins domutils, ws and js-yaml at versions with open security alerts
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -79,8 +79,15 @@ Revert the commit.
 ## Implementation Notes
 Lock-only probe on 2027-01-01 (npm 9.2.0, nothing installed or built): domutils 4.1.2, ws 7.5.16 and 8.23.4, js-yaml 4.3.3 all resolve; renderkid's own domutils 2.8.0 goes away.
 
+Result (2027-01-01, acceptance criterion 3): with the override `npm ci` passed and `npm run build` failed on Node 24.24.0, while the search plugin indexed the built pages:
+`[cause]: TypeError: adapter.isTag is not a function` at `css-select/lib/compile.js:75`, through `cheerio-select`, `@easyops-cn/docusaurus-search-local` `dist/server/server/utils/parse.js`.
+The override is not shipped and no parent package is patched. domutils alerts #310 to #315 stay open.
+
 ## Test Summary
+Node 24.24.0, npm 11.21.3, deploy-docs.yml's DOCS_URL and DOCS_BASE_URL, heap capped at 2300 MB (CI uses 8192). With the shipped lock: `npm ci` and `npm run build` pass and `build/search-index.json` exists (1.2 MB). `npm ls`: ws 7.5.16 and 8.23.4, js-yaml 4.3.3; domutils stays 3.2.2 and 2.8.0.
 
 ## Files Changed
+- website/package-lock.json (ws both copies, js-yaml; no other entry)
 
 ## Completion Summary
+ws (alerts #331 to #338) and js-yaml (#330) are on fixed versions. domutils is not: version 4 breaks the docs build.
