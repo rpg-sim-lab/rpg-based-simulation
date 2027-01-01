@@ -121,6 +121,10 @@ Step 2, second half:
 - Blows of one tick with exactly equal leftover: a keyed draw for striker, target and tick (`ORDER_PURPOSE` in `graze.py`) replaces the lower id. One old unit test that asked for id order now asks for the draw.
 - Limit, not mended: the decision after a swing reads the hits from the body's record as it is. That record keeps only the last damaging hit, and the act test and target choice count it for 10 ticks, so on a swing longer than 10 ticks (a weakened body) a hit from its first ticks no longer counts as an act.
 
+Step 3, the seen swing (sign, list, wake; section 3 of plan.md):
+- `observed_acts.swinging_at` and `swings_begun_last_tick`; `hostile_acts_on` takes the swing; `interruption.swing_seen_wakes`; the scheduler collects the list once per tick; `busy_wakes.swing_seen`.
+- Open, with rpg-planner: the striker that was no enemy. A hit reaches permission (`hostility.recently_fought`, and `is_engaged`) and present threat (`danger_reading.read_danger`, `struck and in reach`) at separate places, and a hit by a non-hostile from beyond the victim's reach is no present threat at all. Nothing was written at those readers. The ruled kernel scene (an archer that was no enemy) waits with it.
+
 ## Test Summary
 Step 2, second half (head e06b3061d1):
 - q1436: 4918 passed, 3 skipped, 1 failed, mypy 0 (unit combat, engine, movement, actions; architecture; the swing's scene). The failure is the tuning-literal gate: `src/engine/graze.py:ORDER_PURPOSE` (1) has no allowlist row and waits for rpg-planner's ruling.

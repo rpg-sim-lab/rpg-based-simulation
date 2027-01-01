@@ -1,11 +1,12 @@
-"""What one body can observe another doing to it: a recorded hit and a recent closing step (PERC-02b).
+"""What one body can observe another doing to it: a recorded hit, a recent closing step and a swing under way at it (PERC-02b).
 
 A leaf module (it imports neither ``appraisal``, ``tactical_threat`` nor ``hostility``), so the verdict modules and the power seam can read these without an import cycle. ``tactical_threat`` imports the names back.
 """
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import Dict, Mapping, Optional, Tuple
 
+from src.core.busy import swinging
 from src.core.state import EntityState
 from src.engine.engagement_hold import closing_recent_ticks
 
@@ -60,6 +61,23 @@ def attacked_me_recently(hostile: EntityState, subject: EntityState, tick: int, 
     hit_tick = subject.combat.last_hit_tick
     limit = ATTACKED_RECENTLY_WINDOW_TICKS if window is None else window  # read at call time: the named constant stays the one tuning point (a test changes it)
     return hit_tick is not None and hostile.id in subject.combat.last_hit_attackers and tick - hit_tick <= limit
+
+
+def swinging_at(other: EntityState, subject: EntityState) -> bool:
+    """True while a living ``other`` has a blow under way on ``subject``: its open action record names it. The record only, never ``other``'s task (PERC-02b).
+    Whether ``subject`` notices ``other`` is the caller's ordinary perception gate."""
+    return other.combat.alive and swinging(other) and other.action.target.number == subject.id
+
+
+def swings_begun_last_tick(bodies: Mapping[int, EntityState], tick: int) -> Dict[int, Tuple[int, ...]]:
+    """Target id -> the living bodies whose swing at it began on the tick before ``tick``, by id. Read once per tick off the records; nothing is stored."""
+    begun: Dict[int, Tuple[int, ...]] = {}
+    for body_id in sorted(bodies):
+        body = bodies[body_id]
+        if body.combat.alive and swinging(body) and body.action.since_tick == tick - 1:
+            target = body.action.target.number
+            begun[target] = (*begun.get(target, ()), body_id)
+    return begun
 
 
 def coming_for(other: EntityState, entity: EntityState, tick: Optional[int] = None) -> bool:

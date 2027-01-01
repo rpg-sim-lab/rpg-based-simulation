@@ -1,24 +1,26 @@
 """When a held action is interrupted (owner #1093 7652092887): a stimulus's strength at or above the action's hold, on a tick that stimulus is checked. An interrupted body decides again;
 this says nothing about what it then does. No RNG and no stored state: a stimulus is read off the body as it stands. Numbers: ``src.content.interruption_settings``.
 
-``hit_wakes``, ``swing_is_over`` and ``fight_was_started`` are the events of a fight that hand a body back to its brain; no hold is weighed against them.
+``hit_wakes``, ``swing_seen_wakes``, ``swing_is_over`` and ``fight_was_started`` are the events of a fight that hand a body back to its brain; no hold is weighed against them.
 """
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Callable, Dict
+from typing import TYPE_CHECKING, Any, Callable, Dict, Sequence
 
 from src.content.actions import action_row
 from src.content.interruption_settings import interruption_settings
 from src.core.busy import swinging
+from src.core.calendar import is_night
 from src.core.danger_report_objective import has_new_report
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction
 from src.core.strategic import GoalKind, ProjectStatus, same_kind
 from src.engine.biological_needs import need_rates
+from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
 from src.engine.need_pull import need_is_pressing
-from src.engine.sleep_debt import debt_change_per_tick, is_asleep
+from src.engine.sleep_debt import debt_change_per_tick, is_asleep, must_collapse
 from src.engine.work_shift import shift_held
 
 if TYPE_CHECKING:
@@ -54,6 +56,21 @@ def hit_wakes(ent: "EntityState", tick: int) -> bool:
     if held is None or held.action is not HeldAction.STRIKE or held.subject is None:
         return True
     return not set(held.subject.ids) & set(ent.combat.last_hit_attackers)
+
+
+def swing_seen_wakes(ent: "EntityState", state: "AuthoritativeState", strikers: Sequence[int]) -> bool:
+    """True when ``ent`` perceives one of ``strikers``, the bodies whose swing at it began on the tick before (``observed_acts.swings_begun_last_tick``). Not for a sleeper,
+    a dead or collapsing body or one in its own swing, nor for a striker it already holds STRIKE on (as ``hit_wakes``)."""
+    if not strikers or not (ent.combat.alive and ent.lifecycle.active) or is_asleep(ent) or swinging(ent) or must_collapse(ent.biological.sleep_debt):
+        return False
+    held = ent.task.held_intent
+    answering = () if held is None or held.action is not HeldAction.STRIKE or held.subject is None else tuple(int(i) for i in held.subject.ids)
+    night = is_night(state.world_time)
+    return any(
+        striker_id not in answering and (striker := state.entities.get(striker_id)) is not None
+        and perceives(ent, striker, night=night, tick=state.tick)
+        for striker_id in strikers
+    )
 
 
 def swing_is_over(ent: "EntityState") -> bool:

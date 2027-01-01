@@ -227,6 +227,13 @@ perceive it. When there is no attack target, a posture and posture target stored
     start and swings that land take the same rule. Of exactly equal leftovers a seeded draw for the striker, its target and
     the tick says which goes first, not the lower id. Only blows change places; eating, resting, selling and working stay in
     id order. A kill stays final within the tick.
+*   **A swing can be seen**: a swing under way at a body is an act of the striker against it, read from the open action
+    record, not from the striker's task. A body that perceives the striker counts it as acting on it, beside a hit and a
+    closing step, so a need that is pressing gives way to it. On the tick after the swing starts its target decides, once,
+    also a body with a running action (`busy_wakes.swing_seen` in `data/content/strategy/interruption_settings.yaml`; a
+    body with no running action whatever that line says). Not a sleeper, a body that does not perceive the striker, a dead
+    or collapsing body, one in its own swing, or one already holding STRIKE on the striker. Whether such a swing also makes a
+    striker that was no enemy hostile and a permitted target is not decided yet; today it does not.
 *   **Engaged hold**: the hold is at least the longest interval between two blows of one body, 21 ticks, plus how much the
     swing shares in the data differ in length over that interval (nothing while every blow takes the same share).
 *   **Passive Regeneration**: Every tick, an entity below 100.0 readiness regenerates by its own
