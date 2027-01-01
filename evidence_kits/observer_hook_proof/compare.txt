@@ -1,0 +1,9 @@
+Arm A = 5aef5dd9b (main). Arm B = be11e301c (this change, main merged). World crowded_frontier, seed 42, 300 ticks.
+== A-on-1 A-on-2
+proof_summary.json fields: 6 different: 0
+quality_report.json fields: 420 different: 0
+quality_scores.jsonl rows: 4447 4447 different: 0
+== A-on-1 B-on
+proof_summary.json fields: 6 different: 0
+quality_report.json fields: 420 different: 0
+quality_scores.jsonl rows: 4447 4447 different: 0

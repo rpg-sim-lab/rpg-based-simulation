@@ -1,0 +1,6 @@
+Left out, named after A against A and before arm B ran:
+event_id (generated id): quality_scores.jsonl rows and quality_report worst_events
+generated_at (time): quality_report.json
+wall_s, peak_rss_mb (host): proof_summary.json
+scores_sha256: follows from event_id; the rows are compared one by one instead
+2027-01-01T23:02:37+07:00
