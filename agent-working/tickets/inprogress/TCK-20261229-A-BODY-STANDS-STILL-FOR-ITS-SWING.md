@@ -122,6 +122,24 @@ Step 2, second half:
 - Limit, not mended: the decision after a swing reads the hits from the body's record as it is. That record keeps only the last damaging hit, and the act test and target choice count it for 10 ticks, so on a swing longer than 10 ticks (a weakened body) a hit from its first ticks no longer counts as an act.
 
 ## Test Summary
+Step 2, second half (head e06b3061d1):
+- q1436: 4918 passed, 3 skipped, 1 failed, mypy 0 (unit combat, engine, movement, actions; architecture; the swing's scene). The failure is the tuning-literal gate: `src/engine/graze.py:ORDER_PURPOSE` (1) has no allowlist row and waits for rpg-planner's ruling.
+- q1432 (bb80e28a84): unit observability, kernel, tools and tests/simulation_quality had no failure.
+- The one-tick swing helper had no effect on tests that start a kernel (the kernel loads the catalog anew); it now replaces the swing's length, so those controls are real.
+
+Scene files that count blow ticks (of 31 run; they pass with a swing of one tick, q1435, and are left for step 4):
+- `test_a_hunter_whose_quarry_walks_off_goes_on.py`: 2 cases.
+- `test_conflict04_fighter_holds_between_blows.py`: 2 cases.
+- `test_a_body_picks_its_blow_before_every_blow.py`: 4 cases.
+- `test_a_body_killed_earlier_in_the_pass_takes_no_turn.py`: 4 cases.
+- `test_same_tick_kill_survives_victim_action.py`: 4 cases; `..._victim_also_has_an_attack_queued_...` also fails with one tick, see below.
+- `test_a_skill_blow_counts_like_a_plain_blow_through_the_real_tick.py`: 30 cases.
+- `test_combat_attributes_real_fight_outcome_value_differential.py`: 1 case.
+- `test_a_defender_that_keeps_hitting_keeps_its_report.py`: 3 cases.
+
+One case is about order, not time: in the queued-attack case of the same-tick kill, both bars are full and the draw now lets the victim (the higher id) strike first. Its expectation is not changed; it needs a ruling.
+
+Earlier:
 Queued check on the step 1 head b6f01bb151 (job q1417): 8 failed, 8411 passed, 3 skipped, and one mypy error; their causes are fixed in step 2.
 
 ## Files Changed
