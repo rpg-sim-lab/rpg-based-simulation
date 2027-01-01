@@ -21,6 +21,15 @@ from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.domain.action_router import ActionRouter
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
+from tests.helpers.swing import one_tick_swings
+
+
+@pytest.fixture(autouse=True)
+def _short_swings():
+    """These ask who may strike, not when the blow lands."""
+    with one_tick_swings():
+        yield
+
 
 REJECTED_POSTURES = ["watch", "avoid", "panic_flee", "retreat"]
 FORBIDDING = [(HeldAction.FLEE, 2), (HeldAction.KEEP_AWAY, 2), (HeldAction.EAT_HERE, 2), (HeldAction.STRIKE, 99)]

@@ -16,8 +16,17 @@ from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine.apply import ApplyPath
 from src.observability.review_record import ReviewRecord, load_review_settings
 from tests.helpers.scenario import body_events, run_scenario
+from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _swings_land_at_once():
+    """The scenes ask what a landed blow counts for, not how long its swing takes."""
+    with one_tick_swings():
+        yield
+
 
 SEED = 42
 FLAGS = {"no_frame_pacing": True, "no_replay": True}

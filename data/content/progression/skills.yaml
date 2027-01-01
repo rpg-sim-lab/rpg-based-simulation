@@ -1,6 +1,7 @@
 # data/content/progression/skills.yaml
 # The skills a body can know (catalog family `skills`, schema SkillDefinition): their values are part of the catalog fingerprint (the run's identity) and are read through the warmed
 # catalog by src/content/skills.py. Every field is written out on every row. The texts carry no numbers.
+#   swing_share  optional: this skill's own share of the time between two blows that its swing takes, above 0 and below 1; left out = the row `blow` (actions/action_rows.yaml)
 #   id           the word a body stores in its learned skills; it is in checkpoints, so it never changes
 #   display_name, description   shown text
 #   effect       what the skill does: blow (the body strikes with it) | evasion (always on, adds to evasion)

@@ -20,7 +20,7 @@ from src.engine.decision.threat_reading import ADJACENT_DISTANCE
 from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.observed_acts import (
     THREAT_RANGE,
-    attacked_me_recently,
+    attacking_me,
     closed_the_distance,
     coming_for,
     distance_to,
@@ -78,7 +78,7 @@ def read_danger(entity: EntityState, state: "JudgementContext") -> DangerReading
     for other in sorted(perceived, key=lambda body: body.id):
         if not other.combat.alive:
             continue
-        struck = attacked_me_recently(other, entity, state.tick, hold)
+        struck = attacking_me(other, entity, state.tick, hold)  # hit it, or its swing at it is under way; ``other`` is perceived
         kept = other.id in listed or (struck and _in_reach(entity, other, rules))
         if not (kept or other.id in fled or other.id in kept_off):
             continue
@@ -121,9 +121,10 @@ def _held_against(entity: EntityState, action: HeldAction) -> Tuple[int, ...]:
 
 
 def _flight_holds(entity: EntityState, threat: DangerThreat, tick: int) -> bool:
-    """A decided flight holds (owner #1093 8025134361) while the pursuer took a recent step closer, at any distance it is perceived at, or while it
-    is within ``THREAT_RANGE`` with a term about it. The subject's own wound is not such a term."""
-    if closed_the_distance(threat.body, entity, tick, within=math.inf):
+    """A decided flight holds (owner #1093 8025134361) while the pursuer still pursues (a recent step closer, or it is attacking the runner: its
+    swing under way, during which it stands still, or a hit a moment ago), at any distance it is perceived at, or while it is within
+    ``THREAT_RANGE`` with a term about it. The subject's own wound is not such a term."""
+    if closed_the_distance(threat.body, entity, tick, within=math.inf) or attacking_me(threat.body, entity, tick):
         return True
     return threat.distance <= THREAT_RANGE and (threat.adjacent or coming_for(threat.body, entity, tick) or threat.band_gap < 0)
 

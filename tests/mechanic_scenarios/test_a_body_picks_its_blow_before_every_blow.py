@@ -11,8 +11,17 @@ from src.core.enums import ReasonCode
 from src.engine.power_judgement import judge_power
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
+from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _swings_land_at_once():
+    """The scenes ask which blow is picked and when a skill has rested, not how long a swing takes."""
+    with one_tick_swings():
+        yield
+
 
 SEED = 42
 FLAGS = {"no_frame_pacing": True, "no_replay": True}

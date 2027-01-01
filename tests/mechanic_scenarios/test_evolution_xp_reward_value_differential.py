@@ -50,12 +50,16 @@ making the RNG-order-safety claim directly observable, not just argued in this d
 import os
 from dataclasses import replace
 
+import pytest
+
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 from src.engine.kernel import Kernel
 from src.config.profiles import PROD_SMALL
 from src.platform.rng import DeterministicRNG
 from src.core.state import TaskComponent
+
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]  # experience numbers, not a swing's time
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 GOBLIN_ID = 1

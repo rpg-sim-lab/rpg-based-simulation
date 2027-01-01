@@ -19,7 +19,7 @@ from tests.mechanic_scenarios.test_a_body_places_its_level_up_points_by_its_life
     _scene,
 )
 
-pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario")]
+pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 #: Six bodies of a kind, so the claim does not hang on one pair's draws. Id 2 is the body that is killed.
 ACTORS = (1, 3, 4, 5, 6, 7)

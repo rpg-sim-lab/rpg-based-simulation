@@ -16,8 +16,16 @@ from src.core.enums import Faction, ReasonCode
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.pipeline_phases.actions import ActionRoutingPhase, _is_unrecoverable_action_failure
+from tests.helpers.swing import one_tick_swings
 
 PAYLOAD = {"action": "ATTACK", "target_id": 2}
+
+
+@pytest.fixture(autouse=True)
+def _short_swings():
+    """These ask what becomes of the task, not when the blow lands."""
+    with one_tick_swings():
+        yield
 
 
 def _fighter(eid, pos, faction, *, attack_range=1, readiness=100.0):

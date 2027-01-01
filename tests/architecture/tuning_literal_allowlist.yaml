@@ -187,7 +187,7 @@ rows:
 - {file: src/engine/appraisal.py, symbol: WARY_DISTANCE, value: 5, count: 1, class: unruled}
 - {file: src/engine/biological_needs.py, symbol: BASE_HUNGER_RATE, value: 0.1, count: 1, class: unruled}
 - {file: src/engine/biological_needs.py, symbol: BASE_SLEEP_DEBT_RATE, value: 0.05, count: 1, class: unruled}
-- {file: src/engine/blow_choice.py, symbol: _FLOAT_SLACK, value: 1.0e-09, count: 1, class: not_tuning, reason: "rounding tolerance of a float sum, no game choice"}
+- {file: src/engine/blow_time.py, symbol: _FLOAT_SLACK, value: 1.0e-09, count: 1, class: not_tuning, reason: "rounding tolerance of a float sum, no game choice", renamed_from: {file: src/engine/blow_choice.py, symbol: _FLOAT_SLACK}}
 - {file: src/engine/building_arrival.py, symbol: HUNGER_NEED_FLOOR, value: 20.0, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.EXACT_DIRTY_STARVED_CADENCE_MODULO, value: 20, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.unengaged_adjacent_hostile, value: 1.5, count: 1, class: unruled}
@@ -298,7 +298,8 @@ rows:
 - {file: src/engine/tactical_destinations.py, symbol: OPEN_TILE_SEARCH_RADIUS, value: 3, count: 1, class: not_tuning, reason: "work bound of a tile search: how many rings around a blocked point are tried before the shorter step; no game choice"}
 - {file: src/engine/decision/threat_reading.py, symbol: ADJACENT_DISTANCE, value: 1.0, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: ADJACENT_DISTANCE}}
 - {file: src/engine/graze.py, symbol: GRAZE_PURPOSE, value: 0, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
-- {file: src/engine/graze.py, symbol: _BLOW_SORTS, value: 4, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
+- {file: src/engine/graze.py, symbol: ORDER_PURPOSE, value: 1, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2027-01-01)"}
+- {file: src/engine/graze.py, symbol: _BLOW_SORTS,value: 4, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
 - {file: src/engine/graze.py, symbol: _PURPOSES, value: 4, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
 - {file: src/engine/graze.py, symbol: _SUB_IDS, value: 65536, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
 - {file: src/engine/town_resolution.py, symbol: PASSIVE_HEAL_AMT, value: 1, count: 1, class: unruled}

@@ -15,7 +15,7 @@ from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from tests.helpers import act_proposal_scenes as S
 from tests.helpers.entities import stack
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES)]
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES), pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _only_rejection(rec: S.Recorder, body_id: int) -> None:

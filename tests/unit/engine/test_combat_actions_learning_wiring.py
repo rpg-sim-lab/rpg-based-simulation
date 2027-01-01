@@ -17,6 +17,7 @@ from src.core.enums import Faction, EntityRole
 from src.core.builder import V2EntityBuilder
 from src.engine.domain.combat_actions import CombatActions
 from src.domains.combat_engagement.phase import opponent_subject_key
+from tests.helpers.swing import landed
 
 
 def _entity(e_id, pos, hp=100, atk=10, faction=Faction.HERO_GUILD):
@@ -37,15 +38,18 @@ def _state(entities, tick=1, combat_engagement_on=True):
     return AuthoritativeState(entities={e.id: e for e in entities}, tick=tick, seed=42, feature_flags=flags)
 
 
+def _attack(attacker, defender, state):
+    """The real start of the blow and, at its end, the real landing."""
+    started = CombatActions.execute_attack(attacker, payload={"target_id": defender.id}, current_tick=state.tick, context=state)
+    return landed(started, state)
+
+
 def test_real_kill_updates_both_participants_via_execute_attack():
     attacker = _entity(1, (10, 10), hp=15, atk=100, faction=Faction.HERO_GUILD)  # near-death, hard-won
     defender = _entity(2, (10, 11), hp=1, faction=Faction.MONSTER_HORDE)  # one hit from death
     state = _state([attacker, defender])
 
-    updates = CombatActions.execute_attack(
-        attacker, payload={"target_id": defender.id}, current_tick=state.tick,
-        context=state,
-    )
+    updates = _attack(attacker, defender, state)
 
     assert attacker.id in updates
     assert defender.id in updates
@@ -71,10 +75,7 @@ def test_real_kill_at_high_attacker_hp_learns_won_easy():
     defender = _entity(2, (10, 11), hp=1, faction=Faction.MONSTER_HORDE)
     state = _state([attacker, defender])
 
-    updates = CombatActions.execute_attack(
-        attacker, payload={"target_id": defender.id}, current_tick=state.tick,
-        context=state,
-    )
+    updates = _attack(attacker, defender, state)
 
     attacker_up = updates[attacker.id]
     attacker_stats = attacker_up.cognition_bundle_set.memory.combat.opponent_stats
@@ -87,10 +88,7 @@ def test_real_non_lethal_hit_produces_no_learning():
     defender = _entity(2, (10, 11), hp=100, faction=Faction.MONSTER_HORDE)
     state = _state([attacker, defender])
 
-    updates = CombatActions.execute_attack(
-        attacker, payload={"target_id": defender.id}, current_tick=state.tick,
-        context=state,
-    )
+    updates = _attack(attacker, defender, state)
 
     assert updates[attacker.id].cognition_bundle_set is None
     assert updates[defender.id].cognition_bundle_set is None
@@ -102,10 +100,7 @@ def test_illegal_attack_produces_no_learning():
     defender = _entity(2, (50, 50), hp=100, faction=Faction.MONSTER_HORDE)  # far out of range
     state = _state([attacker, defender])
 
-    updates = CombatActions.execute_attack(
-        attacker, payload={"target_id": defender.id}, current_tick=state.tick,
-        context=state,
-    )
+    updates = _attack(attacker, defender, state)
 
     assert defender.id not in updates
     assert updates[attacker.id].cognition_bundle_set is None
@@ -122,10 +117,7 @@ def test_learning_is_gated_on_enable_combat_engagement():
     defender = _entity(2, (10, 11), hp=1, faction=Faction.MONSTER_HORDE)
     state = _state([attacker, defender], combat_engagement_on=False)
 
-    updates = CombatActions.execute_attack(
-        attacker, payload={"target_id": defender.id}, current_tick=state.tick,
-        context=state,
-    )
+    updates = _attack(attacker, defender, state)
 
     # The real defeat still resolved (damage/outcome unaffected by the flag) -- KILL or REBIRTH
     # depending on real reward-classification rules, either way alive_set is False.

@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from src.content.schema import CatalogBaseDefinition
 
 #: The events that can wake a body with a running action; the code knows what each means, the data says whether it counts.
-BUSY_WAKE_WORDS = ("hit", "threat", "cry", "need", "target_gone", "action_ended")
+BUSY_WAKE_WORDS = ("hit", "threat", "cry", "need", "target_gone", "action_ended", "swing_seen")
 
 
 class InterruptionSettingsError(ValueError):

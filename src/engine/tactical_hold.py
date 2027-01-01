@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from src.content.blow_settings import full_readiness
 from src.content.skills import skill_row
+from src.core.busy import foe_of
 from src.core.enums import ReasonCode
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of
@@ -105,7 +106,7 @@ def stalemate_break_update(entity: "EntityState", strat_up: Any, wander_to: Tupl
 
 def leash_return_update(entity: "EntityState", tick: int) -> Optional[EntityUpdate]:
     """A mob beyond its leash that is not chasing, or past the chase limit, heads home (``LEASH_RETURN``); None otherwise (GAP-T08)."""
-    is_engaged = entity.task.payload.get("target_id") is not None
+    is_engaged = foe_of(entity) is not None
     if not ((not is_engaged and LeashService.is_beyond_leash(entity)) or LeashService.should_give_up_chase(entity)):
         return None
     home_pos = LeashService.get_return_home_target(entity)

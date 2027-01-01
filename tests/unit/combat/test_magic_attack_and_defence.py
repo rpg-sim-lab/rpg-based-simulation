@@ -20,6 +20,7 @@ from src.engine.combat import CombatResolutionSystem
 from src.engine.domain.skill_actions import SkillActions
 from src.engine.rpg_depth import SkillScalingService
 from tests.helpers.entities import make_entity, make_state
+from tests.helpers.swing import landed
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
@@ -50,7 +51,8 @@ def _state(me, foe):
 
 def _strike(me, foe, skill_id):
     """The SKILL action of ``me`` at ``foe``: (the victim's update, the attacker's update)."""
-    updates = SkillActions.execute_skill(me, {"skill_id": skill_id, "target_id": FOE}, 100, context=_state(me, foe))
+    state = _state(me, foe)
+    updates = landed(SkillActions.execute_skill(me, {"skill_id": skill_id, "target_id": FOE}, 100, context=state), state)
     return updates[FOE], updates[ME]
 
 

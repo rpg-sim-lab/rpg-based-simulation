@@ -5,11 +5,21 @@ capability blocker is written: it was never resolved and made RESOLVE_BLOCKER sc
 """
 from __future__ import annotations
 
+import pytest
+
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction, ReasonCode
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
+from tests.helpers.swing import one_tick_swings
+
+
+@pytest.fixture(autouse=True)
+def _short_swings():
+    """These ask what a refused or a taken attack writes, not when it lands."""
+    with one_tick_swings():
+        yield
 
 
 def _fighter(eid, pos, faction, readiness=100.0):

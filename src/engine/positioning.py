@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, List, Optional, Tuple
+from src.core.busy import foe_of
 from src.engine.legality import LegalityServiceV2
 
 if TYPE_CHECKING:
@@ -123,7 +124,7 @@ class PositioningService:
 
         # A target that is itself pursuing has an aim point that is another intercept point, and leading it leads a lead
         # that always stays ahead (two chasers then run on without converging); aim at where it is.
-        if target.task.payload.get("target_id") is not None:
+        if foe_of(target) is not None:
             return target.navigation.position
 
         tx, ty = target.navigation.position

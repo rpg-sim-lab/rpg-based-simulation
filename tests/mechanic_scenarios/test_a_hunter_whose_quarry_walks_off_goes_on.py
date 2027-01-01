@@ -23,8 +23,17 @@ from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import Arm, run_with_control
+from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _swings_land_at_once():
+    """The scene asks what wakes a hunter whose quarry has left its reach; a swing would only add the ticks it stands still for."""
+    with one_tick_swings():
+        yield
+
 
 # The hunter's brain turn (id 1, cadence 10) is tick 9: long enough for the old rule to show its whole stand.
 TICKS = 12

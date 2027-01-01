@@ -6,6 +6,15 @@ from src.engine.pipeline import AuthoritativeApplyPipeline
 from src.engine.apply import ApplyPath
 from src.core.updates import StateUpdate, EntityUpdate, ResourceTransferIntent, NavigationUpdate, TaskUpdate
 from src.core.builder import V2EntityBuilder
+from tests.helpers.swing import one_tick_swings
+
+
+@pytest.fixture(autouse=True)
+def _short_swings():
+    """These ask what a blow gives, not when it lands."""
+    with one_tick_swings():
+        yield
+
 
 def create_mock_entity(id, faction=Faction.HERO_GUILD, role=EntityRole.HERO, pos=(0,0), hp=100, readiness=100.0, evolution_level=1):
     return (V2EntityBuilder(id)

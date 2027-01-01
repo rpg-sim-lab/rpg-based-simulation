@@ -18,6 +18,7 @@ from src.content_semantics.faction import (
     get_faction_semantics_service,
 )
 from src.content_semantics.relation import RelationContext
+from src.core.busy import foe_of
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import is_lodged
 from src.core.species import species_of
@@ -53,7 +54,7 @@ def _attack_relation_context(attacker: Any, target: Any) -> RelationContext:
     dist = LegalityServiceV2.get_manhattan_dist(attacker.navigation.position, target.navigation.position)
     # Check if they are already engaged in combat
     combat_engaged = False
-    if attacker.task.payload.get("target_id") == target.id or target.task.payload.get("target_id") == attacker.id:
+    if foe_of(attacker) == target.id or foe_of(target) == attacker.id:
         combat_engaged = True
     return RelationContext(
         distance=float(dist),
@@ -68,9 +69,14 @@ def _state_invalid_reason(attacker: Any, target: Any) -> Optional[ReasonCode]:
     cannot attack out; a stale target id (captured before the target lodged) lands here and ends the held attack like any incapacitated target."""
     if not attacker.lifecycle.active or not attacker.combat.alive:
         return ReasonCode.ATTACKER_INCAPACITATED
-    if not target.lifecycle.active or not target.combat.alive or is_lodged(target):
+    if _out_of_play(target):
         return ReasonCode.TARGET_INCAPACITATED
     return ReasonCode.ATTACKER_INCAPACITATED if is_lodged(attacker) else None
+
+
+def _out_of_play(target: Any) -> bool:
+    """A target no blow reaches at all: inactive, dead or inside a building."""
+    return not target.lifecycle.active or not target.combat.alive or is_lodged(target)
 
 
 _static_obstruction = static_obstruction  # moved to src/core/standable_tile.py; the old private name stays for this module's own callers (F3: lodging.leave_tile uses the public one)
@@ -271,7 +277,7 @@ class LegalityServiceV2:
         # ``ignore_readiness`` judges the pair apart from the bar (which body to strike, whether to keep holding); no blow is struck with it.
         if not ignore_readiness and attacker.combat.readiness < full_readiness():
             return False, ReasonCode.INSUFFICIENT_READINESS
-        
+
         if any(s.kind in ("frozen", "stunned") for s in attacker.combat.status_effects):
             return False, ReasonCode.ATTACKER_STATUS_BLOCKED
 
@@ -294,6 +300,12 @@ class LegalityServiceV2:
             return False, ReasonCode.LOS_OBSTRUCTED
             
         return True, ReasonCode.LEGAL
+
+    @staticmethod
+    def verify_blow_landing(target: EntityState) -> Tuple[bool, ReasonCode]:
+        """Whether a blow already under way still lands: the target must be alive and not inside a building. Everything else (permission, bar, reach, sight, the attacker's stun)
+        was asked at the start by ``verify_attack_legality`` and is not asked again."""
+        return (False, ReasonCode.TARGET_INCAPACITATED) if _out_of_play(target) else (True, ReasonCode.LEGAL)
 
     @staticmethod
     def verify_aoe_legality(

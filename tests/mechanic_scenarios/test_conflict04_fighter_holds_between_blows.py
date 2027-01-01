@@ -127,7 +127,7 @@ def _trace(state: AuthoritativeState, ticks: int) -> Dict[str, Any]:
 def test_cp_s18_main_non_cautious_fighter_holds_between_blows():
     state = _stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ, need_profile=NON_CAUTIOUS, readiness=0.0, roomy=True)
     assert_room_to_leave(state, F, H)
-    out = _trace(state, 70)  # readiness refills at 2 per tick from 0: 100 at tick 50
+    out = _trace(state, 100)  # readiness refills at 2 per tick from 0: 100 at tick 50, and the swing then lands about half a blow's time later
     rows = out["rows"]
     assert {r["f_pos"] for r in rows} == {F_POS}, "the fighter stepped between blows"
     held = [d for d in out["decisions"] if d["eid"] == F and d["reason"] == "HOLD_BETWEEN_BLOWS"]
@@ -163,7 +163,7 @@ def test_cp_s18_control_cautious_fighter_leaves_and_the_step_costs_no_health():
 
 
 def test_with_no_room_to_leave_the_cautious_fighter_turns_and_fights():
-    out = _trace(_cautious_hit_by_a_stronger_one(roomy=False), 70)  # readiness refills from 0: 100 at tick 50
+    out = _trace(_cautious_hit_by_a_stronger_one(roomy=False), 100)  # readiness refills from 0: 100 at tick 50, and the swing lands later still
     assert {r["f_pos"] for r in out["rows"]} == {F_POS}, "the fighter stepped with no way out"
     assert any(d["eid"] == F and d["action"] == "ATTACK" for d in out["decisions"]), "the fighter never turned on the hitter"
     assert any(s["eid"] == F and s["failure"] is None for s in out["swings"]), "its swing never resolved"
