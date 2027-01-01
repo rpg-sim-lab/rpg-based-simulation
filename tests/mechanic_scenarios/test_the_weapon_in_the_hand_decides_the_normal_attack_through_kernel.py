@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.content import blow_settings
 from src.content.common_knowledge_seed import warmed_catalog
 from src.core.state import EquipSlot
 from src.engine.apply import ApplyPath
@@ -30,6 +31,7 @@ CASES = [
 def _give_special(monkeypatch, name):
     row_id, sort, weapon_types = SPECIALS[name]
     cat = warmed_catalog()
+    monkeypatch.setattr(blow_settings, "warmed_catalog", lambda: cat)  # a Kernel installs a fresh catalog when it is built; the attacks are read from this one
     row = cat.normal_attacks["sword_blow"].model_copy(update={"id": row_id, "special": True, "sort": sort, "weapon_types": weapon_types, "strength": 1.5})
     monkeypatch.setitem(cat.normal_attacks, row_id, row)
     monkeypatch.setitem(cat.entity_archetypes, ARCHETYPE, cat.entity_archetypes[ARCHETYPE].model_copy(update={"special_attack": row_id}))
