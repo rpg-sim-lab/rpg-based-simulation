@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "14ed16c067c4f48cf82473c26b42bf53d58ccab9",
+  "close_ts": "2027-01-01T11:31:46Z",
+  "closure_id": "TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT",
+    "claude-TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT-1798803103343"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81899860-f69c-4da0-a486-bce16580e8ee": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "81899860-f69c-4da0-a486-bce16580e8ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT",
+  "tier": "standard",
+  "writer": "hand"
+}

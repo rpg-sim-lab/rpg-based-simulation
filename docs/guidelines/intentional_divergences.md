@@ -4750,3 +4750,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a body whose only known places refused it searches the open land.
 - **Verification**: `tests/unit/engine/test_door_answer.py`, `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py.py`.
+
+### 2.359 Someone On Bad Terms With The Dead Does Not Inherit (ch05, Succession; owner #1093 8067514804; TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT)
+- **Legacy Behavior**: the default heir was the living creature with the best score among the dead body's cards, a hostile feeling only weighed less. One blow taken writes a card, so a body with nobody else left its goods to the one that struck it.
+- **New Behavior**: a creature the dead body held a feeling below `heir_feeling_min` about (first value 0, in data) does not inherit, chosen or named beforehand. The next best on good terms does; with none, no heir is set and the goods stay with the body. Who does not inherit takes over no feud and no dying wish.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: only the dead body's own feeling counts. More bodies die without an heir, so more goods lie on bodies for a looter. The chapter's trigger line now names every recorded death, as the code always did.
+- **Verification**: `tests/mechanic_scenarios/test_bad_terms_with_the_dead_bar_an_heir.py`, `tests/unit/progression/test_heir_on_good_terms.py`.

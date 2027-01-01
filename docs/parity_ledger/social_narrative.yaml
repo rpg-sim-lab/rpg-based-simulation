@@ -3439,7 +3439,9 @@
     \ None and at least one live bonded candidate exists in SocialComponent.bonds.\
     \ Candidates are filtered to targets present in state.entities with lifecycle.active\
     \ is True (stricter than the pre-existing manual-heir-transfer path's existence-only\
-    \ check, which is unchanged). Score = 0.6 * familiarity + 0.4 * ((sentiment +\
+    \ check, which is unchanged) about whom the deceased's feeling is not below heir_feeling_min\
+    \ (creature card settings; divergence 2.359); an heir named beforehand passes the same\
+    \ limit or counts as not named. Score = 0.6 * familiarity + 0.4 * ((sentiment +\
     \ 1.0) / 2.0); ties broken by highest last_interaction_tick then lowest target_id.\
     \ Zero eligible candidates results in no heir assigned, no exception. Selected\
     \ heir is recorded via LifecycleUpdate.heir_entity_id_set and used locally within\
@@ -3461,7 +3463,8 @@
   divergence_note: 'New mechanic added by TCK-20260824-DEFAULT-HEIR-ASSIGNMENT. Prior
     to this ticket, no default-heir selection existed anywhere in the codebase; heir_entity_id
     was only ever set manually, and the transfer mechanic (src/engine/patches.py:84)
-    had no writer for the unassigned case.
+    had no writer for the unassigned case. Divergence 2.359 (TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT):
+    someone on bad terms with the dead does not inherit.
 
     '
   support_boundary: null

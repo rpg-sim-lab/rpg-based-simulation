@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "14ed16c067c4f48cf82473c26b42bf53d58ccab9",
+  "close_ts": "2027-01-01T10:39:12Z",
+  "closure_id": "TCK-20261115-SWEEP-RUN-INDEX-BUILDER-CANNOT-BE-CALLED-ON-ITS-OWN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261115-SWEEP-RUN-INDEX-BUILDER-CANNOT-BE-CALLED-ON-ITS-OWN",
+    "claude-TCK-20261115-SWEEP-RUN-INDEX-BUILDER-CANNOT-BE-CALLED-ON-ITS-OWN-1798799949661"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "d63948ba-3ade-471e-a9ef-c690927ffa90": "platform-implementer"
+  },
+  "session_ids": [
+    "d63948ba-3ade-471e-a9ef-c690927ffa90"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261115-SWEEP-RUN-INDEX-BUILDER-CANNOT-BE-CALLED-ON-ITS-OWN",
+  "tier": "standard",
+  "writer": "hand"
+}

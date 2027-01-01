@@ -172,6 +172,18 @@ def test_seat_hook_is_wired_once_per_event_and_fail_open() -> None:
         assert command.index("test -f") < command.index('python3 "$R/tools/sessions/seat_hook.py"')
 
 
+def test_the_status_page_events_run_the_seat_hook_and_no_turn_waits_for_them() -> None:
+    """TCK-20270101-A-STATUS-PAGE-OF-ALL-SEATS-UPDATED-BY-THEIR-HOOKS (owner, rpg-private#2 8279772456). `SessionEnd`
+    waits: the session may be gone before an async hook has run."""
+    hooks = _load_settings()["hooks"]
+    for event in ("Stop", "StopFailure", "Interrupt", "Notification", "SessionEnd"):
+        ((group, entry),) = [(g, h) for g in hooks[event] for h in g["hooks"] if "seat_hook.py" in h["command"]]
+        assert group.get("matcher") == ("permission_prompt" if event == "Notification" else None), event
+        assert entry.get("async", False) is (event != "SessionEnd"), event
+        assert entry["timeout"] == 5
+        assert entry["command"].endswith("|| true")
+
+
 def test_the_owner_rules_have_two_entries_that_run_only_after_a_compaction() -> None:
     """TCK-20261224-COMPACTION-PRINTS-THE-OWNER-RULES-IN-FORCE (owner, #1093 8020159812). Claude Code limits each hook
     output to 10,000 characters, so the role card and the two halves of the rules are separate entries."""

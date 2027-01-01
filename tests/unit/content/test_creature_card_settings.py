@@ -39,6 +39,7 @@ def test_the_shipped_record_loads():
     settings = creature_card_settings(repo)
     assert 0 <= settings.protected_max <= settings.cards_max
     assert settings.fresh_ticks >= 0
+    assert -1.0 <= settings.heir_feeling_min <= 1.0
 
 
 def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
@@ -55,6 +56,8 @@ def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
         {"cards_max": 2, "protected_max": 3},
         {"fresh_ticks": -1},
         {"grudge_max": 0},
+        {"heir_feeling_min": -1.01},
+        {"heir_feeling_min": 1.01},
     ],
 )
 def test_a_value_outside_the_schema_is_refused_and_there_is_no_silent_default(tmp_path, values):

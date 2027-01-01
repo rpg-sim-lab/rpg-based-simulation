@@ -106,7 +106,7 @@ def _row_errors(rule: Rule, earlier: list[Rule]) -> list[str]:
 
 def rule_pages(seat: str | None, roster: Roster | None = None) -> tuple[Path, ...]:
     """The rules pages this seat reads: the common one, and the game one for a game domain or an unknown seat."""
-    from tools.sessions.stop_advisory import role_of  # noqa: PLC0415 - that module imports the guard
+    from tools.sessions.resolve import role_of  # noqa: PLC0415 - only this and the compaction text need it
 
     role = role_of(seat, roster or load_roster()) if seat else None
     return (RULES_REL, GAME_RULES_REL) if role is None or role.domain in GAME_RULE_DOMAINS else (RULES_REL,)
@@ -369,7 +369,7 @@ def precompact_text(payload: dict) -> str | None:
     seat = find_session_instance(st.state_root(cwd), session_id)
     if seat not in COMPACTION_PILOT_SEATS:
         return None
-    from tools.sessions.stop_advisory import role_of  # noqa: PLC0415 - fail-open
+    from tools.sessions.resolve import role_of  # noqa: PLC0415 - fail-open
 
     role = role_of(seat, load_roster())
     if role is None:

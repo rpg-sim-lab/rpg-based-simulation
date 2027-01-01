@@ -4,6 +4,7 @@
 # protected_max: at most this many of them are held for family and sworn enemies, the strongest first; the rest of those rank as ordinary cards. Never above cards_max.
 # fresh_ticks: a card changed within this many ticks goes after the older ones; the time a blow counts as recent in a fight.
 # grudge_max: the largest grudge a card holds; a grudge ranks by its share of this.
+# heir_feeling_min: a creature the dead body held a feeling below this about does not inherit; exactly this may.
 - id: "creature_card_settings"
   display_name: "Creature card settings"
   description: "How many creatures a body keeps a card about, and which cards go last"
@@ -12,3 +13,4 @@
   protected_max: 12
   fresh_ticks: 300
   grudge_max: 5.0
+  heir_feeling_min: 0.0
