@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-PRE-PUSH-ADVISORY-CHECKS-THE-PUSH-TARGET
-phase: open
+phase: done
 date: 2026-11-16
 tags: [ai, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, delivery]
 The pre-push advisory checks the directory and branch being pushed, not the session's own directory, and fires only on real push commands.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -113,8 +113,10 @@ The hook never blocks (it always exits 0). The harm is that the warnings lose cr
 - Controls are the first tests in `tests/tools/test_delivery_pre_push_advisory.py`, on a temporary repository with two worktrees.
 - The advisory test file and the five other test files that name the hook pass. The existing tests are unchanged, apart from the removal of an
   unused `import sys`.
-- The controls were not run against the old code. That the incident control fails there follows from the old hook running every check in the
-  process's own directory.
+- Run by the planner: with the old hook file 24 of the 29 controls fail, among them every form of the incident; with the new one all pass.
+  All tests/tools files that name the hook: 265 passed. Six push commands as the seats write them were read correctly; one that takes its
+  folder from a variable, and one that follows an `if` block, get the one-line notice.
+- mypy on the two changed tool files, imports not followed.
 
 ## Files Changed
 - `tools/delivery/push_target.py` (new)
@@ -123,5 +125,4 @@ The hook never blocks (it always exits 0). The harm is that the warnings lose cr
 - `docs/guides/delivery_process.md`
 
 ## Completion Summary
-Built. The pre-push advisory now checks the folder and ref that are pushed and fires only on real push commands. The ticket stays open for the
-planner's read.
+The pre-push advisory checks the folder and ref that are pushed and fires only on real push commands. Read by the planner.

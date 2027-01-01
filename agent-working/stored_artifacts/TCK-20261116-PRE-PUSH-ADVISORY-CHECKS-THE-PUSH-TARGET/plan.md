@@ -1,11 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-PRE-PUSH-ADVISORY-CHECKS-THE-PUSH-TARGET
-phase: plan
-date: 2027-01-01
+artifact_type: plan
 tags: [ai, delivery]
 ---
 
