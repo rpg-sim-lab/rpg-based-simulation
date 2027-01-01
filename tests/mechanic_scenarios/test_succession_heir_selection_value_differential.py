@@ -1,9 +1,10 @@
 """Runtime-evidence program, value-differential axis (TCK-20260921-MECHANISM-PROGRESSION-VALUE-
 DIFFERENTIAL-INSTRUMENT), wave 3: applies the instrument to `succession`
-(`LifecycleSystem._select_default_heir`, `src/systems/lifecycle_systems/lifecycle.py:121-134`) --
-the real bond-strength-scored heir fallback: `score = 0.6 * bond.familiarity + 0.4 *
-((bond.sentiment + 1.0) / 2.0)`, highest score wins (ties broken by `last_interaction_tick` then
-`target_id`).
+(`LifecycleSystem._select_default_heir`, `src/systems/lifecycle_systems/lifecycle.py`) --
+the real card-scored heir fallback: `score = 0.6 * card.familiarity + 0.4 *
+((card.feeling + 1.0) / 2.0)`, highest score wins (ties broken by `renewed_tick` then the card's
+`subject_id`). A creature the dead body holds a feeling below `heir_feeling_min` about is not a
+candidate at all (divergence 2.359), so the loser here, at -0.5, is barred as well as outscored.
 
 Pure, deterministic, no RNG -- same shape as `readiness_speed_scaling`'s own calibration
 (structurally immune to the determinism trap) -- and the outcome (who is selected as heir) is

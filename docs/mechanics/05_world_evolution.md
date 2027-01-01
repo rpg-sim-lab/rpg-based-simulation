@@ -214,16 +214,23 @@ Default rates: `birth_rate = 0.02`, `mortality_rate = 0.01` → net +1% per 200 
 ### Succession — Default Heir Assignment (TCK-20260824-DEFAULT-HEIR-ASSIGNMENT)
 
 `LifecycleSystem.resolve_lifecycle()` (`src/systems/lifecycle_systems/lifecycle.py`). When an active
-entity dies (`OLD_AGE` or `COMBAT`) with `heir_entity_id is None`, a default heir is selected from
+entity dies, of whatever recorded cause, with `heir_entity_id is None`, a default heir is selected from
 the deceased's cards that hold a feeling (07 §2) before the same-tick heirloom-transfer step runs.
 `resolve_lifecycle` decides who is dead; each death is then applied by `LifecycleSystem._apply_death` (called once per dead body, in this order: the death truth, the end of the body's live projects, divergence 2.226, then the heir and the estate), moved there unchanged by TCK-20261031-DEATH-CLOSES-NO-PROJECT.
 
 **The estate, for every cause of death:** the heir takes the coin and as much of each stack as it has room for; the rest stays with the body and is on its corpse. A heir that this tick leaves dead takes nothing. With no heir, everything is on the corpse. Heirlooms are a separate grant.
 
 **Candidate filter:** every creature with a card holding a feeling, where `target_id != deceased.id`,
-`state.entities.get(target_id)` exists, AND `target.lifecycle.active is True`. This filter is
-strictly stricter than the pre-existing manual-heir-transfer path's liveness check (existence only,
-not `.active`) — the manual path is unchanged by this mechanic.
+`state.entities.get(target_id)` exists, `target.lifecycle.active is True`, AND the deceased was not on
+bad terms with it. The liveness check is stricter than the one for an heir named beforehand (existence
+only, not `.active`).
+
+**Bad terms (divergence 2.359):** a creature the deceased held a feeling below `heir_feeling_min` about
+(`data/content/social/creature_card_settings.yaml`, first value 0: exactly 0 may inherit) does not
+inherit, and so takes over no feud and no dying wish either. Only the deceased's own feeling counts, not
+what the other felt. The same limit holds for an heir named beforehand: when it is below the limit, the
+choice goes on as if nobody had been named. A creature the deceased kept no card about, or no feeling, is
+not on bad terms.
 
 **Score:**
 
@@ -233,8 +240,7 @@ score = 0.6 × familiarity + 0.4 × ((feeling + 1.0) / 2.0)
   deceased actually knew/interacted with a candidate is the more direct proxy for "who they would
   leave things to" than bare positive regard.
 - `feeling` (native range −1.0–1.0) is normalized to 0.0–1.0 before weighting at 0.4 — a
-  secondary signal. Negative feelings are not excluded, only down-weighted: a hostile feeling
-  contributes 0.0 to this term rather than disqualifying the candidate outright.
+  secondary signal. A feeling below the limit never gets here (bad terms, above).
 - Combined score range: 0.0–1.0.
 
 **Tie-break (explicit total order, no hash/dict-iteration-order dependence):** candidates are
@@ -242,9 +248,8 @@ ordered by `(-score, -renewed_tick, target_id)` — highest score wins; ties bro
 changed most recently (higher tick = more recent, since it is an absolute tick number, not
 a delta); remaining ties broken by lowest `target_id`.
 
-**No-candidate case:** if the candidate set is empty (no card with a feeling, or every such creature is dead or
-missing), no heir is assigned and no exception is raised — inventory/heirlooms remain untransferred,
-identical to today's `heir_entity_id is None` behavior.
+**No-candidate case:** if the candidate set is empty (no card with a feeling, or every such creature is dead,
+missing or on bad terms), no heir is assigned and no exception is raised: the goods stay with the body.
 
 **Selection result flow:** the selected id is recorded via `LifecycleUpdate.heir_entity_id_set` on
 the dying entity's own `EntityUpdate` (never a direct field mutation), applied authoritatively by

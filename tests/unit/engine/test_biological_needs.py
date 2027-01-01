@@ -9,7 +9,7 @@ from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine import behavior_consumers
-from src.engine.biological_needs import need_rates, undeclared_need_kinds
+from src.engine.biological_needs import hunger_after_accrual, need_rates, undeclared_need_kinds
 from src.engine.domain.core_actions import CoreActions
 from src.engine.domain.action_router import ActionRouter
 from src.engine.need_paths import need_path_report
@@ -80,6 +80,15 @@ def test_apply_path_accumulates_per_kind(catalog):
         changes = ApplyPath._compute_entity_changes(ent, None, 10, SystemCadence(), True, False, [], state)
         out[name] = changes["biological"].hunger
     assert out["human"] == pytest.approx(0.05) and out["undead"] == 0.0
+
+
+@pytest.mark.parametrize("hunger, cadence, after", [(0.0, 1, 0.05), (50.0, 4, 50.2), (99.99, 1, 100.0), (100.0, 4, 100.0)])
+def test_one_accrual_step_adds_the_kinds_rate_for_each_tick_and_stops_at_100(catalog, hunger: float, cadence: int, after: float) -> None:
+    """A person's 0.05 per tick, over as many ticks as one step covers."""
+    body = _entity(species_id="human")
+    hungry = replace(body, biological=replace(body.biological, hunger=hunger))
+
+    assert hunger_after_accrual(hungry, cadence) == pytest.approx(after)
 
 
 def test_service_tile_prefers_own_tile_then_orthogonal_neighbour():

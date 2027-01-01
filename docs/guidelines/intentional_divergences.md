@@ -4724,6 +4724,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: nothing but the level list offers a skill; kinds of small wits learn none; practice, teachers, scrolls and inheritance are not built. Survival shifts are not tuned. The rollback extractor's `skill_unlocked` names no source.
 - **Verification**: `tests/mechanic_scenarios/test_any_body_that_meets_a_skill_learns_it.py`, `tests/unit/progression/test_learning_offered_skills.py`, `tests/unit/content/test_skill_requirements.py`.
 
+### 2.359 Someone On Bad Terms With The Dead Does Not Inherit (ch05, Succession; owner #1093 8067514804; TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT)
+- **Legacy Behavior**: the default heir was the living creature with the best score among the dead body's cards, a hostile feeling only weighed less. One blow taken writes a card, so a body with nobody else left its goods to the one that struck it.
+- **New Behavior**: a creature the dead body held a feeling below `heir_feeling_min` about (first value 0, in data) does not inherit, chosen or named beforehand. The next best on good terms does; with none, no heir is set and the goods stay with the body. Who does not inherit takes over no feud and no dying wish.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: only the dead body's own feeling counts. More bodies die without an heir, so more goods lie on bodies for a looter. The chapter's trigger line now names every recorded death, as the code always did.
+- **Verification**: `tests/mechanic_scenarios/test_bad_terms_with_the_dead_bar_an_heir.py`, `tests/unit/progression/test_heir_on_good_terms.py`.
+
 ### 2.360 The Ground Of A Town Heals Nobody (ch01, natural healing; owner #1093 8071951008; TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT; ends 2.221)
 - **Legacy Behavior**: every living, non-starving body on a town tile gained 1 HP on each town pass, friend or enemy, at rest or in a fight, at a speed set by the run profile's town cadence: up to about ten times natural healing in the daily worlds and up to about a hundred times in the live server.
 - **New Behavior**: a hurt body gains on a town tile exactly what it gains anywhere else: natural healing, twice as fast at rest. Nothing replaces the free heal. The town pass only counts vacated production roles.
