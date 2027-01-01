@@ -30,6 +30,10 @@ def _project(target=SHOP_ID):
     return ProjectState(id="proj_hunger_1", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, score=100.0, objectives=[objective], active_objective_id=objective.id)
 
 
+def _any_place(place):
+    return True  # every known inn is a candidate: what these rows test is the order among them
+
+
 def _action(update):
     return None if update.task is None else update.task.payload_set.get("action")
 
@@ -90,7 +94,7 @@ def _leashed(ent, home, radius):
 @pytest.mark.parametrize("inns", [
     [],                                                       # no inn at all
     [(30.0, 10.0)],                                           # one inn, in range (no leash)
-    [(25.0, 10.0), (8.0, 10.0)],                              # nearest inn OUT of the range, a farther one IN it (the loop by another door)
+    [(25.0, 10.0), (8.0, 10.0)],                              # nearest inn OUT of the range, a farther one IN it (the farther one is the meal)
     [(8.0, 10.0), (25.0, 10.0)],                              # the same layout in the other building order (the nearest, at x=25, is still out of range)
     [(25.0, 10.0)],                                           # the only inn out of range
 ])
@@ -103,15 +107,19 @@ def test_a_meal_in_reach_is_one_definition_for_the_way_set_and_the_arrival(inns,
     ent = _worker(hunger=60.0, gold=gold, pos=(20.0, 10.0))
     if leashed:
         ent = _leashed(ent, (10.0, 10.0), 12)
-    state = _state(ent, *[_inn(pos=p, bid=20 + i) for i, p in enumerate(inns)])
-    assert _meal_in_reach(state, ent) == (inn_in_reach(ent, state) is not None and admits(ent, "EAT"))
+    buildings = [_inn(pos=p, bid=20 + i) for i, p in enumerate(inns)]
+    ent = _knows_inns(ent, _state(ent, *buildings), hand=True)   # the body knows every inn of the row: with none known the row could not tell the inns apart
+    state = _state(ent, *buildings)
+    assert _meal_in_reach(state, ent) ==(inn_in_reach(ent, state) is not None and admits(ent, "EAT"))
     if leashed and gold >= 5 and inns[:1] == [(25.0, 10.0)]:
-        assert _meal_in_reach(state, ent) is False  # the nearest inn is out of range: a farther in-range inn does not stand in for it
+        # the nearest inn is out of range: a farther in-range inn stands in for it (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE), none stands in when there is no other
+        assert _meal_in_reach(state, ent) is (len(inns) > 1)
 
 
 @pytest.mark.parametrize("gold", [0, 5])
-def test_a_shop_arrival_gives_the_shift_when_the_nearest_inn_is_out_of_range_even_if_a_farther_one_is_in_it(gold):
-    """With no coin the shop's shift is given. With the price of a meal the visit ends and no shift starts: it lacks a place that sells one (TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL)."""
+def test_a_shop_arrival_with_the_nearest_inn_out_of_range_gives_the_shift_or_goes_to_the_farther_inn(gold):
+    """With no coin the shop's shift is given. With the price of a meal the visit ends and no shift starts: the farther inn inside the range sells one (TCK-20261228-A-HUNGRY-BODY-WITH-THE-PRICE-OF-A-MEAL;
+    TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE: a farther inn in range stands in for a nearer one out of it)."""
     ent = _leashed(_worker(hunger=60.0, gold=gold, pos=(20.0, 10.0)), (10.0, 10.0), 12)
     state = _state(ent, _shop(pos=(21.0, 10.0)), _inn(pos=(25.0, 10.0), bid=20), _inn(pos=(8.0, 10.0), bid=21))
     ent = _knows_work(ent, state)   # 2026-12-10, rpg-planner decision (owner Q1(a), S2b-i): the subject knows the shop it stands beside
@@ -161,8 +169,8 @@ def test_a_tie_between_two_inns_picks_the_first_in_state_buildings_order_as_the_
     state = _state(ent, _inn(pos=(20.0, 14.0), bid=30), _inn(pos=(20.0, 6.0), bid=20))
     assert list(state.buildings) == [30, 20]  # building order and id order differ
     ent = _knows_inns(ent, state)   # 2026-12-07, owner yes #1045 7487662155: both inns are 4 tiles away, sighted [W]; the seeded inns are exactly the map's inns, so the index cross-check below still holds
-    assert nearest_inn(state, ent.navigation.position, ent).id == 30
-    assert nearest_inn(state, ent.navigation.position, ent).id == SpatialQueryService.nearest_building(state, ent.navigation.position, "inn").id
+    assert nearest_inn(state, ent.navigation.position, ent, _any_place).id == 30
+    assert nearest_inn(state, ent.navigation.position, ent, _any_place).id == SpatialQueryService.nearest_building(state, ent.navigation.position, "inn").id
 
 
 def test_a_nearer_inn_wins_whatever_the_building_order_and_matches_the_index():
@@ -171,4 +179,4 @@ def test_a_nearer_inn_wins_whatever_the_building_order_and_matches_the_index():
     ent = _worker(hunger=60.0, gold=5, pos=(20.0, 10.0))
     state = _state(ent, _inn(pos=(20.0, 16.0), bid=30), _inn(pos=(20.0, 12.0), bid=40), _inn(pos=(20.0, 6.0), bid=20))
     ent = _knows_inns(ent, state)   # 2026-12-07, owner yes #1045 7487662155: the inns are 6, 2 and 4 tiles away, sighted [W]; the seeded inns are exactly the map's inns, so the index cross-check still holds
-    assert nearest_inn(state, ent.navigation.position, ent).id == 40 == SpatialQueryService.nearest_building(state, ent.navigation.position, "inn").id
+    assert nearest_inn(state, ent.navigation.position, ent, _any_place).id == 40 ==SpatialQueryService.nearest_building(state, ent.navigation.position, "inn").id

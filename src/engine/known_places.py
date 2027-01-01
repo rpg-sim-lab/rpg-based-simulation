@@ -68,7 +68,7 @@ from src.engine.search_cells import (
     walks_cells,
     with_marks,
 )
-from src.engine.serves import controlling_faction, keeps_coin
+from src.engine.serves import controlling_faction, keeps_coin, sign_serves
 from src.engine.spatial_query import SpatialQueryService
 from src.strategy.errand import walking_errand
 
@@ -772,13 +772,13 @@ def known_building_of_kind(state: Any, subject: Any, kind: str, purpose: Optiona
 
 
 def known_work_place(state: Any, subject: Any, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
-    """The nearest building the subject knows that showed it offers a shift (M1 item 4 S2b-i, KNOW-05): by the sign only, never the purse. None when it knows none, or each was refused within the recheck window or fails ``reachable``."""
-    return _nearest_known_building(state, subject, RefusalPurpose.WORK, lambda sign: sign.work_offered, reachable)
+    """The nearest building the subject knows that showed it offers a shift (M1 item 4 S2b-i, KNOW-05) under a holder that would hire it, as last seen: by the sign only, never the purse. None when it knows none, or each was refused within the recheck window or fails ``reachable``."""
+    return _nearest_known_building(state, subject, RefusalPurpose.WORK, lambda sign: sign.work_offered and sign_serves(subject, sign), reachable)
 
 
 def known_sale_place(state: Any, subject: Any, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
-    """The nearest building the subject knows that showed it serves SELL, a shop that buys (S2b-i). By the sign only; whether it would buy THIS subject's goods is read at the door. ``reachable`` as for ``known_work_place``."""
-    return _nearest_known_building(state, subject, RefusalPurpose.SELL, lambda sign: "SELL" in sign.serves, reachable)
+    """The nearest building the subject knows that showed it serves SELL, a shop that buys (S2b-i), under a holder that would serve it, as last seen. By the sign only; whether it would buy THIS subject's goods is read at the door. ``reachable`` as for ``known_work_place``."""
+    return _nearest_known_building(state, subject, RefusalPurpose.SELL, lambda sign: "SELL" in sign.serves and sign_serves(subject, sign), reachable)
 
 
 def known_nodes_view(state: Any, subject: Any) -> Dict[int, Any]:
