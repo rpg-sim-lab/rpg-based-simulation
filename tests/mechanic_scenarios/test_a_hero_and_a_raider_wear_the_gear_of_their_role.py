@@ -21,7 +21,7 @@ from tests.helpers.scenario import (
 )
 from tests.helpers.staging import at_time, stage
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 WORLD, WINDOW = "crowded_frontier", 30
 HAND, TORSO = EquipSlot.MAIN_HAND, EquipSlot.TORSO

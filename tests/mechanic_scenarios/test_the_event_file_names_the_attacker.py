@@ -15,6 +15,8 @@ from src.core.state import AuthoritativeState, TaskComponent
 from src.observability.reporting.artifact_repository import RunArtifactRepository
 from tests.helpers.scenario import Arm, Stage, compile_world, run_with_control
 
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]  # what the event names, not a swing's time
+
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 GOBLIN_ID = 1
 ORC_ID = 2

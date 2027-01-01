@@ -20,7 +20,7 @@ from src.world.environment import hazard_full_health_ticks
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
 
-pytestmark = [pytest.mark.domain("observability"), pytest.mark.level("scenario")]
+pytestmark = [pytest.mark.domain("observability"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 ATTACKER, STRUCK = 1, 2
 START = 20

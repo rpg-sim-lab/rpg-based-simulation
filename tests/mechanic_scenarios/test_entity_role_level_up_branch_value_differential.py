@@ -10,6 +10,8 @@ Same-tick outcome through a real Kernel tick: the goblin attacks a staged-HP=1 o
 import os
 from dataclasses import replace
 
+import pytest
+
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 from src.engine.kernel import Kernel
@@ -17,6 +19,8 @@ from src.config.profiles import PROD_SMALL
 from src.platform.rng import DeterministicRNG
 from src.core.state import TaskComponent
 from src.core.enums import EntityRole
+
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]  # what a level-up gives, not a swing's time
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 GOBLIN_ID = 1
