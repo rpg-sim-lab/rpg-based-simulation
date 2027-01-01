@@ -90,6 +90,9 @@ Revert the PR.
 - Moved pins: none measured (no world report or measurement run on this host).
 - Finding, not changed: `test_a_finished_goal_is_followed_in_the_kernel.py`, the two `small_plant_eater-43` rows, fail on this branch with and without item 4. They pass when `_uses_town` is set back to not asking `keeps_coin` (87b6cd616, TCK-20261225-A-WILD-BODY-PLACED-ON-TOWN-GROUND-IS-TREATED-AS-A-TOWN-RESIDENT): the setup expects the hurt plant eater's twin to hold a goal.
 - Left: that finding; Bible ch04, divergences and parity (plan step 3); acceptance 4 (daily world report).
+- Decided (rpg-designer, 2027-01-02, after review): a body that keeps no coin is helped by no building, also one whose sign shows no service (town hall, healer hut), so the first search step never sends it to one (`_can_help_now`, `src/ai/goals/opening_steps.py`).
+- Seen failing before this change: wolf and small plant eater took a known town hall as their first target.
+- Changed old tests (rule of 2027-01-02, above): the two rule-0 rows of `test_search_step.py` that walked a wolf to a known smithy use a broke human; no assertion changed. Moved pins: none measured.
 
 ## Test Summary
 `tests/unit/strategic` and `tests/unit/ai`: 1633 passed. `test_search_cells.py` and `test_grazing_on_plant_cover.py`: 68 passed. Search, curious-walk and errand scene and unit files by name: 349 passed, 2 failed (the finding above).
