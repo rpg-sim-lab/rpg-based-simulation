@@ -33,6 +33,18 @@ Files:
 - /mnt/data/scratch-rpg-implementer/v3proof2/trace_b.json, trace_ii.json
 - script /mnt/data/scratch-rpg-implementer/v3_trace_an.py
 
+## Problem
+A body in a fight stepped from harmless ground onto land that harms it, only for a better place: the place was picked with no look at the land.
+
+## Approach
+One question before such a step: does that land take more health from this body than the land it stands on? If so, it goes on to the next thing it would do.
+
+## Durable state, lifecycle and clocks
+None.
+
+## Revert Path
+Revert its commits.
+
 ## Scope
 - Name the hazard at (42-45, 43-45) on frontier and its declared damage.
 - Find out whether BRACKETING / engage movement scores or avoids hazard tiles, compared with ordinary travel (route or terrain cost, D72).

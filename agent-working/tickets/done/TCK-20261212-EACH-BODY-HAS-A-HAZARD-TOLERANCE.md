@@ -67,7 +67,7 @@ Split from TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE (rpg-planner, 20
 - After the day/night PR.
 
 ## Durable state, lifecycle and clocks
-A content value read by the body; no new lifecycle or clock expected. Confirm in the plan.
+A content value on the species row, read where the damage is applied. No new lifecycle or clock.
 
 ## Problem
 Every body takes the same hazard damage, whatever it is made of.

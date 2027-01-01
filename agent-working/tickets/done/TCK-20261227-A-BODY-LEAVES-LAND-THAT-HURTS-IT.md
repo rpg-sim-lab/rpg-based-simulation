@@ -74,7 +74,7 @@ src/ai/goals/scorers.py, src/world/environment.py, src/systems/strategic_systems
 - Does a body know a hazard only by feeling it, or also from memory or from others? For the design.
 
 ## Durable state, lifecycle and clocks
-To be named in the design; none known to be needed.
+One `leave_land` project per body, held like any other; it ends on a harmless tile. No new saved field, no clock.
 
 ## Problem
 Seen on `frontier_living_world`, main 64421f78f, governor pinned:
@@ -83,7 +83,7 @@ Seen on `frontier_living_world`, main 64421f78f, governor pinned:
 On the branch of the recover ticket (8fec89741), seeds 42 to 47, 3000 ticks: 42 hazard deaths, 14 of them with a goal other than recover or with none (hunger 8, retreat 4, none 2).
 
 ## Approach
-To be written in the design.
+One number, `land_cost`: the share of the health left that the way and the stay would take. Every goal pays it in one place, and one new goal in the last place leads off such land. The numbers are rows in `hazard_settings.yaml`.
 
 ## Revert Path
 Revert the PR.
