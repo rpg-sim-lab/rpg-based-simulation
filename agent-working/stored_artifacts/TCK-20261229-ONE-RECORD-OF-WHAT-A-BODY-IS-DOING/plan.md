@@ -61,7 +61,7 @@ Not in the record: a **step** (its own clock), a **blow** (the bar), a skill's r
 4. **One place for actions**, in place of today's two for harvest. It takes them in this order:
    - **stop:** the body died or collapsed, was hit hard enough, cannot pay the stamina any more, was moved so that its target is out of reach, asked for something else, or its target is gone. The record is cleared and the reason noted. With `part`, the part done is paid now. Hunger or tiredness that brings a body down is a stop like any other;
    - **end:** the last tick is reached and nothing stopped it. All conditions are checked again, then the effect goes through today's transfer of goods and coin, and the record is cleared. A hit in the last tick still stops it;
-   - **start:** new records are written, last tick included. A body whose action ended, or was stopped by anything but its own choice, starts nothing in the same tick.
+   - **start:** new records are written, last tick included. A body whose action ended, or was stopped by anything but its own choice, starts nothing in the same tick. A hit in the tick of the start does not hinder the start: only a running action is stopped (rpg-planner, 2026-12-31).
 5. **Count.** The bar stands or fills by the row, stamina is paid by the row, where both are counted today.
 
 Later in the tick come two things that reach an action only in the next one: damage from the ground (fire, poison), which is lost health and not a hit, and a new long-term plan of the body, which asks for a stop and never clears the record itself.
@@ -82,12 +82,13 @@ Always this order, bodies by number, no chance: the same seed gives the same run
 | Not enough stamina | an action starts only if the body can pay for its whole length; if something else drains it on the way, the action stops |
 
 ## 5. How the brain sees it
-- Every decision asks the record one question, "is this body busy, and until when", in one place. It also says yes for sleep and rest, though they have no record (their end is not known); starting either clears a running record.
+- Every decision asks the record itself whether the body is busy, and until when. Sleep and rest have no record (their end is not known) and keep their own questions; starting either clears a running record.
 - A busy body does not think at its usual turns. Otherwise it would drop half of its work for a small gain. It is woken only by a real event (#1093 8171585807). The list stands in the settings that already say what wakes a sleeper, one line per event, and a line can be switched off there:
   - any hit, also one too small to stop the action; woken, the body weighs, and "go on" may still win;
   - an enemy that comes for it, or a cry for help, but only when its own senses tell it. So a busy body can still be surprised;
   - a need, once, at the moment it becomes pressing, and never the need that the action serves: hunger does not wake a body from its meal. A need that pressed already when the action began does not wake it either: the body chose with that need in view. No new field: "pressing now and not one step before" can be worked out. The owner did not name this event, so its line is the first to switch off;
-  - its partner or target is gone: the action stops and it thinks in the next tick.
+  - its partner or target is gone: the action stops and it thinks in the next tick;
+  - its own action has ended: it is free again and thinks in the next tick, not at its next usual turn. Without this a gatherer stands idle for up to ten ticks after every item (seen in a trace, 2026-12-31).
 - The wake for a need gives the body its plan and then its choice, one tick after the other, as for a sleeper. A single wake outside the plan's turn could change nothing and would never come again.
 - Woken, it compares "go on" with the rest, by the same worths as a fight. Going on has a head start (`head_start` in the row), so only something clearly better stops it.
 - Others can see that a body is busy. Nothing uses it in the first change.
@@ -108,9 +109,9 @@ It needs the memory clean-up first, which brings the rule for removed saved fiel
 One pull request, five worker steps:
 1. **Rows and record**: rows, their check at load, the record, its typed update (set, clear; when both come in one tick, the clear is done first and the set stands), saving, the one question "is it busy". Nobody uses it yet.
 2. **Harvest**: the one place for actions, and who acts and who walks ask the record.
-3. **Picking up and looting**, by request. The old part is removed.
-4. **Paid work**, `part`, and who comes first at one tree.
-5. **Wakes and head start**, the scenes, the documents.
+3. **Picking up, looting and chests**, by request (3a).
+4. **Paid work**, `part`, and who comes first at one tree. Then 4b: the old part is removed and the saved form takes version 8 (paid work counts on the old part until then; cut changed by rpg-planner, 2026-12-31).
+5. **Wakes and head start** (5a), then the scenes and the documents (5b; cut by rpg-planner, 2026-12-31).
 
 Then one small pull request per group: eat, gear, potion (its plan says where a body stands while it eats, so that nobody blocks the inn's door for 20 ticks; the count of who holds the door comes first); trade, quest, lesson; craft and repair; stamina for work, and no stamina back during a blow's recovery.
 
@@ -125,6 +126,31 @@ Then one small pull request per group: eat, gear, potion (its plan says where a 
 For information:
 - A small hit does not stop an action, only one of more than 5% of its health, or of 10 points. That is today's rule for harvesting, now a number in each row.
 - Work stopped early is paid for the part done (on the approved page): 120 of 200 ticks gives 3 of 6 coins.
+
+## Since the plan was written (rpg-planner, 2026-12-31)
+- The bar's numbers and a blow's stamina are in `data/content/combat/blow_settings.yaml`; what is left over of a full bar now counts for the next blow. "No blow can come from a bar that filled during work" stays as it is: with `bar: waits` the bar stands still.
+- A step has its own clock, and a body can run; an action starts only when the last step's time is over.
+- The saved form is at version 7, so this change takes 8, once, in step 4b, when the old part goes. Until then the record is part of the hash only while it is set.
+- Step 1: today's code does have a length for picking up and looting (10 ticks, `interaction.py`), so the two rows ship with 10. To be ruled by rpg-planner.
+- Step 2: the one place runs inside the existing interaction routing slot, after walks and blows, so no clock reading is added. A kind of node with no content row gathers with the default row from the settings file. `HarvestAction` went with `HarvestSystem`, whose length it was the only user of.
+- Step 4b: the readers that ask the record (the leader's check, the movement candidates) now see paid work too. Wanted: a body at paid work stands still like any other busy body (rpg-planner).
+
+- Step 5b (rpg-planner): a body at work does not weigh its long-term plan at its usual turn either, only on an event; a new plan for another place stops every running action.
+- Repairs after the reviews (rpg-planner):
+  - a body at work weighs its plan on a new danger report (`cry`) and a need come to press (`need`), and in the tick in which its action ends or stops; it looks for no fight;
+  - one rule, after the plan is settled, asks the stop: the pass changed the current project or step and the new step is not done where the body stands (also a creature out of reach, a rest elsewhere); an action starting in that tick counts as running;
+  - an action starts only when the last step's time is over; a request without the stamina is taken up;
+  - the load refuses a row the code cannot use;
+  - no `busy()` helper: it had no caller in the game. The answer to "busy" is the record itself; sleep and rest keep their own questions. This replaces "one question" in sections 5 and 7.
+
+## For the next groups
+- A request must name its row and `what`: a building does not always mean work, and "eat here" must differ from "work here".
+- "Is this the same request" compares the target only today; it must compare the row and `what` too, or a change from one deal or recipe to another at the same building counts as going on.
+- The load does not check that a body can ever pay a row's price times its length; needed once a price is above 0.
+- A tiredness that comes to press between the last plan turn and the start of a long shift is weighed at the shift's end only.
+- An end needs more than transfers (wear, learn, consume).
+- Talk needs a paired start and stop.
+- Two one-tick takers are parted by the lower number, not by the earlier start.
 
 ## Design review
 Two rounds, 2026-12-29. Record FIT, data row FIT, order within a tick FIT after its notes were taken in: a new choice counts in the tick it is made, and a body that flees from paid work is paid its part. Sentence for the pull request: "The record and its data row fit for later actions such as trade, craft and talk, and a body's new choice takes effect in the tick it is made."

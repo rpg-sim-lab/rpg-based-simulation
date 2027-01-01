@@ -6,14 +6,13 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from src.content.common_knowledge_seed import warmed_catalog
-from src.content.schema import InterruptionSettingsDefinition
+from src.content.interruption_schema import (
+    InterruptionSettingsDefinition,
+    InterruptionSettingsError,
+)
 
 INTERRUPTION_SETTINGS_FILE = "data/content/strategy/interruption_settings.yaml"
 INTERRUPTION_SETTINGS_ID = "interruption_settings"
-
-
-class InterruptionSettingsError(ValueError):
-    """The catalog has no valid interruption settings record; the message names the file."""
 
 
 def interruption_settings(catalog: Optional[Any] = None) -> InterruptionSettingsDefinition:

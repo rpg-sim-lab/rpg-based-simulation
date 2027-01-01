@@ -17,7 +17,6 @@ from src.engine.lodging import lodges
 from src.engine.service_admission import admits, no_bed_for
 from src.engine.shop_sale import plan_sale
 from src.engine.work_shift import (
-    SHIFT_START,
     inn_in_reach,
     meal_in_reach,
     repoint_to_consume,
@@ -45,9 +44,8 @@ def finished_visit(state: Any, entity: Any, project: Any, shop: Any) -> Optional
 HUNGER_NEED_FLOOR = 20.0  # the hunger scorer's own floor (EatScorer): below it there is no hunger need to meet
 
 
-def _act(entity: Any, action: str, building_id: int, **extra: Any) -> EntityUpdate:
-    return EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT",
-                                                             payload_set={"action": action, "target_id": building_id, **extra}))
+def _act(entity: Any, action: str, building_id: int) -> EntityUpdate:
+    return EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": action, "target_id": building_id}))
 
 
 def _meal_in_reach(state: Any, entity: Any) -> bool:
@@ -68,7 +66,7 @@ def _work_building_arrival(state: Any, entity: Any, project: Any, building: Any,
     if admits(entity, "EAT"):
         return None
     if shift_startable(state, entity, building):
-        return _act(entity, "WORK", building_id, **{SHIFT_START: state.tick})
+        return _act(entity, "WORK", building_id)  # a request: the action step starts the shift this tick
     if held_work_is_threatened(entity, state):
         # Not takeable NOW because of a present threat (designer ruling 2026-10-30): the hunger project stays current, nothing is dispatched, and the
         # tactical answer to the threat takes over through the normal switch; the next decision judges again. The project is not ended or abandoned.
@@ -94,7 +92,7 @@ def _hunger_arrival(state: Any, entity: Any, project: Any, building_id: int) -> 
         return _end_project(entity, project)  # fed: a meal is bought only for a hunger (no paying to eat when not hungry)
     # The action is derived from what this building can do for the subject, never stored on the project: a building that serves a meal and would
     # deliver it to this subject (the one admission rule) is a meal; otherwise a building that offers a shift the subject can start (`shift_startable`, the one predicate the open
-    # earn step also reads; the EARN_THEN_BUY step, held for SHIFT_TICKS, paid on the last tick); otherwise there is nothing to do here.
+    # earn step also reads; the EARN_THEN_BUY step, an action of the row `paid_shift`, paid at its end); otherwise there is nothing to do here.
     if getattr(building, "kind", None) in SERVICE_KINDS["EAT"] and admits(entity, "EAT"):
         return _act(entity, "EAT", building_id)
     if building is not None and offers_work(building):

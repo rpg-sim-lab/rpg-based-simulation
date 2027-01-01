@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "380d9b03a320bba800d85ed01e4f9860c4ee88f5",
+  "close_ts": "2026-12-29T01:29:16Z",
+  "closure_id": "TCK-20261227-SKILLS-BY-NATURE-AND-NEED#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-SKILLS-BY-NATURE-AND-NEED",
+    "claude-TCK-20261227-SKILLS-BY-NATURE-AND-NEED-1798507749516"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-SKILLS-BY-NATURE-AND-NEED",
+  "tier": "standard",
+  "writer": "hand"
+}

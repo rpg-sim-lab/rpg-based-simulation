@@ -1,56 +1,15 @@
 """
-Contract tests for Genetics (Innate Talents) and Skill Scaling.
+Contract tests for Skill Scaling, and for what a birth record takes from its parents.
 
 Covers:
-- LEG-RPG-144: Innate Talents (Genetics)
 - LEG-RPG-145: Skill Scaling (Types)
 """
 import inspect
 
 from src.core.builder import V2EntityBuilder
-from pathlib import Path
 
 import pytest
-from src.systems.genetics import (
-    GeneticsSystem, SkillScalingSystem,
-    GeneticProfile, SkillDefinition, SkillType
-)
-
-
-class TestGeneticTalentMultipliers:
-    """LEG-RPG-144: Talent multipliers from genetic profile."""
-
-    def test_neutral_profile_no_change(self):
-        base = {"strength": 20, "agility": 15, "intelligence": 12}
-        profile = GeneticProfile()  # All 1.0
-        effective = GeneticsSystem.apply_genetic_profile(base, profile)
-        assert effective["strength"] == 20.0
-        assert effective["agility"] == 15.0
-
-    def test_high_strength_talent_boosts(self):
-        base = {"strength": 20, "agility": 15}
-        profile = GeneticProfile(strength_mult=1.3, agility_mult=0.9)
-        effective = GeneticsSystem.apply_genetic_profile(base, profile)
-        assert effective["strength"] == pytest.approx(26.0)
-        assert effective["agility"] == pytest.approx(13.5)
-
-    def test_deterministic_profile_from_seed(self):
-        p1 = GeneticsSystem.generate_profile_from_seed(42)
-        p2 = GeneticsSystem.generate_profile_from_seed(42)
-        assert p1 == p2
-
-    def test_different_seeds_different_profiles(self):
-        p1 = GeneticsSystem.generate_profile_from_seed(42)
-        p2 = GeneticsSystem.generate_profile_from_seed(99)
-        # At least one multiplier should differ
-        assert p1 != p2
-
-    def test_profile_multipliers_in_range(self):
-        profile = GeneticsSystem.generate_profile_from_seed(12345)
-        for mult in [profile.strength_mult, profile.agility_mult,
-                     profile.intelligence_mult, profile.wisdom_mult,
-                     profile.constitution_mult, profile.charisma_mult]:
-            assert 0.8 <= mult <= 1.3
+from src.systems.genetics import SkillScalingSystem, SkillDefinition, SkillType
 
 
 class TestSkillScaling:
@@ -106,78 +65,9 @@ class TestSkillScaling:
         # They should differ because formulas are different
         assert p_phys != p_mag
 
-    def test_genetics_affects_skill_power(self):
-        """End-to-end: genetics modify base stats, which affect skill scaling."""
-        base = {"strength": 20, "intelligence": 20}
-        profile = GeneticProfile(strength_mult=1.2, intelligence_mult=0.9)
-        effective = GeneticsSystem.apply_genetic_profile(base, profile)
 
-        skill = SkillDefinition(id="s", name="S", skill_type=SkillType.PHYSICAL,
-                                 base_power=10.0, primary_attribute="strength")
-
-        power_with_genetics = SkillScalingSystem.compute_skill_power(skill, effective)
-        power_without = SkillScalingSystem.compute_skill_power(skill, {"strength": 20.0})
-
-        assert power_with_genetics > power_without  # 1.2x strength
-
-
-class TestCombineGeneticProfiles:
-    """Inheritance combination: two parent GeneticProfiles + occupation-bias -> a child
-    GeneticProfile, per TCK-20260902-REPRODUCTION-GENETICS-INHERITANCE."""
-
-    def test_combine_genetic_profiles_stays_within_multiplier_range(self):
-        floor = GeneticProfile(strength_mult=0.8, agility_mult=0.8, intelligence_mult=0.8,
-                                wisdom_mult=0.8, constitution_mult=0.8, charisma_mult=0.8)
-        ceiling = GeneticProfile(strength_mult=1.3, agility_mult=1.3, intelligence_mult=1.3,
-                                  wisdom_mult=1.3, constitution_mult=1.3, charisma_mult=1.3)
-
-        for seed in (0, 1, 42, 999999):
-            combined = GeneticsSystem.combine_profiles(floor, ceiling, seed=seed)
-            for attr in ("strength_mult", "agility_mult", "intelligence_mult",
-                         "wisdom_mult", "constitution_mult", "charisma_mult"):
-                assert 0.8 <= getattr(combined, attr) <= 1.3
-
-    def test_combine_genetic_profiles_is_deterministic(self):
-        parent_a = GeneticsSystem.generate_profile_from_seed(11)
-        parent_b = GeneticsSystem.generate_profile_from_seed(22)
-
-        combined_1 = GeneticsSystem.combine_profiles(parent_a, parent_b, seed=100)
-        combined_2 = GeneticsSystem.combine_profiles(parent_a, parent_b, seed=100)
-        assert combined_1 == combined_2
-
-        combined_different_seed = GeneticsSystem.combine_profiles(
-            parent_a, parent_b, seed=200
-        )
-        assert combined_1 != combined_different_seed
-
-    def test_two_hero_parents_give_the_same_profile_as_two_citizen_parents(self):
-        """The parents' occupation does not shape the child's genetics: the birth record takes no parent role."""
+class TestBirthRecordParents:
+    def test_two_hero_parents_give_the_same_child_as_two_citizen_parents(self):
+        """The parents' occupation does not shape what the child is born with: the birth record takes no parent role."""
         parameters = inspect.signature(V2EntityBuilder.birth_record).parameters
         assert not {"parent_a_role", "parent_b_role"} & set(parameters)
-
-
-def test_genetics_system_has_real_non_test_non_shim_caller():
-    """AC1 regression guard: GeneticsSystem/GeneticProfile must have at least one real,
-    live, non-test, non-shim call site in src/ -- so a future refactor cannot silently
-    remove the only caller and revert to the pre-TCK-20260902-REPRODUCTION-GENETICS-INHERITANCE
-    orphaned-system state."""
-    src_root = Path(__file__).resolve().parents[3] / "src"
-    excluded = {
-        src_root / "systems" / "lifecycle_systems" / "genetics.py",
-        src_root / "systems" / "genetics.py",
-    }
-
-    real_callers = []
-    for path in src_root.rglob("*.py"):
-        if path in excluded:
-            continue
-        text = path.read_text()
-        if "GeneticsSystem" in text or "GeneticProfile" in text:
-            real_callers.append(path)
-
-    assert real_callers, "expected at least one real, non-shim caller of GeneticsSystem/GeneticProfile in src/"
-
-    import src.core.builder as builder_module
-    birth_record_source = inspect.getsource(builder_module.V2EntityBuilder.birth_record)
-    assert "_combined_genetics(" in birth_record_source
-    assert "GeneticsSystem.combine_profiles" in inspect.getsource(builder_module._combined_genetics)

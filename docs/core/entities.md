@@ -42,14 +42,14 @@ sequence; it focuses on what an entity *is composed of* and how it is spawned.
 
 | Component | Defined In | Key Fields |
 | :--- | :--- | :--- |
-| **interaction** | `InteractionComponent`, `state.py:401-420` | `target_node_id`, `progress`, `start_tick`, `kind` (`"harvest"`/`"ground_item"`/`"corpse"`/`"chest"`/`"guild"`/`"inn"`/`"tavern"`) |
+| **action** | `ActionRecord` (or none), `src/core/action_record.py` | `action`, `target` (sort and number), `since_tick`, `until_tick`, `what` |
 | **identity** | `IdentityComponent`, `state.py:483-527` | `role`, `faction`, and more — see "Identity" below |
 | **attributes** | `AttributeComponent`, `state.py:451-480` | 9 primary stat ints (`strength`, `agility`, `vitality`, `endurance`, `intelligence`, `spirit`, `wisdom`, `perception`, `charisma`) — see `docs/core/attributes_and_classes.md` for the full attribute model |
 | **inventory** | `InventoryComponent`, `src/core/models/inventory.py` (imported at `state.py:16`, not defined inline in `state.py`) | `max_slots`, `items`, `gold` |
 | **strategic** | `StrategicComponent`, `src/core/strategic.py:382-416` | `home_region_id`, `blockers`, `leads`, `directives`, `projects`, `concerns`, `beliefs`, `profile` (`CognitionProfile`) |
 | **social** | `SocialComponent`, `src/core/models/social.py` (imported at `state.py:17`, not defined inline in `state.py`) | `cards` (one `CreatureCard` per known creature: trust, feeling, familiarity, grudge and more), `betrayal_count`, `public_reputation`, `heroism_score`, `notoriety_score` |
 | **biological** | `BiologicalComponent`, `state.py:124-147` | `sleep_debt`, `hunger`, `rest_pressure`, `last_meal_tick`, `last_sleep_tick`, `well_rested_until` |
-| **lifecycle** | `LifecycleComponent`, `state.py:152-195` | `age_ticks`, `max_age_ticks`, `is_permadeath`, `death_tick`, `death_reason`, `generation`, `heir_entity_id`, `heirlooms`, `parent_a_entity_id`, `parent_b_entity_id`, `dependent_entity_ids`, `birth_tick`, `birth_city_id`, `reproduction_cooldowns`, `active`, `genetic_profile` |
+| **lifecycle** | `LifecycleComponent`, `state.py:152-195` | `age_ticks`, `max_age_ticks`, `is_permadeath`, `death_tick`, `death_reason`, `generation`, `heir_entity_id`, `heirlooms`, `parent_a_entity_id`, `parent_b_entity_id`, `dependent_entity_ids`, `birth_tick`, `birth_city_id`, `reproduction_cooldowns`, `active`, `birth_gift` (the rank the body was born with; it adds points to each level, and no decision reads it) |
 | **aptitude** | `AptitudeComponent`, `state.py:529-562` | 9 per-stat growth multipliers — see "Aptitudes" below |
 | **combat** | `CombatComponent`, `state.py:305-350` | `hp`, `max_hp`, `atk`, `def_stat`, `speed`, `range`, `evasion`, `tactical_role`, `alive`, `readiness`, `wounds`, `scars`, `status_effects` |
 | **equipment** | `EquipmentComponent`, `state.py:706-710` | `slots: Dict[EquipSlot, str \| None]`, `durability: Dict[EquipSlot, float]` |
@@ -137,7 +137,7 @@ methods on the same class.
 Entities are assembled via `V2EntityBuilder` (`src/core/builder.py:79-111`), whose `__init__`
 instantiates all 16 components listed in the roster above (`identity`, `inventory`, `combat`,
 `navigation`, `strategic`, `social`, `biological`, `lifecycle`, `attributes`, `aptitude`,
-`equipment`, `interaction`, `task`, `stamina`, `self_model`, `cognition`).
+`equipment`, `action`, `task`, `stamina`, `self_model`, `cognition`).
 
 `AuthoritativeState.__post_init__` (`state.py:1218-1263`) additionally guards `next_entity_id`
 against collisions with any pre-existing integer entity keys already present in `entities`.

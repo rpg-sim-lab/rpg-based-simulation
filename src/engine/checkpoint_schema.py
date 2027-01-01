@@ -39,14 +39,18 @@ REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
     "src.core.models.social.SocialComponent": ("debt_history", "fear_history", "salience_history", "place_attachment", "betrayal_records",
                                                "trust_history", "familiarity_history", "grudge_history", "combat_loss_counts", "bonds", "nemesis_ids", "rejection_count"),
     "src.core.update_models.social.SocialUpdate": ("debt_delta", "fear_delta", "salience_delta", "betrayal_records_add", "place_attachment_delta", "familiarity_delta"),
+    "src.core.state.EntityState": ("interaction",),
+    "src.core.updates.EntityUpdate": ("interaction",),
 }
 REMOVED_CLASSES: FrozenSet[str] = frozenset({f"src.core.cognition.{name}" for name in (
     "CausalMemory", "CausalMemoryEntry", "CooldownEntry", "DeadlineEntry", "DelayRiskEntry", "RegionVisitMemory", "ResourceSiteMemory", "RoleModelBundle", "StalenessEntry", "TemporalModel",
     "AmbitionProfile", "ExperienceMemory", "FailedSearchMemory", "MoralPreferenceProfile", "PartnerMemory", "RiskModel", "RouteMemory", "SocialMemory", "TrustEntry",
     "HabitMemory", "IgnoredSignal", "PerceivedEntity", "PerceivedOpportunity", "PerceivedResource", "PerceivedService", "PerceivedThreat", "PerceptionModel",
-)} | {"src.core.models.social.BetrayalRecord", "src.core.models.social.SocialBond", "src.core.strategic.CandidateZone", "src.core.strategic.HypothesisState"})
+)} | {"src.core.models.social.BetrayalRecord", "src.core.models.social.SocialBond", "src.core.strategic.CandidateZone", "src.core.strategic.HypothesisState",
+      "src.core.state.InteractionComponent", "src.core.update_models.body.InteractionUpdate"})
 
 _SOCIAL_BOND = "src.core.models.social.SocialBond"
+_INTERACTION = "src.core.state.InteractionComponent"
 # The seven records of ``SocialComponent`` that one ``CreatureCard`` per creature replaces.
 _CARD_RECORDS = ("trust_history", "familiarity_history", "grudge_history", "combat_loss_counts", "bonds", "nemesis_ids", "rejection_count")
 
@@ -77,7 +81,7 @@ def _card_from_records(other_id: int, records: Dict[str, Any], schema: Dict[str,
     return CreatureCard(subject_id=other_id, **held)
 
 
-def _cards_from_records(removed: Dict[str, Any], schema: Dict[str, List[str]]) -> Dict[str, Any]:
+def _cards_from_records(removed: Dict[str, Any], schema: Dict[str, List[str]], social: Any) -> Dict[str, Any]:
     """``cards`` for every creature named in any of the seven records; nothing when the checkpoint saved none of them, so the restore step refuses it."""
     if not any(name in removed for name in _CARD_RECORDS):
         return {}
@@ -88,9 +92,29 @@ def _cards_from_records(removed: Dict[str, Any], schema: Dict[str, List[str]]) -
     return {"cards": {other_id: _card_from_records(other_id, removed, schema) for other_id in ids}}
 
 
-# For a class that lost fields whose values live on: (the removed values by name, the saved schema) -> the current fields to set.
-CONVERTERS: Dict[str, Callable[[Dict[str, Any], Dict[str, List[str]]], Dict[str, Any]]] = {
+def _held_target(interaction: Any, schema: Dict[str, List[str]]) -> Optional[int]:
+    """The thing an old interaction part was at work on, read in the field order the checkpoint saved; None when it worked on nothing."""
+    if interaction is None:
+        return None
+    if _INTERACTION not in schema or not isinstance(getattr(interaction, "saved", None), list):
+        raise CheckpointSchemaError("checkpoint refused: it holds an interaction whose saved field list cannot be read")
+    target: Optional[int] = dict(zip(schema[_INTERACTION], interaction.saved, strict=True)).get("target_node_id")
+    return target
+
+
+def _idle_old_work(removed: Dict[str, Any], schema: Dict[str, List[str]], body: Any) -> Dict[str, Any]:
+    """A body saved in the middle of an old harvest or shift loads idle: the task that carried it is emptied, so the body thinks again."""
+    payload = body.task.payload
+    harvesting = payload.get("action") == "INTERACT" and _held_target(removed.get("interaction"), schema) is not None
+    if not (harvesting or "shift_start" in payload):
+        return {}
+    return {"task": dataclasses.replace(body.task, payload={})}
+
+
+# For a class that lost fields: (the removed values by name, the saved schema, the record being read, its kept fields already set) -> the current fields to set.
+CONVERTERS: Dict[str, Callable[[Dict[str, Any], Dict[str, List[str]], Any], Dict[str, Any]]] = {
     "src.core.models.social.SocialComponent": _cards_from_records,
+    "src.core.state.EntityState": _idle_old_work,
 }
 
 
@@ -159,7 +183,7 @@ def _reader_of(cls: type, saved: List[str], removed: Tuple[str, ...], schema: Di
                 dropped[name] = value
             else:
                 object.__setattr__(self, name, value)
-        for name, value in (convert(dropped, schema) if convert is not None else {}).items():
+        for name, value in (convert(dropped, schema, self) if convert is not None else {}).items():
             object.__setattr__(self, name, value)
         object.__setattr__(self, "__class__", cls)
 

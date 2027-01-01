@@ -13,7 +13,7 @@ OBSERVERS = ("src/observability/cause_record.py", "src/observability/tick_facts.
              # the review record (TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE) and the writer both records share
              "src/observability/review_record.py", "src/observability/review_record_rows.py", "src/observability/row_file.py")
 RUN_RECORDS = ("src.observability.cause_record", "src.observability.review_record", "src.observability.review_record_rows", "src.observability.row_file")
-BEHAVIOUR_PACKAGES = ("src/actions", "src/ai", "src/cognition", "src/core", "src/domains", "src/economy", "src/engine", "src/entities", "src/progression",
+BEHAVIOUR_PACKAGES = ("src/ai", "src/cognition", "src/core", "src/domains", "src/economy", "src/engine", "src/entities", "src/progression",
                       "src/quests", "src/strategy", "src/systems", "src/town", "src/world")
 FOOD_OBSERVER = "src.ai.goals.food_observation"
 APPLYING = ("src.engine.apply", "src.engine.apply_plan", "src.engine.executor", "src.engine.kernel")

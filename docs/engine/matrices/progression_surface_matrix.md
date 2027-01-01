@@ -14,7 +14,7 @@ Defines the official support boundary for the integrated resource progression lo
 | Progression Layer | Support Level | Authority | Verification Gate | Determinism |
 | :--- | :--- | :--- | :--- | :--- |
 | **Grid Movement** | OFFICIAL | Authoritative Apply | MVM_PATH_20 | HASH_MATCH |
-| **Interaction (Harvest)** | OFFICIAL | InteractionSystem | RES_HARVEST_3 | HASH_MATCH |
+| **Interaction (Harvest)** | OFFICIAL | BodyActionPhase | RES_HARVEST_3 | HASH_MATCH |
 | **Town Resolution** | OFFICIAL | BlacksmithSystem | TOWN_PROG_LOOP | EQUIVALENT |
 | **Strategic AI (Blockers)** | OFFICIAL | StrategicIntelligence | LOOP_INTEGRITY | HASH_MATCH |
 | **Strategic AI (Leads)** | OFFICIAL | StrategicIntelligence | LOOP_INTEGRITY | HASH_MATCH |

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from src.core.action_record import ActionClearReason, ActionUpdate
 from src.core.species import occupation_of
 from src.observability.entity_kind_constants import SPAWN_CADENCE_EXCLUDED_OCCUPATIONS
 from src.observability.events import SimulationEvent
@@ -48,6 +49,27 @@ def resource_node_events(ctx: ExtractContext) -> list[SimulationEvent]:
                     source_system="event_extractor", message="",
                     payload={"node_id": node_id, "charges": node.remaining_charges},
                 ))
+    return events
+
+
+def action_stopped_events(ctx: ExtractContext) -> list[SimulationEvent]:
+    """action_stopped on the tick a running action is stopped, for any reason but its own end: the action, the reason and the ticks done."""
+    events: list[SimulationEvent] = []
+    for entity_id, update in sorted((getattr(ctx.update, "entity_updates", None) or {}).items()):
+        change = getattr(update, "action", None)
+        if not isinstance(change, ActionUpdate) or not change.clear or change.clear_reason is None or change.clear_reason is ActionClearReason.FINISHED:
+            continue
+        entity = ctx.prior_state.entities.get(entity_id)
+        record = None if entity is None else entity.action
+        if record is None:
+            continue
+        events.append(SimulationEvent(
+            event_type="action_stopped", event_category="resource",
+            tick=ctx.tick, entity_id=entity_id, severity="INFO",
+            source_system="event_extractor", message="",
+            payload={"action": record.action, "reason": change.clear_reason.value, "ticks_done": ctx.prior_state.tick - record.since_tick,
+                     "ticks_total": record.until_tick - record.since_tick + 1},
+        ))
     return events
 
 

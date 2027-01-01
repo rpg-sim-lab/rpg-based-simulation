@@ -4,8 +4,11 @@ import dataclasses
 
 import pytest
 
+from src.content_semantics.birth_talent import with_birth_gift
+from src.core.birth_gift import BirthGift
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Domain, EntityRole
+from src.core.pregnancy import PregnancyState
 from src.core.spawn_source import SpawnKind
 from src.core.state import AuthoritativeState, LifeStage, RegionState
 from src.core.updates import StateUpdate
@@ -106,6 +109,11 @@ def test_a_fed_pair_in_range_conceives_and_bears_one_child_at_term_with_the_decl
     assert update.entity_updates[1].lifecycle.pregnancy_clear
 
 
+def test_a_body_without_parents_keeps_its_birth_tick():
+    body = V2EntityBuilder(900).birth_record(parent_a_entity_id=None, parent_b_entity_id=None, birth_tick=5).build()
+    assert body.lifecycle.birth_tick == 5
+
+
 def test_chance_zero_gives_no_conception(never):
     assert not _conceptions(_run(_state(_body(1), _body(2))))
 
@@ -198,11 +206,56 @@ def test_the_hook_runs_births_on_its_own_30_tick_cadence_and_the_apply_path_adds
     assert not WorldDynamicsSystem.resolve_dynamics(off_beat, StateUpdate(), _generator(off_beat), cadence).entity_updates
 
 
-def test_a_parent_without_genes_gets_a_profile_keyed_by_world_seed_and_id(certain):
-    def child(seed):
-        state = AuthoritativeState(tick=30, seed=seed, entities={1: _body(1), 2: _body(2)}, next_entity_id=3)
-        return _born(state).entities_add[0].lifecycle.genetic_profile
-    assert child(42) == child(42) and child(42) != child(43)
+def test_a_conception_copies_the_fathers_gift_onto_the_pregnancy(certain):
+    father = with_birth_gift(_body(2), BirthGift("excellent"))
+    pregnancy = _run(_state(_body(1), father)).entity_updates[1].lifecycle.pregnancy_set
+    assert pregnancy.father_gift == BirthGift("excellent")
+
+
+# (own roll, which parent, keeps the rank) of each child, by the child's number. In data: the own roll is common below 0.6 and legendary from 0.995, the better
+# parent is taken below 0.7, its rank is kept below 0.5, and a parent hands on at most excellent.
+# The human mother is promising, the father's gift legendary. The wolf mother is gifted, her father's gift is none (common).
+_LITTER_DRAWS = {
+    5: (0.1, 0.0, 0.0),    # common roll, better parent (legendary, handed on as excellent), kept: excellent
+    6: (0.1, 0.9, 0.0),    # common roll, other parent (promising), kept: promising
+    7: (0.1, 0.0, 0.9),    # common roll, better parent (excellent), one less: gifted
+    8: (0.1, 0.0, 0.0),    # common roll, better parent (gifted), kept: gifted
+    9: (0.1, 0.9, 0.9),    # common roll, other parent (common), cannot fall further: common
+    10: (0.999, 0.9, 0.0),  # legendary roll beats the other parent's common: legendary
+}
+
+
+class _DrawsByChild:
+    """Stands in for the rule's generator: the draws above, asked for under the world's seed, tick 0 and the child's own number."""
+
+    def __init__(self, seed):
+        assert seed == 42
+
+    def get_float(self, domain, tick, entity_id, sub_id=0):
+        assert (domain, tick) == (Domain.PROGRESSION, 0)
+        return _LITTER_DRAWS[entity_id][{4096: 0, 4352: 1, 4608: 2}[sub_id]]
+
+
+def test_a_litter_takes_its_ranks_from_the_mother_and_the_dead_fathers_copy(monkeypatch):
+    monkeypatch.setattr("src.content_semantics.birth_talent.DeterministicRNG", _DrawsByChild)
+
+    def carrying(entity_id, kind, pos, gift, father_id, father_gift):
+        pregnancy = PregnancyState(father_entity_id=father_id, conceived_tick=30, due_tick=2430, litter_size=3, father_gift=father_gift)
+        body = with_birth_gift(_body(entity_id, kind=kind, pos=pos), gift)
+        return dataclasses.replace(body, lifecycle=dataclasses.replace(body.lifecycle, pregnancy=pregnancy))
+
+    state = _state(
+        carrying(1, "human", (5.0, 5.0), BirthGift("promising"), 3, BirthGift("legendary")),
+        carrying(2, "wolf", (40.0, 40.0), BirthGift("gifted"), 4, None),
+        _body(3, alive=False),
+        _body(4, kind="wolf", alive=False),
+        tick=2430,
+    )
+    born = _run(state).entities_add
+    assert [(c.id, c.kind, c.lifecycle.birth_gift.rank) for c in born] == [
+        (5, "human", "excellent"), (6, "human", "promising"), (7, "human", "gifted"),
+        (8, "wolf", "gifted"), (9, "wolf", "common"), (10, "wolf", "legendary"),
+    ]
 
 
 def test_the_region_nudge_counts_newborns_not_pairs(monkeypatch):

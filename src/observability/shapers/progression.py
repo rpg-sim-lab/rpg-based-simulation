@@ -39,9 +39,8 @@ class ProgressionShaper:
     (`IdentityUpdate`): every event except `progression_plateau_detected` reads an already-typed
     delta field directly — `evolution_points_delta`/`evolution_level_set`/`learned_skills`
     (confirmed a per-tick accumulator, not a full-snapshot replacement, by tracing its
-    construction site: `src/engine/evolution.py:122-125`'s
-    `learned_skills=list(set(id_upd.learned_skills + skills_to_learn))` unions newly-unlocked
-    skill IDs into whatever the update already carries)/`traits_add`/`breakthroughs_add`/
+    construction site, `EvolutionSystem.evaluate`, which adds the newly learned skill IDs to
+    whatever the update already carries)/`traits_add`/`breakthroughs_add`/
     `unspent_ap_delta`. `progression_plateau_detected` is cross-tick derived (XP unchanged for
     `_XP_PLATEAU_TICKS`, or level>=5 with zero skills) — same shaper-local per-run state pattern
     `StrategyShaper` already established for `belief_stale`/`route_family_first_use`, not new
@@ -130,12 +129,13 @@ class ProgressionShaper:
         events: List[SimulationEvent] = []
         # skill_unlocked / trait_expressed / pillar_trait_unlocked — each field is a
         # per-tick accumulator of newly-unlocked IDs, not a full snapshot (class docstring).
+        sources = dict(getattr(id_upd, "skill_sources", None) or ())
         for sk in sorted(getattr(id_upd, "learned_skills", None) or [], key=lambda _id: _id):
             events.append(SimulationEvent(
                 event_type="skill_unlocked", event_category="lifecycle",
                 tick=tick, entity_id=eid, severity="INFO",
                 source_system="event_shapers", message="",
-                payload={"skill_id": sk, "tick": tick},
+                payload={"skill_id": sk, "tick": tick, "source": sources.get(sk)},
             ))
         for tr in sorted(getattr(id_upd, "traits_add", None) or [], key=lambda _id: _id):
             events.append(SimulationEvent(

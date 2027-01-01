@@ -266,16 +266,23 @@ def _same_as_held(proposal: Proposal, held: Optional[HeldIntent]) -> bool:
     return proposal.subject.kind is held.subject.kind and bool(set(proposal.subject.ids) & set(held.subject.ids))
 
 
-def choose(proposals: Sequence[Proposal], held: Optional[HeldIntent], rules: BidRules) -> Choice:
+def _held_bonus(proposal: Proposal, held: Optional[HeldIntent], rules: BidRules, going_on: Optional[float]) -> Tuple[bool, float]:
+    """Whether ``proposal`` is the held one, and the head start it gets."""
+    is_held = _same_as_held(proposal, held) if going_on is None else proposal.action is None
+    start = rules.head_start if going_on is None else going_on
+    return is_held, start if is_held and proposal.bid >= rules.floor else 0.0
+
+
+def choose(proposals: Sequence[Proposal], held: Optional[HeldIntent], rules: BidRules, going_on: Optional[float] = None) -> Choice:
     """The one comparison, and the only place the head start is added.
 
+    ``going_on`` is the head start of a running action: carry on then is the held one, gets it in place of the rules' own, and ``held`` is not read.
     The held action gets the head start while its own bid is at the floor or above. An action bidding under the floor cannot win; carry on can.
     A tie keeps the held action, then goes by ``HeldAction.rank`` with carry on last, then by subject ids."""
     scored = []
     keyed = []
     for proposal in proposals:
-        is_held = _same_as_held(proposal, held)
-        bonus = rules.head_start if is_held and proposal.bid >= rules.floor else 0.0
+        is_held, bonus = _held_bonus(proposal, held, rules, going_on)
         entry = ScoredProposal(proposal, bonus, proposal.bid + bonus)
         scored.append(entry)
         if proposal.action is not None and proposal.bid < rules.floor:

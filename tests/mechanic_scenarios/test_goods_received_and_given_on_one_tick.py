@@ -1,7 +1,7 @@
 """A body that loots goods and puts them in its home storage on one tick keeps one copy of them, in the storage
 (TCK-20261224-GOODS-A-BODY-RECEIVES-AND-GIVES-AWAY-ON-ONE-TICK-ARE-DOUBLED; EXCH-02).
 
-The loot is the game's own (a corpse whose loot channel is one tick from done). Nothing in the game calls the home storage deposit, so the gift is staged:
+The loot is the game's own (a corpse whose loot action is one tick from done). Nothing in the game calls the home storage deposit, so the gift is staged:
 `_with_deposit` adds the deposit intent to the body's update as the resource transactions phase starts, and the kernel resolves and applies it with the loot. Treatment:
 the gift on the loot's tick. Control: the gift on the next tick (a second kernel run in which the body holds its act again).
 """
@@ -13,7 +13,8 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.state import CorpseState, InteractionComponent, InventoryComponent
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.core.state import CorpseState, InventoryComponent
 from src.core.update_models.resources import ResourceTransferIntent
 from src.core.updates import EntityUpdate
 from src.engine.economy import ResourceTransactionSystem
@@ -24,6 +25,8 @@ from tests.helpers.scenario import compile_world, run_scenario
 pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("mechanic_scenario")]
 
 CORPSE = 1000999
+#: The act a body at a carcass holds (EAT_AT_CORPSE, tactical_rest.py); there is nothing on this corpse to eat.
+ACT = {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": CORPSE}
 GOODS = [stack("wood", 3), stack("stone", 5)]
 LOOTED = Counter({"wood": 3, "stone": 5})
 
@@ -34,8 +37,7 @@ def _scene(kind: str, dies: bool):
     body, *others = (tuples(e) for e in state.entities.values() if e.kind == kind and e.navigation.lodged_in is None)
     tile = (float(int(body.navigation.position[0])), float(int(body.navigation.position[1])))
     body = replace(body, navigation=replace(body.navigation, position=tile, target=tile, path=[], lodged_in=None), inventory=InventoryComponent(),
-                   interaction=InteractionComponent(target_node_id=CORPSE, progress=9, start_tick=0, kind="corpse"))
-    body = with_task(body, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": CORPSE})
+                   action=ActionRecord("loot", ActionTarget(TargetSort.CORPSE, CORPSE), since_tick=state.tick, until_tick=state.tick))
     entities = {body.id: body}
     if dies:
         heir = replace(others[0], inventory=InventoryComponent())
@@ -82,8 +84,8 @@ def _run(kind: str, dies: bool, later: bool, given=GOODS):
         first = run_scenario(state, ticks=1, observe=lambda s: body)
     final = first.final_state
     if later:
-        def again(s):  # the body holds its act again, or the idle body takes part in no phase
-            return replace(s, entities={**s.entities, body: with_task(s.entities[body], dict(state.entities[body].task.payload))}) if body in s.entities else s
+        def again(s):  # the body holds an act, or the idle body takes part in no phase
+            return replace(s, entities={**s.entities, body: with_task(s.entities[body], dict(ACT))}) if body in s.entities else s
 
         with _with_deposit(body, final.tick, given):
             final = run_scenario(final, ticks=1, observe=lambda s: body, stage=again).final_state

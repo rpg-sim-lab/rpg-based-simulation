@@ -20,7 +20,7 @@ from src.core.updates import NavigationUpdate, StateUpdate, EntityUpdate
 from src.engine import behavior_consumers
 from src.engine.body_verdicts import PERSON_TRAIT
 from src.engine.carcass import RAW_MEAT_ITEM
-from src.engine.pipeline_phases.interactions import InteractionPhase
+from src.engine.tile_offer import first_takeable
 from src.content_semantics.faction import get_faction_semantics_service
 
 TILE = (10.0, 10.0)
@@ -86,7 +86,7 @@ def _fixture(name: str) -> tuple[AuthoritativeState, EntityState]:
 def test_the_loot_refusal_agrees_with_the_router_on_what_it_would_loot(name, router_takes, reports):
     state, looter = _fixture(name)
     expected = {"node": 5, "ground": 6}.get(router_takes, router_takes)
-    assert InteractionPhase._target_at(state, looter, TILE) == expected
+    assert first_takeable(state, looter, TILE) == expected
     found = observed.loot_refusal(looter, _heading_to_the_tile(looter.id), state)
     assert (None if found is None else (found[0].id, found[1])) == reports
 

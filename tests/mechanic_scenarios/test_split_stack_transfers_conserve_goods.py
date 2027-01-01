@@ -4,8 +4,7 @@ gains and loses no wood or coin (TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCE
 The goods are wood 7, 8 and 13 (28; a stack holds 20, so they need two slots) and 5 coin. In both scenes the treatment's bag has one free slot and the control's has room;
 that is the only difference. Before the fix the room check counted the same free space once per stack, accepted the 28 and the apply step kept 20 and destroyed 8.
 
-1. A human at a corpse with its loot channel one tick from done. The phase graph skips the interaction phase for a body with nothing to do, so the looter holds the act a
-   body at a carcass holds (EAT_AT_CORPSE, tactical_rest.py); there is nothing on the corpse to eat, the act only makes the body take part in this tick's phases.
+1. A human at a corpse with its loot action one tick from done; the running action itself makes the body take part in this tick's phases.
 2. A goblin heir whose goblin benefactor dies of old age on the tick (INHERIT, lifecycle.py `_estate_transfers`). A death of old age leaves a corpse like any other, so a refused
    estate goes on it, beside the body's own meat.
 """
@@ -16,9 +15,10 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.state import CorpseState, InteractionComponent, InventoryComponent
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.core.state import CorpseState, InventoryComponent
 from src.core.treasury import total_coin
-from tests.helpers.act_proposal_scenes import tuples, with_task
+from tests.helpers.act_proposal_scenes import tuples
 from tests.helpers.entities import stack
 from tests.helpers.scenario import Arm, compile_world, run_with_control
 
@@ -67,8 +67,7 @@ def _looter_scene():
     body = tuples(next(e for e in state.entities.values() if e.kind == "human" and e.navigation.lodged_in is None))
     tile = (float(int(body.navigation.position[0])), float(int(body.navigation.position[1])))
     body = replace(body, navigation=replace(body.navigation, position=tile, target=tile, path=[], lodged_in=None),
-                   interaction=InteractionComponent(target_node_id=CORPSE, progress=9, start_tick=0, kind="corpse"))
-    body = with_task(body, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": CORPSE})
+                   action=ActionRecord("loot", ActionTarget(TargetSort.CORPSE, CORPSE), since_tick=state.tick, until_tick=state.tick))
     corpse = CorpseState(id=CORPSE, original_entity_id=999, position=tile, items=list(GOODS), decay_tick=10_000, gold=COIN)
     return replace(state, entities={body.id: body}, corpses={CORPSE: corpse})
 
@@ -81,7 +80,7 @@ def _check_looter(state, arm: Arm) -> bool:
     (body,) = state.entities.values()
     corpse = state.corpses[CORPSE]
     assert body.navigation.position == corpse.position == body.navigation.target, "the looter stands on the corpse"
-    assert (body.interaction.target_node_id, body.interaction.progress) == (CORPSE, 9), "one tick from done"
+    assert (body.action.target.number, body.action.until_tick) == (CORPSE, state.tick), "one tick from done"
     assert _held(corpse.items) == {"wood": 28} and len(corpse.items) == 3 and corpse.gold == COIN
     assert body.inventory.max_slots - len(body.inventory.items) == (15 if arm == "control" else 1), "one free slot in the treatment only"
     return True

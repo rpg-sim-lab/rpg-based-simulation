@@ -15,7 +15,6 @@ from src.core.updates import EntityUpdate, EquipmentUpdate, IdentityUpdate, Stat
 from src.engine.apply import ApplyPath
 from src.engine.checkpoint_fields import fill_missing_fields
 from src.entities.archetype_factory import ArchetypeEntityFactory, NewbornBirth
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from tests.unit.entities.test_archetype_entity_factory import _contract, _spawn
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
@@ -53,8 +52,7 @@ def test_a_body_built_outside_the_compiler_keeps_its_reach_after_a_recompute(pat
     factory, contract = ArchetypeEntityFactory(), _contract(attack_range=OWN)
     body = factory.build_entity(BODY, contract, _spawn())
     if path == "newborn":
-        profile = GeneticsSystem.generate_profile_from_seed(1)
-        body = factory.build_newborn(BODY, contract, NewbornBirth(body, body, (3.0, 4.0), 1, 42, profile, profile, "r1", EntityRole.CITIZEN))
+        body = factory.build_newborn(BODY, contract, NewbornBirth(body, body, (3.0, 4.0), 1, 42, None, "r1", EntityRole.CITIZEN))
 
     after = _level_up(body)
 

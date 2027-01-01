@@ -14,7 +14,6 @@
 [tool.importlinter]
 root_packages = [
     "src",
-    "src.actions",
     "src.ai",
     "src.api",
     "src.certification",
@@ -47,7 +46,7 @@ type = "layers"
 unmatched_ignored_imports_alerting = "warn"
 layers = [
     "src.api : src.certification : src.cli : src.lab : src.observability : src.perf : src.rendering : src.simulation_quality : src.testing : src.views",  # consumer
-    "src.actions : src.ai : src.systems : src.town : src.world",  # simulation-systems
+    "src.ai : src.systems : src.town : src.world",  # simulation-systems
     "src.engine : src.replay : src.runtime : src.scenarios",  # engine
     "src.cognition : src.domains : src.economy : src.entities : src.progression : src.quests : src.strategy",  # domain
     "src.content : src.content_semantics : src.worldassembly : src.worldbuilding : src.worldgeneration : src.worldmodules",  # content-pipeline
@@ -60,7 +59,6 @@ ignored_imports = [
     "src.config.profiles -> src.engine.cadence",
     "src.content.warmup -> src.engine.behavior_consumers",
     "src.content_semantics.faction -> src.entities.identity_resolver",
-    "src.core.builder -> src.systems.lifecycle_systems.genetics",
     "src.core.builder -> src.systems.social_systems.reputation",
     "src.core.cognition -> src.domains.combat_engagement.schema",
     "src.core.registries -> src.content.repository",
@@ -69,8 +67,6 @@ ignored_imports = [
     "src.core.state -> src.domains.culture.model",
     "src.core.state -> src.domains.fame.legend",
     "src.core.state -> src.replay.fingerprint",
-    "src.core.state -> src.systems.lifecycle_systems.genetics",
-    "src.core.update_models.body -> src.systems.lifecycle_systems.genetics",
     "src.core.updates -> src.engine",
     "src.core.updates -> src.engine.policy",
     "src.domains.adventure.generator -> src.systems.social_systems.party_composition",

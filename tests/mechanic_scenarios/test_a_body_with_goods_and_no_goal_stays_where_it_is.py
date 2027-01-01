@@ -160,7 +160,9 @@ def test_a_walk_to_a_town_tile_that_nothing_renews_is_not_held_for_ever(species)
     rows = _run(world, body_id, ticks=IDLE_TICKS).trace
 
     _no_goal_ticks(f"{species} with a leftover town target", rows)
-    stray = [i for i, row in enumerate(rows) if row["goal"] is None and row["walk_target"] not in (None, leftover)]
+    # In the tick a goal ends its own walk is still written; the next tick must have cleared it.
+    just_ended = {i for i in range(1, len(rows)) if rows[i - 1]["goal"] is not None and rows[i]["walk_target"] == rows[i - 1]["goal_target"]}
+    stray = [i for i, row in enumerate(rows) if row["goal"] is None and row["walk_target"] not in (None, leftover) and i not in just_ended]
     assert all(_steps_off_a_door(world, rows, i) or (species == "goblin" and rows[i]["walk_target"] == rows[i]["tile"] and i - 1 not in stray) for i in stray), [rows[i] for i in stray]
     assert rows[-1]["walk_target"] != leftover or rows[-1]["tile"] == leftover, f"the old target is still held, unreached: {rows[-1]}"
 

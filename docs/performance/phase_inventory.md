@@ -8,7 +8,7 @@ tags: [performance, architecture, engine]
 
 # Authoritative Pipeline Phase Inventory
 
-Generated from commit `4f5bb0bff4ea3403d319dca78e743a0b0b3c2e23` by `tools/perf/phase_inventory.py`.
+Generated from commit `84c9c0fd28e5266229f2fa8cd23e98954ca055f6` by `tools/perf/phase_inventory.py`.
 Regenerate with:
 
 ```
@@ -23,7 +23,7 @@ Counts below are measured, not asserted anywhere in a test: `refine()` changes o
 
 ## 1. Executable inventory (`src/engine/pipeline.py::AuthoritativeApplyPipeline.refine`)
 
-- `run_phase()` calls: **47**; distinct literal names: **47**; duplicate names: none
+- `run_phase()` calls: **46**; distinct literal names: **46**; duplicate names: none
 - dynamic-name calls: 0; conditional/loop calls: 0; feature-flagged calls: 9
 - direct operations on `update` (not through `run_phase`): 9; direct class-method calls outside `run_phase`: 6
 
@@ -31,53 +31,52 @@ Counts below are measured, not asserted anywhere in a test: `refine()` changes o
 
 | # | Phase name | Line | Feature flag | Dispatch | Conditional/loop |
 |---|---|---|---|---|---|
-| 1 | `trust_boundary` | 151 | - | AuthoritativeApplyPipeline._strip_untrusted_world_effects | no |
-| 2 | `actor_validity` | 152 | - | AuthoritativeApplyPipeline._resolve_actor_validity | no |
-| 4 | `known_places` | 179 | - | KnownPlacesPhase.apply | no |
-| 7 | `self_model` | 213 | ENABLE_SELF_MODEL_COGNITION | SelfModelUpdatePhase.apply | no |
-| 8 | `information_belief` | 222 | ENABLE_BELIEF_ASSIMILATION | InformationBeliefPhase.apply | no |
-| 9 | `information_intent_execution` | 228 | ENABLE_INFORMATION_INTENT_EXECUTION | InformationIntentExecutionPhase.execute | no |
-| 10 | `cooperation` | 238 | ENABLE_SOCIAL_COOPERATION | CooperationPhase.execute | no |
-| 11 | `contracts` | 243 | - | AuthoritativeApplyPipeline._resolve_contract_expirations | no |
-| 12 | `blacksmith` | 244 | - | BlacksmithSystem.enforce | no |
-| 13 | `faction_awareness` | 259 | - | _SU_fa | no |
-| 14 | `information_propagation` | 269 | ENABLE_INFORMATION_HUB_ACCUMULATION | _SU_ip | no |
-| 15 | `diplomatic_transitions` | 300 | - | _SU_dt | no |
-| 16 | `military_conflict` | 309 | - | MilitaryConflictPhase.execute | no |
-| 17 | `action_routing` | 317 | - | AuthoritativeApplyPipeline._route_action_intent | no |
-| 18 | `walk_ownership` | 318 | - | clear_orphaned_walks | no |
-| 19 | `position_swaps` | 319 | - | AuthoritativeApplyPipeline._resolve_position_swaps | no |
-| 20 | `movement_routing` | 320 | - | AuthoritativeApplyPipeline._route_movement_intent | no |
-| 21 | `combat_engagement` | 340 | ENABLE_COMBAT_ENGAGEMENT | CombatEngagementPhase.apply | no |
-| 22 | `danger_reports` | 342 | - | DangerReportPhase.apply | no |
-| 23 | `agreed_tasks` | 343 | - | AgreedTaskPhase.apply | no |
-| 24 | `interaction_routing` | 350 | - | AuthoritativeApplyPipeline._route_interaction_intent | no |
-| 25 | `interaction_enforcement` | 351 | - | InteractionSystem.enforce | no |
-| 26 | `building_sabotage` | 352 | - | BuildingSabotageSystem.resolve | no |
-| 27 | `town_resolution` | 357 | - | TownResolutionSystem.resolve | no |
-| 28 | `town_upkeep` | 358 | - | TownUpkeepSystem.resolve | no |
-| 29 | `world_dynamics` | 361 | - | WorldDynamicsSystem.resolve_dynamics | no |
-| 30 | `world_emergence` | 368 | ENABLE_WORLD_EMERGENCE | WorldEmergencePhase.execute | no |
-| 31 | `quest_rewards` | 376 | - | AuthoritativeApplyPipeline._resolve_quest_rewards | no |
-| 32 | `guild_visit` | 381 | ENABLE_GUILD_QUEST_GENERATION | GuildVisitPhase.resolve | no |
-| 33 | `guild_join` | 383 | - | GuildJoinPhase.resolve | no |
-| 34 | `shop` | 384 | - | ShopSystem.enforce | no |
-| 35 | `paid_information` | 388 | - | PaidInformationTransactionSystem.enforce | no |
-| 36 | `fight_record` | 392 | - | FightRecordPhase.resolve | no |
-| 37 | `resource_transactions` | 394 | - | AuthoritativeApplyPipeline._resolve_resource_transactions | no |
-| 38 | `evolution` | 398 | - | EvolutionSystem.evaluate | no |
-| 39 | `progression_conversion` | 404 | ENABLE_PROGRESSION_EVOLUTION | ProgressionConversionPhase.execute | no |
-| 40 | `strategic_intelligence` | 415 | - | let_go_of_dropped_rests | no |
-| 41 | `belief_staleness_decay` | 425 | - | BeliefCycleSystem.resolve_lead_staleness | no |
-| 42 | `lead_contradiction` | 426 | - | AuthoritativeApplyPipeline._enforce_lead_contradiction | no |
-| 43 | `near_death_hardening` | 427 | - | AuthoritativeApplyPipeline._apply_near_death_hardening | no |
-| 44 | `occupancy_resolution` | 429 | - | AuthoritativeApplyPipeline._resolve_occupancy_conflicts | no |
-| 45 | `lifecycle` | 431 | - | _resolve_death_transfers | no |
-| 46 | `groups` | 433 | - | AuthoritativeApplyPipeline._resolve_groups | no |
-| 47 | `clan_lifecycle` | 435 | - | AuthoritativeApplyPipeline._resolve_clan_lifecycle | no |
-| 48 | `expired_offers` | 442 | - | ContractService.reap_expired_offers | no |
-| 49 | `capacity_enforcement` | 444 | - | CapacityEnforcementPhase.enforce | no |
-| 50 | `faction_sentiment` | 458 | - | _SU_fs | no |
+| 1 | `trust_boundary` | 150 | - | AuthoritativeApplyPipeline._strip_untrusted_world_effects | no |
+| 2 | `actor_validity` | 151 | - | AuthoritativeApplyPipeline._resolve_actor_validity | no |
+| 3 | `known_places` | 157 | - | KnownPlacesPhase.apply | no |
+| 4 | `self_model` | 163 | ENABLE_SELF_MODEL_COGNITION | SelfModelUpdatePhase.apply | no |
+| 5 | `information_belief` | 172 | ENABLE_BELIEF_ASSIMILATION | InformationBeliefPhase.apply | no |
+| 6 | `information_intent_execution` | 178 | ENABLE_INFORMATION_INTENT_EXECUTION | InformationIntentExecutionPhase.execute | no |
+| 7 | `cooperation` | 188 | ENABLE_SOCIAL_COOPERATION | CooperationPhase.execute | no |
+| 8 | `contracts` | 193 | - | AuthoritativeApplyPipeline._resolve_contract_expirations | no |
+| 9 | `blacksmith` | 194 | - | BlacksmithSystem.enforce | no |
+| 10 | `faction_awareness` | 209 | - | _SU_fa | no |
+| 11 | `information_propagation` | 219 | ENABLE_INFORMATION_HUB_ACCUMULATION | _SU_ip | no |
+| 12 | `diplomatic_transitions` | 250 | - | _SU_dt | no |
+| 13 | `military_conflict` | 259 | - | MilitaryConflictPhase.execute | no |
+| 14 | `action_routing` | 267 | - | AuthoritativeApplyPipeline._route_action_intent | no |
+| 15 | `walk_ownership` | 268 | - | clear_orphaned_walks | no |
+| 16 | `position_swaps` | 269 | - | AuthoritativeApplyPipeline._resolve_position_swaps | no |
+| 17 | `movement_routing` | 270 | - | AuthoritativeApplyPipeline._route_movement_intent | no |
+| 18 | `combat_engagement` | 290 | ENABLE_COMBAT_ENGAGEMENT | CombatEngagementPhase.apply | no |
+| 19 | `danger_reports` | 292 | - | DangerReportPhase.apply | no |
+| 20 | `agreed_tasks` | 293 | - | AgreedTaskPhase.apply | no |
+| 21 | `interaction_routing` | 300 | - | AuthoritativeApplyPipeline._route_interaction_intent | no |
+| 22 | `building_sabotage` | 301 | - | BuildingSabotageSystem.resolve | no |
+| 23 | `town_resolution` | 306 | - | TownResolutionSystem.resolve | no |
+| 24 | `town_upkeep` | 307 | - | TownUpkeepSystem.resolve | no |
+| 25 | `world_dynamics` | 310 | - | WorldDynamicsSystem.resolve_dynamics | no |
+| 26 | `world_emergence` | 317 | ENABLE_WORLD_EMERGENCE | WorldEmergencePhase.execute | no |
+| 27 | `quest_rewards` | 325 | - | AuthoritativeApplyPipeline._resolve_quest_rewards | no |
+| 28 | `guild_visit` | 330 | ENABLE_GUILD_QUEST_GENERATION | GuildVisitPhase.resolve | no |
+| 29 | `guild_join` | 332 | - | GuildJoinPhase.resolve | no |
+| 30 | `shop` | 333 | - | ShopSystem.enforce | no |
+| 31 | `paid_information` | 337 | - | PaidInformationTransactionSystem.enforce | no |
+| 32 | `fight_record` | 341 | - | FightRecordPhase.resolve | no |
+| 33 | `resource_transactions` | 343 | - | AuthoritativeApplyPipeline._resolve_resource_transactions | no |
+| 34 | `evolution` | 347 | - | EvolutionSystem.evaluate | no |
+| 35 | `progression_conversion` | 353 | ENABLE_PROGRESSION_EVOLUTION | ProgressionConversionPhase.execute | no |
+| 36 | `strategic_intelligence` | 364 | - | let_go_of_dropped_rests | no |
+| 37 | `belief_staleness_decay` | 374 | - | BeliefCycleSystem.resolve_lead_staleness | no |
+| 38 | `lead_contradiction` | 375 | - | AuthoritativeApplyPipeline._enforce_lead_contradiction | no |
+| 39 | `near_death_hardening` | 376 | - | AuthoritativeApplyPipeline._apply_near_death_hardening | no |
+| 40 | `occupancy_resolution` | 378 | - | AuthoritativeApplyPipeline._resolve_occupancy_conflicts | no |
+| 41 | `lifecycle` | 380 | - | _resolve_death_transfers | no |
+| 42 | `groups` | 382 | - | AuthoritativeApplyPipeline._resolve_groups | no |
+| 43 | `clan_lifecycle` | 384 | - | AuthoritativeApplyPipeline._resolve_clan_lifecycle | no |
+| 44 | `expired_offers` | 391 | - | ContractService.reap_expired_offers | no |
+| 45 | `capacity_enforcement` | 393 | - | CapacityEnforcementPhase.enforce | no |
+| 46 | `faction_sentiment` | 407 | - | _SU_fs | no |
 
 ### 1.2 Direct operations on `update` that do not go through `run_phase()`
 
@@ -86,15 +85,15 @@ These are a separate counted unit: they transform the update between phases.
 
 | # | Line | Statement | Operation | Conditional/loop |
 |---|---|---|---|---|
-| 1 | 65 | assign | `replace` | if@L64 |
-| 2 | 67 | assign | `replace` | if@L66 |
-| 3 | 116 | assign | `replace` | no |
-| 4 | 348 | assign | `_publish_dirty_set` | no |
-| 5 | 375 | assign | `update.replace` | no |
-| 6 | 397 | assign | `update.replace` | no |
-| 7 | 412 | assign | `update.replace` | no |
-| 8 | 466 | assign | `update.replace` | no |
-| 9 | 469 | assign | `update.replace` | if@L467 |
+| 1 | 64 | assign | `replace` | if@L63 |
+| 2 | 66 | assign | `replace` | if@L65 |
+| 3 | 115 | assign | `replace` | no |
+| 4 | 298 | assign | `_publish_dirty_set` | no |
+| 5 | 324 | assign | `update.replace` | no |
+| 6 | 346 | assign | `update.replace` | no |
+| 7 | 361 | assign | `update.replace` | no |
+| 8 | 415 | assign | `update.replace` | no |
+| 9 | 418 | assign | `update.replace` | if@L416 |
 
 ### 1.3 Direct class-method calls made by `refine()` outside `run_phase()`
 
@@ -104,19 +103,19 @@ nested function. A structural heuristic: it finds services wired in directly, wh
 
 | # | Line | Call | Conditional/loop |
 |---|---|---|---|
-| 1 | 80 | `OccupancySnapshot.from_state` | if@L79 |
-| 2 | 112 | `StateUpdateCompactor.compact_with_metrics` | no |
-| 3 | 251 | `FactionDecisionPhase.execute` | no |
-| 4 | 360 | `EntityGenerator.for_state` | no |
-| 5 | 456 | `FactionSentimentService.derive_from_bond_updates` | no |
-| 6 | 457 | `FactionSentimentService.decay_stale_sentiments` | no |
+| 1 | 79 | `OccupancySnapshot.from_state` | if@L78 |
+| 2 | 111 | `StateUpdateCompactor.compact_with_metrics` | no |
+| 3 | 201 | `FactionDecisionPhase.execute` | no |
+| 4 | 309 | `EntityGenerator.for_state` | no |
+| 5 | 405 | `FactionSentimentService.derive_from_bond_updates` | no |
+| 6 | 406 | `FactionSentimentService.decay_stale_sentiments` | no |
 
 ## 2. Documented sources against the executable phases
 
 | Source | Path | Stated count | Names listed | Executable phases with no entry | Entries matching no executable phase |
 |---|---|---|---|---|---|
-| authoritative_pipeline_md | `docs/engine/authoritative_pipeline.md` | - | 41 | `known_places`, `information_propagation`, `danger_reports`, `agreed_tasks`, `fight_record`, `belief_staleness_decay`, `clan_lifecycle`, `faction_sentiment` | `gold_sink`, `active_contracts` |
-| d19_domain_phase_inventory | `docs/audits/D19_domain_phase_inventory.md` | 38 | 36 | `known_places`, `information_intent_execution`, `information_propagation`, `walk_ownership`, `danger_reports`, `agreed_tasks`, `town_upkeep`, `guild_visit`, `guild_join`, `fight_record`, `belief_staleness_decay`, `lead_contradiction`, `clan_lifecycle`, `faction_sentiment` | `adventure_decision`, `gold_sink`, `active_contracts` |
+| authoritative_pipeline_md | `docs/engine/authoritative_pipeline.md` | - | 40 | `known_places`, `information_propagation`, `danger_reports`, `agreed_tasks`, `fight_record`, `belief_staleness_decay`, `clan_lifecycle`, `faction_sentiment` | `gold_sink`, `active_contracts` |
+| d19_domain_phase_inventory | `docs/audits/D19_domain_phase_inventory.md` | 38 | 36 | `known_places`, `information_intent_execution`, `information_propagation`, `walk_ownership`, `danger_reports`, `agreed_tasks`, `town_upkeep`, `guild_visit`, `guild_join`, `fight_record`, `belief_staleness_decay`, `lead_contradiction`, `clan_lifecycle`, `faction_sentiment` | `adventure_decision`, `interaction_enforcement`, `gold_sink`, `active_contracts` |
 | codex_generator_note | `tools/agent_orchestration_codex_adapter/generator.py` | - | 0 | n/a (count only) | n/a (count only) |
 | subphase_domain_contracts_epic | `docs/plans/design_enhancement/subphase_domain_contracts_epic.md` | - | 0 | n/a (count only) | n/a (count only) |
 
@@ -129,7 +128,7 @@ Notes:
 
 ## 3. Declarations against the executable phases
 
-### 3.1 `PhaseDependencyGraph.PHASES` (31 names)
+### 3.1 `PhaseDependencyGraph.PHASES` (30 names)
 
 - In the pipeline but not in the graph: `known_places`, `faction_awareness`, `information_propagation`, `diplomatic_transitions`, `military_conflict`, `walk_ownership`, `danger_reports`, `agreed_tasks`, `guild_visit`, `guild_join`, `paid_information`, `fight_record`, `belief_staleness_decay`, `lead_contradiction`, `clan_lifecycle`, `expired_offers`, `faction_sentiment`
 - In the graph but not in the pipeline: `compactor`

@@ -27,6 +27,7 @@ AFTER = BEFORE.with_name("creature_milestone_after.json")
 ALL = "All kinds"
 LIMITS = ("pair_level_from", "apart_percent", "grown_level")
 RUNS = 3  # runs "before" and "after" are each taken over, and days of the trend
+FULL_HEALTH_ONLY = "Full health only: bodies that differ in strength, endurance, agility, perception or spirit do not show here."
 NOTE = "Only totals over all runs count, and a few points up or down are chance. Dead creatures count with their last level and full health."
 
 # ``Any`` below: blocks of summary.json and of the two files, a serialization boundary
@@ -163,6 +164,7 @@ def lines(days: Sequence[DailyRun], before: Optional[RunSet], after: Optional[Ru
         head.append("")
     out = head + _table(f"Pairs of the same kind, work and level that are {block['apart_percent']}% or more apart in full health",
                         heads, sides, [ALL, *paired], _apart)
+    out += [FULL_HEALTH_ONLY, ""]
     judged = None if after is None else [_side(run["growth"], limits, label_of) for run in after.runs]
     out += [_target_line(judged, target_percent), ""]
     out += _table(f"Creatures at level {block['grown_level']} or more (highest level)", heads, sides, [ALL, *names], _grown)
@@ -214,7 +216,7 @@ def _run_set(paths: Sequence[str]) -> RunSet:
     if len(paths) != RUNS:
         raise _RefusedError(f"--run is needed {RUNS} times, not {len(paths)}")
     given = [_run_of(path) for path in paths]
-    runs = sorted((entry for _, _, entry in given), key=lambda entry: entry["seeds"])
+    runs: List[Block] = sorted((entry for _, _, entry in given), key=lambda entry: entry["seeds"])
     seeds = [seed for entry in runs for seed in entry["seeds"]]
     if len({entry["run"] for entry in runs}) != RUNS:
         raise _RefusedError("a run is given twice")

@@ -39,7 +39,8 @@ home of the rules such a file follows. The test level and its placement are in
 | Scene check (rule 3) | `check_setup(state, arm)`, required by `run_with_control` |
 | Several kinds or seeds | `pytest.mark.parametrize` |
 
-A run made by these helpers does not depend on the host's speed. Do not build a `Kernel` in a scenario file:
+A run made by these helpers does not depend on the host's speed. A scene that changes something between
+two ticks steps `scenario_kernel` itself. Do not build a `Kernel` in a scenario file:
 `tests/tools/test_mechanic_scenarios_use_the_shared_runner.py` fails on a new one.
 
 Worked example: `test_a_hungry_body_eats_food_in_reach.py`.

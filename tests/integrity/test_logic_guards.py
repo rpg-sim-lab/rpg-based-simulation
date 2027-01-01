@@ -431,7 +431,6 @@ def test_subsystem_order_documentation():
 
         "BlacksmithSystem.enforce",
         "AuthoritativeApplyPipeline._route_interaction_intent",
-        "InteractionSystem.enforce",
 
         "AuthoritativeApplyPipeline._route_action_intent",
         "AuthoritativeApplyPipeline._apply_near_death_hardening",

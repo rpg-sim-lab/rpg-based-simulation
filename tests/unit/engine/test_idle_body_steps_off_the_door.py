@@ -11,6 +11,7 @@ from typing import Any, List, Tuple
 import pytest
 
 from src.content.perception_settings import perception_settings
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.active_goal_choice_trace import set_active_goal_choice_writer
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
@@ -31,7 +32,6 @@ from src.engine.decision.danger_reading import read_danger
 from src.engine.known_places import _building_place, with_known_places
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.tactical import TacticalDecisionSystem
-from src.engine.work_shift import SHIFT_START
 
 INN, FAR_INN = 10, 11
 DOOR = (20, 19)
@@ -116,7 +116,12 @@ def test_a_sleeper_and_a_lodger_start_no_walk():
     assert _walk_of(_decide(*_world(lodged))) is None
 
 
-@pytest.mark.parametrize("payload", [{"action": "WORK", SHIFT_START: 500}, {"action": "INTERACT", "target_id": 99}, {"action": "REST_AWAKE"}], ids=["shift", "gathering", "awake_rest"])
+def test_a_body_at_work_starts_no_walk():
+    body = replace(_body(), action=ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, 10), 500, 699))
+    assert _walk_of(_decide(*_world(body))) is None
+
+
+@pytest.mark.parametrize("payload", [{"action": "INTERACT", "target_id": 99}, {"action": "REST_AWAKE"}], ids=["gathering", "awake_rest"])
 def test_a_body_that_holds_an_act_starts_no_walk(payload):
     assert _walk_of(_decide(*_world(_holding(_body(), **payload)))) is None
 

@@ -568,6 +568,18 @@ own. The reason is to cut CI and check effort. Exceptions, and only these: Depen
 retro batches are not exceptions: they get a ticket of their own, or ride in the next agent-working implementation PR.
 `pr_render.py` keeps its ticketless path for the two exceptions and warns on stderr when it is used; nothing blocks.
 
+**PR size for RPG game code** (rpg-private#2 8274372529; the criteria are rpg-planner's reading). A delivery is a closed piece
+of logic, sized by judgement and not by a number of tickets, with one commit per ticket.
+- **Closed:** one plan, one shared core, one sentence says what it does in play, and the game is better even if nothing
+  follows.
+- **Too small:** it only makes sense with the next one, or it edits the same lines.
+- **Too big:** it has two cores, a fault could not be traced to one part, or one reviewer cannot hold it and one full check
+  cannot prove it. Each worker step still fits one run.
+- **Alone:** urgent repairs, groundwork that several others build on, and what may have to be taken back by itself.
+
+The evidence before a merge stays as in #1093 8024911069. A full-world comparison before the merge is allowed for the bundle
+on how a creature strikes only (rpg-private#2 8272353023).
+
 **Decisions named on role cards (TCK-20261114-ROLE-CARD-DECISION-CITATION-INDEX).** A PR that accepts or amends an ADR or other recorded decision lists the role cards it affects in its body and updates them in the same change. Take the list from `python3 -m tools.sessions.card_citation_check` (report-only, always exit 0): it names each card source that cites a decision this doc amends without citing this doc, with the seat ids to relaunch. The amending doc states what it amends in an optional frontmatter key `amends: [path#heading-slug, ...]` and gets an entry in `registries/session_decisions.yaml`; a card lists the names it uses under `## Cites`. `generate_agents --check` prints one advisory line when the check finds anything, and nothing otherwise. After the merge, lead relaunches or clears the named seats (`docs/guides/agent_session_reset_boundaries.md`, "After a card-changing merge").
 
 **SimQ coverage (owner decisions, #1093 7608097334, 8110827018 and 8111058491).** A PR whose diff touches `src/` names in `## SimQ coverage` the event it records for its new logic, then what SimQ still cannot see and, for each piece, whether it is worth measuring; or it says that the PR adds no new logic, and why. New logic worth measuring gets its event in the same PR, from the seat or worker that builds it: one event per change, not one per body per tick. If a score is wanted, a common-sense weight is enough, without tuning, a calibration run or new reference scores. A score that then falls badly with no clear cause is flagged in one line, and work moves on. "None, on purpose" is no longer an answer: the lint reports it as a warning and does not fail. No measurement run is needed for this section. `pr_render.py` writes `n/a: no src/ change` without `src/` and an UNFILLED placeholder with it; `pr_body_lint.py` reads the PR's changed files (`gh api .../pulls/N/files` in `pr-body-lint.yml`) and fails a template-shaped body of a `src/` PR whose section is absent, empty, still the placeholder, or still the `n/a: no src/ change` text from a body rendered before the branch's first `src/` commit; a PR with no `src/` path passes whatever the section says, and an unreadable file list warns and passes. An open `src/` PR made before this landed fails the lint on its next push until its body is re-rendered. The fresh-eyes reviewer judges whether what is written is right.
@@ -583,9 +595,8 @@ ticket filings, wording and small `tests/architecture` hotfixes. A second one th
 unless it unblocks a waiting seat; in that case its Review notes say `Standalone: <reason>`. A report-only line in the
 post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK): the close-check job reports a no-code PR when another no-code PR on its track merged in the last 24 h (the track is the branch prefix, else the one owning domain). It never blocks.
 
-**A step that changes no behaviour is its own PR by default** (owner, #1093 7951759750; no longer a merge condition,
-#1093 8024911069): a move, a rename or a new seam that gives the old answers merges before the step that changes behaviour.
-Such a PR changes `src/`, so the ride-along rule does not apply to it.
+**A step that changes no behaviour comes first**: a move, a rename or a new seam that gives the old answers is committed
+before the step that changes behaviour. Whether it is also a PR of its own follows "PR size for RPG game code".
 
 **Draft until reviewed; one full run at ready** (lead, 12-18, #1093 7836193209). Open a PR as a draft and keep it a draft until its
 review is recorded. Push review fixes to the draft, then mark it ready once. The heavy simulation lanes skip draft PRs (the Tools, static, type and code-health lanes still run, so tooling tickets keep testing on CI as draft PRs, owner #1093 7678196033)

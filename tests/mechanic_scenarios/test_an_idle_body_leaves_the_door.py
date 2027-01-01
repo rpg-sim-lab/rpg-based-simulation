@@ -17,7 +17,7 @@ from src.core.state import (
 )
 from src.engine.known_places import with_known_places
 from src.engine.service_prices import EAT_PRICE_GOLD
-from src.engine.work_shift import SHIFT_START
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from tests.helpers.scenario import ControlledRun, run_with_control
 from tests.unit.engine.lodging_kernel import INN_AT, INN_ID, REACH, hero
 
@@ -53,7 +53,7 @@ def _world(*bodies: EntityState, kind: str = "inn", hires: bool = False, walled:
 
 def _row(state: AuthoritativeState) -> dict[int, dict[str, Any]]:
     return {i: {"tile": (float(e.navigation.position[0]), float(e.navigation.position[1])), "hunger": e.biological.hunger, "gold": e.inventory.gold, "alive": e.combat.alive,
-                "action": (e.task.payload or {}).get("action"), "target": e.navigation.target, "wait_count": e.navigation.wait_count} for i, e in state.entities.items()}
+                "action": "WORK" if e.action is not None and e.action.action == "paid_shift" else (e.task.payload or {}).get("action"), "target": e.navigation.target, "wait_count": e.navigation.wait_count} for i, e in state.entities.items()}
 
 
 @contextmanager
@@ -139,7 +139,7 @@ def test_idle_holders_leave_the_doors_of_a_guild_too() -> None:
 def test_a_sleeper_and_a_worker_keep_their_door_while_the_act_lasts_and_the_idle_leave() -> None:
     def build() -> AuthoritativeState:
         return _world(_body(1, DOORS[0], "human", debt=60.0, payload={"action": "SLEEP"}),
-                      _body(2, DOORS[1], "goblin", payload={"action": "WORK", "target_id": INN_ID, SHIFT_START: 1}),
+                      replace(_body(2, DOORS[1], "goblin"), action=ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, INN_ID), 1, 200)),
                       _body(3, DOORS[2], "human"), _body(4, DOORS[3], "wolf"), hires=True)
 
     run = _run(build, 150, _holders_on_the_doors)

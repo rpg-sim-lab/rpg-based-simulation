@@ -6,6 +6,7 @@ Phase 9 — Simulation Analysis Runner.
 
 import time
 from typing import Dict, Any, List, Tuple, Optional
+from src.content_semantics.birth_talent import own_gift, with_birth_gift
 from src.domains.campaigns.schema import (
     CampaignSpec,
     CampaignResult,
@@ -67,7 +68,7 @@ class SimulationAnalysisRunner:
                 personality = build_personality_for_entity(i, Faction.HERO_GUILD.name.lower(), spec.seed)
                 builder.identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, class_id=class_id, traits=traits, occupation=role, personality=personality)
                 builder.combat(action_style=get_action_style_for_bravery(personality.bravery))
-                entities[i] = builder.build()
+                entities[i] = with_birth_gift(builder.build(), own_gift(spec.seed, i))
 
             state = AuthoritativeState(tick=0, seed=spec.seed, entities=entities)
         return state

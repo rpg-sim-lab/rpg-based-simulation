@@ -33,7 +33,6 @@ from src.core.state import (
     EquipmentComponent,
     EquipSlot,
     IdentityComponent,
-    InteractionComponent,
     InventoryComponent,
     ItemStack,
     LifecycleComponent,
@@ -60,7 +59,6 @@ from src.core.strategic import (
     TurningPointState,
 )
 from src.core.updates import EntityUpdate, SocialBondUpdate, SocialUpdate
-from src.systems.lifecycle_systems.genetics import GeneticProfile, GeneticsSystem
 from src.systems.social_systems.reputation import ReputationService
 
 
@@ -86,22 +84,6 @@ def _copy_list(value: Optional[Iterable]) -> list:
 
 def _copy_set(value: Optional[Iterable]) -> set:
     return set(value) if value is not None else set()
-
-
-# Mixes the world seed into the genetics combination seed; a prime far above any id or tick product, so two world seeds do not alias.
-_WORLD_SEED_COMBO_STRIDE = 2_147_483_647
-
-
-def _combined_genetics(
-    parent_ids: tuple, profiles: tuple, birth_tick: int, world_seed: Optional[int],
-) -> GeneticProfile:
-    """The child's profile: both parents' (a missing one falls back to an id-derived profile), combined with a seed from the ids and the birth tick, plus the world seed when one is given."""
-    a_profile = profiles[0] or GeneticsSystem.generate_profile_from_seed(parent_ids[0] or 0)
-    b_profile = profiles[1] or GeneticsSystem.generate_profile_from_seed(parent_ids[1] or 0)
-    combo_seed = (parent_ids[0] or 0) * 1_000_003 + (parent_ids[1] or 0) * 97 + birth_tick
-    if world_seed is not None:
-        combo_seed += world_seed * _WORLD_SEED_COMBO_STRIDE
-    return GeneticsSystem.combine_profiles(a_profile, b_profile, seed=combo_seed)
 
 
 def _with_float_attack_and_defence(combat: CombatComponent) -> CombatComponent:
@@ -156,7 +138,6 @@ class V2EntityBuilder:
         self._attributes = AttributeComponent()
         self._aptitude = AptitudeComponent()
         self._equipment = EquipmentComponent()
-        self._interaction = InteractionComponent()
         self._task = TaskComponent()
         self._stamina = StaminaComponent()
         self._self_model = SelfModelBundle()
@@ -222,7 +203,6 @@ class V2EntityBuilder:
         return EntityState(
             id=self._entity_id,
             kind=self._kind,
-            interaction=self._interaction,
             identity=self._identity,
             attributes=self._attributes,
             inventory=self._inventory,
@@ -641,7 +621,6 @@ class V2EntityBuilder:
         birth_tick: Optional[int] = None,
         birth_city_id: Optional[int] = None,
         reproduction_cooldowns: Optional[Dict[int, int]] = None,
-        genetic_profile: Optional[GeneticProfile] = None,
     ) -> V2EntityBuilder:
         current = self._lifecycle_to_dict()
 
@@ -662,7 +641,6 @@ class V2EntityBuilder:
             "birth_tick": birth_tick,
             "birth_city_id": birth_city_id,
             "reproduction_cooldowns": _copy_dict(reproduction_cooldowns) if reproduction_cooldowns is not None else None,
-            "genetic_profile": genetic_profile,
         }
 
         for key, value in updates.items():
@@ -687,26 +665,17 @@ class V2EntityBuilder:
         birth_city_id: Optional[int] = None,
         seed_familiarity: float = 0.8,
         seed_sentiment: float = 0.8,
-        parent_a_genetic_profile: Optional[GeneticProfile] = None,
-        parent_b_genetic_profile: Optional[GeneticProfile] = None,
         parent_a_public_reputation: Optional[float] = None,
         parent_b_public_reputation: Optional[float] = None,
-        world_seed: Optional[int] = None,
     ) -> V2EntityBuilder:
         """
         Populate the new entity's parentage/birth fields and seed its own
         cards for its parents. Parentless (natural-creature/magical)
         spawns pass no parent ids.
 
-        When at least one parent genetic profile is supplied, the child's
-        GeneticProfile is combined from both parents (missing parent profiles
-        fall back to a deterministic seed-derived profile, since no live spawn
-        path yet populates a parent's own genetic_profile). The parents' occupations
-        do not shape the combination.
-
         When both parent public_reputation values are supplied, the child's
         SocialComponent.public_reputation is seeded from their average (idea 53's
-        "starting echo") -- unlike genetics, this gate is AND, not OR: every
+        "starting echo"). The gate is AND, not OR: every
         entity's public_reputation always holds a real value, so there is no
         missing-value case to backfill via a fallback-generation function; supplying
         only one parent value is treated as "not enough to seed," falling back to
@@ -718,11 +687,6 @@ class V2EntityBuilder:
             birth_tick=birth_tick,
             birth_city_id=birth_city_id,
         )
-        if parent_a_genetic_profile is not None or parent_b_genetic_profile is not None:
-            self.lifecycle(genetic_profile=_combined_genetics(
-                (parent_a_entity_id, parent_b_entity_id), (parent_a_genetic_profile, parent_b_genetic_profile),
-                birth_tick, world_seed,
-            ))
         if parent_a_public_reputation is not None and parent_b_public_reputation is not None:
             combined_reputation = ReputationService.combine_public_reputation(
                 parent_a_public_reputation, parent_b_public_reputation
@@ -740,28 +704,6 @@ class V2EntityBuilder:
                     renewed_tick=birth_tick,
                 )
             self.social(cards=cards.values())
-        return self
-
-    def interaction(
-        self,
-        *,
-        target_node_id: Optional[int] = None,
-        progress: Optional[int] = None,
-        start_tick: Optional[int] = None,
-    ) -> V2EntityBuilder:
-        current = self._interaction_to_dict()
-
-        updates = {
-            "target_node_id": target_node_id,
-            "progress": progress,
-            "start_tick": start_tick,
-        }
-
-        for key, value in updates.items():
-            if value is not None:
-                current[key] = value
-
-        self._interaction = _component(InteractionComponent, **current)
         return self
 
     def task(
@@ -874,10 +816,6 @@ class V2EntityBuilder:
         self._equipment = component
         return self
 
-    def replace_interaction(self, component: InteractionComponent) -> V2EntityBuilder:
-        self._interaction = component
-        return self
-
     def replace_task(self, component: TaskComponent) -> V2EntityBuilder:
         self._task = component
         return self
@@ -925,9 +863,6 @@ class V2EntityBuilder:
 
     def _equipment_to_dict(self) -> Dict[str, Any]:
         return self._to_dict(self._equipment)
-
-    def _interaction_to_dict(self) -> Dict[str, Any]:
-        return self._to_dict(self._interaction)
 
     def _task_to_dict(self) -> Dict[str, Any]:
         return self._to_dict(self._task)

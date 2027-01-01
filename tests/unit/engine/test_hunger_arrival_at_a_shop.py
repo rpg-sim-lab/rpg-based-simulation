@@ -12,8 +12,11 @@ from src.ai.goals.opening_steps import opening_steps, work_in_reach
 from src.core.state import BuildingState, InventoryComponent, TaskComponent
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.building_arrival import building_arrival_update
-from src.engine.work_shift import SHIFT_START, SHIFT_TICKS, shift_held, work_update
-from tests.unit.engine.test_earn_shift import _consumers, _hall, _inn, _knows_inns, _knows_work, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.core.updates import StateUpdate
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
+from src.engine.work_shift import shift_held
+from tests.unit.engine.test_earn_shift import SHIFT_TICKS, _consumers, _hall, _inn, _knows_inns, _knows_work, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
 
 SHOP_ID = 12
 
@@ -140,10 +143,12 @@ def test_a_workplace_arrival_ends_the_project_of_a_body_that_can_pay_and_knows_n
 
 def test_a_shift_in_progress_is_not_cut_when_the_body_holds_the_price_from_the_start():
     ent = _worker(hunger=60.0, gold=5, pos=(20.0, 10.0))
-    ent = replace(ent, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "WORK", "target_id": 10, SHIFT_START: 500}))
     last = 500 + SHIFT_TICKS - 1
-    assert shift_held(ent, _state(ent, _hall(), tick=last - 1))
-    update = work_update(ent, ent.task.payload, last, _state(ent, _hall(), tick=last))[ent.id]
+    ent = replace(ent, action=ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, 10), 500, last),
+                  task=TaskComponent(work_kind="ENTITY_ACT", payload={}))
+    hall = replace(_hall(), position=(21.0, 10.0))  # beside the worker
+    assert shift_held(ent)
+    update = BodyActionPhase.run(_state(ent, hall, tick=last), StateUpdate()).entity_updates[ent.id]
     assert [t.transfer_kind for t in update.resource_transfers] == ["WAGE"]
 
 

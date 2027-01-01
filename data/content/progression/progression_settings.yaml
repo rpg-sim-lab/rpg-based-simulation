@@ -33,7 +33,7 @@
 #   kind_word: the name a species' attribute_tendencies uses for an open attribute, when it is not the attribute's own.
 #   wits: each reason's multiplier by the kind's wits (undeclared = small). height_ratio: an attribute over this many times the
 #   others' average is slowed. least_reason: the least difference of push for the level_up event to name a reason.
-# skill_unlocks: level -> the skills learned on reaching it (LevelingService.get_unlocked_skills).
+# skill_unlocks: level -> the skills offered from that level on (src/content/skills.py level_offers); a body learns one if it meets the skill row's `requires`.
 # largest_stamina_*: a body's largest stamina = largest_stamina_base + largest_stamina_per_endurance x its endurance above largest_stamina_counted_from
 #   (never below the base), endurance as the body acts with it (src/content/progression_settings.largest_stamina). A body being made is given it from its own
 #   endurance: the classes a spawn table names and a newborn give none.
@@ -82,6 +82,20 @@
     least_reason: 0.1
     rounding_step: 0.618
     rounding_least: 0.01
+  birth_talent:
+    # The ranks a body can be born with, lowest first: odds is the weight of its own roll, extra_points what it adds a level.
+    ranks:
+      - {name: common, odds: 600, extra_points: 0}
+      - {name: promising, odds: 250, extra_points: 1}
+      - {name: gifted, odds: 110, extra_points: 2}
+      - {name: excellent, odds: 35, extra_points: 3}
+      - {name: legendary, odds: 5, extra_points: 5}
+    # The chance that a child takes after its better parent, else the other one.
+    takes_after_better: 0.7
+    # The chance that it gets the rank that parent hands on, else one rank less.
+    keeps_rank: 0.5
+    # A parent above this rank hands on only this one, so the ranks above are only ever rolled.
+    highest_handed_on: excellent
   attribute_gain_per_level:
     vitality: 3
     strength: 3

@@ -120,6 +120,7 @@ class EntityCarryForward:
                        it; a survivor missing last_position falls back to a deterministic
                        per-entity search origin at reconstruction, never a shared constant.
       learned       <- entity.self_model.knowledge.learned (M1 item 2): what the body learned from its own fights.
+      birth_rank    <- entity.lifecycle.birth_gift.rank; empty for no gift and for records from before the field, never rolled anew.
       kind          <- entity.kind (TCK-20260911-CAMPAIGN-SURVIVOR-IDENTITY-NOT-RESTORED-ON-
                        RECONSTRUCTION). The species id (M1 step 4). Empty string for pre-existing records
                        serialized before this field existed; reconstruction refuses such a record
@@ -181,6 +182,7 @@ class EntityCarryForward:
     known_recipes: Tuple[str, ...] = ()
     occupation: Optional[str] = None  # M1: the role label (IdentityComponent.occupation); None = none
     learned: Tuple[dict, ...] = ()  # M1 item 2: the learned ratings (LearnedRating.to_canonical_dict), in key order; () = none
+    birth_rank: str = ""  # the birth gift's rank; "" = no gift
 
     def to_dict(self) -> dict:
         res = {
@@ -192,6 +194,7 @@ class EntityCarryForward:
             "alive": self.alive,
             "last_position": list(self.last_position) if self.last_position is not None else None,
             "kind": self.kind,
+            "birth_rank": self.birth_rank,
             "role": self.role,
             "faction": self.faction,
             "properties": self.properties,
@@ -224,6 +227,7 @@ class EntityCarryForward:
             alive=d["alive"],
             last_position=tuple(raw_pos) if raw_pos is not None else None,
             kind=d.get("kind", ""),
+            birth_rank=d.get("birth_rank", ""),
             role=_required_key(d, "role"),
             faction=_required_key(d, "faction"),
             properties=d.get("properties", {}),

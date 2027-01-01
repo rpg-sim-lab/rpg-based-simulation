@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 
 from src.core.enums import ReasonCode
 from src.core.updates import (
-    InteractionUpdate,
     NavigationUpdate,
     RejectionEvent,
 )
@@ -85,7 +84,6 @@ class ActorValidityPhase:
 
             has_task = entity_update.task is not None
             has_resource_transfer = bool(entity_update.resource_transfers)
-            has_interaction = entity_update.interaction is not None
             has_combat_proposal = (
                 entity_update.combat is not None
                 and (
@@ -99,7 +97,6 @@ class ActorValidityPhase:
                 or has_direct_movement
                 or has_task
                 or has_resource_transfer
-                or has_interaction
                 or has_combat_proposal
             )
 
@@ -119,12 +116,6 @@ class ActorValidityPhase:
                 failure_reason=reason,
             )
 
-            clean_interaction = None
-            if entity_update.interaction is not None:
-                clean_interaction = InteractionUpdate(
-                    reset=True,
-                )
-
             refined_entity_updates[entity_id] = replace(
                 entity_update,
                 task=None,
@@ -132,7 +123,6 @@ class ActorValidityPhase:
                 new_position=None,
                 moved_this_tick=False,
                 resource_transfers=[],
-                interaction=clean_interaction,
                 combat=None,
                 readiness_delta=0.0, readiness_bonus=0.0,
             )

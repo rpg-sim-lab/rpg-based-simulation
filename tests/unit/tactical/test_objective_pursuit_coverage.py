@@ -140,8 +140,8 @@ def test_objective_kind_reach_resource_produces_executable_action():
     assert update.task is None, (
         "REACH_RESOURCE objective fired a harvest/interact task while still > 1.0 away from the node"
     )
-    assert update.interaction is None, (
-        "REACH_RESOURCE objective fired an interaction update while still > 1.0 away from the node"
+    assert update.action is None, (
+        "REACH_RESOURCE objective wrote an action record while still > 1.0 away from the node"
     )
 
 
@@ -230,7 +230,7 @@ def test_reach_location_arrival_behavior_unchanged():
     assert update_node.task is not None
     assert update_node.task.work_kind_set == "ENTITY_ACT"
     assert update_node.task.payload_set == {"action": "INTERACT", "target_id": node.id}
-    assert update_node.interaction is None  # the held act starts the work and the interaction phase advances it
+    assert update_node.action is None  # the request starts the action in the action step
 
     tavern = BuildingState(id=701, kind="tavern", position=(20.0, 20.0))
     obj_eat = ObjectiveState(
@@ -258,7 +258,7 @@ def test_reach_location_arrival_behavior_unchanged():
     # world declares; reachable only by a fabricated REACH_LOCATION target like this one).
     assert update_eat.entity_id == 2
     assert update_eat.navigation is None
-    assert update_eat.interaction is None
+    assert update_eat.action is None
     assert update_eat.task is None
     assert update_eat.strategic is not None
     assert update_eat.strategic.current_project_id_set == ""
@@ -312,7 +312,7 @@ def test_reach_location_arrival_behavior_unchanged():
 
     assert update_rest.entity_id == 3
     assert update_rest.navigation is None
-    assert update_rest.interaction is None
+    assert update_rest.action is None
     assert update_rest.task is not None
     assert update_rest.task.work_kind_set == "ENTITY_ACT"
     assert update_rest.task.payload_set == {"action": "REST", "target_id": inn.id}

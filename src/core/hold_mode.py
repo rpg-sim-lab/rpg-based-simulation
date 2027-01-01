@@ -27,7 +27,9 @@ def effective_movement_mode(entity: Any, ent_upd: Optional[Any]) -> MovementMode
 
 
 def action_task_is_live(entity: Any, ent_upd: Optional[Any]) -> bool:
-    """True when an action task (``ENTITY_ACT`` with a non-empty payload) is in force after this tick's pending update."""
+    """True when an action task (``ENTITY_ACT`` with a non-empty payload) is in force after this tick's pending update, or an action record runs."""
+    if entity.action is not None:
+        return True
     task_upd = getattr(ent_upd, "task", None) if ent_upd is not None else None
     kind = task_upd.work_kind_set if task_upd is not None and task_upd.work_kind_set is not None else entity.task.work_kind
     payload = task_upd.payload_set if task_upd is not None and task_upd.payload_set is not None else entity.task.payload

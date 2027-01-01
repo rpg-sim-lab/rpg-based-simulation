@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     )
     from src.engine.intent.action_intent import ActionIntent
     from src.engine.policy import GovernorPolicy
+from src.core.action_record import ActionUpdate
 from src.core.dirty import DirtySet
 from src.core.enums import LevelUpReason
 from src.core.giveup_records import GiveUpRecord
@@ -32,7 +33,6 @@ from src.core.state import ItemInstance, ItemStack, LifeStage  # noqa: F401  (It
 from src.core.update_models.body import (  # noqa: F401  (re-exported)
     AttributeUpdate,
     BiologicalUpdate,
-    InteractionUpdate,
     LifecycleUpdate,
     RewardUpdate,
     TaskUpdate,
@@ -221,6 +221,7 @@ class IdentityUpdate:
     territory_maturity_delta: float = 0.0
     occupation_set: Optional[str] = None  # a content role id (roles.yaml), never an EntityRole name (item 8 stage 8a)
     level_growth: Optional[LevelGrowth] = None  # set on a level-up, for the level_up event; never applied to state
+    skill_sources: Tuple[Tuple[str, str], ...] = ()  # (skill_id, source) of this tick's learned skills, for the skill_unlocked event; never applied to state
 
     def is_noop(self) -> bool:
         return (self.role_set is None and self.faction_set is None and not self.recipes_learned and
@@ -248,7 +249,9 @@ class IdentityUpdate:
         if other.veterancy_points_delta != 0: changes["veterancy_points_delta"] = self.veterancy_points_delta + other.veterancy_points_delta
         if other.breakthroughs_add: changes["breakthroughs_add"] = sorted(set(self.breakthroughs_add + other.breakthroughs_add))
         if other.unspent_ap_delta != 0: changes["unspent_ap_delta"] = self.unspent_ap_delta + other.unspent_ap_delta
-        if other.learned_skills: changes["learned_skills"] = sorted(set(self.learned_skills + other.learned_skills))
+        if other.learned_skills:
+            changes["learned_skills"] = sorted(set(self.learned_skills + other.learned_skills))
+            changes["skill_sources"] = tuple(sorted(set(self.skill_sources + other.skill_sources)))
         if other.traits_add: changes["traits_add"] = sorted(set(self.traits_add + other.traits_add))
         if other.traits_remove: changes["traits_remove"] = sorted(set(self.traits_remove + other.traits_remove))
         if other.cooldown_updates: changes["cooldown_updates"] = {**self.cooldown_updates, **other.cooldown_updates}
@@ -292,6 +295,18 @@ def _experience_changes(mine: Optional[NavigationExperienceUpdate], theirs: Opti
     return {"navigation_experience": mine.merge(theirs) if mine else theirs}
 
 
+def _action_is_noop(update: Optional[ActionUpdate]) -> bool:
+    """True when there is no action record update, or it neither sets nor clears."""
+    return update is None or update.is_noop()
+
+
+def _action_changes(mine: Optional[ActionUpdate], theirs: Optional[ActionUpdate]) -> Dict[str, Any]:
+    """The merge change for the action record update: ``theirs`` merged under ``mine`` when ``theirs`` holds anything, else no change."""
+    if theirs is None or theirs.is_noop():
+        return {}
+    return {"action": mine.merge(theirs) if mine else theirs}
+
+
 @dataclass(frozen=True, slots=True)
 class EntityUpdate:
     """
@@ -306,7 +321,6 @@ class EntityUpdate:
     readiness_delta: float = 0.0
     readiness_bonus: float = 0.0  # what a paid service gives; kept apart from the costs, which are taken first
     active: Optional[bool] = None
-    interaction: Optional[InteractionUpdate] = None
     resource_transfers: List[ResourceTransferIntent] = field(default_factory=list)
     identity: Optional[IdentityUpdate] = None
     attributes: Optional[AttributeUpdate] = None
@@ -349,6 +363,8 @@ class EntityUpdate:
     # no patch applies it. Stripped from raw workers. Outside this class, the resolver that writes it and that strip, only src/observability may read it: it is never
     # an input to a rule.
     xp_credits: Tuple[XpCredit, ...] = ()
+    # What the body is doing: written only by the authoritative action step, applied by action_apply.apply_action_update. Stripped from raw workers.
+    action: Optional[ActionUpdate] = None
 
     def has_fight_bookkeeping(self) -> bool:
         """It carries fight-record bookkeeping (blows routed by FightRecordPhase, the record's end, or what the fight taught)."""
@@ -361,7 +377,7 @@ class EntityUpdate:
     def is_noop(self) -> bool:
         return (self.kind_set is None and self.new_position is None and 
                 not self.moved_this_tick and self.readiness_delta == 0.0 and self.readiness_bonus == 0.0 and
-                self.active is None and (self.interaction is None or self.interaction.is_noop()) and 
+                self.active is None and
                 not self.resource_transfers and not self.has_tick_bookkeeping() and (self.identity is None or self.identity.is_noop()) and 
                 (self.attributes is None or self.attributes.is_noop()) and 
                 (self.inventory is None or self.inventory.is_noop()) and 
@@ -380,7 +396,7 @@ class EntityUpdate:
                 (self.status_effect_update is None or self.status_effect_update.is_noop()) and
                 self.group_id_set is None and self.self_model_bundle_set is None and
                 self.cognition_bundle_set is None and not self.intent_results and
-                self.pending_action_intent is None and _experience_is_noop(self.navigation_experience) and
+                self.pending_action_intent is None and _experience_is_noop(self.navigation_experience) and _action_is_noop(self.action) and
                 not self.property_updates)
 
     def merge(self, other: EntityUpdate) -> EntityUpdate:
@@ -396,7 +412,6 @@ class EntityUpdate:
         if other.moved_this_tick: changes["moved_this_tick"] = True
         if other.readiness_delta != 0.0: changes["readiness_delta"] = self.readiness_delta + other.readiness_delta
         if other.active is not None: changes["active"] = other.active
-        if other.interaction: changes["interaction"] = self.interaction.merge(other.interaction) if self.interaction else other.interaction
         if other.resource_transfers: changes["resource_transfers"] = self.resource_transfers + other.resource_transfers
         if other.has_tick_bookkeeping(): changes.update(xp_credits=self.xp_credits + other.xp_credits, fight_blows=self.fight_blows + other.fight_blows, fight_record_clear=self.fight_record_clear or other.fight_record_clear, learned_set=self.learned_set + other.learned_set)
         if other.identity: changes["identity"] = self.identity.merge(other.identity) if self.identity else other.identity
@@ -421,6 +436,7 @@ class EntityUpdate:
         if other.intent_results: changes["intent_results"] = self.intent_results + other.intent_results
         if other.pending_action_intent is not None: changes["pending_action_intent"] = other.pending_action_intent
         changes.update(_experience_changes(self.navigation_experience, other.navigation_experience))
+        changes.update(_action_changes(self.action, other.action))
         if other.property_updates: changes["property_updates"] = {**self.property_updates, **other.property_updates}
         return replace(self, **changes)
 

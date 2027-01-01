@@ -5,10 +5,10 @@ Real, empirically confirmed (not assumed): a live 600-tick Kernel.tick_once() ru
 produces real births (new entities with lifecycle.parent_a_entity_id/parent_b_entity_id set) -- no
 fixed low tick budget was picked blindly; 600 was chosen after confirming the entity count actually
 grows within it. `PopulationCohort.migration_threshold` (src/domains/demographics/cohort.py) is
-asserted directly as a static field default. The real birth's genetic_profile is asserted to be a
-correct GeneticsSystem.combine_profiles() blend of both real parents' own profiles, each component
-within [0.8, 1.3] (src/systems/lifecycle_systems/genetics.py) -- a regression-catching comparison
-against the real function, not a bare range check.
+asserted directly as a static field default. The real birth's child is asserted to have a birth gift
+whose rank is one of the data's: its own roll, or what a parent handed on, so no lower than one rank
+under what the lower parent hands on (src/content_semantics/birth_talent.py). The birth test keeps its old
+name, which tools/test_architecture/slow_known_reds.yaml matches.
 """
 from __future__ import annotations
 
@@ -16,10 +16,11 @@ import pytest
 
 from tools.calibrate_simq import _load_world_state
 from src.config.profiles import PROD_SMALL
+from src.content.progression_settings import progression_settings
+from src.content_semantics.birth_talent import own_gift
 from src.domains.demographics.cohort import PopulationCohort
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 
 # Births are unflagged (M1): the run needs no flag, only enough ticks for a pair at the friend line to conceive and carry to term.
 # 250 -> 3000 (owner #715 7158923490): a birth is its pregnancy's due tick, 2400 ticks after the conception; measured on this world and seed (42), the first
@@ -61,17 +62,17 @@ def test_a_real_birth_produces_a_correctly_blended_genetic_profile_within_range(
         f"{_RUN_TICKS} ticks (empirically confirmed reachable at this budget before writing this test)"
     )
 
-    profile = born_entity.lifecycle.genetic_profile
-    assert profile is not None, "a real birth must carry a real, non-null genetic_profile"
-    for attr in ("strength_mult", "agility_mult", "intelligence_mult", "wisdom_mult", "constitution_mult", "charisma_mult"):
-        val = getattr(profile, attr)
-        assert 0.8 <= val <= 1.3, f"{attr}={val} must fall within the real [0.8, 1.3] genetic range"
+    rules = progression_settings().birth_talent
+    ranks = [row.name for row in rules.ranks]  # lowest first
+    gift = born_entity.lifecycle.birth_gift
+    assert gift is not None and gift.rank in ranks, "a real birth must carry a birth gift with a rank of the data"
 
-    parent_a = kernel.state.entities.get(born_entity.lifecycle.parent_a_entity_id)
-    parent_b = kernel.state.entities.get(born_entity.lifecycle.parent_b_entity_id)
-    if parent_a is not None and parent_b is not None and parent_a.lifecycle.genetic_profile and parent_b.lifecycle.genetic_profile:
-        avg_strength = (parent_a.lifecycle.genetic_profile.strength_mult + parent_b.lifecycle.genetic_profile.strength_mult) / 2.0
-        assert abs(profile.strength_mult - avg_strength) <= 0.5, (
-            "child's strength_mult must be a real blend of both real parents' own profiles, "
-            "not an unrelated independently-drawn value"
+    if gift != own_gift(kernel.state.seed, born_entity.id):
+        lifecycle = born_entity.lifecycle
+        parents = [kernel.state.entities.get(i) for i in (lifecycle.parent_a_entity_id, lifecycle.parent_b_entity_id)]
+        # A parent without a gift counts as the lowest rank, and so does one no longer in the state.
+        lower = min(ranks.index(p.lifecycle.birth_gift.rank) if p is not None and p.lifecycle.birth_gift else 0 for p in parents)
+        highest = ranks.index(rules.highest_handed_on)
+        assert max(min(lower, highest) - 1, 0) <= ranks.index(gift.rank) <= highest, (
+            f"rank {gift.rank!r} is neither the child's own roll nor what a parent can hand on"
         )

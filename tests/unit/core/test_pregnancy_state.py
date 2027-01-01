@@ -6,6 +6,7 @@ import pickle
 
 import pytest
 
+from src.core.birth_gift import BirthGift
 from src.core.builder import V2EntityBuilder
 from src.core.pregnancy import PregnancyState
 from src.core.state import AuthoritativeState, RegionState
@@ -15,10 +16,9 @@ from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine.apply import ApplyPath
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.checkpoint_fields import FIELD_RULES, fill_missing_fields
-from src.systems.lifecycle_systems.genetics import GeneticProfile
 from src.systems.lifecycle_systems.lifecycle import LifecycleSystem
 
-_PREGNANCY = PregnancyState(father_entity_id=2, conceived_tick=30, due_tick=2430, litter_size=2, father_genetic_profile=GeneticProfile(strength_mult=1.1))
+_PREGNANCY = PregnancyState(father_entity_id=2, conceived_tick=30, due_tick=2430, litter_size=2, father_gift=BirthGift("gifted"))
 
 
 def _mother(eid=1, pregnancy=None):

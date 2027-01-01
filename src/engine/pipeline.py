@@ -18,7 +18,6 @@ from src.engine.cadence import SystemCadence as DefaultCadence, should_run
 from src.engine.blacksmith import BlacksmithSystem
 from src.engine.engagement_candidates import select_engagement_candidate
 from src.engine.power_judgement import judge_power
-from src.engine.interaction import InteractionSystem
 from src.engine.interruption import woken_ids
 from src.engine.known_places import KnownPlacesPhase
 from src.engine.danger_reports import DangerReportPhase
@@ -295,11 +294,10 @@ class AuthoritativeApplyPipeline:
 
         # --- Phase 4: Interaction & World Effects ---
         t_start = time.perf_counter_ns()
-        # InteractionSystem and TownResolution need an accurate dirty set
+        # The action step and TownResolution need an accurate dirty set
         update = _publish_dirty_set(state, update, dirty_builder)
         
         update = run_phase("interaction_routing", update, lambda u: AuthoritativeApplyPipeline._route_interaction_intent(state, u))
-        update = run_phase("interaction_enforcement", update, lambda u: InteractionSystem.enforce(state, u))
         update = run_phase("building_sabotage", update, lambda u: BuildingSabotageSystem.resolve(state, u))
         costs["interaction"] = (time.perf_counter_ns() - t_start) / 1e6
 
@@ -478,8 +476,8 @@ class AuthoritativeApplyPipeline:
 
     @staticmethod
     def _route_interaction_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
-        from src.engine.pipeline_phases.interactions import InteractionPhase
-        return InteractionPhase.advance_held_gathering(state, InteractionPhase.route_interaction_intent(state, update))
+        from src.engine.pipeline_phases.body_actions import BodyActionPhase
+        return BodyActionPhase.run(state, update)  # after walks and blows; one step, so the live-signal clock reads stay
 
     @staticmethod
     def _route_action_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:

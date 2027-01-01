@@ -1,0 +1,20 @@
+# data/content/actions/action_rows.yaml
+# One row per action (catalog family `action_rows`, schema ActionRowDefinition). In the catalog fingerprint. A wrong name or an impossible number stops the load.
+#   sort             what happens at the end; a name the code knows: take | work
+#   ticks            length in ticks, or `from_target` (the thing's own row says it)
+#   quicker_with     the body attribute that shortens it; left out = none
+#   per_point, most  share a point above 5 saves, and the limit; left out = the common values (action_settings.yaml)
+#   stamina_per_tick price of one tick
+#   bar              waits | fills while it lasts
+#   hit_share, hit_points  a hit this hard in one tick stops it (share of health, points); left out = never
+#   serves_need      hunger | fatigue: the need it stills; left out = none
+#   when_stopped     lost | part (the part done counts)
+#   part_worth       only with `part`: how much of the part done counts (1 = all)
+#   head_start       left out = the common value
+# Gathering from a resource node (world/resources.yaml names each kind's row), picking up, looting and paid work (paid_shift) run on these rows.
+# A stopped shift pays the part done: ticks done / ticks x part_worth of the wage, cut down to whole coins.
+- {id: harvest_heavy, sort: take, ticks: from_target, quicker_with: strength, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
+- {id: harvest_light, sort: take, ticks: from_target, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
+- {id: pick_up, sort: take, ticks: 10, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
+- {id: loot, sort: take, ticks: 10, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
+- {id: paid_shift, sort: work, ticks: 200, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: part, part_worth: 1.0}

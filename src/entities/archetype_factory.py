@@ -12,10 +12,12 @@ from src.content.life_stages import start_of
 from src.content.progression_settings import largest_stamina
 from src.content.schema import EntityArchetypeDefinition
 from src.content.species_senses import require_species_sense_profile
+from src.content_semantics.birth_talent import own_gift, with_birth_gift
 from src.content_semantics.personality import (
     build_personality_for_entity,
     get_action_style_for_bravery,
 )
+from src.core.birth_gift import BirthGift
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole
 from src.core.life_span import LifeOrigin
@@ -24,7 +26,6 @@ from src.core.navigation_component import with_home_given
 from src.core.state import (
     CombatComponent,
     EntityState,
-    GeneticProfile,
     IdentityComponent,
     LifecycleComponent,
     NavigationComponent,
@@ -69,15 +70,14 @@ def newborn_home(mother: Any, kind: Optional[str], birth_tile: Tuple[float, floa
 
 @dataclass(frozen=True)
 class NewbornBirth:
-    """The birth event a newborn is built for: its two parents (and their genetic profiles, resolved by the caller because birth_record() combines genetics only when a profile is supplied and first-generation parents carry none), and where, when and under which world seed it is born."""
+    """The birth event a newborn is built for: its two parents, where, when and under which world seed it is born, and the birth gift the caller worked out for it."""
 
     mother: EntityState
     mate: EntityState
     position: tuple[float, float]
     tick: int
     seed: int
-    mother_genetics: GeneticProfile
-    mate_genetics: GeneticProfile
+    gift: Optional[BirthGift]
     home_region_id: Optional[str] = None
     newborn_role: EntityRole = EntityRole.CITIZEN  # the mother's archetype declaration (`declared_newborn_role`); a mother with none gets the no-archetype default
 
@@ -193,7 +193,7 @@ class ArchetypeEntityFactory:
 
         entity = with_home_given(builder.build(), spawn.current_tick)
 
-        return _with_spawn_state(entity, items, contract, spawn)
+        return with_birth_gift(_with_spawn_state(entity, items, contract, spawn), own_gift(seed, entity_id))
 
     def build_risen(self, entity_id: int, contract: ResolvedEntityRuntimeContract, position: tuple[float, float], tick: int, seed: int) -> EntityState:
         """A risen subject (M1 risen origin, STR-02): the species' risen archetype built as an ADULT with no occupation and no parents. Nothing of the dead
@@ -239,17 +239,13 @@ class ArchetypeEntityFactory:
             )
             .navigation(home_position=anchor, leash_radius=leash)
             .strategic(home_region_id=birth.home_region_id)
-            .birth_record(
-                parent_a_entity_id=mother.id, parent_b_entity_id=mate.id, birth_tick=birth.tick,
-                parent_a_genetic_profile=birth.mother_genetics, parent_b_genetic_profile=birth.mate_genetics,
-                world_seed=birth.seed,
-            )
+            .birth_record(parent_a_entity_id=mother.id, parent_b_entity_id=mate.id, birth_tick=birth.tick)
             .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule)
             .replace_self_model(default_self_model())
             .life(start_of(contract.kind, LifeOrigin.NEWBORN, f"birth of entity {entity_id}"))
             .build()
         )
-        return with_home_given(newborn, birth.tick)
+        return with_birth_gift(with_home_given(newborn, birth.tick), birth.gift)
 
 
 def _newborn_properties(contract: ResolvedEntityRuntimeContract, mother: EntityState) -> dict:
@@ -285,10 +281,10 @@ def _replace_inventory(entity: EntityState, inv: InventoryComponent) -> EntitySt
     return EntityState(
         id=entity.id,
         kind=entity.kind,
-        interaction=entity.interaction,
         identity=entity.identity,
         attributes=entity.attributes,
         inventory=inv,
+        action=entity.action,
         strategic=entity.strategic,
         social=entity.social,
         biological=entity.biological,
@@ -311,7 +307,6 @@ def _replace_lifecycle(entity: EntityState, *, active: bool) -> EntityState:
     return EntityState(
         id=entity.id,
         kind=entity.kind,
-        interaction=entity.interaction,
         identity=entity.identity,
         attributes=entity.attributes,
         inventory=entity.inventory,
@@ -319,6 +314,7 @@ def _replace_lifecycle(entity: EntityState, *, active: bool) -> EntityState:
         social=entity.social,
         biological=entity.biological,
         lifecycle=lc,
+        action=entity.action,
         aptitude=entity.aptitude,
         combat=entity.combat,
         equipment=entity.equipment,

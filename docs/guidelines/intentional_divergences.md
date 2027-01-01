@@ -64,6 +64,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
 - **Subsystem**: Grid / Interaction
 - **Old Behavior**: Legacy engine allowed "instant-harvest" bugs under specific tick conditions or race timings where the channeled duration was not strictly enforced before update application.
 - **New Behavior**: `InteractionSystem.enforce` strictly verifies that `progress >= duration` before adding items to inventory. Aborts occur if the entity moves or interacts with another target.
+- **Note**: that step is gone; the same law is now held by the action record, see 2.349.
 - **Rationale**: **Bug Fix**. Prevents exploitation of timing bugs and ensures the "Channeling Law" is absolute.
 - **Verification**: `tests/parity/test_resource_interaction_parity.py`
 
@@ -4668,6 +4669,25 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: levels now raise perception, so a body that grows it is also surer about an opponent's strength (that rule is unchanged). Perception does not change how many leads a body holds: the code that would derive that limit has no caller. At medium wits one push of 0.3 alone (fights, or wounds) no longer moves a point between strength and vitality over a level. All numbers are first values.
 - **Verification**: `tests/mechanic_scenarios/test_a_keen_body_notices_an_enemy_at_night_through_kernel.py`, `tests/unit/world/test_perception_reach.py`.
 
+### 2.349 A Body Has One Record Of What It Is Doing, And A Taking Or A Shift Takes Its Time (ch03 sections 3 and 4; ch04, "Standing Needs Escalate"; owner #1093 8171370268, 8171585807; TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING; supersedes the enforce step of 2.1)
+
+- **Legacy Behavior**: a harvest was a counter on a part of the body, a shift a start tick hidden in the task, and looting followed from walking onto a thing, also from a distance. A shift stopped before its end paid nothing.
+- **New Behavior**: one record per body (what, with what, since, until) and one data row per action; the effect comes at the end. What a player sees differently:
+  - a body takes things only where it walked for a goal; passing over a thing takes nothing;
+  - gathering starts at the body's next decision after it arrives;
+  - a hungry body at its carcass eats first;
+  - a shift stopped early pays the part done;
+  - of two bodies at one thing, the earlier starter gets it;
+  - an exhausted body sleeps before a shift it cannot finish;
+  - a body that carries food it can eat sets out for no step that earns money for a meal (no sale, no shift), so it also sells no surplus while it carries food; one that gets food on its way there still finishes that visit;
+  - a save made in the middle of a harvest or a shift loads with an idle body;
+  - a body at work does not reconsider its plan at its usual turns: only on a new danger report, on a need come to press, and when its action ends or stops; a changed plan that is done elsewhere stops the work, and it starts looking for no fight while it works;
+  - an action starts only when the time of the last step is over.
+- **Engine**: the tick has one phase fewer, `interaction_enforcement`; the recorded live signals differ in that count only.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171370268).
+- **Limits**: eating, gear, trade and the other actions still take no time of their own. Nothing chooses to loot. All numbers are first values.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_at_work_through_the_kernel.py`, `tests/mechanic_scenarios/test_the_game_follows_a_changed_action_row.py`, `tests/mechanic_scenarios/test_gathering_takes_the_rows_ticks.py`, `tests/mechanic_scenarios/test_a_shift_stopped_halfway_pays_its_part.py`, `tests/mechanic_scenarios/test_a_gatherer_that_grows_hungry_goes_to_eat.py`, `tests/unit/strategic/test_a_new_plan_stops_the_work.py`.
+
 ### 2.351 Spirit Takes Level-Up Points (ch01 Level Up Rewards; owner #1093 8171585807; TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS; amends 2.350)
 - **Legacy Behavior**: spirit, the defence against magic, did not grow by levels.
 - **New Behavior**: spirit is open to level-up points: base weights strength 3, vitality 3, endurance 2, agility 2, perception 1, spirit 1. No signal reason pushes it; kind, taste and chance do. A species row names the kind's word `willpower`, and the settings say which name is read.
@@ -4688,3 +4708,17 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: fights between kinds shift with level, listed and not tuned. Points already placed are not redone. For a kind with fewer than 12 points the usual share of an attribute is a fraction, so a reason may name an attribute that got only its usual whole point.
 - **Verification**: `tests/mechanic_scenarios/test_each_kind_grows_at_its_own_pace.py`, `tests/unit/progression/test_points_a_level.py`.
+
+### 2.333 A Body Is Born With A Talent, And Takes After A Parent (ch01, Birth talent; owner #1093 8142743587; TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND; amends 2.332)
+- **Legacy Behavior**: a born child got six blended multipliers from its parents' profiles. Nothing read them, and bodies without parents had none. Every body of a kind grew alike.
+- **New Behavior**: the six unused multipliers are gone. Every body is born with a rank (common, promising, gifted, excellent, legendary; odds 600, 250, 110, 35, 5 of 1,000) that adds 0, 1, 2, 3 or 5 points to each level. A child takes after one parent, the better one in 7 of 10 births; half the time it gets that rank, else one lower; the better of that and its own roll counts. A parent hands on at most excellent. All numbers are data. The proof digest scheme is `flat-sha256-v9`: v8 with the two renamed keys (`birth_gift`, `father_gift`).
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: in long worlds the share of common bodies falls over the generations, listed and not tuned. A body from an old save has no rank and grows as common. A campaign survivor from an old record is common.
+- **Verification**: `tests/mechanic_scenarios/test_a_child_takes_after_a_parent.py`, `tests/mechanic_scenarios/test_a_gifted_body_grows_faster_than_its_brother.py`, `tests/unit/content_semantics/test_birth_talent.py`, `tests/unit/content_semantics/test_birth_rank_readers.py`, `tests/unit/engine/test_checkpoint_birth_gift.py`, `tests/unit/world/test_every_created_body_has_a_birth_gift.py`, `tests/unit/domains/campaigns/test_carry_forward_birth_gift.py`.
+
+### 2.331 Any Body That Meets A Skill's Requirements Learns It (ch01 "Level Up Rewards"; TCK-20261227-SKILLS-BY-NATURE-AND-NEED)
+- **Legacy Behavior**: a level-up taught the skills of exactly the levels passed, to hero-role bodies only; no skill asked anything of a body.
+- **New Behavior**: the level list offers a skill from its level on; each skill row says what it `requires` (natural trait or body part, least attribute, earlier skill, wits); at every level-up any body learns each offered skill it meets, whatever its role. Power Strike needs medium wits and strength 7, Swift Reflexes and Fireball medium wits. `skill_unlocked` names the source.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8122652005, 8120809778).
+- **Limits**: nothing but the level list offers a skill; kinds of small wits learn none; practice, teachers, scrolls and inheritance are not built. Survival shifts are not tuned. The rollback extractor's `skill_unlocked` names no source.
+- **Verification**: `tests/mechanic_scenarios/test_any_body_that_meets_a_skill_learns_it.py`, `tests/unit/progression/test_learning_offered_skills.py`, `tests/unit/content/test_skill_requirements.py`.

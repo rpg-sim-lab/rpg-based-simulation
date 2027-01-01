@@ -19,6 +19,7 @@ from typing import (
     Tuple,
 )
 
+from src.content.actions import action_row, action_settings
 from src.content.decision_settings import decision_settings
 from src.content.power_settings import power_settings
 from src.core.creature_cards import card_of
@@ -114,8 +115,16 @@ def decide(entity: "EntityState", state: "AuthoritativeState", reading: DangerRe
     """Add flight (or keeping away) and the strikes to ``others`` and compare them once. ``others`` are ready proposals, already left out where one is not
     offered. ``tie_break`` orders two bodies of equal strike weight (the lower key is taken)."""
     answers = _answers(entity, state, reading, chosen_target(entity), tie_break)
-    choice = choose((*answers.proposals, *others), _held_now(entity, reading), decision_settings())
+    choice = choose((*answers.proposals, *others), _held_now(entity, reading), decision_settings(), _going_on_head_start(entity))
     return Decision(choice, answers.reading, answers.bids)
+
+
+def _going_on_head_start(entity: "EntityState") -> Optional[float]:
+    """The head start of going on with the running action (its row's, else the common one), or None for a body with none."""
+    if entity.action is None:
+        return None
+    own = action_row(entity.action.action).head_start
+    return action_settings().head_start if own is None else own
 
 
 def flee_bid(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading) -> float:

@@ -14,13 +14,13 @@ entry that event_extractor.py translates into a real item_crafted
 SimulationEvent.
 
 item_crafted is used for the REQUEST_CRAFT proof above because it does not
-need InteractionSystem.enforce (REQUEST_CRAFT resolves directly to a
+need the action step (REQUEST_CRAFT resolves directly to a
 ResourceTransferIntent). The harvest-on-arrival transition —
 TCK-20260714-SIMQ-HARVEST-RESOURCE-ARRIVAL-TRANSITION — is covered separately
 below by
 test_reach_resource_arrival_produces_resource_harvested_event_through_full_pipeline,
 which drives a HARVEST_RESOURCE ActionIntent through
-InteractionSystem.enforce -> ResourceTransactionSystem.resolve_all ->
+BodyActionPhase.run -> ResourceTransactionSystem.resolve_all ->
 EventExtractor.extract to prove a real resource_harvested event.
 """
 from __future__ import annotations
@@ -33,8 +33,7 @@ from src.core.updates import StateUpdate
 from src.core.registries import RecipeRegistry
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
-from src.engine.interaction import InteractionSystem
-from src.engine.pipeline_phases.interactions import InteractionPhase
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.observability.event_extractor import EventExtractor
 from src.observability.event_shapers import run_shadow_shapers
 from src.observability.config import ObservabilityMode
@@ -121,13 +120,9 @@ def test_reach_resource_arrival_produces_resource_harvested_event_through_full_p
     adapter_updates = ActionIntentAdapter.execute(hero, intent, current_tick=state.tick, context=state)
     update = StateUpdate(entity_updates=adapter_updates)
 
-    # The act only starts the work; the held-work pass gives the point.
-    update = InteractionPhase.advance_held_gathering(state, update)
-
-    # 2. The interaction-enforcement phase (pipeline.py's "interaction_enforcement"
-    # phase) — accumulates progress and, once progress >= required_ticks, builds
-    # the ResourceTransferIntent that REQUEST_CRAFT does not need to go through.
-    refined_update = InteractionSystem.enforce(state, update)
+    # 2. The act only asks; the action step starts the work and, the node needing one tick, ends it with the
+    # ResourceTransferIntent that REQUEST_CRAFT does not need to go through.
+    refined_update = BodyActionPhase.run(state, update)
 
     # 3. The unmodified, already parity-verified authoritative resolution phase.
     resolved_update = ResourceTransactionSystem.resolve_all(state, refined_update)

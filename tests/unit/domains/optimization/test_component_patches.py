@@ -1,12 +1,12 @@
 # Compliance IDs: PERF-015
 import pytest
 from unittest.mock import MagicMock
-from src.core.updates import EntityUpdate, CombatUpdate, NavigationUpdate, AttributeUpdate, IdentityUpdate, WoundUpdate, StatusEffectUpdate, InteractionUpdate
-from src.core.state import EntityState, CombatComponent, NavigationComponent, AttributeComponent, IdentityComponent, LifeStage, StatusEffectState, InteractionComponent
+from src.core.updates import EntityUpdate, CombatUpdate, NavigationUpdate, AttributeUpdate, IdentityUpdate, WoundUpdate, StatusEffectUpdate
+from src.core.state import EntityState, CombatComponent, NavigationComponent, AttributeComponent, IdentityComponent, LifeStage, StatusEffectState
 from src.core.self_model import SelfModelBundle, KnowledgeModelComponent, UnknownFact
 from src.engine.patches import (
     extract_patches, CombatPatch, NavigationPatch, AttributePatch, IdentityPatch, WoundPatch, KindPatch,
-    SelfModelPatch, StatusEffectPatch, InteractionPatch
+    SelfModelPatch, StatusEffectPatch
 )
 
 def test_patch_noop_detection():
@@ -188,7 +188,7 @@ def test_extract_patches_omits_self_model_patch_when_unset():
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# StatusEffectPatch / InteractionPatch.kind (TCK-20260831-STATUS-EFFECT-STATE-UNIFICATION)
+# StatusEffectPatch (TCK-20260831-STATUS-EFFECT-STATE-UNIFICATION)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def test_status_effect_patch_noop_detection():
@@ -246,30 +246,3 @@ def test_extract_patches_includes_status_effect_patch():
     )
     patches = extract_patches(1, update)
     assert any(isinstance(p, StatusEffectPatch) for p in patches)
-
-
-def test_interaction_patch_apply_sets_kind():
-    entity = EntityState(id=1, kind="hero", interaction=InteractionComponent(target_node_id=101, progress=0))
-    patch = InteractionPatch(entity_id=1, interaction=InteractionUpdate(progress_delta=1.0, kind="harvest"))
-
-    changes = {}
-    patch.apply(entity, changes)
-
-    assert changes["interaction"].kind == "harvest"
-    assert changes["interaction"].progress == 1.0
-
-
-def test_interaction_patch_apply_reset_clears_kind():
-    """Explicit behavior change from the old identity.properties dict-storage shape:
-    reset=True replaces the whole InteractionComponent, so `kind` clears on reset --
-    unlike the old dict-based interaction_kind, which was merge-only and never cleared."""
-    entity = EntityState(id=1, kind="hero", interaction=InteractionComponent(
-        target_node_id=101, progress=9, kind="harvest"
-    ))
-    patch = InteractionPatch(entity_id=1, interaction=InteractionUpdate(reset=True))
-
-    changes = {}
-    patch.apply(entity, changes)
-
-    assert changes["interaction"].kind is None
-    assert changes["interaction"].target_node_id is None

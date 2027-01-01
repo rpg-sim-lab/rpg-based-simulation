@@ -19,7 +19,7 @@ from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.core.treasury import total_coin, treasury_key
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
-from src.engine.work_shift import SHIFT_START, WAGE_GOLD
+from src.engine.work_shift import WAGE_GOLD
 from src.platform.rng import DeterministicRNG
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
@@ -33,7 +33,7 @@ def _run(treasury: float, inn_gold: int = 0):
     inn = BuildingState(id=10, kind="inn", position=(5.0, 5.0), functional=True, inventory=InventoryComponent(gold=inn_gold), hires_for_pay=True, maintenance_shifts_needed=1)
     worker = (V2EntityBuilder(1).kind("human").properties({"species_id": "human"}).location(5.0, 6.0).inventory(gold=0)
               .social(public_reputation=0.0).lifecycle(active=True).combat(alive=True, readiness=100.0).build())
-    worker = replace(worker, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "WORK", "target_id": 10, SHIFT_START: 1}))
+    worker = replace(worker, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "WORK", "target_id": 10}))  # a request: the action step starts the shift
     state = AuthoritativeState(tick=0, seed=1, entities={1: worker}, buildings={10: inn}, regions={"town": region},
                                town_tiles={(5, 5), (5, 6)}, global_resources={KEY: treasury})
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(1),

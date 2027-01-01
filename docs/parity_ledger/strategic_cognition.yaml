@@ -3220,7 +3220,7 @@
     \ \u2014 builds an ActionIntent(kind=\"HARVEST_RESOURCE\", target_id=node_id)\
     \ routed through ActionIntentAdapter.execute()'s existing HARVEST_RESOURCE dispatch\
     \ (action_intent.py:78,130), which converges on the same authoritative completion\
-    \ path (InteractionSystem.enforce -> ResourceTransactionSystem.resolve_all ->\
+    \ path (BodyActionPhase.run ->ResourceTransactionSystem.resolve_all ->\
     \ run_shadow_shapers()'s EconomyShaper resource_harvested derivation, the same\
     \ live terminus established above; event_extractor.py's own resource_harvested\
     \ branch is the flag-gated legacy rollback path, not the terminus) that REACH_LOCATION's\
@@ -4624,7 +4624,7 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.150 and 2.224.
   support_boundary: 'The ATOMIC law is main since D73 (divergence 2.218). keeps_coin is part of admission (divergence 2.224, tests/unit/engine/test_admission_includes_keeps_coin.py): a body without the coin trait is admitted to no inn meal or bed, as the service refuses it.'
 - id: STRAT-291
-  text: 'A broke hungry subject takes paid work (SURV-06, SURV-07 row 27): the arrival action is derived from the building (a meal the law admits, else a takeable shift, else the project ends); the earn step is offered only if no present threat to life holds (the test that interrupts a held shift) and the subject would reach the meal alive (health lost past the starvation line over the walk to the work, SHIFT_TICKS and the walk on, at starvation.hp_loss_period, stays below its health); the pull escalates over the same step; a held shift is interrupted only by a present threat to life (wage forfeited), never by hunger.'
+  text: 'A broke hungry subject takes paid work (SURV-06, SURV-07 row 27): the arrival action is derived from the building (a meal the law admits, else a takeable shift, else the project ends); the earn step is offered only if no present threat to life holds (the test that wakes a held shift) and the subject would reach the meal alive (health lost past the starvation line over the walk to the work, the shift length and the walk on, at starvation.hp_loss_period, stays below its health); the pull escalates over the same step; a held shift is a running action, woken by the busy_wakes events and stopped by a hard hit, a collapse, another choice or a building that no longer offers work, and a stopped shift pays the part done.'
   status: verified
   priority: P1
   legacy_evidence: null
@@ -4632,7 +4632,7 @@
   proof_type: regression
   test_path: tests/integration/scenarios/test_a_broke_hungry_worker_earns_and_then_eats.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.151.
-  support_boundary: 'Main runs CLAMP with the free meal on, so the broke-subject effect shows only once the free-meal removal (D73) lands; the scenario tests switch off the core EAT free relief through one named fixture. No partial wages; ask stays a stub.'
+  support_boundary: 'Main runs CLAMP with the free meal on, so the broke-subject effect shows only once the free-meal removal (D73) lands; the scenario tests switch off the core EAT free relief through one named fixture. A stopped shift pays the part done (2.349); ask stays a stub.'
 
 - id: STRAT-292
   text: 'A need project re-points from its earn step to the buy step once the coin is in hand (SURV-06, SURV-07 row 27; #995 case (c)): the CURRENT project of a need kind whose active objective is an earn step (a building that offers a shift or buys goods, or the seek-work town centre) is re-pointed, under the same project id and with no switch check, to the direct consume way when it is open now and admitted to the subject (the one admission rule); a shift held in progress is not cut, and the arrival at a work building makes the same re-point (one shared helper) instead of starting a new shift while a meal is affordable and admitted.'

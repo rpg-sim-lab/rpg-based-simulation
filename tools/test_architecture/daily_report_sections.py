@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 from tools.test_architecture import (
     daily_report_activity,
     daily_report_growth,
+    daily_report_power,
     daily_report_town,
     nightly_batch_activity,
 )
@@ -377,6 +378,8 @@ def glance_section(f: Facts, ref_day: str = "", growth_days: Optional[Sequence[d
                                        daily_report_growth.read_runs(daily_report_growth.BEFORE),
                                        daily_report_growth.read_runs(daily_report_growth.AFTER), f.activity.growth.target_percent,
                                        lambda species: _kind_of(species, f.settings).replace("_", " "))
+    lines += daily_report_power.lines(list(picker.cells(f.summary).values()), lambda species: _kind_of(species, f.settings).replace("_", " "),
+                                      f.activity.power.watch_fewest)
     return lines + ["### Not measured yet", "", "| Number | When |", "|---|---|",
                     "| Where experience came from | Recorded since #1359, not in this report yet |",
                     "| Share of attacks that miss | Not recorded; only hits are |", "", "</details>"]

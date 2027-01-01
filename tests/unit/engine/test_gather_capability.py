@@ -27,13 +27,14 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
 )
-from src.core.updates import EntityUpdate, InteractionUpdate, StateUpdate, TaskUpdate
+from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine import behavior_consumers
 from src.engine.appraisal import can_eat_item, can_gather_item
 from src.engine.domain.core_actions import CoreActions
-from src.engine.interaction import CANNOT_GATHER_REJECTION_KEY, InteractionSystem
+from src.engine.interaction import CANNOT_GATHER_REJECTION_KEY, can_take
 from src.engine.known_places import node_sign, with_known_places
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_objective import pursue_objective
 from src.systems.strategic_systems.detour import DetourSuggestionSystem
@@ -126,7 +127,7 @@ def _on_objective(species, kind):
 def test_a_non_gatherer_arriving_at_a_node_ends_the_project_way_closed(kind):
     body = _on_objective("wolf", kind)
     update = pursue_objective(_state(body, _node()), body, [], TacticalDecisionSystem._resolve_target_position)
-    assert update.task is None and update.interaction is None
+    assert update.task is None and update.action is None
     ended = update.strategic.projects_add_or_update[0]
     assert (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED)
     assert update.strategic.current_project_id_set == ""
@@ -136,7 +137,7 @@ def test_a_dispatched_interact_fails_and_releases_the_task():
     body = _body("wolf")
     state = _state(body, _node())
     refused = CoreActions.execute_interact(body, {"target_id": NODE_ID}, state)[1]
-    assert refused.navigation.failure_reason == ReasonCode.CANNOT_GATHER and refused.interaction is None
+    assert refused.navigation.failure_reason == ReasonCode.CANNOT_GATHER and refused.action is None
     routed = ActionRoutingPhase.route(state, StateUpdate(entity_updates={1: EntityUpdate(
         entity_id=1, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "INTERACT", "target_id": NODE_ID}))}))
     assert routed.entity_updates[1].task.payload_set == {}
@@ -145,12 +146,12 @@ def test_a_dispatched_interact_fails_and_releases_the_task():
 def test_authoritative_apply_transfers_nothing_and_counts_the_rejection():
     body = _body("wolf")
     state = _state(body, _node())
-    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(target_node_id=NODE_ID, progress_delta=1))})
-    refined = InteractionSystem.enforce(state, update)
-    assert refined.entity_updates[1].interaction.reset and not refined.entity_updates[1].resource_transfers
+    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "INTERACT", "target_id": NODE_ID}))})
+    refined = BodyActionPhase.run(state, update)
+    assert refined.entity_updates[1].action is None and not refined.entity_updates[1].resource_transfers
     assert not refined.node_updates
     assert refined.rejections_delta[CANNOT_GATHER_REJECTION_KEY] == 1
-    assert not InteractionSystem.can_take(state, body, NODE_ID)
+    assert not can_take(state, body, NODE_ID)
 
 
 @pytest.mark.parametrize("species,detours", [("wolf", []), ("goblin", ["l1"])])

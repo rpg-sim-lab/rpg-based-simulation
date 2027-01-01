@@ -30,8 +30,9 @@ from src.core.cognition import CognitionModel
 from src.core.intent_result import IntentResult
 from src.core.pregnancy import PregnancyState
 from src.core.fight import FightRecord
+from src.core.action_record import ActionRecord
 from src.core.held_intent import HeldIntent
-from src.systems.lifecycle_systems.genetics import GeneticProfile
+from src.core.birth_gift import BirthGift
 
 
 def _readonly_mapping(value):
@@ -183,7 +184,8 @@ class LifecycleComponent:
     # before the tick; the births system drops expired entries through LifecycleUpdate.reproduction_cooldowns_remove, so the map stays bounded.
     reproduction_cooldowns: Dict[int, int] = field(default_factory=dict)
     active: bool = True
-    genetic_profile: Optional[GeneticProfile] = None
+    # The rank born with (src/content_semantics/birth_talent.py), in the place the six-multiplier profile held: a record unpickles by position. None reads as the lowest rank.
+    birth_gift: Optional[BirthGift] = None
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
     # Appended LAST (checkpoint_fields.FIELD_RULES fills an older checkpoint); omitted from the canonical dict while None.
     pregnancy: Optional[PregnancyState] = None
@@ -209,7 +211,7 @@ class LifecycleComponent:
             "birth_city_id": self.birth_city_id,
             "reproduction_cooldowns": dict(sorted(self.reproduction_cooldowns.items())),
             "active": self.active,
-            "genetic_profile": asdict(self.genetic_profile) if self.genetic_profile else None
+            "birth_gift": asdict(self.birth_gift) if self.birth_gift else None
         }
         if self.pregnancy is not None:
             res["pregnancy"] = self.pregnancy.to_canonical_dict()
@@ -508,28 +510,6 @@ class TaskComponent:
     held_intent: Optional[HeldIntent] = None  # what the brain chose at its last decision (docs/core/state.md); LAST field (an append needs a FIELD_RULES row)
 
 
-@dataclass(frozen=True, slots=True)
-class InteractionComponent:
-    """State for multi-tick channeling logic."""
-    target_node_id: int | None = None
-    progress: int = 0
-    start_tick: int = 0
-    kind: Optional[str] = None  # "harvest", "ground_item", "corpse", "chest", "guild", "inn", "tavern"
-    _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        if self._canonical_cache is not None:
-            return self._canonical_cache
-        res = {
-            "target_node_id": self.target_node_id,
-            "progress": self.progress,
-            "start_tick": self.start_tick,
-            "kind": self.kind
-        }
-        object.__setattr__(self, "_canonical_cache", res)
-        return res
-
-
 class LifeStage(str, Enum):
     """Developmental stage of an entity."""
     CHILD = "CHILD"
@@ -645,7 +625,7 @@ class IdentityComponent:
 
 @dataclass(frozen=True, slots=True)
 class AptitudeComponent:
-    """Genetic multipliers for stat growth (Pillar 2)."""
+    """Multipliers for attribute growth (Pillar 2)."""
     learning_rate: float = 1.0
     stamina_efficiency: float = 1.0
     str_apt: float = 1.0
@@ -837,7 +817,6 @@ class EntityState:
     init_position: InitVar[Optional[tuple[float, float]]] = None
     init_group_id: InitVar[Optional[int]] = None
     init_properties: InitVar[Optional[Dict[str, Any]]] = None
-    interaction: InteractionComponent = field(default_factory=InteractionComponent)
     identity: IdentityComponent = field(default_factory=IdentityComponent)
     attributes: AttributeComponent = field(default_factory=AttributeComponent)
     inventory: InventoryComponent = field(default_factory=InventoryComponent)
@@ -857,6 +836,7 @@ class EntityState:
     cognition: CognitionModel = field(default_factory=CognitionModel)
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
     timeline: Any = field(default=None, init=False, repr=False, compare=False)
+    action: Optional[ActionRecord] = None  # what the body is doing; LAST field (an append needs a FIELD_RULES row)
 
     def to_canonical_dict(self, memo: Any = None) -> Dict[str, Any]:
         """The canonical dict. `memo` (a CanonicalFragmentMemo, from the kernel's per-tick replay digest only, which runs with `replay_digest_every_tick` on) supplies the strategic and social blocks of components it has already
@@ -871,7 +851,6 @@ class EntityState:
             "position": self.navigation.position,
             "readiness": self.combat.readiness,
             "active": self.lifecycle.active,
-            "interaction": self.interaction.to_canonical_dict(),
             "identity": self.identity.to_canonical_dict(),
             "attributes": self.attributes.to_canonical_dict(),
             "aptitude": self.aptitude.to_canonical_dict(),
@@ -888,6 +867,7 @@ class EntityState:
             "properties": dict(sorted(self.identity.properties.items())),
             "self_model": self.self_model.to_canonical_dict(),
             "cognition": self.cognition.to_canonical_dict(),
+            "action": None if self.action is None else self.action.to_canonical_dict(),
         }
         if memo is None:  # a memo-path dict holds the memo's shared stratum dicts: it is never kept as this entity's own memo, so a later plain call (the final digest) builds from the state
             object.__setattr__(self, "_canonical_cache", res)
@@ -994,7 +974,6 @@ class EntityState:
         res = EntityState(
             id=self.id,
             kind=self.kind,
-            interaction=shallow_freeze(self.interaction),
             identity=id_comp,
             attributes=self.attributes,
             inventory=inv_comp,
@@ -1009,7 +988,7 @@ class EntityState:
             task=shallow_freeze(self.task),
             stamina=self.stamina,
             self_model=self.self_model,
-            cognition=self.cognition
+            cognition=self.cognition, action=self.action,
         )
         object.__setattr__(self, "_readonly_cache", res)
         object.__setattr__(res, "_readonly_cache", res)

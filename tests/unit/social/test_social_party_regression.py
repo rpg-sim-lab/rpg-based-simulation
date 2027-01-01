@@ -4,7 +4,7 @@ from dataclasses import replace
 from src.core.state import (
     AuthoritativeState, EntityState, IdentityComponent, 
     SocialComponent, CombatComponent, NavigationComponent, TaskComponent,
-    InteractionComponent, AttributeComponent, LifecycleComponent
+    AttributeComponent, LifecycleComponent
 )
 from src.core.models.social import CreatureCard
 from src.core.enums import Faction, EntityRole

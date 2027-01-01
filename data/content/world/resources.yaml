@@ -2,6 +2,7 @@
 - id: "wood_node"
   material: "wood"
   display_name: "Wood Node"
+  harvest_action: "harvest_heavy"
   resource_type: "wood"
   required_ticks: 10
   default_charges: 10
@@ -13,6 +14,7 @@
 - id: "iron_vein"
   material: "iron_ore"
   display_name: "Iron Vein"
+  harvest_action: "harvest_heavy"
   resource_type: "iron_ore"
   required_ticks: 15
   default_charges: 5
@@ -24,6 +26,7 @@
 - id: "stone_outcrop"
   material: "stone"
   display_name: "Stone Outcrop"
+  harvest_action: "harvest_heavy"
   resource_type: "stone"
   required_ticks: 10
   default_charges: 10
@@ -35,6 +38,7 @@
 - id: "herb_patch"
   material: "herb"
   display_name: "Herb Patch"
+  harvest_action: "harvest_light"
   resource_type: "herb"
   required_ticks: 8
   default_charges: 8
@@ -52,6 +56,7 @@
 - id: "berry_thicket"
   material: "wild_berries"
   display_name: "Berry Thicket"
+  harvest_action: "harvest_light"
   resource_type: "wild_berries"
   required_ticks: 8
   default_charges: 10
@@ -63,6 +68,7 @@
 - id: "healing_flower_patch"
   material: "healing_flower"
   display_name: "Healing Flower Patch"
+  harvest_action: "harvest_light"
   resource_type: "healing_flower"
   required_ticks: 12
   default_charges: 5
@@ -74,6 +80,7 @@
 - id: "moon_resin_tree"
   material: "moon_resin"
   display_name: "Moon Resin Tree"
+  harvest_action: "harvest_light"
   resource_type: "moon_resin"
   required_ticks: 20
   default_charges: 3
@@ -83,6 +90,7 @@
 - id: "crystal_outcrop"
   material: "crystal_shard"
   display_name: "Crystal Outcrop"
+  harvest_action: "harvest_heavy"
   resource_type: "crystal_shard"
   required_ticks: 18
   default_charges: 4
@@ -92,6 +100,7 @@
 - id: "silver_vein"
   material: "silver_ore"
   display_name: "Silver Vein"
+  harvest_action: "harvest_heavy"
   resource_type: "silver_ore"
   required_ticks: 18
   default_charges: 4
@@ -101,6 +110,7 @@
 - id: "venom_nest"
   material: "venom_sac"
   display_name: "Venom Nest"
+  harvest_action: "harvest_light"
   resource_type: "venom_sac"
   required_ticks: 16
   default_charges: 4
@@ -110,6 +120,7 @@
 - id: "spirit_wisp"
   material: "spirit_essence"
   display_name: "Spirit Wisp"
+  harvest_action: "harvest_light"
   resource_type: "spirit_essence"
   required_ticks: 25
   default_charges: 2
@@ -121,6 +132,7 @@
 - id: "ember_core_cluster"
   material: "ember_core"
   display_name: "Ember Core Cluster"
+  harvest_action: "harvest_heavy"
   resource_type: "ember_core"
   required_ticks: 24
   default_charges: 2
@@ -130,6 +142,7 @@
 - id: "frost_shard_cluster"
   material: "frost_shard"
   display_name: "Frost Shard Cluster"
+  harvest_action: "harvest_heavy"
   resource_type: "frost_shard"
   required_ticks: 24
   default_charges: 2
@@ -145,6 +158,7 @@
 - id: "cover_patch_low"
   material: "grass_cover"
   display_name: "Sparse Cover"
+  harvest_action: "harvest_light"
   resource_type: "grass_cover"
   required_ticks: 8
   default_charges: 6
@@ -158,6 +172,7 @@
 - id: "cover_patch_medium"
   material: "grass_cover"
   display_name: "Meadow Cover"
+  harvest_action: "harvest_light"
   resource_type: "grass_cover"
   required_ticks: 8
   default_charges: 12
@@ -171,6 +186,7 @@
 - id: "cover_patch_high"
   material: "grass_cover"
   display_name: "Lush Cover"
+  harvest_action: "harvest_light"
   resource_type: "grass_cover"
   required_ticks: 8
   default_charges: 20

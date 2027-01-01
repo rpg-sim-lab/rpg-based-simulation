@@ -1,0 +1,75 @@
+"""The reader of the action rows (``data/content/actions/``).
+
+Read from the WARMED catalog, so there is no file read at tick time; the rows are part of the catalog fingerprint. A missing row or shared record raises ``ActionContentError``
+naming the file."""
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Optional
+
+from src.content.action_schema import (
+    ACTION_ROWS_FILE,
+    ACTION_SETTINGS_FILE,
+    FROM_TARGET,
+    ActionContentError,
+    ActionRowDefinition,
+    ActionSettingsDefinition,
+)
+from src.content.common_knowledge_seed import warmed_catalog
+from src.core.busy import action_length
+from src.core.registries import ResourceRegistry
+
+if TYPE_CHECKING:
+    from src.core.state import AttributeComponent
+
+ACTION_SETTINGS_ID = "action_settings"
+
+
+def known_action(action_id: str, catalog: Optional[Any] = None) -> Optional[ActionRowDefinition]:
+    """The row ``action_id`` of ``catalog`` (default: the warmed catalog), or None when the data has no such action."""
+    cat = warmed_catalog() if catalog is None else catalog
+    row = getattr(cat, "action_rows", {}).get(action_id)
+    return row if isinstance(row, ActionRowDefinition) else None
+
+
+def action_row(action_id: str, catalog: Optional[Any] = None) -> ActionRowDefinition:
+    """The row ``action_id``; an unknown name is an error."""
+    row = known_action(action_id, catalog)
+    if row is None:
+        raise ActionContentError(f"{ACTION_ROWS_FILE}: no action {action_id!r}")
+    return row
+
+
+def action_settings(catalog: Optional[Any] = None) -> ActionSettingsDefinition:
+    """The shared record."""
+    cat = warmed_catalog() if catalog is None else catalog
+    record = getattr(cat, "action_settings", {}).get(ACTION_SETTINGS_ID)
+    if not isinstance(record, ActionSettingsDefinition):
+        raise ActionContentError(f"{ACTION_SETTINGS_FILE}: no record with id {ACTION_SETTINGS_ID!r}")
+    return record
+
+
+def action_ticks(action_id: str, attributes: "AttributeComponent", target_ticks: Optional[int] = None, catalog: Optional[Any] = None) -> int:
+    """How many ticks this body needs for the action, fixed at its start. ``target_ticks`` is the worked thing's own number, read by a ``from_target`` row."""
+    row = action_row(action_id, catalog)
+    if row.ticks == FROM_TARGET:
+        if target_ticks is None:
+            raise ActionContentError(f"{ACTION_ROWS_FILE}: row {action_id!r} takes its length from the target, and none was given")
+        base = target_ticks
+    else:
+        base = int(row.ticks)
+    shared = action_settings(catalog)
+    if row.quicker_with is None:
+        return action_length(base, counted_from=shared.counted_from)
+    per_point = shared.per_point if row.per_point is None else row.per_point
+    most = shared.most if row.most is None else row.most
+    return action_length(base, int(getattr(attributes, row.quicker_with)), per_point, most, counted_from=shared.counted_from)
+
+
+def harvest_action_for(node_kind: str, catalog: Optional[Any] = None) -> str:
+    """The row that gathering a node of ``node_kind`` runs on: the one its resource row names (the runtime registry, else the catalog), else the shared default."""
+    named = ResourceRegistry.get(node_kind).harvest_action if ResourceRegistry.contains(node_kind) else None
+    if named is None:  # a registry entry may carry no name while the content row does
+        cat = warmed_catalog() if catalog is None else catalog
+        definition = getattr(cat, "resources", {}).get(node_kind)
+        named = None if definition is None else definition.harvest_action
+    return named or action_settings(catalog).default_harvest_action

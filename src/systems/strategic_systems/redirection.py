@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from src.engine.cadence import SystemCadence
 from src.core.hold_mode import hold_reset_kwargs
 from src.core.strategic import ProjectStatus, ObjectiveStatus
-from src.core.updates import EntityUpdate, NavigationUpdate, StrategicUpdate, InteractionUpdate
+from src.core.updates import EntityUpdate, NavigationUpdate, StrategicUpdate
 
 class StrategicRedirectionSystem:
     """
@@ -95,10 +95,7 @@ class StrategicRedirectionSystem:
                              existing_nav = ent_upd.navigation or NavigationUpdate()
                              new_nav = replace(existing_nav, target_set=coords, **hold_reset_kwargs(entity, ent_upd))
                              
-                             ent_upd = replace(ent_upd, 
-                                 navigation=new_nav,
-                                 interaction=InteractionUpdate(reset=True)
-                             )
+                             ent_upd = replace(ent_upd, navigation=new_nav)
                              refined_entity_updates[e_id] = ent_upd
                     except (ValueError, AttributeError):
                         pass # Vague or invalid lead
