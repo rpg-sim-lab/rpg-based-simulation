@@ -4,7 +4,7 @@ layer: core
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-REST-PRESSURE-ONLY-FALLS-AND-HAS-NO-FLOOR
-phase: open
+phase: inprogress
 date: 2026-12-13
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Rest pressure only falls and has no floor, so readers gated on it never fire
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -60,7 +60,7 @@ Seen by rpg-implementer in the orc nap rows of the day/night rerun (2026-12-13, 
 - docs/mechanics/01_entity_anatomy.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST/ (plan, investigation)
 
 ## Related Code Areas
 - src/core/state.py, src/engine/patches.py, src/engine/core_actions.py, routine.py, work_queue.py, perception.py

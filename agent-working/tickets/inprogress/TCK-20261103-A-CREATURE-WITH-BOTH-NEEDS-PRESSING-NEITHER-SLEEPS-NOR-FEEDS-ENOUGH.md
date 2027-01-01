@@ -4,7 +4,7 @@ layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH
-phase: open
+phase: inprogress
 date: 2026-11-03
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A wild creature with hunger and sleep both pressing collapses again and again instead of sleeping or feeding enough: counts first
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -98,7 +98,7 @@ Counts first:
 - docs/world_rules/life-body/survival-needs.md (SURV-02, SURV-07); docs/mechanics/01_entity_anatomy.md (staged sleep debt)
 
 ## Related Stored Artifacts
-- /mnt/data2/scratch-eng/ab_*_frontier_living_world_{43,45}.json (lane A, scratch)
+agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST/ (plan, investigation)
 
 ## Related Code Areas
 - src/engine/sleep_debt.py, src/engine/opening_steps.py (`_forage_step`), src/ai/goals/scorers.py

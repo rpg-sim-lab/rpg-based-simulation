@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-NO-TEST-FOLLOWS-A-REST-HERE-PROJECT-THROUGH-SUSPEND-AND-RESUME-TO-A-BED
-phase: open
+phase: inprogress
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 No test follows a rest-here project through suspend, a move, another project and resume to a bed
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -64,7 +64,7 @@ Existing one-step tests at d131b1033: tests/unit/strategic/test_recover_goes_onl
 - docs/guidelines/intentional_divergences.md (2.212)
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST/ (plan, investigation)
 
 ## Related Code Areas
 - src/ai/goals/live_record_route.py

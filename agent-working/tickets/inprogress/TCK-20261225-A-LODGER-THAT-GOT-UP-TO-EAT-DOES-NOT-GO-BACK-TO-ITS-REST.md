@@ -4,7 +4,7 @@ layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A lodger that got up to eat does not reliably go back to its rest
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -52,7 +52,7 @@ Getting up to eat (done by the source ticket). Homes as a rest place (TCK-202612
 - docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-- agent-working/stored_artifacts/TCK-20261224-A-LODGED-BODY-STAYS-IN-BED-WITH-A-PRESSING-HUNGER-AND-AN-OPEN-WAY-TO-FOOD/
+agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST/ (plan, investigation)
 
 ## Related Code Areas
 - src/ai/goals/, src/strategy/

@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
-phase: open
+phase: inprogress
 date: 2026-12-13
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A sleeping body does not change its project until it wakes
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -70,7 +70,7 @@ Effects, by reading:
 - docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST/ (plan, investigation)
 
 ## Related Code Areas
 - src/systems/strategic_systems/intelligence.py (`fused_strategic_pass`)

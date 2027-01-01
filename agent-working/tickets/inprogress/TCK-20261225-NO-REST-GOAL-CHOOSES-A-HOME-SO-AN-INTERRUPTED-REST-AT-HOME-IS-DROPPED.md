@@ -4,7 +4,7 @@ layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261225-NO-REST-GOAL-CHOOSES-A-HOME-SO-AN-INTERRUPTED-REST-AT-HOME-IS-DROPPED
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 No rest goal chooses a home, so an interrupted rest at home is dropped
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -52,7 +52,7 @@ The scored brain.
 - docs/mechanics/04_strategic_cognition.md (recovering goes only to a bed that is a way)
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST/ (plan, investigation)
 
 ## Related Code Areas
 - src/ai/goals/scorers.py, src/ai/goals/adventure_scorer.py, src/engine/building_services.py
