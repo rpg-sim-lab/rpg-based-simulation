@@ -1,3 +1,24 @@
+adventurer_hero: bare 1/1 d6 t11 p=ember_axe
+alpha_wolf: bare 1/1 d6 t11 p=-
+apprentice_mage: bare 3/3 d8 t11 p=ember_axe | wooden_staff 3/3 d12 t11 p=ember_axe
+arcane_mage: bare 3/3 d8 t11 p=ember_axe | wooden_staff 3/3 d12 t11 p=ember_axe
+bandit_cutpurse: bare 1/1 d12 t11 p=ember_axe
+bandit_scout: bare 1/1 d12 t11 p=ember_axe
+cave_spider: bare 1/1 d8 t11 p=-
+dragon_cult_champion: bare 3/3 d28 t11 p=-
+dwarven_hunter: bare 3/3 d7 t11 p=ember_axe | basic_bow 3/3 d11 t11 p=ember_axe
+forest_druid: bare 1/1 d1 t11 p=ember_axe | wooden_staff 3/1 d4 t11 p=ember_axe
+forest_ranger: bare 3/3 d7 t11 p=ember_axe | basic_bow 3/3 d11 t11 p=ember_axe
+frontier_guard: bare 1/1 d6 t11 p=ember_axe | iron_sword 1/1 d15 t11 p=ember_axe
+goblin_archer: bare 3/3 d6 t11 p=ember_axe
+goblin_raider: bare 1/1 d5 t11 p=ember_axe | rusted_sword 1/1 d7 t11 p=ember_axe
+goblin_scout: bare 1/1 d3 t11 p=ember_axe
+goblin_warlord: bare 1/1 d17 t11 p=ember_axe
+hungry_wolf: bare 1/1 d6 t11 p=-
+lizardfolk_scout: bare 1/1 d12 t11 p=ember_axe
+lizardfolk_shaman: bare 3/3 d8 t11 p=ember_axe | wooden_staff 3/3 d12 t11 p=ember_axe
+moon_cult_sorcerer: bare 3/3 d8 t11 p=ember_axe | wooden_staff 3/3 d12 t11 p=ember_axe
+orc_brute: bare 1/1 d12 t11 p=ember_axe | rusted_sword 1/1 d14 t11 p=ember_axe
 orc_warchief: bare 1/1 d17 t11 p=ember_axe
 spirit_guardian: bare 2/2 d12 t11 p=-
 swamp_troll: bare 1/1 d21 t11 p=ember_axe
