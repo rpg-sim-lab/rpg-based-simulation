@@ -126,6 +126,10 @@ Run 4: q1514 on 21a081e584: 145 passed, 6 failed, mypy clean. q1517 on d3dc23e51
 - Mine, mended after q1517 and not run since: `test_assembly` profile preservation (the archetype added in run 2 replaced the profile override).
 - Not in the known list, not run on the base: `test_combat_reward_via_intent` (the attack only starts a swing); the hunting grid's two wolf rows and the shopkeeper orc (they order a skill where the test expects `ATTACK`); the two fireball rows of the magic scene (a cast is told apart by its cooldown rising on the tick of the hit).
 
+Last checks, on e20b79500a: q1534 (units) 10211 passed, mypy clean; q1535 (scenes) 149 passed, 3 failed, all in the weapon scene (the shipped attack row where the scene's test row was expected). Mended in 5fd8edc2f4: the scene holds the catalog its rows are added to, because a kernel installs a fresh one. Not run since.
+
+Acceptance, the two open points: the state hashes of two daily worlds are not measured; the PR body's SimQ coverage line is written with the PR.
+
 ## Files Changed
 
 Run 5 adds: `core/update_models/combat.py`, `engine/combat.py`, `observability/{tick_facts, review_record, cause_record}.py`; docs `mechanics/{01_entity_anatomy, 02_combat_laws}.md`, `observability/{cause_record, review_record}.md`, `guidelines/intentional_divergences.md`; tests `mechanic_scenarios/test_the_weapon_in_the_hand_decides_the_normal_attack_through_kernel.py`, `unit/combat/test_ordinary_blow_row.py`, `unit/observability/test_cause_record.py`.

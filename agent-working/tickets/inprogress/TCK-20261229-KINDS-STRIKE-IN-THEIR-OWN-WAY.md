@@ -92,8 +92,35 @@ Run 1 (the rows and the skills a body begins with). The ticket stays in progress
 - A level-up asks the level's offers and the kind's own; a skill learned then names the source `natural`.
 - Left for later runs: the long fight scenes (fewer blows), the spirit in a scene, the unit row on the strike's damage, the docs chapters 01 and 02.
 
+Run 2 (scenes, unit rows, two older tests, docs).
+- The fight scene covers wolf, orc and spirit: the target stands still and does nothing, the attacker has a chosen fight, and the strike takes more health than plain blows over the same number of blows.
+- The hunting grid's wolf rows and the shopkeeper orc accept an ordinary blow or the kind's own strike on the same target.
+- A physical strike starts from Attack (the weapon's bonus included) and wears the weapon; the strength of the normal attack's row does not enter it. No fault found.
+- Chapters 01 and 02, divergence 2.365.
+
+Acceptance points:
+- [ ] Three kinds through the real kernel: `mechanic_scenarios/test_a_wolf_and_an_orc_strike_in_their_own_way.py`.
+- [x] Plain blow unchanged, strike by the shared formula: `unit/combat/test_natural_strikes.py`.
+- [x] Every way a body is made: `unit/entities/test_bodies_begin_with_their_kinds_skills.py`, `unit/world/test_every_created_body_has_a_start_of_life.py`.
+- [x] Data only: `test_a_troll_gets_heavy_strike_by_rows_alone` in the bodies test.
+- [x] A body from before the change learns Bite at its next level: `test_a_wolf_from_before_the_change_learns_bite_at_its_next_level`.
+- [ ] PR body lines and the daily batch: with the PR.
+
 ## Test Summary
 
+q1544 on 988ad12e9c (unit content, progression, combat, tactical, engine, world, entities, tools and architecture; mypy on the changed `src` files): 9190 passed, 3 skipped, mypy clean. Code health 0 new and 0 worse, import contracts 17 kept.
+
+q1545 on 988ad12e9c (all scenes): 1172 passed, 8 failed, 3 xfailed, 1 xpassed. The job printed only the end of its log, so the causes below, except the weapon scene's, are read from the test sources and not from their assertions.
+- Weapon scene, 3 rows: the shipped attack row where the test row was expected. Mended in 5fd8edc2f4, not run since.
+- Fight scene, spirit row: this ticket's. Cause not known.
+- `test_conflict04_fighter_holds_between_blows`, 2 tests: likely the kinds' strikes (the fighter is an orc warchief and the rows expect `ATTACK`; the swing spy watches plain attacks only). Not mended.
+- `test_a_founder_mage_learns_fireball_and_a_farmer_does_not`: likely the swing (a staged kill); humans offer no skill. Not mended.
+- `test_the_event_file_names_the_attacker`: swing or the orc's strike, not known. Not mended.
+
 ## Files Changed
+
+Run 1: `data/content/{foundation/traits, living/species, progression/skills}.yaml`; `src/content/{schema, skill_checks, skills}.py`, `core/builder.py`, `engine/evolution.py` and the places that make a body.
+
+Run 2: docs `mechanics/{01_entity_anatomy, 02_combat_laws}.md`, `guidelines/intentional_divergences.md`; tests `mechanic_scenarios/test_a_wolf_and_an_orc_strike_in_their_own_way.py`, `unit/combat/test_natural_strikes.py`, `unit/tactical/{test_surv07_hunt_project_grid, test_no_strike_on_sight_and_the_lethal_blow}.py`.
 
 ## Completion Summary
