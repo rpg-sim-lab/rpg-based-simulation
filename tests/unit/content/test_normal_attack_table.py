@@ -158,7 +158,7 @@ def _profile_body(catalog: CatalogRepository, role: str, archetype_id: str | Non
     profile = ResolvedEntityProfile(
         legacy_role=1, legacy_faction=1, hp=hp, max_hp=max_hp, atk=atk, def_stat=def_stat, attack_range=attack_range, readiness=readiness,
         archetype_id=archetype_id, archetype_label_only=bool(archetype_id), species_id="human", role_id=role)
-    return WorldEntitySpawner().spawn(1, profile, EntitySpawnContext(position=(5.0, 5.0)), catalog, 42)
+    return WorldEntitySpawner()._spawn_one(1,profile, EntitySpawnContext(position=(5.0, 5.0)), catalog, 42)
 
 
 def _other_maker_lines(catalog: CatalogRepository) -> Iterator[str]:
