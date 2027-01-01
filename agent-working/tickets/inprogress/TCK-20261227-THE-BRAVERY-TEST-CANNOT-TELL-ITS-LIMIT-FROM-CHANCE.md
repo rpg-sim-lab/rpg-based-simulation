@@ -15,7 +15,7 @@ tags: [combat, testing]
 The test that brave heroes fight more cannot tell its limit from chance
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
