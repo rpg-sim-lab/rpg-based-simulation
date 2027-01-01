@@ -237,7 +237,7 @@ def _own_reach(state: Any, owner: Any) -> int:
     object.__setattr__(owner, "readiness_speed", derived["readiness_speed"])
     for record in (owner, body):  # a saved canonical dict still holds the old numbers
         object.__setattr__(record, "_canonical_cache", None)
-    return derived["base_range"]
+    return int(derived["base_range"])
 
 
 FIELD_RULES: List[FieldRule] = [
