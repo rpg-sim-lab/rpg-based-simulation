@@ -26,9 +26,8 @@ ONE_HP_LAND = 12.0  # 1 HP of a 100-HP body on every tick
 HUNGRY = 100.0
 HUNGER_TICK = next(t for t in range(2, 400) if hp_loss(HUNGRY, MAX_HP, t, BODY, 1))  # the tick the apply step moves TO
 
-# Each heal that can share a tick with a loss, as the update its writer stages. The town heal is staged before the land, the others after it.
+# Each heal that can share a tick with a loss, as the update its writer stages. All are staged after the land.
 HEALS: Dict[str, EntityUpdate] = {
-    "town": EntityUpdate(BODY, combat=CombatUpdate(hp_delta=1)),
     "bed": EntityUpdate(BODY, combat=CombatUpdate(hp_delta=5)),
     "vitality": EntityUpdate(BODY, combat=CombatUpdate(max_hp_delta=10, hp_delta=10)),
     "level_up": EntityUpdate(BODY, combat=CombatUpdate(hp_delta=12), identity=IdentityUpdate(evolution_level_set=2)),
@@ -60,15 +59,12 @@ def _hit(hp: int, damage: int) -> CombatUpdate:
 
 
 def _tick(state: AuthoritativeState, hit: int, heal: str) -> AuthoritativeState:
-    """The end of one tick in pipeline order: the hit, the town heal, the land, the other heals, the lifecycle, the apply step."""
+    """The end of one tick in pipeline order: the hit, the land, the heal, the lifecycle, the apply step."""
     staged = EntityUpdate(BODY, combat=_hit(state.entities[BODY].combat.hp, hit)) if hit else EntityUpdate(BODY)
-    if heal == "town":
-        staged = staged.merge(HEALS[heal])
     refined = WorldDynamicsSystem.resolve_dynamics(state, StateUpdate(entity_updates={BODY: staged}), EntityGenerator(42))
-    if heal != "town":
-        updates = dict(refined.entity_updates)
-        updates[BODY] = updates[BODY].merge(HEALS[heal])
-        refined = refined.replace(entity_updates=updates)
+    updates = dict(refined.entity_updates)
+    updates[BODY] = updates[BODY].merge(HEALS[heal])
+    refined = refined.replace(entity_updates=updates)
     return ApplyPath.apply_generation(state, LifecycleSystem.resolve_lifecycle(state, refined), next_tick=state.tick + 1)
 
 
@@ -136,7 +132,6 @@ def test_the_rule_in_numbers() -> None:
 # Every write of a CombatUpdate's hp_delta in src, so a loss can never be read as a negative heal. A heal is listed here; a loss must name itself.
 HEAL_WRITERS = {
     ("src/engine/lodging.py", "_bed"),
-    ("src/engine/town_resolution.py", "_town_heal_update"),
     ("src/engine/domain/core_actions.py", "execute_allocate_ap"),
 }
 NOT_A_BODY = {"src/engine/sabotage.py", "src/core/update_models/buildings.py"}  # a building's hp_delta
