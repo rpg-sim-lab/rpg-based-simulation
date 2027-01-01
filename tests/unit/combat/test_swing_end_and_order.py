@@ -9,6 +9,9 @@ import pytest
 from src.content.common_knowledge_seed import warmed_catalog
 from src.core.enums import Faction
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
+from src.engine.apply import ApplyPath
+from src.engine.checkpoint_fields import fill_missing_fields
+from src.engine.checkpoint_schema import check_schema, dump_with_schema, load_payload
 from src.engine.domain.combat_actions import CombatActions
 from src.engine.engagement_hold import (
     EngagementHoldError,
@@ -17,6 +20,7 @@ from src.engine.engagement_hold import (
     swing_spread,
 )
 from src.engine.interruption import swing_is_over
+from src.engine.observed_acts import attacking_me
 from src.engine.pipeline_phases.actions import (
     ActionRoutingPhase,
     blows_by_readiness,
@@ -24,6 +28,7 @@ from src.engine.pipeline_phases.actions import (
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.observability.shapers.combat import CombatShaper
 from tests.helpers.entities import make_entity, make_state
+from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
@@ -100,6 +105,41 @@ def test_after_a_swing_the_body_is_left_to_decide_at_once(landed: bool) -> None:
     task = _tick_of([me, foe], me.action.until_tick)[1].entity_updates[ME].task
     assert (task.payload_set["action"], task.payload_set["outcome"]) == ("ATTACK", "SUCCESS" if landed else "FAILURE")
     assert swing_is_over(_with(me, "task", work_kind="ENTITY_ACT", payload=task.payload_set))
+
+
+def test_a_striker_hit_in_the_middle_of_its_swing_weighs_that_hit_when_it_decides_after_it() -> None:
+    me = _mid_swing(_foe())
+    foe = dataclasses.replace(_foe(), combat=dataclasses.replace(_foe().combat, readiness=100.0))
+    middle = make_state(entities=[me, foe], tick=TICK + 1, world_time=1200)
+    assert TICK + 1 < me.action.until_tick and not attacking_me(foe, me, TICK + 1)
+    with one_tick_swings():  # the foe's blow is a real one, landed at once
+        hit = CombatActions.execute_attack(foe, {"target_id": ME}, TICK + 1, None, middle)[ME]
+    me = ApplyPath._apply_entity_update(me, hit)
+    assert me.action is not None and FOE in me.combat.last_hit_attackers, "the hit breaks nothing off"
+
+    state, update = _tick_of([me, foe], me.action.until_tick)
+    after = ApplyPath._apply_entity_update(me, update.entity_updates[ME])
+
+    assert after.action is None and swing_is_over(after)
+    assert attacking_me(foe, after, state.tick + 1)
+
+
+def test_a_swing_saved_and_loaded_in_its_middle_lands_the_same_blow_on_the_same_tick() -> None:
+    me = _mid_swing(_foe())
+    saved = make_state(entities=[me, _foe()], tick=TICK + 1, world_time=1200)
+    payload, schema = dump_with_schema(saved)
+    check_schema(schema)
+    loaded = fill_missing_fields(load_payload(payload, schema))
+    assert loaded.entities[ME].action == me.action
+
+    def landing(state, tick):
+        update = ActionRoutingPhase.route(dataclasses.replace(state, tick=tick), StateUpdate())
+        return update.entity_updates[FOE].combat if FOE in update.entity_updates else None
+
+    for tick in range(TICK + 1, me.action.until_tick):
+        assert landing(loaded, tick) is None and landing(saved, tick) is None
+    unbroken, resumed = landing(saved, me.action.until_tick), landing(loaded, me.action.until_tick)
+    assert unbroken.damage_taken > 0 and resumed == unbroken
 
 
 def test_a_swing_under_way_or_one_that_kills_leaves_no_such_task() -> None:

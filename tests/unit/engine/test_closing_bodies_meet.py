@@ -161,7 +161,7 @@ def test_three_bodies_the_claimed_middle_tile_is_waited_out_and_a_blow_lands():
 def test_control_three_bodies_without_the_rules_no_blow_lands(monkeypatch):
     _rules_off(monkeypatch)
 
-    assert not _hurt(_run(_three()))
+    assert not _hurt(_run(_three(), ticks=LANDING_TICKS))
 
 
 def test_control_three_bodies_without_the_claim_wait_alone_the_pair_sidesteps(monkeypatch):
