@@ -52,6 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))  # for ca
 from src.config.profiles import PROD_LARGE, RuntimeProfile
 from src.core.state import AuthoritativeState
 from src.engine.kernel import Kernel
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from src.platform.rng import DeterministicRNG
 from src.perf.scenarios import SCENARIO_BUILDERS
 
@@ -287,6 +288,7 @@ def run_one(
         state,
         DeterministicRNG(42),
         flags={"no_replay": True, "no_frame_pacing": True, "audit_mode": False},
+        run_observers=STANDARD_RUN_OBSERVERS,
     )
 
     tick_durations_ms: List[float] = []
@@ -355,6 +357,7 @@ def run_corpus_world(
         state,
         DeterministicRNG(seed),
         flags={"no_replay": True, "no_frame_pacing": True, "audit_mode": False},
+        run_observers=STANDARD_RUN_OBSERVERS,
     )
 
     tick_durations_ms: List[float] = []

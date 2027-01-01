@@ -43,6 +43,8 @@ if str(_TOOLS_DIR) not in sys.path:
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
+
 DEFAULT_WEIGHTS_PATH = Path("config/simulation_quality/entity_lifecycle_weights.yaml")
 
 
@@ -147,7 +149,7 @@ def _run_kernel_for_analysis(
     # A unique run id per call, as in tools/calibrate_simq.py: the returned run_dir is under data/runs/<run_id>, and two same-seed runs starting within one
     # second would share the Kernel's default id.
     unique_run_id = f"{world}_{seed}_{ticks}_{os.getpid()}_{uuid.uuid4().hex[:8]}"
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=rng, flags={"no_frame_pacing": True}, run_id=unique_run_id)
+    kernel = Kernel(profile=PROD_SMALL, state=state, rng=rng, flags={"no_frame_pacing": True}, run_id=unique_run_id, run_observers=STANDARD_RUN_OBSERVERS)
     run_id = getattr(kernel, "_run_id", None)
     for _ in range(ticks):
         kernel.tick_once()

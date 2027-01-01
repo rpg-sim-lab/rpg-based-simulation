@@ -19,7 +19,7 @@ from src.config.profiles import RuntimeProfile
 from src.config.loader import ConfigLoader
 from src.perf.scenarios import SCENARIO_BUILDERS
 from src.platform.rng import DeterministicRNG
-from src.engine.kernel import Kernel
+from src.observability.sweeper import build_seeded_kernel
 
 logger = logging.getLogger(__name__)
 
@@ -247,12 +247,7 @@ class MiningExperimentController:
                     )
                     
                     rng = DeterministicRNG(spec.seed)
-                    kernel = Kernel(
-                        profile=profile,
-                        state=initial_state,
-                        rng=rng,
-                        run_id=spec.run_id
-                    )
+                    kernel = build_seeded_kernel(profile, initial_state, rng, spec.run_id)
                     
                     # Run deterministic tick loop
                     for _ in range(spec.ticks):

@@ -11,6 +11,7 @@ from typing import Iterator
 
 from src.config.profiles import RuntimeProfile, HardwareClass
 from src.engine.kernel import Kernel
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from src.core.state import AuthoritativeState
 from src.platform.rng import DeterministicRNG
 from src.systems.world_systems.generator import EntityGenerator
@@ -267,7 +268,7 @@ def _run_cli(args):
             buffer_capacity_kb=profile.max_replay_buffer_kb
         )
     
-    kernel = Kernel(profile=profile, state=state, rng=rng, replay=replay_manager, world_id=world_id)
+    kernel = Kernel(profile=profile, state=state, rng=rng, replay=replay_manager, world_id=world_id, run_observers=STANDARD_RUN_OBSERVERS)
     
     print(f"V2 Simulation Started: seed={seed}, entities={len(state.entities)}, ticks={ticks}")
     if args.replay:
