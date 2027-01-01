@@ -31,6 +31,11 @@ _WRAPPER_OPTIONS = {
     "nice": (re.compile(r"-\d+"), ("-n", "--adjustment")),
     "stdbuf": (re.compile(r"(?!)"), ("-i", "-o", "-e", "--input", "--output", "--error")),
 }
+MEMORY_NAME = "MEM_WANT"
+CHECK_KIT = "tools/sessions/host_queue/worker_check_kit.sh"
+# A variable memory limit is read, as its default, only in the repository's own check kit: any other kit could set the variable itself.
+# approve.py sends every job asked with a MEM_WANT value to rpg-planner.
+_MEMORY_DEFAULT = re.compile(r"\$\{" + MEMORY_NAME + r":-([^{}]+)\}")
 _SYSTEM_BINS = ("/usr/bin/", "/bin/")  # a wrapper named by one of these paths is the same wrapper
 # The `bwrap` options that are read, with how many words each takes; any other one makes the step unparsable.
 _BWRAP_ARITY = {"--die-with-parent": 0, "--proc": 1, "--dev": 1, "--tmpfs": 1, "--chdir": 1,
@@ -356,6 +361,9 @@ def _behaviour_reason(args: list[str], cfg: Config, repo_root: Path) -> str | No
 def analyze(text: str, cfg: Config, repo_root: Path) -> Analysis:  # noqa: C901, PLR0912, PLR0915 - one pass over a shell script; the order of the cases is the rule
     """Analyze."""
     result = Analysis()
+    own_kit = repo_root / CHECK_KIT
+    if own_kit.is_file() and text == own_kit.read_text(encoding="utf-8"):
+        text = _MEMORY_DEFAULT.sub(r"\1", text)
     depth_loops = 0
     gate_armed = False
     for line in _logical_lines(text):

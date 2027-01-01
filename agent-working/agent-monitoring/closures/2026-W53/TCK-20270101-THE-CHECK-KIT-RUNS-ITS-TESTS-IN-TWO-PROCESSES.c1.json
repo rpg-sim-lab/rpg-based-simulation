@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5aef5dd9b3977320d16a44d187e61ce184e7b988",
+  "close_ts": "2027-01-01T16:13:07Z",
+  "closure_id": "TCK-20270101-THE-CHECK-KIT-RUNS-ITS-TESTS-IN-TWO-PROCESSES#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-b67e494b79134e87",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20270101-THE-CHECK-KIT-RUNS-ITS-TESTS-IN-TWO-PROCESSES",
+    "claude-TCK-20270101-THE-CHECK-KIT-RUNS-ITS-TESTS-IN-TWO-PROCESSES-1798819984702"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ade367f0-6584-4667-b145-613483bb3382": "testing-planner"
+  },
+  "session_ids": [
+    "ade367f0-6584-4667-b145-613483bb3382"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270101-THE-CHECK-KIT-RUNS-ITS-TESTS-IN-TWO-PROCESSES",
+  "tier": "hotfix",
+  "writer": "hand"
+}
