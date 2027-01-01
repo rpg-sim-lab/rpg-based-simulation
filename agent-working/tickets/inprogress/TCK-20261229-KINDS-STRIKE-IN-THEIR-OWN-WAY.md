@@ -98,8 +98,14 @@ Run 2 (scenes, unit rows, two older tests, docs).
 - A physical strike starts from Attack (the weapon's bonus included) and wears the weapon; the strength of the normal attack's row does not enter it. No fault found.
 - Chapters 01 and 02, divergence 2.365.
 
+Run 3 (the five open scenes; test files only, no game number changed).
+- Spirit fight scene: the burst does 15 and the plain touch 12, and chance grazes made both arms sum to 255. The target is now never only grazed, in all three kinds' arms. The spirit's real distance between the two comes with TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC, which gives the spirit its own magic.
+- `test_conflict04_fighter_holds_between_blows` (older): the fighter is an orc, so its held blow may be its kind's Heavy Strike; an ordinary blow or that strike on the same target is accepted, and the swing spy watches skills as well.
+- `test_the_event_file_names_the_attacker` (older): the goblin has 200 health, to outlive the orc's blow of the same tick, so that its own blow counts.
+- `test_a_founder_mage_learns_fireball_and_a_farmer_does_not`: its one-tick kill predates the swing on this branch; it now asks for `blows_land_at_once`.
+
 Acceptance points:
-- [ ] Three kinds through the real kernel: `mechanic_scenarios/test_a_wolf_and_an_orc_strike_in_their_own_way.py`.
+- [x] Three kinds through the real kernel: `mechanic_scenarios/test_a_wolf_and_an_orc_strike_in_their_own_way.py`.
 - [x] Plain blow unchanged, strike by the shared formula: `unit/combat/test_natural_strikes.py`.
 - [x] Every way a body is made: `unit/entities/test_bodies_begin_with_their_kinds_skills.py`, `unit/world/test_every_created_body_has_a_start_of_life.py`.
 - [x] Data only: `test_a_troll_gets_heavy_strike_by_rows_alone` in the bodies test.
@@ -116,6 +122,8 @@ q1545 on 988ad12e9c (all scenes): 1172 passed, 8 failed, 3 xfailed, 1 xpassed. T
 - `test_conflict04_fighter_holds_between_blows`, 2 tests: likely the kinds' strikes (the fighter is an orc warchief and the rows expect `ATTACK`; the swing spy watches plain attacks only). Not mended.
 - `test_a_founder_mage_learns_fireball_and_a_farmer_does_not`: likely the swing (a staged kill); humans offer no skill. Not mended.
 - `test_the_event_file_names_the_attacker`: swing or the orc's strike, not known. Not mended.
+
+q1551 on 472233b725 (the five mended or open scene files and the two other scenes that name a strike): 33 passed.
 
 ## Files Changed
 
