@@ -42,7 +42,6 @@ class SwingEnd(str, Enum):
     STRIKER_COLLAPSED = "striker_collapsed"
     TARGET_DEAD = "target_dead"
     TARGET_INSIDE = "target_inside"
-    NOT_ALLOWED = "not_allowed"
     TARGET_GONE = "target_gone"
 
 

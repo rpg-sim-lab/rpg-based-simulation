@@ -79,8 +79,6 @@ def land_swing(attacker: EntityState, target: Optional[EntityState], skill_id: s
     skill = skill_row(skill_id) if skill_id else None
     skill_atk = None if skill is None else attack_of(attacker, skill.category) * skill.power
     combat_up = CombatResolutionSystem.land_blow(attacker, target, context, skill_atk, skill_id=None if skill is None else skill.id)
-    if combat_up.outcome_kind == "REJECTED":
-        return SwingEnd.NOT_ALLOWED, {}
     updates = landed_blow(attacker, target, combat_up, context, EntityUpdate(entity_id=attacker.id))
     return SwingEnd.LANDED, updates if skill is None else wearing_armour(updates, target.id, combat_up)
 

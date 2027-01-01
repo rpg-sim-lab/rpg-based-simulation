@@ -108,7 +108,7 @@ def test_a_blow_lands_out_of_reach_with_an_empty_bar_where_none_may_start() -> N
     me, foe = _me(readiness=0.0), _foe(pos=(9.0, 0.0))
     state = make_state(entities=[me, foe])
     assert not LegalityServiceV2.verify_attack_legality(me, foe, state)[0]
-    assert LegalityServiceV2.verify_blow_landing(me, foe, state)[0]
+    assert LegalityServiceV2.verify_blow_landing(foe)[0]
     hit = CombatResolutionSystem.land_blow(me, foe, state)
     assert hit.outcome_kind == "SURVIVE" and hit.damage_taken > 0
 
@@ -132,8 +132,14 @@ def _own_side(body):
     return dataclasses.replace(body, identity=dataclasses.replace(body.identity, properties={"faction_id": "town_council", "archetype_id": "adventurer_hero"}))
 
 
-@pytest.mark.parametrize(("change", "reason"), [(_dead, "TARGET_INCAPACITATED"), (_indoors, "TARGET_INCAPACITATED"), (_own_side, "FRIENDLY_FIRE_ILLEGAL")],
-                         ids=["dead", "inside", "no_longer_allowed"])
+def test_a_blow_under_way_asks_no_permission_again() -> None:
+    me, foe = _me(), _own_side(_foe())
+    state = make_state(entities=[me, foe])
+    assert not LegalityServiceV2.verify_attack_legality(me, foe, state)[0]
+    assert CombatResolutionSystem.land_blow(me, foe, state).damage_taken > 0
+
+
+@pytest.mark.parametrize(("change", "reason"), [(_dead, "TARGET_INCAPACITATED"), (_indoors, "TARGET_INCAPACITATED")], ids=["dead", "inside"])
 def test_a_blow_on_a_target_that_may_not_be_hit_lands_on_nobody(change, reason: str) -> None:
     me, foe = _me(), change(_foe())
     hit = CombatResolutionSystem.land_blow(me, foe, make_state(entities=[me, foe]))

@@ -67,7 +67,7 @@ def _dead(body):
     return _with(body, "combat", alive=False, hp=0)
 
 
-@pytest.mark.parametrize("reason", ["striker_dead", "striker_collapsed", "target_dead", "target_inside", "not_allowed", "target_gone"])
+@pytest.mark.parametrize("reason", ["striker_dead", "striker_collapsed", "target_dead", "target_inside", "target_gone"])
 def test_a_swing_on_nobody_is_told_with_its_reason(reason: str) -> None:
     me, foe = _mid_swing(_foe()), _foe()
     entities = {
@@ -75,10 +75,16 @@ def test_a_swing_on_nobody_is_told_with_its_reason(reason: str) -> None:
         "striker_collapsed": [_with(me, "biological", sleep_debt=1000.0), foe],
         "target_dead": [me, _dead(foe)],
         "target_inside": [me, _with(foe, "navigation", lodged_in=5)],
-        "not_allowed": [me, make_entity(FOE, kind="human", pos=(1.0, 0.0), hp=100, max_hp=100, properties={"faction_id": "town_council", "archetype_id": "village_worker"})],
         "target_gone": [me],
     }[reason]
     assert _lost(entities, me.action.until_tick) == [reason]
+
+
+def test_a_target_the_striker_may_no_longer_attack_is_hit_and_nothing_is_told() -> None:
+    me = _mid_swing(_foe())
+    ally = make_entity(FOE, kind="human", pos=(1.0, 0.0), hp=100, max_hp=100, properties={"faction_id": "town_council", "archetype_id": "village_worker"})
+    assert _lost([me, ally], me.action.until_tick) == []
+    assert _tick_of([me, ally], me.action.until_tick)[1].entity_updates[FOE].combat.damage_taken > 0
 
 
 def test_a_swing_that_lands_or_still_runs_tells_no_loss() -> None:

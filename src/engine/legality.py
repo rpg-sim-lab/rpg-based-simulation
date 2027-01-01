@@ -4,7 +4,7 @@
 # src/engine/legality.py
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.content.blow_settings import full_readiness
 from src.content.terrain_cost import (
@@ -252,7 +252,7 @@ class LegalityServiceV2:
         attacker: EntityState,
         target: EntityState,
         state_or_context: Any,
-        ignore_readiness: "bool | Literal['landing']" = False, reach: Optional[float] = None,
+        ignore_readiness: bool = False, reach: Optional[float] = None,
     ) -> Tuple[bool, ReasonCode]:
         """
         Authoritative validation for a combat interaction. ``reach`` is the blow's own range (a skill's); None is the attacker's.
@@ -265,12 +265,9 @@ class LegalityServiceV2:
         Logic ID: COMB-284 (Combat tests cover ranged legality)
         Logic ID: COMB-286 (Combat tests cover invalid target rejection)
         Logic ID: COMB-287 (Combat tests cover dead target rejection)
-
-        ``ignore_readiness="landing"``: a blow already under way (``verify_blow_landing``) asks the target's state and the permission only.
         """
-        landing = ignore_readiness == "landing"
         # 1. State Validity (and, F3: a lodger cannot be attacked from outside)
-        invalid = (ReasonCode.TARGET_INCAPACITATED if _out_of_play(target) else None) if landing else _state_invalid_reason(attacker, target)
+        invalid = _state_invalid_reason(attacker, target)
         if invalid is not None:
             return False, invalid
         if attacker.id == target.id:
@@ -281,7 +278,7 @@ class LegalityServiceV2:
         if not ignore_readiness and attacker.combat.readiness < full_readiness():
             return False, ReasonCode.INSUFFICIENT_READINESS
 
-        if not landing and any(s.kind in ("frozen", "stunned") for s in attacker.combat.status_effects):
+        if any(s.kind in ("frozen", "stunned") for s in attacker.combat.status_effects):
             return False, ReasonCode.ATTACKER_STATUS_BLOCKED
 
         # 3. Faction Validity (Friendly Fire Law / Dynamic Relationship Check)
@@ -289,8 +286,6 @@ class LegalityServiceV2:
         _require_clock(state_or_context)
         if not attack_allowed(attacker, target, LegalityServiceV2._attack_permitted(attacker, target, context), state=state_or_context):
             return False, ReasonCode.FRIENDLY_FIRE_ILLEGAL
-        if landing:
-            return True, ReasonCode.LEGAL
 
         # 4. Range Validity
         dist = LegalityServiceV2.get_manhattan_dist(attacker.navigation.position, target.navigation.position)
@@ -307,10 +302,10 @@ class LegalityServiceV2:
         return True, ReasonCode.LEGAL
 
     @staticmethod
-    def verify_blow_landing(attacker: EntityState, target: EntityState, state_or_context: Any) -> Tuple[bool, ReasonCode]:
-        """Whether a blow already under way still lands: ``verify_attack_legality`` says whether one may start. The target must be alive, not inside a building and still allowed
-        to be attacked; bar, reach, sight and the attacker's stun were asked at the start and are not asked again."""
-        return LegalityServiceV2.verify_attack_legality(attacker, target, state_or_context, ignore_readiness="landing")
+    def verify_blow_landing(target: EntityState) -> Tuple[bool, ReasonCode]:
+        """Whether a blow already under way still lands: the target must be alive and not inside a building. Everything else (permission, bar, reach, sight, the attacker's stun)
+        was asked at the start by ``verify_attack_legality`` and is not asked again."""
+        return (False, ReasonCode.TARGET_INCAPACITATED) if _out_of_play(target) else (True, ReasonCode.LEGAL)
 
     @staticmethod
     def verify_aoe_legality(

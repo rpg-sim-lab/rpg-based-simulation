@@ -256,7 +256,7 @@ class CombatResolutionSystem:
         With ``skill_atk`` it is that skill's blow."""
         from src.engine.legality import LegalityServiceV2
 
-        lands, reason = LegalityServiceV2.verify_blow_landing(attacker, defender, state)
+        lands, reason = LegalityServiceV2.verify_blow_landing(defender)
         if not lands:
             return CombatResolutionSystem._refused(attacker, reason)
         strike = _Strike() if skill_atk is None else CombatResolutionSystem._skill_strike(skill_atk, skill_id)
