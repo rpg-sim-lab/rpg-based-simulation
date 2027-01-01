@@ -39,6 +39,13 @@ def checked_target(state_root: Path, rules: Rules, gh: RunGh) -> tuple[str, int]
     repo, issue = found.get("repo"), found.get("issue")
     if not (isinstance(repo, str) and _REPO_NAME.match(repo) and type(issue) is int and issue > 0):
         raise RefusedError("target.json is missing or does not name a repository and an issue")
+    check_private(repo, rules, gh)
+    return repo, issue
+
+
+def check_private(repo: str, rules: Rules, gh: RunGh) -> None:
+    """Raises `RefusedError` unless `repo` is private and is not the source repository. The status page's writer uses it
+    too."""
     if repo.lower() == rules["source_repo"].lower():
         raise RefusedError("the target is the source repository")
     try:
@@ -47,7 +54,6 @@ def checked_target(state_root: Path, rules: Rules, gh: RunGh) -> tuple[str, int]
         raise RefusedError(f"the target's visibility could not be read ({type(exc).__name__})") from exc
     if visibility != "PRIVATE":
         raise RefusedError("the target repository is not private")
-    return repo, issue
 
 
 def marker(day: dt.date) -> str:
