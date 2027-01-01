@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT
-phase: open
+phase: inprogress
 date: 2026-12-27
 tags: [strategy]
 ---
@@ -15,7 +15,7 @@ tags: [strategy]
 A body leaves land that hurts it
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

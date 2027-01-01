@@ -4,7 +4,7 @@ layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE
-phase: open
+phase: inprogress
 date: 2026-12-12
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Each body has a hazard tolerance that scales the hazard damage it takes
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
