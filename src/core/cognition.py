@@ -108,7 +108,10 @@ class PlaceSign:
 
 class RefusalPurpose(str, Enum):
     """What an arrival refused a place for. A later purpose is a new value here, not a new field."""
-    TRADE_OR_WORK = "trade_or_work"
+    TRADE_OR_WORK = "trade_or_work"   # the joint refusal of an older save: read for SELL and for WORK, never written
+    SELL = "sell"
+    WORK = "work"
+    MEAL = "meal"
     BED = "bed"
     MEMBERSHIP = "membership"
 

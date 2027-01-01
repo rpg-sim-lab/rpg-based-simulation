@@ -78,7 +78,7 @@ def test_the_open_earn_step_and_the_shop_arrival_agree_on_the_same_state(shop_go
     from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
     ent = walking_to(ent, SHOP_ID)
     state = replace(state, entities={ent.id: ent})
-    verdict = arrival_refusals(state, ent).get((f"building:{SHOP_ID}", RefusalPurpose.TRADE_OR_WORK))
+    verdict = arrival_refusals(state, ent).get((f"building:{SHOP_ID}", RefusalPurpose.WORK))   # one refusal per service (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE)
     assert (verdict is not None) is (hires and not payable) or not hires
 
 
@@ -128,7 +128,7 @@ def test_a_shop_arrival_gives_the_shift_when_the_nearest_inn_is_out_of_range_eve
 @pytest.mark.parametrize("threatened", [False, True])
 @pytest.mark.parametrize("gold", [0, 5])
 def test_a_workplace_arrival_ends_the_project_of_a_body_that_can_pay_and_knows_no_inn_threat_or_not(monkeypatch, gold, threatened):
-    for module in ("src.engine.work_shift", "src.engine.building_arrival"):
+    for module in ("src.engine.work_shift", "src.engine.door_answer"):   # the arrival's threat question moved into door_answer (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE)
         monkeypatch.setattr(f"{module}.held_work_is_threatened", lambda e, s: threatened)
     ent = _worker(hunger=60.0, gold=gold, pos=(20.0, 10.0))
     state = _state(ent, _hall())

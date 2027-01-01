@@ -85,6 +85,28 @@ Revert the pull request.
 
 ## Implementation Notes
 
+**Run 1 (plan.md steps 0 and 1; steps 2 and 3 not started).**
+
+Decided:
+- The packet carries `global_resources` as it carries `clans` and `guilds`. A dead duplicate `from dataclasses import replace` inside `ConcurrentExecutionAdapter.execute` went, so the function stays under its length ceiling.
+- `known_sale_place` and `known_work_place` read SELL and WORK in this step already (step 2 keeps the holder judgement): with the new values written and the joint one still read alone, nothing would bar a refused place.
+- `door_answer` compares `building.kind` as an attribute, not through `getattr`: the guard of `test_occupation_label_readers` is about an entity's kind.
+- WORK's "can already pay a meal" is `admits(body, "EAT")`, as `shift_startable` asks it.
+
+Tried and failed: a helper that spread the three registries into the packet; `test_executor_context_parity` reads the executor's text for `name=` arguments.
+
+Left: steps 2 and 3. `shop_sale.shelves_take_nothing` has no caller any more (`shop_sale.py` is not in the plan's files).
+
+Moved pins: none.
+
+Changed old tests, each with its rule:
+- one refusal per service (step 1 item 3): `test_sell_is_a_chosen_act`, `test_work_shift_pays_a_wage_from_the_inns_purse`, `test_hiring_and_shop_places_are_known_places`, `test_hunger_arrival_at_a_shop`, `test_a_full_shop_buys_only_what_fits`.
+- the body's own matter writes nothing (rule 3: nothing to sell, not hungry): the same wage and hiring tests, whose bodies are now hungry or carry goods where a verdict is expected.
+- `finished_visit` and the joint door check are gone (step 1 items 2 and 3): `test_building_services_land_with_their_action`, `test_a_full_shop_buys_only_what_fits`, `test_work_shift_pays_a_wage_from_the_inns_purse`.
+- a place that cannot do it now is a failed try (step 1 item 2): `test_need_project_repoints_from_earn_to_consume` (COMPLETED to ABANDONED, WAY_CLOSED).
+- the threat question moved into `door_answer`: `test_hunger_arrival_at_a_shop` patches it there.
+- a new source file: `test_mechanism_registry_completeness_check` unbound count 298 to 299; rpg-planner binds `door_answer.py`.
+
 ## Test Summary
 
 ## Files Changed
