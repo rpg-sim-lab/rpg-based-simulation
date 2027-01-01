@@ -134,7 +134,7 @@ def test_restore_endpoint_returns_tick_and_state(client, mock_scenario_svc, monk
 
     monkeypatch.setattr(
         "src.api.routes.scenarios.ScenarioCheckpointer.restore",
-        lambda path, spec: restored_svc,
+        lambda path, spec, **_: restored_svc,
     )
     response = client.post("/api/v1/scenarios/test-scenario/restore/my-save")
     assert response.status_code == 200
@@ -148,7 +148,7 @@ def test_restore_endpoint_returns_tick_and_state(client, mock_scenario_svc, monk
 # ---------------------------------------------------------------------------
 
 def test_restore_endpoint_404_when_file_not_found(client, mock_scenario_svc, monkeypatch):
-    def _raise(path, spec):
+    def _raise(path, spec, **_):
         raise FileNotFoundError("not found")
 
     monkeypatch.setattr("src.api.routes.scenarios.ScenarioCheckpointer.restore", _raise)
@@ -161,7 +161,7 @@ def test_restore_endpoint_404_when_file_not_found(client, mock_scenario_svc, mon
 # ---------------------------------------------------------------------------
 
 def test_restore_endpoint_400_on_spec_id_mismatch(client, mock_scenario_svc, monkeypatch):
-    def _raise(path, spec):
+    def _raise(path, spec, **_):
         raise ValueError("spec_id mismatch")
 
     monkeypatch.setattr("src.api.routes.scenarios.ScenarioCheckpointer.restore", _raise)
@@ -176,7 +176,7 @@ def test_restore_endpoint_400_on_spec_id_mismatch(client, mock_scenario_svc, mon
     (CheckpointHeaderError("unreadable"), "header"),
 ], ids=["missing", "mismatch", "header"])
 def test_restore_endpoint_400_with_a_shaped_detail_on_a_schema_refusal(client, mock_scenario_svc, monkeypatch, error, reason):
-    def _raise(path, spec):
+    def _raise(path, spec, **_):
         raise error
 
     monkeypatch.setattr("src.api.routes.scenarios.ScenarioCheckpointer.restore", _raise)
@@ -266,7 +266,7 @@ def test_restore_endpoint_accepts_in_bounds_spec_path(client, mock_scenario_svc,
     restored_svc.objective_state.value = "RUNNING"
     monkeypatch.setattr(
         "src.api.routes.scenarios.ScenarioCheckpointer.restore",
-        lambda path, spec: restored_svc,
+        lambda path, spec, **_: restored_svc,
     )
 
     response = client.post(
@@ -324,7 +324,7 @@ def test_restore_endpoint_default_spec_branch_unaffected_by_containment(client, 
     restored_svc.objective_state.value = "RUNNING"
     monkeypatch.setattr(
         "src.api.routes.scenarios.ScenarioCheckpointer.restore",
-        lambda path, spec: restored_svc,
+        lambda path, spec, **_: restored_svc,
     )
 
     response = client.post("/api/v1/scenarios/test-scenario/restore/my-save")
@@ -339,7 +339,7 @@ def test_restore_endpoint_default_spec_branch_unaffected_by_containment(client, 
 def test_restore_endpoint_400_when_the_checkpoint_predates_a_required_field(client, mock_scenario_svc, monkeypatch):
     from src.engine.checkpoint_fields import CheckpointFieldMissingError
 
-    def _raise(path, spec):
+    def _raise(path, spec, **_):
         raise CheckpointFieldMissingError("Checkpoint predates the group-contract binding: group 10004 ...")
 
     monkeypatch.setattr("src.api.routes.scenarios.ScenarioCheckpointer.restore", _raise)

@@ -72,7 +72,7 @@ per module. §6 says how the scan was checked and what it cannot see.
 
 <!-- BEGIN GENERATED: tools/perf/wall_clock_inventory.py -->
 
-Generated from commit `bdedb5b36573f4604e8f4d7de37cf3e5f55dec26` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
+Generated from commit `5d6c0b4f6cb1f87d01c8c8087ea1e88f462fd295` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
 
 ```
 python3 tools/perf/wall_clock_inventory.py --update-doc docs/performance/wall_clock_inventory.md
@@ -80,7 +80,7 @@ python3 tools/perf/wall_clock_inventory.py --format json > docs/performance/wall
 python3 tools/perf/wall_clock_inventory.py --check docs/performance/wall_clock_inventory.json
 ```
 
-Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the import graph, 231 elsewhere). Modules reachable from the kernel: 698.
+Reads found: 397 (158 in modules reachable from `src.engine.kernel` through the import graph, 239 elsewhere). Modules reachable from the kernel: 675.
 
 ### G1. Reads in modules reachable from the kernel (guards are the conditions inside the enclosing function, as written)
 
@@ -90,23 +90,23 @@ Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the 
 | 51 | `src/domains/cooperation/phase.py` | 282 | `CooperationPhase.execute` | time.perf_counter_ns | wall-clock | - | none in this function |
 | 52 | `src/domains/world_emergence/phase.py` | 35 | `WorldEmergencePhase.execute` | time.perf_counter_ns | wall-clock | - | none in this function |
 | 53 | `src/domains/world_emergence/phase.py` | 128 | `WorldEmergencePhase.execute` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 54 | `src/engine/kernel.py` | 181 | `Kernel.__init__` | datetime.datetime.now | wall-clock | - | if obs_mode != ObservabilityMode.OFF |
-| 55 | `src/engine/kernel.py` | 241 | `Kernel.__init__` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 56 | `src/engine/kernel.py` | 406 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 57 | `src/engine/kernel.py` | 411 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 58 | `src/engine/kernel.py` | 426 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 59 | `src/engine/kernel.py` | 435 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 60 | `src/engine/kernel.py` | 444 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 61 | `src/engine/kernel.py` | 451 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 62 | `src/engine/kernel.py` | 455 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 63 | `src/engine/kernel.py` | 460 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | if target_ms > 0 and (not self._no_frame_pacing) |
-| 64 | `src/engine/kernel.py` | 464 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | if sleep_ms > 5.0; if target_ms > 0 and (not self._no_frame_pacing) |
-| 65 | `src/engine/kernel.py` | 472 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 66 | `src/engine/kernel.py` | 474 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 67 | `src/engine/kernel.py` | 607 | `Kernel._phase_resolution` | time.perf_counter_ns | wall-clock | - | if not overrun_reported and i % 10 == 0 and (not self._audit_mode) |
-| 68 | `src/engine/kernel.py` | 754 | `Kernel._phase_cleanup` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 69 | `src/engine/kernel.py` | 1201 | `Kernel.shutdown` | psutil.Process | CPU/host topology | - | try |
-| 70 | `src/engine/kernel.py` | 1230 | `Kernel.shutdown` | datetime.datetime.now | wall-clock | - | if hasattr(self, '_artifact_repo') and self._artifact_repo and self._run_id |
+| 54 | `src/engine/kernel.py` | 183 | `Kernel.__init__` | datetime.datetime.now | wall-clock | - | if obs_mode != ObservabilityMode.OFF |
+| 55 | `src/engine/kernel.py` | 243 | `Kernel.__init__` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 56 | `src/engine/kernel.py` | 399 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 57 | `src/engine/kernel.py` | 404 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 58 | `src/engine/kernel.py` | 419 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 59 | `src/engine/kernel.py` | 428 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 60 | `src/engine/kernel.py` | 437 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 61 | `src/engine/kernel.py` | 444 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 62 | `src/engine/kernel.py` | 448 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 63 | `src/engine/kernel.py` | 453 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | if target_ms > 0 and (not self._no_frame_pacing) |
+| 64 | `src/engine/kernel.py` | 457 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | if sleep_ms > 5.0; if target_ms > 0 and (not self._no_frame_pacing) |
+| 65 | `src/engine/kernel.py` | 465 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 66 | `src/engine/kernel.py` | 467 | `Kernel._tick_once_inner` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 67 | `src/engine/kernel.py` | 600 | `Kernel._phase_resolution` | time.perf_counter_ns | wall-clock | - | if not overrun_reported and i % 10 == 0 and (not self._audit_mode) |
+| 68 | `src/engine/kernel.py` | 747 | `Kernel._phase_cleanup` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 69 | `src/engine/kernel.py` | 1175 | `Kernel.shutdown` | psutil.Process | CPU/host topology | - | try |
+| 70 | `src/engine/kernel.py` | 1204 | `Kernel.shutdown` | datetime.datetime.now | wall-clock | - | if hasattr(self, '_artifact_repo') and self._artifact_repo and self._run_id |
 | 71 | `src/engine/observability.py` | 46 | `SignalCollector.__init__` | psutil.Process | CPU/host topology | - | none in this function |
 | 72 | `src/engine/observability.py` | 47 | `SignalCollector.__init__` | time.perf_counter | wall-clock | - | none in this function |
 | 73 | `src/engine/observability.py` | 68 | `SignalCollector.collect_platform_signals` | psutil.Process.memory_info | memory | - | try; if tick % interval == 0 |
@@ -233,20 +233,12 @@ Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the 
 | 280 | `src/observability/starvation_record.py` | 269 | `StarvationRecorder._event` | time.time | wall-clock | - | none in this function |
 | 281 | `src/observability/stream/adapters.py` | 163 | `RedisStreamAdapter._connect` | datetime.datetime.now | wall-clock | - | try |
 | 282 | `src/observability/stream/adapters.py` | 182 | `RedisStreamAdapter._note_outage_failure` | time.monotonic | wall-clock | - | none in this function |
-| 283 | `src/observability/stream/adapters.py` | 204 | `RedisStreamAdapter._note_success` | time.monotonic | wall-clock | - | if self._outage_has_line; if self._outage_started_at is not None |
-| 284 | `src/observability/stream/adapters.py` | 247 | `RedisStreamAdapter._send_to_redis` | time.monotonic | wall-clock | - | none in this function |
-| 285 | `src/observability/stream/adapters.py` | 273 | `RedisStreamAdapter._send_to_redis` | datetime.datetime.now | wall-clock | - | none in this function |
-| 286 | `src/observability/stream/adapters.py` | 353 | `RedisStreamAdapter.flush` | time.perf_counter | wall-clock | - | none in this function |
-| 287 | `src/observability/stream/adapters.py` | 354 | `RedisStreamAdapter.flush` | time.perf_counter | wall-clock | - | none in this function |
+| 283 | `src/observability/stream/adapters.py` | 205 | `RedisStreamAdapter._note_success` | time.monotonic | wall-clock | - | if self._outage_has_line; if self._outage_started_at is not None |
+| 284 | `src/observability/stream/adapters.py` | 249 | `RedisStreamAdapter._send_to_redis` | time.monotonic | wall-clock | - | none in this function |
+| 285 | `src/observability/stream/adapters.py` | 275 | `RedisStreamAdapter._send_to_redis` | datetime.datetime.now | wall-clock | - | none in this function |
+| 286 | `src/observability/stream/adapters.py` | 355 | `RedisStreamAdapter.flush` | time.perf_counter | wall-clock | - | none in this function |
+| 287 | `src/observability/stream/adapters.py` | 356 | `RedisStreamAdapter.flush` | time.perf_counter | wall-clock | - | none in this function |
 | 288 | `src/observability/stream/consumer.py` | 85 | `RedisStreamConsumer._send_to_dlq` | datetime.datetime.now | wall-clock | - | try |
-| 369 | `src/simulation_quality/feed.py` | 129 | `build_feed_from_env` | os.environ.get | environment | QUALITY_SCORING_DISABLED | none in this function |
-| 370 | `src/simulation_quality/feed.py` | 131 | `build_feed_from_env` | os.environ.get | environment | QUALITY_FEED_MODE | none in this function |
-| 371 | `src/simulation_quality/feed.py` | 136 | `build_feed_from_env` | os.environ.get | environment | QUALITY_BROKER_URL | if mode == 'broker' |
-| 372 | `src/simulation_quality/feed.py` | 137 | `build_feed_from_env` | os.environ.get | environment | QUALITY_STREAM_NAME | if mode == 'broker' |
-| 373 | `src/simulation_quality/feed.py` | 138 | `build_feed_from_env` | os.environ.get | environment | QUALITY_CONSUMER_GROUP | if mode == 'broker' |
-| 374 | `src/simulation_quality/quality_hub.py` | 117 | `QualityHub.__init__` | os.environ.get | environment | QUALITY_SCORING_DISABLED | none in this function |
-| 375 | `src/simulation_quality/quality_report.py` | 175 | `QualityReportBuilder.build` | datetime.datetime.now | wall-clock | - | none in this function |
-| 376 | `src/simulation_quality/wiring.py` | 33 | `build_quality_wiring` | os.environ.get | environment | QUALITY_PROFILE | try |
 | 391 | `src/worldbuilding/compiler.py` | 529 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
 | 392 | `src/worldbuilding/compiler.py` | 956 | `WorldCompiler.compile` | time.perf_counter | wall-clock | - | none in this function |
 | 393 | `src/worldbuilding/repository.py` | 209 | `WorldRepository._update_index_entry` | datetime.datetime.now | wall-clock | - | none in this function |
@@ -261,10 +253,10 @@ Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the 
 | 2 | `src/api/agent_ops_dashboard/ingest.py` | 558 | `DashboardCache._maybe_rebuild` | datetime.datetime.now | wall-clock | - | unless: now |
 | 3 | `src/api/agent_ops_dashboard/ingest.py` | 857 | `DashboardCache.get_agent_monitoring_stats` | datetime.datetime.now | wall-clock | - | if days; else of: if all_time |
 | 4 | `src/api/cors.py` | 32 | `cors_origins_from_env` | os.environ (whole mapping) | environment | - | if environ is None (conditional expression) |
-| 5 | `src/api/engine_manager.py` | 254 | `V2EngineManager.start` | time.time | wall-clock | - | none in this function |
-| 6 | `src/api/engine_manager.py` | 315 | `V2EngineManager._run_loop` | time.time | wall-clock | - | try; while not self._stop_requested.is_set() |
-| 7 | `src/api/engine_manager.py` | 391 | `V2EngineManager.last_tick_age_seconds` | time.time | wall-clock | - | none in this function |
-| 8 | `src/api/engine_manager.py` | 401 | `V2EngineManager.get_health_status` | time.time | wall-clock | - | none in this function |
+| 5 | `src/api/engine_manager.py` | 255 | `V2EngineManager.start` | time.time | wall-clock | - | none in this function |
+| 6 | `src/api/engine_manager.py` | 316 | `V2EngineManager._run_loop` | time.time | wall-clock | - | try; while not self._stop_requested.is_set() |
+| 7 | `src/api/engine_manager.py` | 392 | `V2EngineManager.last_tick_age_seconds` | time.time | wall-clock | - | none in this function |
+| 8 | `src/api/engine_manager.py` | 402 | `V2EngineManager.get_health_status` | time.time | wall-clock | - | none in this function |
 | 9 | `src/api/http_metrics.py` | 93 | `RequestDurationMiddleware.__call__` | time.perf_counter | wall-clock | - | none in this function |
 | 10 | `src/api/http_metrics.py` | 104 | `RequestDurationMiddleware.__call__` | time.perf_counter | wall-clock | - | none in this function |
 | 11 | `src/api/metrics_port.py` | 29 | `metrics_port_from_env` | os.environ (whole mapping) | environment | - | if environ is None (conditional expression) |
@@ -279,17 +271,17 @@ Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the 
 | 20 | `src/certification/hardware.py` | 40 | `HardwareClassifier.get_detailed_telemetry` | psutil.virtual_memory | memory | - | none in this function |
 | 21 | `src/certification/hardware.py` | 41 | `HardwareClassifier.get_detailed_telemetry` | psutil.cpu_freq | CPU/host topology | - | none in this function |
 | 22 | `src/certification/hardware.py` | 41 | `HardwareClassifier.get_detailed_telemetry` | psutil.cpu_freq | CPU/host topology | - | if psutil.cpu_freq() (conditional expression) |
-| 23 | `src/certification/harness.py` | 74 | `CertificationHarness.run_scenario` | uuid.uuid4 | entropy | - | none in this function |
-| 24 | `src/certification/harness.py` | 75 | `CertificationHarness.run_scenario` | time.time | wall-clock | - | none in this function |
-| 25 | `src/certification/harness.py` | 83 | `CertificationHarness.run_scenario` | time.time | wall-clock | - | none in this function |
-| 26 | `src/certification/harness.py` | 110 | `CertificationHarness.run_scenario` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 27 | `src/certification/harness.py` | 129 | `CertificationHarness.run_scenario` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 28 | `src/cli/entry.py` | 208 | `_review_record_switch` | os.environ.get | environment | OBS_REVIEW_RECORD | none in this function |
-| 29 | `src/cli/entry.py` | 209 | `_review_record_switch` | os.environ[...] | environment | OBS_REVIEW_RECORD | none in this function |
-| 30 | `src/cli/entry.py` | 214 | `_review_record_switch` | os.environ.pop | environment | OBS_REVIEW_RECORD | if before is None |
-| 31 | `src/cli/entry.py` | 216 | `_review_record_switch` | os.environ[...] | environment | OBS_REVIEW_RECORD | else of: if before is None |
-| 32 | `src/cli/entry.py` | 276 | `_run_cli` | time.time | wall-clock | - | none in this function |
-| 33 | `src/cli/entry.py` | 290 | `_run_cli` | time.time | wall-clock | - | none in this function |
+| 23 | `src/certification/harness.py` | 75 | `CertificationHarness.run_scenario` | uuid.uuid4 | entropy | - | none in this function |
+| 24 | `src/certification/harness.py` | 76 | `CertificationHarness.run_scenario` | time.time | wall-clock | - | none in this function |
+| 25 | `src/certification/harness.py` | 84 | `CertificationHarness.run_scenario` | time.time | wall-clock | - | none in this function |
+| 26 | `src/certification/harness.py` | 111 | `CertificationHarness.run_scenario` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 27 | `src/certification/harness.py` | 130 | `CertificationHarness.run_scenario` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 28 | `src/cli/entry.py` | 209 | `_review_record_switch` | os.environ.get | environment | OBS_REVIEW_RECORD | none in this function |
+| 29 | `src/cli/entry.py` | 210 | `_review_record_switch` | os.environ[...] | environment | OBS_REVIEW_RECORD | none in this function |
+| 30 | `src/cli/entry.py` | 215 | `_review_record_switch` | os.environ.pop | environment | OBS_REVIEW_RECORD | if before is None |
+| 31 | `src/cli/entry.py` | 217 | `_review_record_switch` | os.environ[...] | environment | OBS_REVIEW_RECORD | else of: if before is None |
+| 32 | `src/cli/entry.py` | 277 | `_run_cli` | time.time | wall-clock | - | none in this function |
+| 33 | `src/cli/entry.py` | 291 | `_run_cli` | time.time | wall-clock | - | none in this function |
 | 34 | `src/config/loader.py` | 56 | `ConfigLoader.load_profile` | os.environ (whole mapping) | environment | - | none in this function |
 | 35 | `src/config/loader.py` | 57 | `ConfigLoader.load_profile` | os.environ[...] | environment | - | if env_key in os.environ |
 | 36 | `src/config/loader.py` | 73 | `ConfigLoader.load_profile` | os.environ.get | environment | BROKER_DISABLED | none in this function |
@@ -306,7 +298,7 @@ Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the 
 | 47 | `src/domains/campaigns/runner.py` | 166 | `SimulationAnalysisRunner.run` | time.perf_counter_ns | wall-clock | - | none in this function |
 | 48 | `src/domains/campaigns/runner.py` | 172 | `SimulationAnalysisRunner.run` | time.perf_counter_ns | wall-clock | - | none in this function |
 | 49 | `src/domains/campaigns/runner.py` | 185 | `SimulationAnalysisRunner.run` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 132 | `src/engine/scenario_checkpoint.py` | 136 | `ScenarioCheckpointer.restore` | uuid.uuid4 | entropy | - | none in this function |
+| 132 | `src/engine/scenario_checkpoint.py` | 139 | `ScenarioCheckpointer.restore` | uuid.uuid4 | entropy | - | none in this function |
 | 137 | `src/lab/audit.py` | 80 | `LabApprovalGate.record_approval` | datetime.datetime.now | wall-clock | - | none in this function |
 | 138 | `src/lab/audit.py` | 130 | `LabAuditTrail.log_event` | datetime.datetime.now | wall-clock | - | none in this function |
 | 139 | `src/lab/cli.py` | 33 | `default_lab_run_id` | datetime.datetime.now | wall-clock | - | unless: now |
@@ -316,8 +308,8 @@ Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the 
 | 143 | `src/lab/mutation_orchestrator.py` | 347 | `MutationLabOrchestrator.run_mutation_lab` | datetime.datetime.now | wall-clock | - | none in this function |
 | 144 | `src/lab/mutation_orchestrator.py` | 348 | `MutationLabOrchestrator.run_mutation_lab` | time.time | wall-clock | - | none in this function |
 | 145 | `src/lab/mutation_orchestrator.py` | 368 | `MutationLabOrchestrator.run_mutation_lab` | time.time | wall-clock | - | none in this function |
-| 146 | `src/lab/orchestrator.py` | 152 | `ScenarioLabOrchestrator.run_lab` | datetime.datetime.now | wall-clock | - | none in this function |
-| 147 | `src/lab/orchestrator.py` | 366 | `ScenarioLabOrchestrator.run_lab` | datetime.datetime.now | wall-clock | - | try |
+| 146 | `src/lab/orchestrator.py` | 167 | `ScenarioLabOrchestrator.run_lab` | datetime.datetime.now | wall-clock | - | none in this function |
+| 147 | `src/lab/orchestrator.py` | 358 | `ScenarioLabOrchestrator.run_lab` | datetime.datetime.now | wall-clock | - | try |
 | 148 | `src/lab/repository.py` | 119 | `ScenarioRepository.rebuild_index` | datetime.datetime.now | wall-clock | - | if spec |
 | 149 | `src/lab/repository.py` | 130 | `ScenarioRepository.rebuild_index` | datetime.datetime.now | wall-clock | - | else of: if spec |
 | 150 | `src/lab/repository.py` | 256 | `ExperimentRepository.rebuild_index` | datetime.datetime.now | wall-clock | - | if spec |
@@ -364,8 +356,8 @@ Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the 
 | 244 | `src/observability/mining/controller.py` | 170 | `MiningExperimentController.execute_experiment` | time.time | wall-clock | - | if not experiment_id |
 | 245 | `src/observability/mining/controller.py` | 170 | `MiningExperimentController.execute_experiment` | uuid.uuid4 | entropy | - | if not experiment_id |
 | 246 | `src/observability/mining/controller.py` | 180 | `MiningExperimentController.execute_experiment` | datetime.datetime.now | wall-clock | - | none in this function |
-| 247 | `src/observability/mining/controller.py` | 299 | `MiningExperimentController.execute_experiment` | datetime.datetime.now | wall-clock | - | try |
-| 248 | `src/observability/mining/controller.py` | 331 | `MiningExperimentController._write_status` | datetime.datetime.now | wall-clock | - | none in this function |
+| 247 | `src/observability/mining/controller.py` | 294 | `MiningExperimentController.execute_experiment` | datetime.datetime.now | wall-clock | - | try |
+| 248 | `src/observability/mining/controller.py` | 326 | `MiningExperimentController._write_status` | datetime.datetime.now | wall-clock | - | none in this function |
 | 249 | `src/observability/mining/dataset.py` | 348 | `MiningDatasetBuilder.build_dataset` | datetime.datetime.now | wall-clock | - | none in this function |
 | 250 | `src/observability/mining/evidence.py` | 346 | `EvidencePackBuilder.build_evidence_pack` | datetime.datetime.now | wall-clock | - | none in this function |
 | 251 | `src/observability/mining/evidence.py` | 364 | `EvidencePackBuilder.build_evidence_pack` | datetime.datetime.now | wall-clock | - | none in this function |
@@ -379,23 +371,23 @@ Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the 
 | 259 | `src/observability/mining/workflow.py` | 137 | `MiningQualityGate.evaluate_gate` | datetime.datetime.now | wall-clock | - | none in this function |
 | 260 | `src/observability/performance/profiler.py` | 38 | `PhaseProfileScope.__enter__` | time.perf_counter_ns | wall-clock | - | if self.enabled |
 | 261 | `src/observability/performance/profiler.py` | 45 | `PhaseProfileScope.__exit__` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 262 | `src/observability/readiness/harness.py` | 63 | `ReadinessResults.finalize` | datetime.datetime.now | wall-clock | - | none in this function |
-| 263 | `src/observability/readiness/harness.py` | 118 | `ProductionReadinessHarness.run_overhead_scenario` | time.perf_counter_ns | wall-clock | - | try |
-| 264 | `src/observability/readiness/harness.py` | 120 | `ProductionReadinessHarness.run_overhead_scenario` | time.perf_counter_ns | wall-clock | - | try |
-| 265 | `src/observability/readiness/harness.py` | 130 | `ProductionReadinessHarness.run_overhead_scenario` | time.perf_counter_ns | wall-clock | - | try |
-| 266 | `src/observability/readiness/harness.py` | 132 | `ProductionReadinessHarness.run_overhead_scenario` | time.perf_counter_ns | wall-clock | - | try |
-| 267 | `src/observability/readiness/harness.py` | 412 | `ProductionReadinessHarness.run_all` | time.perf_counter | wall-clock | - | none in this function |
-| 268 | `src/observability/readiness/harness.py` | 415 | `ProductionReadinessHarness.run_all` | time.perf_counter | wall-clock | - | try |
-| 269 | `src/observability/readiness/harness.py` | 420 | `ProductionReadinessHarness.run_all` | time.perf_counter | wall-clock | - | none in this function |
+| 262 | `src/observability/readiness/harness.py` | 64 | `ReadinessResults.finalize` | datetime.datetime.now | wall-clock | - | none in this function |
+| 263 | `src/observability/readiness/harness.py` | 119 | `ProductionReadinessHarness.run_overhead_scenario` | time.perf_counter_ns | wall-clock | - | try |
+| 264 | `src/observability/readiness/harness.py` | 121 | `ProductionReadinessHarness.run_overhead_scenario` | time.perf_counter_ns | wall-clock | - | try |
+| 265 | `src/observability/readiness/harness.py` | 131 | `ProductionReadinessHarness.run_overhead_scenario` | time.perf_counter_ns | wall-clock | - | try |
+| 266 | `src/observability/readiness/harness.py` | 133 | `ProductionReadinessHarness.run_overhead_scenario` | time.perf_counter_ns | wall-clock | - | try |
+| 267 | `src/observability/readiness/harness.py` | 413 | `ProductionReadinessHarness.run_all` | time.perf_counter | wall-clock | - | none in this function |
+| 268 | `src/observability/readiness/harness.py` | 416 | `ProductionReadinessHarness.run_all` | time.perf_counter | wall-clock | - | try |
+| 269 | `src/observability/readiness/harness.py` | 421 | `ProductionReadinessHarness.run_all` | time.perf_counter | wall-clock | - | none in this function |
 | 270 | `src/observability/reporting/baseline_generator.py` | 258 | `BaselineGenerator.generate_baseline` | datetime.datetime.now | wall-clock | - | none in this function |
 | 271 | `src/observability/reporting/retention.py` | 80 | `RetentionManager.generate_cleanup_plan` | datetime.datetime.now | wall-clock | - | none in this function |
 | 272 | `src/observability/reporting/retention.py` | 208 | `RetentionManager.execute_cleanup` | datetime.datetime.now | wall-clock | - | if os.path.exists(manifest_path); else of: if 'full directory' in details['reason'] or details['reason'].startswith('Evaluation error'); try |
 | 273 | `src/observability/reporting/retention.py` | 221 | `RetentionManager.execute_cleanup` | datetime.datetime.now | wall-clock | - | none in this function |
 | 274 | `src/observability/reporting/run_report.py` | 108 | `RunReportGenerator.generate` | time.time | wall-clock | - | none in this function |
 | 289 | `src/observability/stream/lag_metrics.py` | 23 | `metrics_port_from_env` | os.environ (whole mapping) | environment | - | if environ is None (conditional expression) |
-| 290 | `src/observability/sweeper.py` | 124 | `ScenarioSweeper.run_sweep` | time.time | wall-clock | - | if not sweep_id |
-| 291 | `src/observability/sweeper.py` | 124 | `ScenarioSweeper.run_sweep` | uuid.uuid4 | entropy | - | if not sweep_id |
-| 292 | `src/observability/sweeper.py` | 134 | `ScenarioSweeper.run_sweep` | datetime.datetime.now | wall-clock | - | none in this function |
+| 290 | `src/observability/sweeper.py` | 129 | `ScenarioSweeper.run_sweep` | time.time | wall-clock | - | if not sweep_id |
+| 291 | `src/observability/sweeper.py` | 129 | `ScenarioSweeper.run_sweep` | uuid.uuid4 | entropy | - | if not sweep_id |
+| 292 | `src/observability/sweeper.py` | 139 | `ScenarioSweeper.run_sweep` | datetime.datetime.now | wall-clock | - | none in this function |
 | 293 | `src/observability/sweeper.py` | 272 | `ScenarioSweeper.run_sweep` | datetime.datetime.now | wall-clock | - | try |
 | 294 | `src/observability/understanding/balance/models.py` | 18 | `BalanceFinding` | uuid.uuid4 | entropy | - | none in this function |
 | 295 | `src/observability/understanding/domain/base.py` | 44 | `DomainFinding` | uuid.uuid4 | entropy | - | none in this function |
@@ -439,39 +431,47 @@ Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the 
 | 333 | `src/observability/watchdog.py` | 19 | `<module>` | os.environ.get | environment | LOKI_URL | none in this function |
 | 334 | `src/observability/watchdog.py` | 20 | `<module>` | os.environ.get | environment | POLL_INTERVAL | none in this function |
 | 335 | `src/observability/watchdog.py` | 101 | `SimulationWatchdog.check_loki_errors` | time.time | wall-clock | - | try |
-| 336 | `src/perf/bench_harness.py` | 45 | `_gc_collected_total` | gc.get_stats | memory | - | none in this function |
-| 337 | `src/perf/bench_harness.py` | 92 | `run_memory_pass` | psutil.Process | CPU/host topology | - | none in this function |
-| 338 | `src/perf/bench_harness.py` | 100 | `run_memory_pass` | psutil.Process.memory_info | memory | - | try |
-| 339 | `src/perf/bench_harness.py` | 107 | `run_memory_pass` | psutil.Process.memory_info | memory | - | try |
-| 340 | `src/perf/bench_harness.py` | 109 | `run_memory_pass` | psutil.Process.memory_info | memory | - | if trimmed (conditional expression); try |
-| 341 | `src/perf/bench_harness.py` | 165 | `BenchHarness.__init__` | psutil.Process | CPU/host topology | - | none in this function |
-| 342 | `src/perf/bench_harness.py` | 209 | `BenchHarness.run_benchmark` | psutil.Process.cpu_times | CPU time | - | try |
-| 343 | `src/perf/bench_harness.py` | 225 | `BenchHarness.run_benchmark` | time.perf_counter | wall-clock | - | try |
-| 344 | `src/perf/bench_harness.py` | 229 | `BenchHarness.run_benchmark` | time.perf_counter | wall-clock | - | try; try |
-| 345 | `src/perf/bench_harness.py` | 231 | `BenchHarness.run_benchmark` | time.perf_counter | wall-clock | - | try; try |
-| 346 | `src/perf/bench_harness.py` | 247 | `BenchHarness.run_benchmark` | time.perf_counter | wall-clock | - | try |
-| 347 | `src/perf/bench_harness.py` | 248 | `BenchHarness.run_benchmark` | psutil.Process.cpu_times | CPU time | - | try |
-| 348 | `src/perf/bench_harness.py` | 290 | `BenchHarness.run_benchmark` | time.time | wall-clock | - | try |
-| 349 | `src/perf/bench_harness.py` | 318 | `BenchHarness._collect_and_read` | time.perf_counter | wall-clock | - | none in this function |
-| 350 | `src/perf/bench_harness.py` | 320 | `BenchHarness._collect_and_read` | time.perf_counter | wall-clock | - | none in this function |
-| 351 | `src/perf/bench_harness.py` | 328 | `BenchHarness._rss_mb` | psutil.Process.memory_info | memory | - | none in this function |
+| 336 | `src/perf/bench_harness.py` | 46 | `_gc_collected_total` | gc.get_stats | memory | - | none in this function |
+| 337 | `src/perf/bench_harness.py` | 93 | `run_memory_pass` | psutil.Process | CPU/host topology | - | none in this function |
+| 338 | `src/perf/bench_harness.py` | 101 | `run_memory_pass` | psutil.Process.memory_info | memory | - | try |
+| 339 | `src/perf/bench_harness.py` | 108 | `run_memory_pass` | psutil.Process.memory_info | memory | - | try |
+| 340 | `src/perf/bench_harness.py` | 110 | `run_memory_pass` | psutil.Process.memory_info | memory | - | if trimmed (conditional expression); try |
+| 341 | `src/perf/bench_harness.py` | 166 | `BenchHarness.__init__` | psutil.Process | CPU/host topology | - | none in this function |
+| 342 | `src/perf/bench_harness.py` | 210 | `BenchHarness.run_benchmark` | psutil.Process.cpu_times | CPU time | - | try |
+| 343 | `src/perf/bench_harness.py` | 226 | `BenchHarness.run_benchmark` | time.perf_counter | wall-clock | - | try |
+| 344 | `src/perf/bench_harness.py` | 230 | `BenchHarness.run_benchmark` | time.perf_counter | wall-clock | - | try; try |
+| 345 | `src/perf/bench_harness.py` | 232 | `BenchHarness.run_benchmark` | time.perf_counter | wall-clock | - | try; try |
+| 346 | `src/perf/bench_harness.py` | 248 | `BenchHarness.run_benchmark` | time.perf_counter | wall-clock | - | try |
+| 347 | `src/perf/bench_harness.py` | 249 | `BenchHarness.run_benchmark` | psutil.Process.cpu_times | CPU time | - | try |
+| 348 | `src/perf/bench_harness.py` | 291 | `BenchHarness.run_benchmark` | time.time | wall-clock | - | try |
+| 349 | `src/perf/bench_harness.py` | 319 | `BenchHarness._collect_and_read` | time.perf_counter | wall-clock | - | none in this function |
+| 350 | `src/perf/bench_harness.py` | 321 | `BenchHarness._collect_and_read` | time.perf_counter | wall-clock | - | none in this function |
+| 351 | `src/perf/bench_harness.py` | 329 | `BenchHarness._rss_mb` | psutil.Process.memory_info | memory | - | none in this function |
 | 352 | `src/perf/benchmark_record.py` | 658 | `collect_runtime` | psutil.cpu_count | CPU/host topology | - | none in this function |
 | 353 | `src/perf/benchmark_record.py` | 659 | `collect_runtime` | psutil.virtual_memory | memory | - | none in this function |
 | 354 | `src/perf/benchmark_record.py` | 717 | `utc_now` | datetime.datetime.now | wall-clock | - | none in this function |
 | 355 | `src/perf/benchmark_record.py` | 722 | `default_samples_dir` | os.environ.get | environment | - | none in this function |
 | 356 | `src/perf/benchmark_record.py` | 739 | `write_samples_file` | uuid.uuid4 | entropy | - | none in this function |
-| 357 | `src/perf/long_run_harness.py` | 184 | `LongRunStabilityHarness.__init__` | psutil.Process | CPU/host topology | - | none in this function |
-| 358 | `src/perf/long_run_harness.py` | 344 | `LongRunStabilityHarness._warm_up` | psutil.Process.memory_info | memory | - | none in this function |
-| 359 | `src/perf/long_run_harness.py` | 356 | `LongRunStabilityHarness._sample` | time.perf_counter | wall-clock | - | none in this function |
-| 360 | `src/perf/long_run_harness.py` | 361 | `LongRunStabilityHarness._sample` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 361 | `src/perf/long_run_harness.py` | 364 | `LongRunStabilityHarness._sample` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 362 | `src/perf/long_run_harness.py` | 373 | `LongRunStabilityHarness._sample` | psutil.Process.memory_info | memory | - | if t % sample_interval == 0 or t == total_ticks |
-| 363 | `src/perf/long_run_harness.py` | 401 | `LongRunStabilityHarness._sample` | time.perf_counter | wall-clock | - | none in this function |
-| 364 | `src/perf/long_run_harness.py` | 448 | `LongRunStabilityHarness._get_gc_collections` | gc.get_stats | memory | - | try |
-| 365 | `src/perf/long_run_harness.py` | 456 | `LongRunStabilityHarness._get_gc_collections` | gc.get_count | memory | - | none in this function |
-| 366 | `src/perf/profile_governance.py` | 36 | `profile_governance` | time.perf_counter | wall-clock | - | none in this function |
-| 367 | `src/perf/profile_governance.py` | 38 | `profile_governance` | time.perf_counter | wall-clock | - | none in this function |
+| 357 | `src/perf/long_run_harness.py` | 185 | `LongRunStabilityHarness.__init__` | psutil.Process | CPU/host topology | - | none in this function |
+| 358 | `src/perf/long_run_harness.py` | 345 | `LongRunStabilityHarness._warm_up` | psutil.Process.memory_info | memory | - | none in this function |
+| 359 | `src/perf/long_run_harness.py` | 357 | `LongRunStabilityHarness._sample` | time.perf_counter | wall-clock | - | none in this function |
+| 360 | `src/perf/long_run_harness.py` | 362 | `LongRunStabilityHarness._sample` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 361 | `src/perf/long_run_harness.py` | 365 | `LongRunStabilityHarness._sample` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 362 | `src/perf/long_run_harness.py` | 374 | `LongRunStabilityHarness._sample` | psutil.Process.memory_info | memory | - | if t % sample_interval == 0 or t == total_ticks |
+| 363 | `src/perf/long_run_harness.py` | 402 | `LongRunStabilityHarness._sample` | time.perf_counter | wall-clock | - | none in this function |
+| 364 | `src/perf/long_run_harness.py` | 449 | `LongRunStabilityHarness._get_gc_collections` | gc.get_stats | memory | - | try |
+| 365 | `src/perf/long_run_harness.py` | 457 | `LongRunStabilityHarness._get_gc_collections` | gc.get_count | memory | - | none in this function |
+| 366 | `src/perf/profile_governance.py` | 38 | `profile_governance` | time.perf_counter | wall-clock | - | none in this function |
+| 367 | `src/perf/profile_governance.py` | 40 | `profile_governance` | time.perf_counter | wall-clock | - | none in this function |
 | 368 | `src/simulation_quality/api/routes.py` | 28 | `_is_disabled` | os.environ.get | environment | QUALITY_SCORING_DISABLED | none in this function |
+| 369 | `src/simulation_quality/feed.py` | 129 | `build_feed_from_env` | os.environ.get | environment | QUALITY_SCORING_DISABLED | none in this function |
+| 370 | `src/simulation_quality/feed.py` | 131 | `build_feed_from_env` | os.environ.get | environment | QUALITY_FEED_MODE | none in this function |
+| 371 | `src/simulation_quality/feed.py` | 136 | `build_feed_from_env` | os.environ.get | environment | QUALITY_BROKER_URL | if mode == 'broker' |
+| 372 | `src/simulation_quality/feed.py` | 137 | `build_feed_from_env` | os.environ.get | environment | QUALITY_STREAM_NAME | if mode == 'broker' |
+| 373 | `src/simulation_quality/feed.py` | 138 | `build_feed_from_env` | os.environ.get | environment | QUALITY_CONSUMER_GROUP | if mode == 'broker' |
+| 374 | `src/simulation_quality/quality_hub.py` | 117 | `QualityHub.__init__` | os.environ.get | environment | QUALITY_SCORING_DISABLED | none in this function |
+| 375 | `src/simulation_quality/quality_report.py` | 175 | `QualityReportBuilder.build` | datetime.datetime.now | wall-clock | - | none in this function |
+| 376 | `src/simulation_quality/wiring.py` | 51 | `build_simq_observer` | os.environ.get | environment | QUALITY_PROFILE | try |
 | 377 | `src/simulation_quality/worker.py` | 63 | `QualityWorker.__init__` | os.environ.get | environment | QUALITY_WEIGHTS_PATH | none in this function |
 | 378 | `src/simulation_quality/worker.py` | 66 | `QualityWorker.__init__` | os.environ.get | environment | QUALITY_GRADE_PATH | none in this function |
 | 379 | `src/simulation_quality/worker.py` | 69 | `QualityWorker.__init__` | os.environ.get | environment | QUALITY_DETECTION_PATH | none in this function |
@@ -504,11 +504,11 @@ Reads found: 397 (166 in modules reachable from `src.engine.kernel` through the 
 
 | File | Line | Enclosing function | Call | Reachable from kernel |
 |---|---|---|---|---|
-| `src/certification/harness.py` | 145 | `CertificationHarness.run_scenario` | `kernel._replay.get_stats` | no |
-| `src/engine/kernel.py` | 536 | `Kernel._phase_init` | `self._worker_manager.get_stats` | yes |
-| `src/engine/kernel.py` | 537 | `Kernel._phase_init` | `self._replay.get_stats` | yes |
-| `src/engine/kernel.py` | 757 | `Kernel._record_runtime_signals` | `self._worker_manager.get_stats` | yes |
-| `src/engine/kernel.py` | 758 | `Kernel._record_runtime_signals` | `self._replay.get_stats` | yes |
+| `src/certification/harness.py` | 146 | `CertificationHarness.run_scenario` | `kernel._replay.get_stats` | no |
+| `src/engine/kernel.py` | 529 | `Kernel._phase_init` | `self._worker_manager.get_stats` | yes |
+| `src/engine/kernel.py` | 530 | `Kernel._phase_init` | `self._replay.get_stats` | yes |
+| `src/engine/kernel.py` | 750 | `Kernel._record_runtime_signals` | `self._worker_manager.get_stats` | yes |
+| `src/engine/kernel.py` | 751 | `Kernel._record_runtime_signals` | `self._replay.get_stats` | yes |
 | `src/engine/observability.py` | 115 | `SignalCollector.get_snapshot` | `kernel._worker_manager.get_stats` | yes |
 | `src/engine/observability.py` | 116 | `SignalCollector.get_snapshot` | `kernel._replay.get_stats` | yes |
 | `src/engine/replay_manager.py` | 138 | `ReplayManager.on_tick_end` | `self.get_stats` | yes |

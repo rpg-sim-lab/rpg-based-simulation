@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, List, Dict, Optional, Any
+from typing import TYPE_CHECKING, List, Dict, Optional, Any, Sequence
 import json
 import time
 import logging
@@ -24,6 +24,7 @@ from src.core.lifecycle import LifecycleOutcome, ShutdownResult
 from src.engine.signal_source import HostReadings, MeasuredCosts, select_signal_source, signal_contract_record, signals_are_zeroed
 from src.engine.run_identity import create_run_directory, new_run_id
 from src.engine.executor import IWorkExecutor, LocalSequentialExecutor, ConcurrentExecutionAdapter
+from src.engine.run_observer import RunObserver, RunObserverContext, RunObserverFactory, build_run_observers, close_run_observers
 from src.engine.cache_registry import CacheRegistry, CacheBudgetPolicy
 from src.engine.cadence import should_run
 from src.engine.checkpoint import CANONICAL_MEMO_AUDIT_PERIOD, CanonicalFragmentMemo, CanonicalHashScheduler
@@ -58,7 +59,7 @@ class Kernel:
         "_phase_costs", "_metrics", "_audit_mode", "_no_frame_pacing", "_no_replay", "_audit_dirty_set", "_perf_tracker", "_force_full_scan", "_current_update", "_cache_registry", "_cache_policy", "_opt_profile", "_event_listeners", "_event_recorder", "_entity_timeline_store",
         "_run_id", "_run_id_is_default", "_artifact_repo", "_metric_recorder", "_current_tick_event_count", "_current_tick_violation_count", "_cognition_recorder", "_decision_trace_writer", "_goal_choice_trace_writer", "_personality_recorder",
         "_workers_started", "_last_shutdown_report",
-        "_quality_hub", "_quality_feed",
+        "_run_observers",
     )
 
     def __init__(
@@ -82,7 +83,8 @@ class Kernel:
         runtime_content_source: Optional[str] = None,
         catalog_fingerprint: Optional[str] = None,
         module_fingerprints: Optional[Dict[str, str]] = None,
-        world_id: Optional[str] = None
+        world_id: Optional[str] = None,
+        run_observers: Sequence[RunObserverFactory] = (),
     ) -> None:
         # WORLD-CAT-004: warm all content singletons before the first tick so that CatalogRepository.load_all() is never
         # triggered from inside tick_once(). A refused catalog raises here, before the kernel starts a worker or opens a file.
@@ -252,23 +254,16 @@ class Kernel:
         elif hasattr(self._replay, "_run_dir"):
             run_dir_str = str(self._replay._run_dir)
 
-        # Build SimQ hub before EventRecorder so quality_fn is wired at worker construction.
-        self._quality_feed = self._quality_hub = None
-        if obs_mode != ObservabilityMode.OFF:
-            from src.simulation_quality.wiring import build_quality_wiring
-            self._quality_feed, self._quality_hub = build_quality_wiring(self._run_id, run_dir_str)
-        _quality_fn = self._quality_hub.on_envelope if self._quality_hub is not None else None
+        # Built before EventRecorder, so their envelope functions are wired at worker construction.
+        self._run_observers = () if obs_mode == ObservabilityMode.OFF else build_run_observers(run_observers, RunObserverContext(self._run_id, run_dir_str))
 
         self._event_recorder = EventRecorder.for_run(
             self._run_id,
             run_dir=run_dir_str,
             max_events=5000,
             enabled=(obs_mode != ObservabilityMode.OFF),
-            quality_fn=_quality_fn,
+            envelope_fns=tuple(observer.on_envelope for observer in self._run_observers),
         )
-
-        if self._quality_feed is not None and self._quality_hub is not None:
-            self._quality_feed.start(self._quality_hub)
         self._entity_timeline_store = EntityTimelineStore(mode=obs_mode)
 
         self._metric_recorder = None
@@ -316,11 +311,9 @@ class Kernel:
         self._run_initial_placement_check()
 
     @property
-    def quality_hub(self):
-        """Read-only access to the QualityHub instance (None if SimQ is disabled or
-        QUALITY_FEED_MODE=broker — broker-mode scoring runs in the external QualityWorker
-        process, not in-engine)."""
-        return self._quality_hub
+    def run_observers(self) -> tuple[RunObserver, ...]:
+        """The observers of this run, empty when observability is OFF."""
+        return self._run_observers
 
     def validate(self, flags: Optional[Dict[str, bool]] = None) -> None:
         from src.config.validator import ProfileValidator
@@ -1128,32 +1121,13 @@ class Kernel:
 
         self._worker_manager.shutdown()
 
-        if hasattr(self, "_quality_feed") and self._quality_feed is not None:
-            try:
-                self._quality_feed.stop()
-            except Exception:
-                logger.warning("SimQ feed stop failed (non-fatal)")
-
-        # EventRecorder's background drain worker calls quality_fn (-> QualityPersistence.write)
-        # asynchronously on its own thread. It MUST be fully stopped (and its own final
-        # synchronous drain completed) before QualityPersistence.shutdown() closes the
-        # persistence file handle below — otherwise an in-flight write from the drain
-        # worker's thread can race persistence teardown and silently no-op instead of
-        # persisting or erroring loudly. See
-        # TCK-20260830-KERNEL-SHUTDOWN-PERSISTENCE-DRAIN-ORDERING-HAZARD.
+        # The recorder is shut down (drain thread joined for at most 1s, last drain done) before an observer is closed, so an
+        # envelope in flight reaches it while its files are open (TCK-20260830-KERNEL-SHUTDOWN-PERSISTENCE-DRAIN-ORDERING-HAZARD).
         if hasattr(self, "_event_recorder") and self._event_recorder:
             self._event_recorder.shutdown()
             workers_stopped += 1
 
-        if hasattr(self, "_quality_hub") and self._quality_hub is not None:
-            try:
-                _quality_report = self._quality_hub.get_quality_report()
-                _persistence = getattr(self._quality_hub, "_persistence", None)
-                if _persistence is not None:
-                    _persistence.write_report(_quality_report)
-                    _persistence.shutdown()
-            except Exception:
-                logger.warning("SimQ final report write failed during shutdown (non-fatal)")
+        close_run_observers(getattr(self, "_run_observers", ()))
 
         if hasattr(self, "_metric_recorder") and self._metric_recorder:
             self._metric_recorder.shutdown(self._state.tick)

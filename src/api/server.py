@@ -60,9 +60,11 @@ from src.api.tracing import setup_tracing
 from src.api.ws import stream
 from src.config.profiles import RuntimeProfile
 from src.content.repository import CatalogRepository
+from src.engine.kernel import Kernel
 from src.observability.live.anomaly_counter import LiveAnomalyCounter
 from src.observability.live.event_publisher import LiveEventPublisher
 from src.simulation_quality.api import routes as quality_routes
+from src.simulation_quality.wiring import quality_hub_of
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +114,14 @@ def _register_routers(app: FastAPI, profile: RuntimeProfile) -> None:
     app.include_router(observability_ui.router)
 
 
+def _publish_quality_hub(kernel: Optional[Kernel]) -> None:
+    """Put the quality hub of the kernel's SimQ observer into the dependency container; nothing when the run has none."""
+    hub = quality_hub_of(kernel.run_observers) if kernel is not None else None
+    if hub is not None:
+        set_quality_hub(hub)
+        set_quality_persistence(getattr(hub, "_persistence", None))
+
+
 def create_v2_app(
     profile: RuntimeProfile,
     seed: Optional[int] = None,
@@ -143,10 +153,7 @@ def create_v2_app(
         set_catalog_repository(catalog)
 
         # G2 fix: wire quality hub into dependency container after kernel is ready
-        _k = manager.kernel
-        if _k is not None and _k.quality_hub is not None:
-            set_quality_hub(_k.quality_hub)
-            set_quality_persistence(getattr(_k.quality_hub, "_persistence", None))
+        _publish_quality_hub(manager.kernel)
 
         # Register LiveAnomalyCounter as subscriber to publisher
         publisher = LiveEventPublisher.get_instance()

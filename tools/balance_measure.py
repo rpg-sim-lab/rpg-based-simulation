@@ -23,6 +23,8 @@ from typing import Dict, List, Any
 # Ensure project root on path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
+
 
 # ── Blocker counter (patched into AdventureRouteScorer) ──────────────────────
 
@@ -120,7 +122,7 @@ def run_measurement(ticks: int = 1000, seed: int = 42, world_id: str = "urban_po
     state = replace(state, feature_flags=enabled_flags)
 
     _install_blocker_patch()
-    kernel = Kernel(profile=profile, state=state, rng=rng)
+    kernel = Kernel(profile=profile, state=state, rng=rng, run_observers=STANDARD_RUN_OBSERVERS)
 
     # Per-tick tracking
     entity_count_start = len([e for e in kernel.state.entities.values() if e.combat.alive])

@@ -71,7 +71,6 @@ src.engine.kernel -> src.observability.hard_law_monitor
 src.engine.kernel -> src.observability.personality.recorder
 src.engine.kernel -> src.observability.reporting.artifact_repository
 src.engine.kernel -> src.observability.reporting.metric_recorder
-src.engine.kernel -> src.simulation_quality.wiring
 src.engine.kernel -> src.world.providers.requirements
 src.engine.legality -> src.world.environment
 src.engine.movement -> src.systems.world_systems.navigation

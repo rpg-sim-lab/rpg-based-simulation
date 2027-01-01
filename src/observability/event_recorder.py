@@ -3,14 +3,14 @@ import os
 import json
 import logging
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence, cast
 from src.core.state import AuthoritativeState
 from src.observability.cause_record import CauseRecord
 from src.observability.review_record import ReviewRecord
 from src.observability.config import ObservabilityMode as _RunObservabilityMode
 from src.observability.event_extractor import EventExtractor
 from src.observability.event_shapers import FactionShaper, ProgressionShaper, SocialShaper, StrategyShaper
-from src.observability.events import SimulationEvent
+from src.observability.events import ObservabilityEventEnvelope, SimulationEvent
 from src.observability.death_ledger import DeathLedger
 from src.observability.run_ledger import RunLedger
 from src.observability.sleep_ledger import SleepLedger
@@ -103,7 +103,7 @@ class EventRecorder:
         max_events: int = 5000,
         enabled: bool = True,
         budget: SubsystemBudget | None = None,
-        quality_fn: Optional[Callable] = None,
+        envelope_fns: Sequence[Callable[[ObservabilityEventEnvelope], None]] = (),
     ) -> None:
         self.enabled = enabled
         self.run_id: Optional[str] = None  # set by the owner (the kernel) once the run id is resolved
@@ -142,14 +142,13 @@ class EventRecorder:
 
         # Initialize Phase 21 non-blocking queue and async drain worker
         from src.observability.queue import BoundedObservabilityQueue, QueueDrainWorker
-        from src.observability.events import ObservabilityEventEnvelope
         
         self.queue = BoundedObservabilityQueue(max_size=self.max_events)
         self._worker = QueueDrainWorker(
             queue=self.queue,
             file_write_fn=self._write_envelope_to_file,
             stream_publish_fn=self._publish_envelope_to_stream,
-            quality_fn=quality_fn,
+            envelope_fns=envelope_fns,
             flush_fn=self._flush_file,
         )
         if self.enabled:
@@ -196,8 +195,8 @@ class EventRecorder:
                 tick=envelope.tick,
                 entity_id=envelope.entity_id,
                 event_type=envelope.event_type,
-                event_category=envelope.event_category,
-                severity=envelope.severity,
+                event_category=cast(Any, envelope.event_category),  # the envelope types these two as str; both came from a SimulationEvent
+                severity=cast(Any, envelope.severity),
                 source_system=envelope.source_system,
                 message=envelope.message,
                 payload=dict(envelope.payload),
@@ -253,7 +252,6 @@ class EventRecorder:
         self._bound_buffer(event)
 
         # Push to the non-blocking observability queue
-        from src.observability.events import ObservabilityEventEnvelope
         envelope = ObservabilityEventEnvelope.from_simulation_event(event, run_id=self.run_id)
         
         # Pushing into BoundedObservabilityQueue is thread-safe and non-blocking
@@ -400,31 +398,30 @@ class EventRecorder:
             if event is not None:
                 self.record(event)
 
-        # 1. Stop background drain worker. This blocks (joins, timeout=1.0s) until the
-        # worker's thread has exited, so no further _run() loop iteration can race the
-        # final drain below or QualityPersistence.shutdown() in Kernel.shutdown() (which
-        # must run strictly after this method returns — see
-        # TCK-20260830-KERNEL-SHUTDOWN-PERSISTENCE-DRAIN-ORDERING-HAZARD).
+        # 1. Stop background drain worker. The join waits up to 1.0s for the worker's thread,
+        # so a function still running then can overlap the final drain below or an observer's
+        # close in Kernel.shutdown(), which runs after this method returns — see
+        # TCK-20260830-KERNEL-SHUTDOWN-PERSISTENCE-DRAIN-ORDERING-HAZARD.
         if self._worker:
             self._worker.stop()
 
         # 2. Final synchronous drain of any remaining queue elements — events pushed
         # after the worker's last loop iteration but before .stop() took effect. Mirrors
         # QueueDrainWorker._run()'s per-envelope dispatch (file write, stream publish,
-        # quality_fn) so nothing queued in this final window is silently dropped from
-        # quality scoring/persistence either; each callback's exception is isolated so a
-        # bad quality_fn record can't skip file/stream writes for the rest.
+        # envelope functions) so nothing queued in this final window is silently missed by
+        # a run observer either; each callback's exception is isolated so one bad record
+        # can't skip the other functions or the file/stream writes for the rest.
         try:
             remaining = self.queue.drain()
-            quality_fn = self._worker.quality_fn if self._worker else None
+            envelope_fns = self._worker.envelope_fns if self._worker else ()
             for env in remaining:
                 self._write_envelope_to_file(env)
                 self._publish_envelope_to_stream(env)
-                if quality_fn:
+                for envelope_fn in envelope_fns:
                     try:
-                        quality_fn(env)
+                        envelope_fn(env)
                     except Exception as e:
-                        logger.error(f"Error calling quality_fn during final shutdown drain: {e}")
+                        logger.error(f"Error calling an envelope function during final shutdown drain: {e}")
         except Exception as e:
             logger.error(f"Error during final queue flush on shutdown: {e}")
 

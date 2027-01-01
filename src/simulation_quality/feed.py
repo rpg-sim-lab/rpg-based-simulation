@@ -32,9 +32,9 @@ class QualityFeedAdapter(ABC):
 class InProcessQualityFeed(QualityFeedAdapter):
     """Lifecycle manager for in-process quality scoring.
 
-    quality_fn=hub.on_envelope is injected into EventRecorder's QueueDrainWorker at
-    kernel init time (G1 fix). This class holds the hub reference for health/stop
-    reporting only — it does not create a second QueueDrainWorker (G3 fix).
+    The hub receives envelopes as a run observer (``wiring.SimQRunObserver``) on the
+    EventRecorder's QueueDrainWorker, so this class creates no second worker (G3 fix).
+    It stands for the in-process mode in ``build_feed_from_env``; no run starts or stops it.
     """
 
     def __init__(self) -> None:
