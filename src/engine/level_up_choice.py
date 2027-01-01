@@ -1,13 +1,15 @@
 """How a body spends the points of a level: its own read-only choice, which the evolution phase applies (owner #1093 8028119382, 8119554379).
 
-Each attribute of the data's gains that is not open to choice grows as written. The gains of the open ones are summed, and the body places
-that many points by weight. A reason gives a push for each open attribute; the pushes of kind, temperament, taste, remembered fights,
-remembered flights, recorded wounds and a small seeded chance are multiplied by the wits of the body's kind. The rounding to whole points
-differs by body, attribute and level, so a small push shows over several levels. Every number is in the progression settings.
+Each attribute of the data's gains that is not open to choice grows as written. The body places by weight what is left of its kind's points
+a level (the sum of the gains unless the species row says otherwise). A reason gives a push for each open attribute; the pushes of kind,
+temperament, taste, remembered fights, remembered flights, recorded wounds and a small seeded chance are multiplied by the wits of the
+body's kind. The rounding to whole points differs by body, attribute and level, so a small push shows over several levels. Every number is
+in the progression settings.
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Dict, Mapping, Sequence, Tuple
+import math
+from typing import TYPE_CHECKING, Dict, Mapping, Optional, Sequence, Tuple
 
 from src.content.settings_schema import APTITUDE_OF, ATTRIBUTE_NAMES, SIGNAL_REASONS
 from src.core.enums import Domain, LevelUpReason
@@ -18,9 +20,10 @@ from src.platform.rng import DeterministicRNG
 
 if TYPE_CHECKING:
     from src.content.progression_settings import LevelUpChoice, ProgressionSettings
+    from src.content.schema import SpeciesDefinition
     from src.core.state import EntityState
 
-__all__ = ["choose_level_up_growth"]
+__all__ = ["choose_level_up_growth", "level_points"]
 
 #: The kind's wits band when its species declares none.
 _UNDECLARED_WITS = "small"
@@ -36,6 +39,13 @@ _FLIGHT_OUTCOME = "FLED"
 _Pushes = Mapping[LevelUpReason, Mapping[str, float]]
 
 
+def level_points(species: Optional["SpeciesDefinition"], settings: "ProgressionSettings") -> int:
+    """The points of ONE level for a body of ``species`` (None: a body of no known species): the kind's ``points_a_level``, else the sum of the gains."""
+    if species is not None and species.points_a_level is not None:
+        return species.points_a_level
+    return sum(settings.attribute_gain_per_level.values())
+
+
 def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings", world_seed: int, levels_gained: int) -> LevelGrowth:
     """The points of ``levels_gained`` levels for ``entity``, totalled by attribute, before aptitude, with at most two reasons.
 
@@ -45,8 +55,8 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
     rules = settings.level_up_choice
     gain = settings.attribute_gain_per_level
     opened = rules.open_attributes
-    count = sum(gain[a] for a in opened)
     species, _ = get_kind_properties(species_of(entity))
+    count = level_points(species, settings) - sum(g for a, g in gain.items() if a not in opened)  # what the fixed gains leave to place
     wits = rules.wits[(species.wits if species is not None else None) or _UNDECLARED_WITS]
     tendencies: Mapping[str, str] = species.attribute_tendencies if species is not None else {}
     rng = DeterministicRNG(world_seed)
@@ -68,7 +78,9 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
             asked[attribute] += count * weights[attribute] / sum(weights.values())
 
     totals = tuple((a, placed[a]) for a in opened) + tuple((a, g * levels_gained) for a, g in gain.items() if a not in placed)
-    base = {a: gain[a] * levels_gained for a in opened}
+    #: The usual share of the points of this body's kind, whole or not.
+    usual = count * levels_gained / sum(gain[a] for a in opened)
+    base = {a: gain[a] * usual for a in opened}
     return LevelGrowth(points=totals, bravery=entity.identity.personality.bravery, levels_gained=levels_gained,
                        reasons=_reasons(pushes, placed, asked, base, rules.least_reason))
 
@@ -143,15 +155,20 @@ def _margin(row: Mapping[str, float], candidates: Sequence[str], opened: Sequenc
     return (row[attribute] - sum(others) / len(others) if others else 0.0), attribute
 
 
-def _reasons(pushes: _Pushes, placed: Mapping[str, int], asked: Mapping[str, float], base: Mapping[str, int], least_reason: float) -> Tuple[GrowthReason, ...]:
+def _is_more(share: float, usual: float) -> bool:
+    """Whether ``share`` is over ``usual`` by more than the last digits two sums in another order may differ in."""
+    return share > usual and not math.isclose(share, usual)
+
+
+def _reasons(pushes: _Pushes, placed: Mapping[str, int], asked: Mapping[str, float], base: Mapping[str, float], least_reason: float) -> Tuple[GrowthReason, ...]:
     """The two reasons that push hardest toward the attributes that got more than their ``base`` share and whose weights ``asked`` for more
-    than it (all, when no attribute got more; none is named when the rounding alone gave every extra point).
+    than it (``base`` is a share of the points of this body's kind; all, when no attribute got more; none is named when the rounding alone gave every extra point).
 
     When none is strong: "kind", or nothing if the kind pushes away from there. Chance is never named.
     """
     opened = list(placed)
     over = [a for a in opened if placed[a] > base[a]]
-    raised = [a for a in over if asked[a] > base[a]] if over else opened
+    raised = [a for a in over if _is_more(asked[a], base[a])] if over else opened
     if not raised:
         return ()
     named: list[Tuple[float, GrowthReason]] = []

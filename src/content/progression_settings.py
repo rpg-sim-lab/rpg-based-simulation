@@ -13,15 +13,14 @@ from types import MappingProxyType
 from typing import Any, Mapping, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
-from src.content.settings_schema import ProgressionSettingsDefinition
+from src.content.settings_schema import (
+    PROGRESSION_SETTINGS_ID,
+    ProgressionSettingsDefinition,
+    ProgressionSettingsError,
+)
 from src.core.enums import LevelUpReason
 
 PROGRESSION_SETTINGS_FILE = "data/content/progression/progression_settings.yaml"
-PROGRESSION_SETTINGS_ID = "progression_settings"
-
-
-class ProgressionSettingsError(ValueError):
-    """The catalog has no valid progression settings record; the message names the file."""
 
 
 @dataclass(frozen=True, slots=True)

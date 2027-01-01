@@ -17,7 +17,8 @@
 # fight_xp_max_factor_sum: caps one fight grant's sum of opponent factors: fight XP = fight_xp_base x min(sum, cap); null = no cap. The kill bonus has no cap.
 # level_factor_min/max, band_weight, band_factor_min/max: the factor's terms above.
 # attribute_gain_per_level: per level; EvolutionSystem adds int(points x aptitude) to each attribute. An attribute not open to choice
-#   gets gain x levels. The gains of the open ones are summed, and the body places that many points.
+#   gets gain x levels. The body places the rest of its kind's points a level on the open ones; the kind's points are
+#   the sum of all gains here, unless its species row has its own points_a_level.
 # level_up_choice (TCK-20261227-A-BODY-CHOOSES-WHERE-ITS-LEVEL-UP-POINTS-GO; owner #1093 8119554379; rpg-designer's first values,
 #   src/engine/level_up_choice.py). weight = gain x max(least_weight, 1 + the reasons' pushes) x the height part; points go one by one
 #   to the largest weight / (points got this level + d), a tie to the first of open_attributes.

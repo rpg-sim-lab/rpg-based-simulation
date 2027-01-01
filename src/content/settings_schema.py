@@ -449,6 +449,14 @@ class LevelUpChoiceValues(BaseModel):
         return self
 
 
+#: The one record of the progression settings family.
+PROGRESSION_SETTINGS_ID = "progression_settings"
+
+
+class ProgressionSettingsError(ValueError):
+    """The catalog has no valid progression settings record, or a species row does not fit it; the message names the file."""
+
+
 class ProgressionSettingsDefinition(CatalogBaseDefinition):
     """Schema for the levelling values (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA; owner #1045 7367991071): the XP curve, the combat XP grants (step 2: fight XP and the kill bonus) and the level-up gains.
     A one-record family like `perception_settings`, so the values are part of the catalog fingerprint (the run's identity). Read through the warmed catalog by `src.content.progression_settings`."""
@@ -468,7 +476,7 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     band_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of band_weight[opp] / band_weight[own]")
     band_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of band_weight[opp] / band_weight[own]")
     level_up_choice: LevelUpChoiceValues = Field(..., description="How a body places the points of its open attributes")
-    attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: any attribute names, each an integer >= 0; the open ones' sum is placed by choice")
+    attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: any attribute names, each an integer >= 0; their sum is the points a level of a kind without its own points_a_level")
     skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
     largest_stamina_base: float = Field(..., gt=0.0, strict=True, description="The largest stamina of a body with no endurance above the counted-from point")
     largest_stamina_per_endurance: float = Field(..., ge=0.0, strict=True, description="Largest stamina per endurance point above the counted-from point")

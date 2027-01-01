@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "f5b617053bd99663183f7793a7109ce10e71326e",
+  "close_ts": "2027-01-01T02:50:10Z",
+  "closure_id": "TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE",
+    "claude-TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE-1798771804374"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE",
+  "tier": "standard",
+  "writer": "hand"
+}
