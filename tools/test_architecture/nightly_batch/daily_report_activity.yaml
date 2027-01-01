@@ -48,3 +48,11 @@ growth:
   apart_percent: 10    # a pair is apart when their full health differs by this percent of the smaller one, or more
   grown_level: 3       # a creature at this level or more is counted as grown
   target_percent: 10   # the milestone's target: this share of pairs apart, for all kinds together, in each of the three "after" runs
+
+# "How strong are they?" in section 3 (nightly_batch_power.py, daily_report_power.py;
+# TCK-20261231-THE-DAILY-REPORT-SHOWS-THE-POWER-SCORE).
+power:
+  gap_ticks: 100      # more ticks than this without a blow of a pair parts two fights of the pair
+  equal_up_to: 1.2    # two scores are about equal when the higher is at most this many times the lower (within a fifth)
+  double: 2           # above this many times the lower, the gap is "more than double"
+  watch_fewest: 20    # a kind is named in the watch line only with this many fights begun
