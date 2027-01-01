@@ -22,4 +22,4 @@
 - {id: loot, sort: take, ticks: 10, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
 - {id: paid_shift, sort: work, ticks: 200, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: part, part_worth: 1.0}
 # The swing of a blow, shot or direct spell (ch02): the record keeps the time, combat lands the hit at its end.
-- {id: blow, sort: strike, ticks: from_bar, share: 0.5, stamina_per_tick: 0.0, bar: fills, when_stopped: lost, stopped_by: [], paid: at_start}
+- {id: blow, sort: strike, ticks: from_bar, share: 0.01, stamina_per_tick: 0.0, bar: fills, when_stopped: lost, stopped_by: [], paid: at_start}
