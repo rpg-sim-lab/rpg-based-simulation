@@ -354,14 +354,15 @@ def render(page: dict) -> str:
     """The comment: the sections and one JSON block. A page too long for one comment goes without the whole messages."""
     body = _render(page)
     if len(body) > PAGE_CHARS:
-        body = _render({**page, "seats": [{**row, "text": ""} for row in page["seats"]]})
+        body = _render({**page, **{part: [{**row, "text": ""} for row in page[part]] for part in ("seats", "workers")}})
     return body
 
 
 def _render(page: dict) -> str:
     needs = [f"- {n['domain']} {n['role']} ({n['host']}), since {_shown(n['at'])}: {_plain(n['text'])}"
              for n in page["needs"]]
-    work = [f"- Worker, {w['domain']} ({w['host']}), since {_shown(w['start'])}: {w['ticket']} {_plain(w['title'])}"
+    work = [f"- Worker, {w['domain']} ({w['host']}), {w['state'].replace('_', ' ')}, since {_shown(w['start'])}: "
+            f"{w['ticket']} {_plain(w['title'])}" + (f". Last: {_plain(w['last'])}" if w["last"] else "")
             for w in page["workers"]]
     work += [f"- Test run, {q['domain']} ({q['host']}): {q['status']}, asked {_shown(q['asked'])}"
              + (f", started {_shown(q['started'])}" if q["started"] else "") for q in page["queue"]]

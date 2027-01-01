@@ -29,9 +29,9 @@ for _entry in (str(_REPO_ROOT), str(_REPO_ROOT / "tools" / "agent-monitoring")):
 import daily_report_numbers as numbers  # noqa: E402
 import daily_report_post as posting  # noqa: E402
 
-from tools.agent_working_paths import TICKETS  # noqa: E402
 from tools.delivery.host_test_caps import host_tag  # noqa: E402
 from tools.sessions import seat_board as sb  # noqa: E402
+from tools.sessions import seat_board_workers as sbw  # noqa: E402
 from tools.sessions.host_queue.ledger import CLOSED_STATUSES  # noqa: E402
 from tools.sessions.resolve import role_of  # noqa: E402
 from tools.sessions.roster import Roster, load_roster  # noqa: E402
@@ -138,29 +138,24 @@ def _seat_rows(root: Path, reach: Reach, prs: list[dict], unread: list[str]) -> 
     return rows
 
 
-def _title(worktree: str, ticket: str) -> str:
-    """The line under `## Title` of the run's ticket; "" when there is none."""
-    try:
-        path = Path(worktree) / TICKETS / "inprogress" / f"{ticket}.md"
-        rows = path.read_text(encoding="utf-8").split("\n## Title\n", 1)[1].strip().splitlines()
-        return sb.safe_text(rows[0])
-    except (OSError, IndexError, ValueError):
-        return ""
-
-
-def _workers(root: Path, reach: Reach, unread: list[str]) -> list[dict]:
-    found = []
-    for path in sorted((root / "_runs").glob("*/*/run.json")):
-        record = _read(path)
+def _workers(root: Path, reach: Reach, now: dt.datetime, unread: list[str]) -> list[dict]:
+    def branch_has_pr(branch: str) -> bool:
+        if not branch:
+            return False
         try:
-            if record["ended_at"]:
-                continue
-            role = reach.roster.role(record["role"])
-            found.append({"domain": role.domain if role else "", "ticket": record["ticket_id"],
-                          "title": _title(record.get("worktree", ""), record["ticket_id"]),
-                          "start": sb._local(record["started_at"]), "host": reach.host})
-        except (KeyError, TypeError):
-            unread.append("a worker run record")
+            listed = json.loads(reach.gh(["pr", "list", "--repo", reach.rules["source_repo"], "--state", "all",
+                                          "--head", branch, "--json", "state"]))
+            return any(p["state"] in ("OPEN", "MERGED") for p in listed)
+        except Exception:  # noqa: BLE001 - the run stays listed
+            unread.append(f"the pull request of {branch}")
+            return False
+
+    def domain_of(name: str) -> str:
+        role = reach.roster.role(name)
+        return role.domain if role else ""
+
+    found, broken = sbw.rows(root, domain_of, reach.host, now, branch_has_pr)
+    unread += ["a worker run record"] * broken
     return found
 
 
@@ -193,7 +188,7 @@ def gather(root: Path, reach: Reach, target: dict, now: dt.datetime) -> dict:
     unread: list[str] = []
     prs = _open_prs(reach, unread)
     rows = _seat_rows(root, reach, prs, unread)
-    others = {"workers": _workers(root, reach, unread), "prs": prs, "unread": unread,
+    others = {"workers": _workers(root, reach, now, unread), "prs": prs, "unread": unread,
               "queue": _queue(target.get("queue") or os.environ.get("HOST_QUEUE_ROOT"), reach, unread)}
     return sb.build_page(rows, others, reach.host, now)
 
