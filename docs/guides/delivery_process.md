@@ -626,6 +626,9 @@ option changes a rule the owner set.
    not to skip. The pre-push hook's check D names the touched lanes and this command; it is advisory, never runs tests and never
    blocks. `tests/tools/test_delivery_ci_lanes.py` fails if `test.yml` gains a regex variable, output or pytest step the
    resolver cannot map. Scoping which tests to run inside a lane stays test-scoper's job.
+   The hook checks what the command pushes (the folder from `cd` or `git -C`, the ref from the refspec), not the session's own
+   folder (`TCK-20261116-PRE-PUSH-ADVISORY-CHECKS-THE-PUSH-TARGET`, `tools/delivery/push_target.py`). When it cannot tell, it says
+   so in one line and does not check the pushed branch; when the pushed ref is not checked out there, checks D and H are left out.
    Check G (`TCK-20261113-PRE-PUSH-CHECKS-HAND-EDITED-PARITY-LEDGER-SHARDS`) runs only when the branch diff touches
    `docs/parity_ledger/*.yaml`: each such shard as pushed must parse into a list of mappings with ids, and its new or changed entries
    must pass `parity_ledger_writer.validate_entry` (legacy entries are exempt). It warns, naming `tools/parity_ledger_writer.py`;
