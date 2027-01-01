@@ -17,6 +17,7 @@ from src.core.agreed_task import is_agreed_task_objective
 from src.core.danger_report_objective import is_report_objective
 from src.core.state import EntityState
 from src.core.strategic import (
+    LEAVE_SPOT_TARGET_ID,
     NEED_PROJECT_KINDS,
     OWN_LAND_TARGET_ID,
     RESTING_TARGET_IDS,
@@ -164,6 +165,7 @@ _MOVING_TARGET_IDS: Mapping[str, frozenset[str]] = MappingProxyType({
     **{kind: frozenset({SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID}) | RESTING_TARGET_IDS for kind in NEED_PROJECT_KINDS},
     "recover": RESTING_TARGET_IDS,  # a recover project rests with no bed too
     "own_land": frozenset({OWN_LAND_TARGET_ID}),  # the rounds' point changes by the period, and a given-up point is skipped
+    "leave_land": frozenset({LEAVE_SPOT_TARGET_ID}),  # the harmless tile moves when it is no longer allowed
 })
 
 
@@ -224,8 +226,8 @@ def _resting_record_taken_up(entity: EntityState, existing: ProjectState, best_c
 
 def needs_a_new_place(entity: EntityState, score: Any) -> bool:
     """True when taking up `score` would add a live project: no live record of its kind (the lookup `route_live_record` continues or resumes from) and no escalated need, which is never refused
-    a place (`escalated_need_wins`). With no place free the competition leaves such a goal out before the pick (TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE)."""
-    return pursued_record(entity, score) is None and not escalated_need_wins(entity, score.kind)
+    a place (`escalated_need_wins`), nor is a `last_resort` goal. With no place free the competition leaves such a goal out before the pick (TCK-20261226-A-GOAL-WITH-NO-FREE-PLACE-IS-LEFT-OUT-BEFORE-THE-CHOICE)."""
+    return not score.last_resort and pursued_record(entity, score) is None and not escalated_need_wins(entity, score.kind)
 
 
 def pursued_record(entity: EntityState, score: Any) -> Optional[ProjectState]:

@@ -26,3 +26,4 @@
     strength: {priced: true, stay_ticks: 300}
     town_return: {priced: true, stay_ticks: 300}
     z_adventure_route: {priced: true, stay_ticks: 300}
+    leave_land: {priced: false, stay_ticks: 0}       # it is the way off

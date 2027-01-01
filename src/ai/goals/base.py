@@ -64,6 +64,8 @@ class GoalScore:
     land_pos: Optional[tuple[float, float]] = None
     # What the land took off `utility` (`ai.goals.land_price`), for the goal-choice trace.
     land_price: float = 0.0
+    # The goal stands after every other one: no boost or modifier touches its `utility`, and it is never left out for want of a free project place.
+    last_resort: bool = False
 
     @property
     def floor_utility(self) -> float:

@@ -228,6 +228,7 @@ class GoalKind(str, Enum):
     QUEST = "quest_pursuit"  # pursuing a held quest; never equal to ProjectKind.QUEST
     GEAR = "better_gear"  # an errand that gets a better piece of gear; the ways are data (gear settings)
     STRENGTH = "strength"  # an errand that makes the body stronger; the ways are data (strength settings)
+    LEAVE_LAND = "leave_land"  # the walk off land that takes health from the body; it stands in the last place of the competition
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"

@@ -13,7 +13,7 @@ from src.engine.walking_clock import own_pace
 
 pytestmark = [pytest.mark.domain("environment"), pytest.mark.level("unit")]
 
-UNPRICED = {GoalKind.COMBAT_RETREAT.value, GoalKind.SOCIAL.value}
+UNPRICED = {GoalKind.COMBAT_RETREAT.value, GoalKind.SOCIAL.value, GoalKind.LEAVE_LAND.value}
 ARRIVAL = {GoalKind.OWN_LAND.value, GoalKind.GUILD_JOIN.value, GoalKind.OCCUPATION_CHANGE.value, GoalKind.CURIOSITY.value}
 
 

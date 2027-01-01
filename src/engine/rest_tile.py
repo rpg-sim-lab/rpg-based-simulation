@@ -20,6 +20,7 @@ from src.core.navigation_purpose import (
 from src.core.strategic import (
     LEAVE_SPOT_TARGET_ID,
     REST_SPOT_TARGET_ID,
+    GoalKind,
     ObjectiveStatus,
 )
 from src.engine.building_services import no_bed_in_reach
@@ -36,7 +37,6 @@ Tile = Tuple[int, int]
 Position = Tuple[float, float]
 
 HARD_CLEARANCE = 1  # "not a door tile": the part of the rule that is never given up
-_LEAVE_WALK = "leave_land"  # the project kind of the walk off harmful land, as its purpose and record name it
 
 
 def _distance(a: Tile, b: Tile) -> int:
@@ -154,14 +154,19 @@ def _walked_or_nearest(search: _Elsewhere, here: Tile, walked: Optional[Tile], c
     return walked if walked is not None and search.allows(walked, clearance) else search.nearest(here, clearance)
 
 
+def land_harms(state: Any, entity: Any) -> bool:
+    """True when the land under ``entity`` takes health from it."""
+    return not _harmless(state, entity, (int(entity.navigation.position[0]), int(entity.navigation.position[1])), {})
+
+
 def harmless_tile_near(state: Any, entity: Any) -> Optional[Position]:
     """The tile a body walks to off land that harms it: the one it already walks to for that, else the nearest of the rest tile search (never a door tile), else the nearest harmless place it
     knows of. None on harmless land, and when there is nothing."""
     here = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
-    search = _Elsewhere(state, entity, here, _LEAVE_WALK)
-    if _harmless(state, entity, here, search.land):
+    if not land_harms(state, entity):
         return None
-    walked = _walked_to(entity, _LEAVE_WALK, LEAVE_SPOT_TARGET_ID)
+    search = _Elsewhere(state, entity, here, GoalKind.LEAVE_LAND)
+    walked = _walked_to(entity, GoalKind.LEAVE_LAND, LEAVE_SPOT_TARGET_ID)
     for clearance in (SLEEP_DEBT.door_clearance, HARD_CLEARANCE):
         found = _walked_or_nearest(search, here, walked, clearance)
         if found is not None:
