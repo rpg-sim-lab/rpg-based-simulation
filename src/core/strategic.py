@@ -729,7 +729,7 @@ def live_projects_in_the_trim(projects: Mapping[str, ProjectState], current_proj
     The exempt project of such a kind is the current project when it is of that kind, otherwise the newest live one by `created_tick` (ties: the
     greater id). It is keyed on the KIND and not on the need's level, so it does not re-enter the count when the need falls below its onset mid-meal
     and a suspended project is never evicted for it. Every other live need project counts and is trimmed like any project, so an entity switching
-    between hunger and sleep holds at most the cap plus two. Admission is `ai.goals.escalation.escalated_need_wins`."""
+    between hunger and sleep holds at most the cap plus two, and one more while it walks off harmful land. Admission is `ai.goals.escalation.escalated_need_wins`."""
     live = live_projects(projects)
     exempt: set = set()
     for kind in KINDS_OUTSIDE_THE_TRIM:
