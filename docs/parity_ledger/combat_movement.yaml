@@ -2952,13 +2952,13 @@
   support_boundary: null
 - id: COMB-275
   text: Anti-stalemate handles kite loops.
-  status: verified
+  status: divergent
   priority: P0
   legacy_evidence: null
   v2_evidence: '`src/core/approach_memory.py` (`approach_after`): a new task such as kiting drops the approach memory; a blocked-kite pursuit writes none and so counts nothing'
   proof_type: regression
   test_path: tests/unit/engine/test_held_pursuit_redecided.py
-  divergence_note: null
+  divergence_note: "See intentional_divergences.md \xA72.361: a kiting move ends the count of the chase, so a loop of kiting is not counted."
   support_boundary: null
 - id: COMB-276
   text: Anti-stalemate handles repeated step-back loops.
@@ -4797,11 +4797,11 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.86.
   support_boundary: 'While holding, the entity cannot decide to flee until the swing or a release. The chokepoint ENTITY_ACT HOLD still has no router handler (separate defect).'
 - id: COMB-340
-  text: 'TCK-20261008-A-FIGHTER-HOLDS-BETWEEN-BLOWS-CONFLICT-04: an ATTACK or SKILL emission resets stale_ticks to 0 and STALEMATE_BREAK does not fire while the target is adjacent.'
+  text: 'TCK-20261008-A-FIGHTER-HOLDS-BETWEEN-BLOWS-CONFLICT-04: an ATTACK or SKILL emission ends the count of the chase and STALEMATE_BREAK does not fire while the target is adjacent.'
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: 'src/engine/tactical.py (stale_ticks 0 in the ATTACK and SKILL payloads; fighting_adjacent guard on the stalemate branch).'
+  v2_evidence: 'src/engine/tactical.py (the blow is a new task, which drops the approach memory; fighting_adjacent guard on the stalemate branch).'
   proof_type: regression
   test_path: tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.87.

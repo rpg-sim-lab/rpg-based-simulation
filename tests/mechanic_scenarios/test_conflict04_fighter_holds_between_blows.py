@@ -96,7 +96,7 @@ def _trace(state: AuthoritativeState, ticks: int) -> Dict[str, Any]:
     def decide(st, entity, *a, **kw):
         r = orig_decide(st, entity, *a, **kw)
         if entity.id in (F, H) and r is not None and r.task is not None and r.task.payload_set:
-            decisions.append(dict(eid=entity.id, tick=st.tick, **{k: r.task.payload_set.get(k) for k in ("action", "reason", "stale_ticks")}))
+            decisions.append(dict(eid=entity.id, tick=st.tick, **{k: r.task.payload_set.get(k) for k in ("action", "reason")}))
         return r
 
     def attack(entity, payload=None, current_tick=0, neighbor_view=None, context=None):
@@ -131,7 +131,7 @@ def test_cp_s18_main_non_cautious_fighter_holds_between_blows():
     rows = out["rows"]
     assert {r["f_pos"] for r in rows} == {F_POS}, "the fighter stepped between blows"
     held = [d for d in out["decisions"] if d["eid"] == F and d["reason"] == "HOLD_BETWEEN_BLOWS"]
-    assert held and all(d["action"] == "ATTACK" and d["stale_ticks"] == 0 for d in held)
+    assert held and all(d["action"] == "ATTACK" for d in held)
     assert not any(d["eid"] == F and d["action"] is None for d in out["decisions"]), "the fighter decided a step"
     ok_swings = [s for s in out["swings"] if s["eid"] == F and s["failure"] is None]
     assert ok_swings, "the held swing never resolved"

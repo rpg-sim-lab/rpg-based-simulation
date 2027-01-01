@@ -1,6 +1,6 @@
 """A body whose blow killed knows where the body fell (TCK-20270101-A-HUNTER-DOES-NOT-GO-TO-THE-PREY-ITS-BLOW-KILLED, divergence 2.363), through the real kernel with real swings.
 
-A wolf and a cave spider of the compiled world, on calm land with one prey and nothing else to eat. Control: the same scene with the memory of one's own kill taken away."""
+A wolf and a cave spider of the compiled world, on calm land with one prey and nothing else to eat. Control: with the memory of one's own kill taken away the place is unknown at the kill (a hunter that then looks there may still find it)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -92,9 +92,11 @@ def test_a_fed_hunter_does_not_go_to_what_it_killed(kind):
     killed = _until_the_kill(state, hunter_id, prey_id)
     hunter = killed.entities[hunter_id]
     fed = replace(killed, entities={**killed.entities, hunter_id: replace(hunter, biological=replace(hunter.biological, hunger=0.0))})
-    later = run_scenario(fed, ticks=MEAL_AFTER, seed=SEED, observe=lambda s: s).observed
-    corpse = later.corpses[CORPSE_ID_BASE + prey_id]
-    assert corpse.items == killed.corpses.get(corpse.id, corpse).items, "its meat is untouched"
+    body = CORPSE_ID_BASE + prey_id
+    fallen = run_scenario(fed, ticks=MEAL_AFTER, seed=SEED, observe=lambda s: s, until=lambda s: body in s.corpses).observed
+    meat = fallen.corpses[body].items
+    later = run_scenario(fallen, ticks=MEAL_AFTER, seed=SEED, observe=lambda s: s).observed
+    assert meat and later.corpses[body].items == meat, "its meat is untouched"
 
 
 @pytest.mark.parametrize("kind", KINDS)

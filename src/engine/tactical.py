@@ -614,7 +614,6 @@ class TacticalDecisionSystem:
                             "action": "SKILL",
                             "skill_id": chosen_skill_id,
                             "target_id": target.id,
-                            "stale_ticks": 0,  # a swing is an outcome (tactical contract section 5)
                             "recent_positions": recent_positions,
                             "target_identity_source": _src_identity_source,
                         }
@@ -631,7 +630,6 @@ class TacticalDecisionSystem:
                     payload_set={
                         "action": "ATTACK",
                         "target_id": target.id,
-                        "stale_ticks": 0,
                         "recent_positions": recent_positions,
                         "target_identity_source": _src_identity_source,
                     }

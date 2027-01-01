@@ -33,15 +33,15 @@ REASON_AWAIT_QUARRY = "AWAIT_QUARRY"
 
 
 def approach_now(state: "AuthoritativeState", entity: "EntityState", quarry: "EntityState", came_back: bool) -> ApproachMemory:
-    """The memory of a closing move decided now (divergence 2.361). A new quarry, or a new smallest distance, counts from 0. A decision in reach counts nothing. Any other
-    counts 1, and more when the subject has stepped since its last decision onto a tile of its last four (``came_back``): it goes back and forth."""
+    """The memory of a closing move decided now (divergence 2.361). A new quarry, or a new smallest distance, counts from 0. A decision in reach, or nearer than at the
+    last decision (it gains after the quarry had got away), leaves the count as it is. Any other counts 1, and more when the subject has stepped since its last decision onto a tile of its last four (``came_back``): it goes back and forth."""
     dist = manhattan_tile_distance(entity.navigation.position, quarry.navigation.position)
     here = (entity.navigation.position[0], entity.navigation.position[1])
     memory = entity.task.approach
     nearest, no_gain = dist, 0
     if memory is not None and memory.quarry_id == quarry.id and dist >= memory.nearest:
         nearest, no_gain = memory.nearest, memory.no_gain
-        if not LegalityServiceV2.in_attack_reach(dist, LegalityServiceV2.effective_attack_range(entity, state)):
+        if dist >= memory.distance and not LegalityServiceV2.in_attack_reach(dist, LegalityServiceV2.effective_attack_range(entity, state)):
             no_gain += 1
             if came_back and here != memory.own_position:
                 no_gain += pursuit_settings().stalemate_back_and_forth_weight

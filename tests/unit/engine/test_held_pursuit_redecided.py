@@ -236,7 +236,8 @@ def _remembered(*, quarry_id=2, nearest=4, no_gain=3, own=(10.0, 10.0)):
     ({"there": (13.0, 10.0), "came_back": True, "memory": _remembered(own=(9.0, 10.0))}, 3, 0),
     ({"there": (11.0, 10.0), "memory": _remembered(nearest=1)}, 1, 3),
     ({"attack_range": 4, "memory": _remembered()}, 4, 3),
-], ids=["first", "new_quarry", "new_nearest", "no_gain", "farther", "back_and_forth", "not_stepped", "new_nearest_clears_back_and_forth", "in_reach", "in_ranged_reach"])
+    ({"memory": _memory(2, 6, (16.0, 10.0), (10.0, 10.0), nearest=2, no_gain=3)}, 2, 3),
+], ids=["first", "new_quarry", "new_nearest", "no_gain", "farther", "back_and_forth", "not_stepped", "new_nearest_clears_back_and_forth", "in_reach", "in_ranged_reach", "gains_after_the_quarry_got_away"])
 def test_the_count_is_of_decisions_without_a_new_nearest_distance(kwargs, nearest, no_gain):
     out = _counted(**kwargs)
     assert (out.nearest, out.no_gain) == (nearest, no_gain)
@@ -261,6 +262,8 @@ def _chased(decisions, quarry_steps):
 def test_a_chase_that_gains_slowly_is_never_broken_off_and_one_that_does_not_is():
     limit = pursuit_settings().stalemate_no_gain_limit
     assert _chased(19, (1.0, 1.0, 0.0)) is None  # gains a tile in every third decision
+    sprint = (0.0,) * 6 + (1.0,) * 4 + (7.0,) + (0.0,) * 7  # two tiles off and no nearer for four decisions, then the quarry sprints away and stands
+    assert _chased(18, sprint) is None  # the six tiles won back count nothing, although none of them is a new nearest distance
     assert _chased(19, (1.0,)) == limit + 1  # never gains: broken off on the first decision past the limit
 
 

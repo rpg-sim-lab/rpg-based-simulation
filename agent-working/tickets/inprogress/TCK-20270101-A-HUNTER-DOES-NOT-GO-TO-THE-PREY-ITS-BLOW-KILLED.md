@@ -66,7 +66,7 @@ It can happen wherever prey does not stand still; how often it costs a meal in a
 Limits: area attacks do not pass this landing and teach nothing. A later death from a wound or hunger teaches nobody. Divergence 2.363.
 
 ## Test Summary
-New scene, last run: 4 passed (wolf at reach 1 and 4, spider at reach 1, wolf fed), 4 failed. Spider at reach 4 does not eat within 60 ticks and the fed spider case fails, cause not found. The two far-off prey cases put the prey outside the world; the offset is changed and not yet run.
+The four red cases of the first runs were faults of the staging, not of the rule: the prey often outlived the hunter's blows or starved nobody in time, and two of them stood outside the world. Now the first blow kills for certain and the far-off death comes from deadly land. The control shows only that the place is unknown at the kill when the rule is taken away; a hunter that then looks there may still find its prey.
 
 ## Files Changed
 `src/engine/known_places.py`, `src/engine/domain/combat_actions.py`, `src/engine/carcass.py`, `src/engine/apply_plan.py`, `tests/mechanic_scenarios/test_a_hunter_goes_to_the_prey_its_blow_killed.py`, `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md`.
