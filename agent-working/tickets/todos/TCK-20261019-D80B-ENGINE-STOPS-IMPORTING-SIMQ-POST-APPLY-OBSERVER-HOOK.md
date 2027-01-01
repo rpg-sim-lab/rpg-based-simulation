@@ -46,7 +46,7 @@ Rewritten 2027-01-01 by codebase-planner for today's main; the design is in plan
 - On the ON run the SimQ score file and report are equal before and after and not empty, and an A/A run shows that they repeat. This also meets memo row 82's paired numbers (rpg-planner, 2027-01-01).
 - The new import contract passes and the baseline line is gone.
 - A test fails when a construction site that scores loses its observers.
-- A test shows that the recorder's drain worker has ended before an observer is closed.
+- A test shows that in a normal shutdown the recorder's drain thread has ended before an observer is closed (the recorder waits at most 1 second, as today).
 - The API still shows the quality pages and writes the report at the end.
 
 ## Related Tickets
@@ -85,6 +85,7 @@ Whoever builds a kernel passes the observers; the kernel sends them each finishe
 Revert the PR. No data, checkpoint or config format changes.
 
 ## Implementation Notes
+**2027-01-01, plan reviews.** Design-fit: FIT. Rule review against the source: NEEDS_CHANGES with three text corrections (the close contract, error counting in the last drain, a missing test file), all taken into plan.md and test_plan.md; the design did not change.
 **2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Still true: src/engine/kernel.py:258 imports src.simulation_quality.wiring. Clean-up only, no harm to play.
 
 ## Test Summary

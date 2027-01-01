@@ -13,12 +13,13 @@ tags: [observability]
 
 ## New tests
 1. `tests/unit/engine/test_run_observer.py`: no observer with OFF; each factory gets the run id and run dir; a None factory result is skipped; envelopes reach two observers in order; one raising observer does not stop the other and is counted; `close` runs once per observer, also when an earlier one raises; a raising factory stops construction and closes those already built.
-2. Shutdown order (rpg-planner): the drain worker has ended and the last envelope was delivered before `close` is called. Use an observer that notes the worker's state; no sleeps.
+2. Shutdown order (rpg-planner): with a normal observer, the drain thread has ended and every recorded envelope was delivered before `close` is called. Keep the `Thread` object (`recorder._worker._thread`) from before the shutdown and check that object inside `close`. `worker.is_alive()` proves nothing: `stop()` clears the reference even when the thread still runs. No sleeps.
+   Second case: `SimQRunObserver.on_envelope` after `close` does not raise.
 3. `tests/codebase/test_kernel_sites_pass_run_observers.py`: reads `src/` and `tools/` with `ast`. Every `Kernel(...)` call, every `ScenarioRuntimeService(...)` call and every `ScenarioCheckpointer.restore(...)` call passes `run_observers`, or is on a list of exceptions with a reason. An exception whose call is gone fails too. Show that it can fail: a planted call without the argument is reported.
 4. The API still serves the hub: with the lifespan running, `get_quality_hub()` is not None and is the hub of the kernel's observer.
 
 ## Changed tests
-`tests/simulation_quality/test_kernel_simq_integration.py`, `test_traceability_path.py`, `tests/unit/observability/test_event_recorder_quality_fn.py` (renamed for what it tests), `test_event_recorder_lossless_file.py`, `tests/perf/test_simq_isolation_overhead.py`. Each keeps what it asserts. The overhead test must pass the observers in both arms, or it compares nothing with nothing.
+`tests/simulation_quality/test_kernel_simq_integration.py`, `test_traceability_path.py`, `test_pillars_table.py` (calls `build_quality_wiring`; a broken `pillars.yaml` now means that the factory returns None, and the intact control stays), `tests/unit/observability/test_event_recorder_quality_fn.py` (keeps its file name), `test_event_recorder_lossless_file.py`, `tests/perf/test_simq_isolation_overhead.py`. Each keeps what it asserts, and the tests in `test_kernel_simq_integration.py` keep their names (the parity ledger cites them). The tests that expect no hub (broker mode, scoring disabled, overhead arm (a)) must pass the standard observers too, or they pass for the wrong reason. The overhead test must pass the observers in both arms, or it compares nothing with nothing.
 
 ## Checks before the push
 - `pytest` on `tests/unit/engine`, `tests/unit/observability`, `tests/simulation_quality`, `tests/codebase`, `tests/api`, the scenario and campaign tests, `tests/architecture/test_off_mode_imports_no_heavy_observability.py`, all with `-m "not slow"`.
