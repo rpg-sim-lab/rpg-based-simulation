@@ -69,14 +69,19 @@ def swinging_at(other: EntityState, subject: EntityState) -> bool:
     return other.combat.alive and swinging(other) and other.action.target.number == subject.id
 
 
+def attacking_me(other: EntityState, subject: EntityState, tick: int, window: Optional[int] = None) -> bool:
+    """True when ``other`` is attacking ``subject``: it hit it within ``window`` (``attacked_me_recently``) or its swing at it is under way (``swinging_at``).
+    Whether ``subject`` notices the swing is the caller's ordinary perception gate."""
+    return attacked_me_recently(other, subject, tick, window) or swinging_at(other, subject)
+
+
 def swings_begun_last_tick(bodies: Mapping[int, EntityState], tick: int) -> Dict[int, Tuple[int, ...]]:
     """Target id -> the living bodies whose swing at it began on the tick before ``tick``, by id. Read once per tick off the records; nothing is stored."""
+    found = [body_id for body_id, body in bodies.items() if body.combat.alive and swinging(body) and body.action.since_tick == tick - 1]
     begun: Dict[int, Tuple[int, ...]] = {}
-    for body_id in sorted(bodies):
-        body = bodies[body_id]
-        if body.combat.alive and swinging(body) and body.action.since_tick == tick - 1:
-            target = body.action.target.number
-            begun[target] = (*begun.get(target, ()), body_id)
+    for body_id in sorted(found):  # only what was found is sorted
+        target = bodies[body_id].action.target.number
+        begun[target] = (*begun.get(target, ()), body_id)
     return begun
 
 

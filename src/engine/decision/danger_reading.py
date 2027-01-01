@@ -20,7 +20,7 @@ from src.engine.decision.threat_reading import ADJACENT_DISTANCE
 from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.observed_acts import (
     THREAT_RANGE,
-    attacked_me_recently,
+    attacking_me,
     closed_the_distance,
     coming_for,
     distance_to,
@@ -78,7 +78,7 @@ def read_danger(entity: EntityState, state: "JudgementContext") -> DangerReading
     for other in sorted(perceived, key=lambda body: body.id):
         if not other.combat.alive:
             continue
-        struck = attacked_me_recently(other, entity, state.tick, hold)
+        struck = attacking_me(other, entity, state.tick, hold)  # hit it, or its swing at it is under way; ``other`` is perceived
         kept = other.id in listed or (struck and _in_reach(entity, other, rules))
         if not (kept or other.id in fled or other.id in kept_off):
             continue

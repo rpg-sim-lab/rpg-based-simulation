@@ -25,7 +25,7 @@ from src.engine.behavior_consumers import (
     get_perception_gate,
 )
 from src.engine.engagement_hold import engagement_hold_ticks
-from src.engine.observed_acts import attacked_me_recently, coming_for
+from src.engine.observed_acts import attacked_me_recently, attacking_me, coming_for
 from src.engine.tile_distance import chebyshev_tile_distance, manhattan_tile_distance
 from src.entities.identity_resolver import (
     EntityIdentityResolver,
@@ -218,14 +218,14 @@ WILD_ALIGNMENT = "wild"  # the alignment bucket of the factions animals belong t
 
 
 def is_engaged(entity: "EntityState", other: "EntityState", tick: Optional[int] = None) -> bool:
-    """True when ``entity`` itself targets ``other`` (its own intent), or either hit the other within ``engagement_hold_ticks`` (the typed hit record both ways; data, at least the longest default attack interval), or ``other`` is coming
+    """True when ``entity`` itself targets ``other`` (its own intent), or either hit the other within ``engagement_hold_ticks`` (the typed hit record both ways; data, at least the longest default attack interval), or ``other``'s swing at ``entity`` is under way (``attacking_me``), or ``other`` is coming
     for ``entity`` (``coming_for``: its last step closed the distance within THREAT_RANGE and within ``closing_recent_ticks`` of the tick, or it hit within the window). The OTHER's task is never read (PERC-02b: a body's intent is not
     observable); a hostile that just came up beside the subject still holds the subject's stored step (CONFLICT-04, divergence 2.89). With no ``tick`` only the entity's own target reads (``coming_for`` is False without a tick)."""
     if foe_of(entity) == other.id:
         return True
     if tick is not None:
         hold = engagement_hold_ticks()  # the data value (>= the longest default attack interval, validated at load), not the 10-tick window: a hit holds the pair across the attacker's cadence
-        if attacked_me_recently(entity, other, tick, hold) or attacked_me_recently(other, entity, tick, hold):
+        if attacked_me_recently(entity, other, tick, hold) or attacking_me(other, entity, tick, hold):  # its own swing is its own target, read above
             return True
     return coming_for(other, entity, tick)
 
