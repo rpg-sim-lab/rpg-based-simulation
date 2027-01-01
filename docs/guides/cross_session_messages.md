@@ -85,9 +85,11 @@ the ledger. Lines live under the session state root, never in the repo.
   - The ask is in plain words: the point first, what it changes for the owner, one question. A merge ask also says what is
     known to be missing and how it was checked, with the pinned command alone in a code block. The planner runs
     `merge_ready.py` first.
-  - The seat asks in its terminal first, then sends the lead only "waiting for owner", once per ask, without the question
-    or its content. The lead tells the owner which terminal to look at. It does not poll the seats, so without that line
-    the owner does not know.
+  - On u24 the seat asks in its terminal and sends nothing: the status page (below) shows the owner the question and the
+    seat (rpg-private#2 8279975866). So the closing message must end with the question or hold the merge command.
+  - On ubuntu, until its seats are on the page, the seat asks in its terminal first, then sends the lead only "waiting for
+    owner", once per ask, without the question or its content. The lead tells the owner which terminal to look at.
+  - Unchanged on both hosts: what a planner sends its lead before some merge asks (#1093 8177692824).
   - The seat that hears a decision logs it on the approvals issue at once, in the owner's words, before anyone acts on it.
     A relay is still not an approval.
   - The lead keeps priorities, matters between domains, hosts, cost and the working process. A seat goes to the lead first
