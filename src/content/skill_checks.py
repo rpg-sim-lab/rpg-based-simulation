@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Dict
 
 from pydantic import BaseModel
 
-from src.content.requirements import LearnerFacts, meets
+from src.content.requirement_rule import LearnerFacts, meets
 from src.content.schema import PROPERTY_BANDS
 from src.content.settings_schema import ATTRIBUTE_NAMES
 from src.core.classes import CLASS_REGISTRY
