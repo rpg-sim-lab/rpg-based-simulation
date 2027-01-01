@@ -15,6 +15,7 @@ from dataclasses import replace
 from src.core.state import AuthoritativeState
 from src.core.enums import Faction, EntityRole
 from src.core.builder import V2EntityBuilder
+from src.engine.carcass import CORPSE_ID_BASE
 from src.engine.domain.combat_actions import CombatActions
 from src.domains.combat_engagement.phase import opponent_subject_key
 from src.engine.carcass import CORPSE_ID_BASE

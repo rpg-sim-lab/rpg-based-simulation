@@ -50,7 +50,7 @@ Fresh-eyes finding 1 on PR #1139 (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDE
 ## Acceptance Criteria
 - A pursuer whose distance to the target fell since its last decision does not grow `stale_ticks`.
 - A pursuer that made no progress for more than the threshold still gets STALEMATE_BREAK; adjacent fighters are still exempt (§2.87).
-- The chase-length distribution before and after is recorded in the ticket, with the STALEMATE_BREAK-while-gaining share falling to ~0.
+- A chase that gains is never broken off, shown by unit rows and a real-kernel scene. (Replaces the measured lengths before and after on whole worlds: no full-world run before a merge, #1093 8024911069; the daily worlds and the Watch line of the PR look at them.)
 - Contract, ch02, parity rows and divergence line agree with the code.
 
 ## Related Tickets

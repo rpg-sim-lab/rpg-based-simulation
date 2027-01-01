@@ -61,6 +61,24 @@ the landing of a swing, the known places of food, the choice of food
 ## Assumptions / Open Questions
 It can happen wherever prey does not stand still; how often it costs a meal in a full world is not counted.
 
+## Route
+R2
+
+## Estimate
+files 6; src 20-40; layers 2
+
+## Durable state, lifecycle and clocks
+None new: an ordinary known place of the killer, which fades like the others.
+
+## Problem
+Since a blow lands after its swing, the prey may fall some tiles away, and its killer did not know where.
+
+## Approach
+The blow that kills writes the place of the body into what its striker knows.
+
+## Revert Path
+Revert the PR.
+
 ## Implementation Notes
 `landed_blow` is the one landing of a single-target blow. A killing one writes an ordinary carcass row into the striker's known places (`known_places.with_own_kill`). No new record or field. `CORPSE_ID_BASE` moved to `carcass.py`.
 Limits: area attacks do not pass this landing and teach nothing. A later death from a wound or hunger teaches nobody. Divergence 2.363.
