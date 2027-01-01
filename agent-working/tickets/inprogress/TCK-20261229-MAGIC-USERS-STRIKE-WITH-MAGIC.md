@@ -78,7 +78,7 @@ data/content/entities/ (combat, stat and skill profiles, archetypes); data/conte
 - None open. The owner answered the weapon question on 2026-12-29 (#1093 8190377175).
 
 ## Durable state, lifecycle and clocks
-Nothing new is stored. A restored body gets its reach from the row, as in the ticket before.
+Nothing new is stored. A body restored from a save without an own reach gets its reach from the row, as in the ticket before; a save that already has one keeps it until the next change of level, gear or wounds.
 
 ## Problem
 Magic users exist in name only. Their attack is named in data ("arcane bolt", "dragon fire") and no fight reads it, so a mage pokes with a staff and a shaman hits like a farmer.

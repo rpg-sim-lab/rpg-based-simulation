@@ -83,7 +83,7 @@ Birth talent and skills by nature are merged before part 1: what a skill require
 
 - The change is undone as a whole, or one part is repaired forward. The commits stay apart so that a fault can be traced to a part.
 - A place that makes bodies is missed: the test that guards the start of a life names every such place.
-- Saved worlds: reach and speed are worked out again when a body is restored; a saved body keeps the skills it had.
+- Saved worlds: reach and speed are worked out again for a body whose save has no own reach yet; a save that has one keeps its numbers until the next change of level, gear or wounds; a saved body keeps the skills it had.
 
 ## Design check
 

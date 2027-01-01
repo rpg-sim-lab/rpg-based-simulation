@@ -70,7 +70,7 @@ data/content/entities/ (combat and stat profiles, archetypes); data/content/worl
 - None open.
 
 ## Durable state, lifecycle and clocks
-No new field on a body. The attack is looked up from the archetype id a body already keeps and the weapon in its hand. Reach, base reach and readiness speed are saved derived numbers; they are worked out from the row when a body is made, when it is restored, and when its stats or its weapon change.
+No new field on a body. The attack is looked up from the archetype id a body already keeps and the weapon in its hand. Reach, base reach and readiness speed are saved derived numbers; they are worked out from the row when a body is made, when it is restored from a save without an own reach, and when its stats or its weapon change.
 
 ## Problem
 Every ordinary blow is the same physical blow; the attack names in the data ("arcane bolt", "crushing blow") are read by nothing, so no kind or class can strike in its own way.

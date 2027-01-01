@@ -4728,7 +4728,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: no mage, shaman, druid or spirit cast; every ordinary blow was physical, a staff reached 3 tiles in any hand, no body started with an archetype's skill, and the estimate of strength read physical attack only.
 - **New Behavior**: magic users have magical special attacks and guard and heroes a slash; a staff without a special attack for it is a club of reach 1; a body's own magic comes from its stat profile; four magic users start with Fireball (reach 4); the estimate of strength reads the normal attack a body really has.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: every pace is 1.0 until eating has left the readiness bar. Fights with and against these bodies shift, listed and not tuned.
+- **Limits**: every pace is 1.0 until eating has left the readiness bar. Fights with and against these bodies shift, listed and not tuned. A save that already holds an own reach keeps it until the body's level, gear or wounds change.
 - **Verification**: `tests/mechanic_scenarios/test_an_apprentice_casts_before_the_wolf_reaches_it.py`, `tests/unit/content/test_special_attack_rows.py`, `tests/unit/engine/test_power_judgement_normal_attack.py`.
 
 ### 2.332 Each Kind Grows At Its Own Pace (ch01, Level Up Rewards; owner #1093 8138986648, 8142743587; TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE; amends 2.326, 2.351 and 2.352)
