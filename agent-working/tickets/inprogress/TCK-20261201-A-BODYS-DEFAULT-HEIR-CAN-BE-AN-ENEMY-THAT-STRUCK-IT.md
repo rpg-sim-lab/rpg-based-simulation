@@ -4,7 +4,7 @@ layer: world
 authority: P2
 audience: agent
 ticket_id: TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT
-phase: open
+phase: inprogress
 date: 2026-12-01
 tags: [lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [lifecycle]
 A body's default heir can be an enemy that struck it
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
@@ -34,8 +34,8 @@ Filed by rpg-planner on 2026-12-01, post-M1, not HARD, on rpg-designer's pin-cau
 - Docs: ch05 gives the trigger as OLD_AGE or COMBAT; the code assigns a heir for every recorded death (DEFEAT here).
 
 ## Scope
-1. The owner's answer with the loot questions: does an heir need a positive (or non-grudge) bond, with the goods otherwise left in the corpse?
-2. If yes: the rule, with any threshold in data/ and no split by kind or person; tests; docs (ch05), parity and divergence with it.
+1. The owner's ruling (#1093 8067514804, point 5): an heir on bad terms with the dead does not inherit; else the goods stay with the body.
+2. The rule, with any threshold in data/ and no split by kind or person; tests; docs (ch05), parity and divergence with it.
 3. In either case: ch05's trigger line names every recorded death.
 
 ## Out of Scope
@@ -58,7 +58,7 @@ Filed by rpg-planner on 2026-12-01, post-M1, not HARD, on rpg-designer's pin-cau
 - src/systems/lifecycle_systems/lifecycle.py (_select_default_heir, _apply_death)
 
 ## Assumptions / Open Questions
-- The bond floor and who decides it: the owner.
+- None. The owner has ruled (below); the first value of the limit is rpg-designer's (2027-01-01): 0, in data, also for an heir named beforehand.
 
 ## Durable state, lifecycle and clocks
 - None new.
