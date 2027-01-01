@@ -143,11 +143,22 @@ def test_the_record_of_a_damaged_run(tmp_path, files, expected):
 @pytest.mark.parametrize("anomalies,counts", [
     ('[{"rule_id": "A"}, 5, {"rule_id": "B"}]', {"A": 1}),
     ("null", {}),
+    pytest.param("[" * 100000, {}, id="too-deeply-nested"),
 ])
 def test_a_broken_anomalies_file_keeps_what_was_read_before_the_bad_element(tmp_path, anomalies, counts):
     _, summary = _built(tmp_path, {"run_manifest.json": COMPLETED, "anomalies.json": anomalies})
 
     assert summary.most_common_anomaly_rule_ids == counts
+
+
+def test_a_run_id_named_twice_gets_two_records(tmp_path):
+    manifest = _hand_made_sweep(tmp_path, {"run_manifest.json": COMPLETED}).model_copy(update={"run_ids": ["run_1", "run_1"]})
+
+    build_sweep_index(manifest, str(tmp_path))
+
+    repo = RunSetArtifactRepository(base_dir=str(tmp_path))
+    assert [r.run_id for r in repo.read_run_index("hand_made")] == ["run_1", "run_1"]
+    assert repo.read_sweep_summary("hand_made").total_runs == 2
 
 
 def test_an_explicit_null_health_score_writes_no_index(tmp_path):

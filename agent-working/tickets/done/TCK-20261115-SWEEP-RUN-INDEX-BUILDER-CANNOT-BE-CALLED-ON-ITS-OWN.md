@@ -79,6 +79,7 @@ Revert the commit.
 
 ## Test Summary
 The test plan's scoped run and the inventory check: 27 passed. Before and after: one sweep of 3 seeds run with the old `sweeper.py` (from git), then the new builder on the same folder; `run_index.jsonl` and `sweep_summary.json` are byte-identical. The first saved copies were lost because a later pytest `--basetemp` was their parent folder, so the comparison was redone from the old code in git.
+After the PR review: a run id named twice gets two records again, and a file nested too deeply to parse is skipped again (both tests red first). test_run_index_builder.py and test_scenario_sweeper.py: 13 passed. Code-health check OK (report-only rows only); wall-clock inventory matches.
 
 ## Files Changed
 - src/observability/reporting/sweep_index.py (new), src/observability/sweeper.py

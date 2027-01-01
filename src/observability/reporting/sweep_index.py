@@ -17,18 +17,19 @@ logger = logging.getLogger(__name__)
 
 _DONE_STATUSES = ("COMPLETED", "ANALYZED")
 # A file that is broken or holds the wrong shape: a list where a dict is expected, null, an unhashable rule_id.
-_BAD_FILE_ERRORS = (OSError, ValueError, AttributeError, TypeError)
+_BAD_FILE_ERRORS = (OSError, ValueError, AttributeError, TypeError, RecursionError)
 
 
 def build_sweep_index(manifest: RunSetManifest, base_dir: str) -> None:
     """Write `run_index.jsonl` and `sweep_summary.json` of the sweep `manifest` names, under `base_dir`."""
     sweep_dir = os.path.abspath(os.path.join(base_dir, manifest.sweep_id))
-    run_dirs = {run_id: os.path.join(sweep_dir, "runs", run_id) for run_id in manifest.run_ids}
-    records = [_run_record(manifest, run_id, run_dir) for run_id, run_dir in run_dirs.items()]
+    # A list, not a dict: a manifest can name a run id twice (the same seed given twice), and each gets its record.
+    runs = [(run_id, os.path.join(sweep_dir, "runs", run_id)) for run_id in manifest.run_ids]
+    records = [_run_record(manifest, run_id, run_dir) for run_id, run_dir in runs]
 
     repository = RunSetArtifactRepository(base_dir=base_dir)
     repository.write_run_index(manifest.sweep_id, records)
-    repository.write_sweep_summary(manifest.sweep_id, _summary(manifest, records, _anomaly_counts(list(run_dirs.values()))))
+    repository.write_sweep_summary(manifest.sweep_id, _summary(manifest, records, _anomaly_counts([run_dir for _, run_dir in runs])))
 
 
 def _run_record(manifest: RunSetManifest, run_id: str, run_dir: str) -> RunIndexRecord:
