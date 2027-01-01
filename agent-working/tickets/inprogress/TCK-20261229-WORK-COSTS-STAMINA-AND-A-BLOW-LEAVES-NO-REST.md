@@ -79,15 +79,20 @@ Values in rows that exist, and one condition where stamina is counted.
 Revert the PR.
 
 ## Implementation Notes
-Step 1 (work has a price) is done. Step 2 (no return while the bar is not full) is not started: it waits for rpg-planner (ruling 10, below). Step 3 is not done.
+Steps 1 (work has a price), 2 (no return between blows) and 3 (scenes) are written.
+
+- Step 2: `stamina_comes_back` (`src/engine/action_apply.py`), beside `costs_stamina`, asked before the rate. None while a priced action runs; else the bar counts unless the running action's row is `bar: waits` (rpg-planner's ruling: light rows do not count the bar). The swing is a running action whose row is `bar: fills`, so the bar counts. The bar is read after what the tick takes, so the tick a blow starts gives nothing. Named value `stamina_between_blows` (`none` or `returns`) in `combat/blow_settings.yaml`. Divergence 2.367.
+- `action_checks.py` is bound under `resource_harvesting` in the mechanism registry; the unbound-file pin is 303 again.
+- The red unit row was written before the change but not run red: unit folders run only as a queued job.
+- Older unit tests that counted stamina over ticks with an empty bar now stage a full bar: `test_out_of_breath` (the win-back case) and `test_walking_clock` (the weak walker). Reason: nothing comes back while the bar is short.
+- Finding: walking with a short bar is now paid and not won back (a weak wolf that walked 100 ticks from an empty bar ended at 30, not 50 or more). Chapter 01 and 2.367 say so.
 
 - Heavy harvest and paid shift 0.2 a tick. The return of 2 and 8 a tick is in `actions/action_settings.yaml`. The saved fields `regen_rate` and `rest_regen_rate` of the stamina component stay and are no longer read.
 - Load checks in the new `src/content/action_checks.py` (the action-row checks moved out of `repository.py`, which passed 1,000 lines). The compactor's limit has one home, `SMALLEST_KEPT_STAMINA_DELTA`; its tuning-literal row moved with `renamed_from`.
 - `ATTACK_COST`, `HARVEST_COST`, `drain_attack` and `drain_harvest` are removed; a search found no caller outside their own tests.
-- Older tests whose number or expectation moved: `test_body_actions` (a running heavy harvest now stages its price each tick); `test_rpg_depth` (the two removed constants are replaced by the content values); `test_the_game_follows_a_changed_action_row` (its price-free control sets the price to 0 itself); the unbound-file pin 303 to 304 (the new file).
-- Open for step 2: every row but the blow is `bar: waits`, so the readiness bar does not fill during a price-0 row. A body that starts light harvest with a half-full bar would get no stamina for the whole row and the fill time after it.
-- Watch / Wrong if: after a day of work bodies rest a little more. Wrong if towns stop working, bodies starve beside paid work, or a body that never fought does not get its breath back.
-- SimQ coverage: no claim yet; an anchor sample is still to be measured.
+- Older tests whose number or expectation moved: `test_body_actions` (a running heavy harvest now stages its price each tick); `test_rpg_depth` (the two removed constants are replaced by the content values); `test_the_game_follows_a_changed_action_row` (its price-free control sets the price to 0 itself); the unbound-file pin (unchanged again, see above).
+- Watch / Wrong if: after a day of work bodies rest a little more, a long fight slows its fighters, and the daily worlds on main show how often bodies rest and what they bring in. Wrong if towns stop working, bodies starve beside paid work, or a body that never fought does not get its breath back.
+- SimQ coverage: no claim yet; an anchor sample is still to be measured, and no scorer reads stamina rest between blows as far as is known.
 
 ## Test Summary
 See the worker report of run 1.

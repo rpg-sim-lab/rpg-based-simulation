@@ -182,7 +182,7 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 *   **Work Cost**: heavy harvest and the paid shift cost 0.2 a tick, every other action 0 (`stamina_per_tick`, `data/content/actions/action_rows.yaml`). Nothing comes back while a priced action runs. A body that cannot pay the whole length does not start it. The load stops when the smallest full pool cannot pay a row over its longest length, or when a price is above 0 and below the change the update compactor drops (0.1).
 *   **Regeneration**: `min(rate, headroom)`, 2.0 per tick, 8.0 when resting (`stamina_return_per_tick`, `stamina_return_at_rest_per_tick`, `data/content/actions/action_settings.yaml`); half while weakened by hunger or sleep debt.
 *   **When nothing comes back**: while a priced action runs, and, for a body with no action that keeps the bar standing, while the readiness bar is not full (the time between two blows; ch02 section 7, divergence 2.367).
-*   **Movement**: walking costs 1 a tile and never tires a body, because a body takes at most one tile a tick and the weakest wins back 1 a tick. Running costs 6 a tile.
+*   **Movement**: walking costs 1 a tile and never tires a rested body (bar full), because a body takes at most one tile a tick and the weakest wins back 1 a tick. While the bar is short of full nothing comes back, so a step walked then is not won back. Running costs 6 a tile.
 
 ---
 
