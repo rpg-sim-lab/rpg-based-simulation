@@ -126,7 +126,6 @@ ignored_imports = [
     "src.engine.kernel -> src.observability.personality.recorder",
     "src.engine.kernel -> src.observability.reporting.artifact_repository",
     "src.engine.kernel -> src.observability.reporting.metric_recorder",
-    "src.engine.kernel -> src.simulation_quality.wiring",
     "src.engine.kernel -> src.world.providers.requirements",
     "src.engine.legality -> src.world.environment",
     "src.engine.movement -> src.systems.world_systems.navigation",
@@ -473,3 +472,16 @@ forbidden_modules = [
 allow_indirect_imports = true
 unmatched_ignored_imports_alerting = "warn"
 
+
+[[tool.importlinter.contracts]]
+id = "c16_engine_not_simulation_quality"
+name = "the engine imports no simulation_quality module"
+type = "forbidden"
+source_modules = [
+    "src.engine",
+]
+forbidden_modules = [
+    "src.simulation_quality",
+]
+allow_indirect_imports = true
+unmatched_ignored_imports_alerting = "warn"
