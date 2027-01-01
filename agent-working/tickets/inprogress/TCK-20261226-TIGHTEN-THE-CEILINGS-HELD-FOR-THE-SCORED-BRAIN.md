@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-TIGHTEN-THE-CEILINGS-HELD-FOR-THE-SCORED-BRAIN
-phase: open
+phase: inprogress
 date: 2026-12-26
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Tighten the code-health ceilings that were held back for the scored brain, and stop citing a paid-off raise ticket
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -82,6 +82,7 @@ Re-run `tighten` on current main with an empty or near-empty hold list, then set
 Revert the commit; the earlier ceilings come back.
 
 ## Implementation Notes
+**2027-01-02, base and hold list.** Base: main a70e81f1a. 133 files keep main's ceilings, because unmerged RPG work changes them or may (asked: rpg-planner, rpg-planner-ubuntu; open PR #1543); the list is `hold.txt` in the stored artifacts. This change merges after #1543.
 
 ## Test Summary
 
