@@ -55,14 +55,14 @@ Suggested by platform-planner on issue #622 after its Redis stop drill of 2026-1
 - docs/runbooks/records/2026-10-19-redis-stop-drill-under-load.md
 
 ## Related Stored Artifacts
-None
+agent-working/stored_artifacts/TCK-20261224-EVENTS-LOST-BY-THE-REDIS-STREAM-ADAPTER-ARE-NOT-COUNTED-ON-THE-METRICS-PORT/ (plan.md, test_plan.md)
 
 ## Related Code Areas
 - src/observability/stream/adapters.py
 - src/api/metrics_port.py
 
 ## Assumptions / Open Questions
-- Who owns the adapter instance that the API process publishes through, and whether the ai_worker needs the same counter, is read at scoping.
+- The API process publishes through the singleton of `src/observability/stream/factory.py`, and the ai_worker only reads the stream, so it needs no counter (scoped 2027-01-01, plan.md).
 
 ## Durable state, lifecycle and clocks
 No durable state. The counters live for the process.

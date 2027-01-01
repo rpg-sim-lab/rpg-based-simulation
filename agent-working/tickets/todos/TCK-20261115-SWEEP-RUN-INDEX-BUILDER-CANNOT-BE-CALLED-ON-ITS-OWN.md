@@ -26,6 +26,12 @@ refactor
 ## Priority
 P3
 
+## Route
+R1
+
+## Estimate
+files 3; src under 250 lines (a move); layers 1
+
 ## Request Summary
 Found by platform-implementer during the world farm (TCK-20261115-WORLD-FARM-RUNS-WORLDS-SIDE-BY-SIDE-WITHOUT-CLASHING, follow-up 13590ffe0); handed to rpg by platform-planner, 2026-11-15. The index builder is inline in `ScenarioSweeper.run_sweep` (src/observability/sweeper.py, about l.281-335). tests/unit/observability/test_run_index_builder.py's second step re-ran the same sweep id to regenerate the index after corrupting one run. The world farm now refuses a reused id, so that step asserts the refusal instead, and the check that the index builder survives a freshly corrupted run is lost. The farm ticket carries it as a limits line.
 
@@ -48,13 +54,13 @@ TCK-20261115-WORLD-FARM-RUNS-WORLDS-SIDE-BY-SIDE-WITHOUT-CLASHING (limits line).
 docs/simulation/lab_contract.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261115-SWEEP-RUN-INDEX-BUILDER-CANNOT-BE-CALLED-ON-ITS-OWN/ (plan.md, test_plan.md)
 
 ## Related Code Areas
 src/observability/sweeper.py; tests/unit/observability/test_run_index_builder.py
 
 ## Assumptions / Open Questions
-Lands after the world farm merges.
+- The world farm is on main (#926, checked 2027-01-01). rpg-planner: free for platform (2027-01-01).
 
 ## Implementation Notes
 Small: one extraction plus one test. Unscheduled; dispatch needs a go.
