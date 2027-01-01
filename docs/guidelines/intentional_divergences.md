@@ -4794,4 +4794,4 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: a goal `leave_land` at exactly the winner floor, in the last place, so it wins when nothing else is worth the harm. It ends on a harmless tile and records `left_harmful_land`. One live project of it stands outside the capacity trims, as one hunger and one sleep project do.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: with no harmless tile or place known the body stays as before. Whether leaving was wise is not measured.
-- **Verification**: `tests/unit/ai/test_leave_land.py`, `tests/mechanic_scenarios/SCENE_FILE`.
+- **Verification**: `tests/unit/ai/test_leave_land.py`, `tests/mechanic_scenarios/test_a_body_leaves_land_that_harms_it.py`.

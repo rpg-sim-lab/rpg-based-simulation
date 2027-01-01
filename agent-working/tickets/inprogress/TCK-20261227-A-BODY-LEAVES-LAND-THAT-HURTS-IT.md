@@ -142,6 +142,20 @@ Moved world pins: none seen; world runs and measurements were not run.
 
 Changed old tests: `test_land_cost.py`, `leave_land` added to the unpriced kinds (plan step 2, goal table); `test_mechanism_registry_completeness_check.py`, unbound files 303 -> 304 (the new scorer file; rpg-planner binds).
 
+### Step 2, the scenes (2027-01-02)
+Decided:
+- `tests/mechanic_scenarios/test_a_body_leaves_land_that_harms_it.py`: three scenes, level 2 natural land. The food the body walks to is a berry thicket, staged as a known place.
+
+Tried and failed (staging faults, not the price):
+- Meat as the food: the hunger goal takes a carcass only within reach, so it was never walked to, on harmless land too.
+- A thicket not staged as known: in the bare scene state the body's known places stayed empty, so it walked off the land.
+
+Left: closing and wide runs (rpg-planner-ubuntu). Docs: no scene contradicts ch04.
+
+Open (seen, not looked into): why the bare scene state writes no known place for a thicket 4 tiles from the body.
+
+Moved world pins: none seen; world runs and measurements were not run. Changed old tests: none.
+
 ## Test Summary
 
 ## Files Changed
