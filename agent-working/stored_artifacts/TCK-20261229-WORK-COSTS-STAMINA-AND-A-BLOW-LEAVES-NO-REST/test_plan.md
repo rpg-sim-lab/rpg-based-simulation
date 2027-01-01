@@ -48,8 +48,10 @@ Scenes run through the real kernel with default flags (`run_scenario`), two kind
 
 A red one here is a finding, not a number to change.
 
-## Daily world, before and after (host slot; same seeds)
-Three arms: main, main with step 1, main with both steps. Report for each kind: ticks spent resting, bodies below half and out of breath, shifts begun, refused and finished, coin and goods brought in, meals, deaths by cause, and blows in each fight. Name the count of bodies behind each share.
+## Answers of 2027-01-01 (see plan.md)
+- Form (c): the whole time between two blows. Scenes 6 and 7 stand as written.
+- A body that ate or changed gear gets nothing back until its bar is full again: scene 9 asks that it does get its stamina back then. A newborn starts full.
+- No world runs before the merge; the daily worlds on main show the rest (#1093 8024911069).
 
 ## Before the PR
 The whole trees `tests/unit`, `tests/integration`, `tests/mechanic_scenarios` and `tests/tools` (a changed value reaches far), mypy, the code-health gate, `tests/architecture`, `tests/simulation_quality` and the slow files of combat and the economy.
