@@ -1,6 +1,8 @@
 """The estimate of strength reads the normal attack a body really has (TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC)."""
 from __future__ import annotations
 
+import pytest
+
 from src.content.blow_settings import normal_attack_of
 from src.core.builder import V2EntityBuilder
 from src.core.skills import SkillCategory
@@ -26,7 +28,7 @@ def test_a_druid_with_a_staff_judges_itself_by_its_thorn_shot_not_its_arm():
 
     gain = attack_of(druid, SkillCategory.MAGICAL) * row.strength / row.pace - farmer.combat.atk
 
-    assert fighting_power(druid) - fighting_power(farmer) == gain
+    assert fighting_power(druid) - fighting_power(farmer) == pytest.approx(gain)
     assert gain > 0
 
 

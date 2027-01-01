@@ -133,57 +133,6 @@ def test_without_its_special_attack_the_same_body_strikes_beside_the_wolf(monkey
     assert (attacks, landed <= 1.0, begun <= 1.0) == ([CASTERS[archetype_id][2]], True, True), f"begun at {begun}, landed at {landed}"
 
 
-def test_zz_temporary_diagnosis(monkeypatch):
-    from tests.helpers.clock import DAWN_WORLD_TIME
-    from tests.helpers.lone_strike import first_hit
-    from tests.helpers.scenario import compile_world, empty_inventories, run_scenario
-    from tests.helpers.staging import at_time, stage
-    from tests.mechanic_scenarios.test_a_staff_keeps_a_casters_reach import _alone, _given
-
-    lines = []
-    for world_id, archetype, staff, reach in (("generated_frontier_3_42", "apprentice_mage", "wooden_staff", 2), ("frontier_marches", "lizardfolk_shaman", "apprentice_staff", 3)):
-        for item in (staff, None):
-            staged = stage(empty_inventories, _alone(archetype), at_time(DAWN_WORLD_TIME), *(() if item is None else (_given(item),)))
-            body = run_scenario(staged(compile_world(world_id)), ticks=30, observe=lambda s: next(iter(s.entities.values()))).observed
-            try:
-                hit = first_hit(body, distance=reach if item else 1)
-            except AssertionError as err:
-                hit = str(err)[:60]
-            c = body.combat
-            lines.append(f"STAFF {archetype} {item}: rng={c.range} atk={c.atk} worn={dict(body.equipment.slots)} int={body.attributes.intelligence} hit={hit}")
-    original = ApplyPath.apply_generation
-    for special in (True, False):
-        for archetype, (held, _row, _basic) in sorted(CASTERS.items()):
-            with monkeypatch.context() as patch:
-                if not special:
-                    _without_special(patch, archetype)
-                marks, trail, begun = [], [], []
-
-                def apply_generation(state, refined, *args, **kwargs):
-                    after = original(state, refined, *args, **kwargs)
-                    marks.extend((m.get("normal_attacks"), m.get("skills"), after.tick) for m in _fight_marks(state, after, refined) if m["attacker"] == BODY)
-                    return after
-
-                patch.setattr(ApplyPath, "apply_generation", staticmethod(apply_generation))
-                body = _sturdy(_made(BODY, archetype, (0.0, 0.0), held=held))
-                kernel = scenario_kernel(make_state(entities=[choosing(body, FOE), _wolf(still=False)], tick=1, seed=SEED, world_time=1200), seed=SEED, flags=FLAGS)
-                try:
-                    for tick in range(60):
-                        kernel.tick_once()
-                        me, him = (kernel.state.entities[i] for i in (BODY, FOE))
-                        spot = (int(me.navigation.position[0]), int(him.navigation.position[0]))
-                        if me.action is not None and not begun:
-                            begun.append((me.action.what, spot, tick))
-                        if not trail or trail[-1][1] != spot:
-                            trail.append((tick, spot))
-                        if marks:
-                            break
-                finally:
-                    kernel.shutdown()
-                lines.append(f"WOLF {archetype} special={special}: begun={begun} mark={marks[:1]} at={trail[-1]} trail={trail[:7]} rng={body.combat.range}")
-    pytest.fail("\n".join(lines), pytrace=False)
-
-
 @pytest.mark.usefixtures("blows_land_at_once")
 def test_a_mage_stops_at_its_reach_and_casts_without_walking_up(monkeypatch):
     body = _sturdy(_made(BODY, "arcane_mage", (0.0, 0.0), held="wooden_staff"))

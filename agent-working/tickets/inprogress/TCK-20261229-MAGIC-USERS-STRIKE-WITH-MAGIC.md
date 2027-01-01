@@ -102,6 +102,9 @@ Run 2 (rulings of rpg-planner): the mage profiles' physical attack is 8, so a ma
 - Bodies whose ordinary attack changed: apprentice mage, arcane mage, moon cult sorcerer, forest druid, lizardfolk shaman, spirit guardian, dragon cult champion, frontier guard, adventurer hero, town hero.
 
 ## Test Summary
+q1566 (commit b3f018f442, touched units, integration content, architecture, static, mypy on changed src, two scene files): mypy clean; 14 failed, 8599 passed, 3 skipped, one of them a temporary diagnosis since removed. q1561 (all mechanic scenarios, commit bb569398b6): 7 failed, 1186 passed. Fixes made after q1566 (the compiled worlds' mage attack, two test assertions) are not run.
+Still open: the ordinary blow table is not updated; in a walking meeting the wolf is beside a caster before its first swing starts (tick 11 or 12; the wolf arrives at tick 4), so the "before it is beside" points of the apprentice, druid and mage fail; a spirit and a wolf that chose each other never move.
+Earlier:
 q1553 (unit domains and architecture, commit e091dea514): mypy clean; 8 failed, 8129 passed, 3 skipped. q1554 (all mechanic scenarios and integration content): 8 failed, 1369 passed. Fixes made after those runs are not run.
 
 ## Files Changed

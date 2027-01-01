@@ -92,8 +92,8 @@ def test_a_caster_keeps_its_staff_over_an_iron_sword(archetype_id: str) -> None:
 @pytest.mark.parametrize("archetype_id", ["apprentice_mage", "arcane_mage", "moon_cult_sorcerer", "lizardfolk_shaman"])
 def test_a_magic_user_takes_its_staff_in_hand_by_itself(archetype_id: str) -> None:
     body = _body(archetype_id, None, ("wooden_staff", "iron_sword"))
-    staff, sword = (weapon_terms(body, ItemRegistry.get(item_id)).worth for item_id in ("wooden_staff", "iron_sword"))
-    assert staff > sword and staff > 0.0  # the empty hand is worth 0
+    staff = weapon_terms(body, ItemRegistry.get("wooden_staff"))
+    assert staff.worth > 0.0  # the empty hand is worth 0; the sword's worth is higher, but it loses for the reach it gives up
     assert wear_choice(body) == (EquipSlot.MAIN_HAND, "wooden_staff")
 
 
