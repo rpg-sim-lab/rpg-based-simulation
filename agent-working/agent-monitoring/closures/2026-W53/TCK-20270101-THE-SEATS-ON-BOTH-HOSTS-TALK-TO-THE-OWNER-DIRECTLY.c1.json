@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "dffe7c833ed89edbd81c93e53c24a95c9bd8c001",
+  "close_ts": "2027-01-01T09:26:01Z",
+  "closure_id": "TCK-20270101-THE-SEATS-ON-BOTH-HOSTS-TALK-TO-THE-OWNER-DIRECTLY#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270101-THE-SEATS-ON-BOTH-HOSTS-TALK-TO-THE-OWNER-DIRECTLY",
+    "claude-TCK-20270101-THE-SEATS-ON-BOTH-HOSTS-TALK-TO-THE-OWNER-DIRECTLY-1798795559470"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270101-THE-SEATS-ON-BOTH-HOSTS-TALK-TO-THE-OWNER-DIRECTLY",
+  "tier": "hotfix",
+  "writer": "hand"
+}

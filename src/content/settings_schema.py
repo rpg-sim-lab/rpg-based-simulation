@@ -599,6 +599,7 @@ class CreatureCardSettingsDefinition(CatalogBaseDefinition):
     protected_max: int = Field(..., ge=0, strict=True, description="places held for family and sworn enemies")
     fresh_ticks: int = Field(..., ge=0, strict=True, description="a card changed within this many ticks goes after the older ones")
     grudge_max: float = Field(..., gt=0, description="the largest grudge a card holds")
+    heir_feeling_min: float = Field(..., ge=-1.0, le=1.0, description="a creature the dead held a feeling below this about does not inherit")
 
     @model_validator(mode="after")
     def validate_protected(self) -> "CreatureCardSettingsDefinition":

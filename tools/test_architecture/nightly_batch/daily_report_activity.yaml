@@ -56,3 +56,10 @@ power:
   equal_up_to: 1.2    # two scores are about equal when the higher is at most this many times the lower (within a fifth)
   double: 2           # above this many times the lower, the gap is "more than double"
   watch_fewest: 20    # a kind is named in the watch line only with this many fights begun
+
+# "Who stands still for long?" in section 3 (nightly_batch_stand.py, daily_report_stand.py;
+# TCK-20270101-THE-DAILY-REPORT-LISTS-CREATURES-THAT-STAND-ON-ONE-TILE-FOR-LONG).
+stands:
+  longer_than: 1000            # a stand is long above this many ticks on one tile
+  rest_row: Rest and heal      # the activity row above whose goals are goals of rest and start no stand
+  rows_shown: 10               # the table shows at most this many rows of goal and kind

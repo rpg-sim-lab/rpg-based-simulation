@@ -588,14 +588,16 @@ def test_the_lint_checks_floor_base_and_floor_rel():
 # The owner approvals log moved from #715 to #1045 on 2026-12-01 (#715 hit GitHub's 2,500-comment cap); ids on #715 stay valid.
 
 M1045 = {"ref": "#1045 7407926419", "date": "2026-12-04"}
+M1093 = {"ref": "#1093 8142743587", "date": "2026-12-28"}
+MPRIVATE = {"ref": "rpg-private#2 8248514558", "date": "2026-12-31"}
 
 
-def test_the_approvals_issues_are_715_then_1045():
-    assert rgb.APPROVAL_ISSUES == (715, 1045)
+def test_the_owner_logs_in_order_of_use():
+    assert rgb.APPROVAL_LOGS == ("#715", "#1045", "#1093", "rpg-private#2")
 
 
-@pytest.mark.parametrize("ruling", [M715, M1045], ids=["715", "1045"])
-def test_a_ruling_on_either_approvals_issue_names_a_milestone_reference_and_lints_clean(tmp_path, ruling):
+@pytest.mark.parametrize("ruling", [M715, M1045, M1093, MPRIVATE], ids=["715", "1045", "1093", "private"])
+def test_a_ruling_on_any_owner_log_names_a_milestone_reference_and_lints_clean(tmp_path, ruling):
     _write_v1(tmp_path, milestone="M1")
     doc = json.loads(_mref(tmp_path, ruling=ruling).read_text())
     assert doc["milestone_reference"] is True
@@ -604,12 +606,13 @@ def test_a_ruling_on_either_approvals_issue_names_a_milestone_reference_and_lint
     assert rgb.resolve_references(rgb.load_baselines(tmp_path)).milestone_reason == f"named by owner ruling {ruling['ref']}"
 
 
-@pytest.mark.parametrize("ref", ["#999 6920465555", "#10450 6920465555", "#104 6920465555", "#1045", "#1045 abc"])
-def test_a_ruling_on_any_other_issue_is_refused_naming_both_approvals_issues(tmp_path, ref):
+@pytest.mark.parametrize("ref", ["#999 6920465555", "#10450 6920465555", "#104 6920465555", "#1045", "#1045 abc", "#2 8248514558", "rpg-private#3 8248514558",
+                                 "x/rpg-private#2 8248514558", "rpg-private#2"])
+def test_a_ruling_on_any_other_issue_is_refused_naming_the_owner_logs(tmp_path, ref):
     _write_v1(tmp_path, milestone="M1")
     with pytest.raises(rgb.RebaselineRefused, match="rule 10") as refused:
         _mref(tmp_path, ruling={"ref": ref, "date": "2026-12-04"})
-    assert "#715" in str(refused.value) and "#1045" in str(refused.value)
+    assert all(log in str(refused.value) for log in rgb.APPROVAL_LOGS)
     assert [p.name for p in tmp_path.glob("*.json")] == ["rpg_gate_v1.json"]
 
 
