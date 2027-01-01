@@ -179,6 +179,8 @@ Step 2: health gate and import contracts pass. Queued job q1310 on a9a4d94053: 8
 
 Step 3a: the check on 59ae4eefa5 had 18 red tests and two type errors. Repaired after it: the tests that staged the old channel now stage an action record one tick from done, or let the body's own decision ask (the tile-choice scene).
 
+Found by the online checks after the close: two new scenes built their own kernel (they now step `scenario_kernel` of the shared runner, which `run_scenario` itself uses; the check is unchanged), and the recorded live signals still named the removed phase `interaction_enforcement` (in all 16 ticks only that name and the phase count differ; every cost and mode is the same).
+
 ## Files Changed
 - codebase/structure/importlinter.toml
 - codebase/structure/package_registry.jsonl

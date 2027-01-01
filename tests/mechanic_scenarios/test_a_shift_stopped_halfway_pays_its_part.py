@@ -9,13 +9,17 @@ import pytest
 from src.config.profiles import PROD_SMALL
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
-from src.core.state import AuthoritativeState, BuildingState, InventoryComponent, RegionState, TaskComponent
+from src.core.state import (
+    AuthoritativeState,
+    BuildingState,
+    InventoryComponent,
+    RegionState,
+    TaskComponent,
+)
 from src.core.updates import CombatUpdate, EntityUpdate, StateUpdate
-from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
-from src.platform.rng import DeterministicRNG
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import scenario_kernel
 
 INN = 10
 KINDS = ["human", "goblin"]
@@ -31,8 +35,8 @@ def _state(species: str) -> AuthoritativeState:
 
 
 def _kernel(state: AuthoritativeState) -> Kernel:
-    return Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(1), governor=PinnedNormalGovernor(),
-                  flags={"no_frame_pacing": True, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor())
+    return scenario_kernel(state, seed=1, profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}),
+                           flags={"no_frame_pacing": True, "no_replay": True, "audit_mode": True})
 
 
 def _started(kernel: Kernel):
