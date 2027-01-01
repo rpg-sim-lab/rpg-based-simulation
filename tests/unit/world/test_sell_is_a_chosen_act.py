@@ -92,7 +92,7 @@ def test_the_sell_step_opens_only_for_a_subject_with_goods_a_funded_shop_would_b
     from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
     walker = walking_to(ent, 10)
     verdicts = arrival_refusals(replace(empty, entities={walker.id: walker}), walker)
-    assert verdicts[("building:10", RefusalPurpose.TRADE_OR_WORK)] == int(empty.tick)   # the door refuses it
+    assert verdicts[("building:10", RefusalPurpose.SELL)] == int(empty.tick)   # the door refuses the sale (one refusal per service, TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE)
     spatial = with_refusals(ent.cognition.memory.spatial, verdicts)
     refused = replace(ent, cognition=replace(ent.cognition, memory=replace(ent.cognition.memory, spatial=spatial)))
     step = next(s for s in opening_steps(refused, replace(empty, entities={ent.id: refused})) if s.kind is OpeningStepKind.EARN_THEN_BUY)

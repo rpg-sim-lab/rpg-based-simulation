@@ -53,3 +53,5 @@
   engage_motive_life_stage_factor: {CHILD: 0.2, ADULT: 1.0, ELDER: 0.5}
   score_scale_goal: 100
   score_scale_adventure: 2.9
+  # the hunger at and above which a body has a hunger to meet: the eat goal starts no earlier, and a hunger visit to a place asks for a meal, a shift or nothing.
+  hunger_need_floor: 20

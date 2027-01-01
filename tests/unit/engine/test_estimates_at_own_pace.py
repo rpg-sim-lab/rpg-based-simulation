@@ -9,8 +9,8 @@ import pytest
 
 from src.ai.goals import scorers
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, BuildingState
-from src.engine import tactical_rest, work_shift
+from src.core.state import AuthoritativeState, BuildingState, StatusEffectState
+from src.engine import tactical_rest, walking_clock, work_shift
 from src.engine.need_pull import step_travel_ticks
 from src.engine.starvation import STARVING_LINE
 
@@ -25,6 +25,36 @@ def _body(kind: str, **bio: float):
 @pytest.mark.parametrize("kind, ticks", [("wolf", 40.0), ("troll", 70.0)])
 def test_a_goal_scorer_counts_the_walk_at_the_bodys_pace(kind, ticks):
     assert scorers._travel_ticks(_body(kind), (40.0, 0.0)) == ticks
+
+
+INJURED = StatusEffectState(kind="injured", source="health_share")
+
+
+def _as(body, state: str, monkeypatch):
+    """``body`` as it is, with a full load, or wounded."""
+    if state == "loaded":
+        monkeypatch.setattr(walking_clock, "carried_weight", lambda entity: walking_clock.carry_capacity(entity))
+    if state == "wounded":
+        body = replace(body, combat=replace(body.combat, status_effects=(INJURED,)))
+    return body
+
+
+@pytest.mark.parametrize("state, factor", [("plain", 1.0), ("loaded", 1.4), ("wounded", 1.4)])
+def test_the_one_travel_time_is_the_straight_way_in_tiles_at_the_bodys_own_pace(monkeypatch, state, factor):
+    """A troll takes 1.75 ticks a plain tile; 30 tiles across and 10 down are 40 tiles. The scorer's walk is the same sum."""
+    body = _as(_body("troll"), state, monkeypatch)
+    assert walking_clock.travel_ticks(body, (30.0, 10.0)) == 40.0 * walking_clock.own_pace(body) == pytest.approx(70.0 * factor)
+    assert scorers._travel_ticks(body, (30.0, 10.0)) == walking_clock.travel_ticks(body, (30.0, 10.0))
+
+
+@pytest.mark.parametrize("state, rests", [("plain", False), ("loaded", True), ("wounded", True)])
+def test_the_bed_in_time_sum_counts_a_load_and_a_wound(monkeypatch, state, rests):
+    """The wolf that walks on to a bed 100 tiles off (next test but one) arrives at 99 with a full load or a wound, over the 98 line, and lies down."""
+    body = _as(_body("wolf", sleep_debt=92.0), state, monkeypatch)
+    monkeypatch.setattr(tactical_rest, "need_rates", lambda entity: (0.05, 0.05))
+    monkeypatch.setattr(tactical_rest, "_fatigue_target", lambda world, entity: (True, (100.0, 0.0)))
+    world = AuthoritativeState(tick=1, seed=1, entities={1: body}, buildings={5: BuildingState(id=5, kind="inn", position=(100.0, 0.0), functional=True)})
+    assert (tactical_rest.rest_in_place_update(world, body, []) is not None) is rests
 
 
 def test_a_whole_step_multiplies_the_walk_and_not_the_shift():

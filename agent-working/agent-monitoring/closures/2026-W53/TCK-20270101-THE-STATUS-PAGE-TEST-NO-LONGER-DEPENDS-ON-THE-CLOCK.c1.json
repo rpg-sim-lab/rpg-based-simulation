@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "6055b3fdaf91dc7e6351f1c9c6c87d8224152b03",
+  "close_ts": "2027-01-01T13:54:57Z",
+  "closure_id": "TCK-20270101-THE-STATUS-PAGE-TEST-NO-LONGER-DEPENDS-ON-THE-CLOCK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270101-THE-STATUS-PAGE-TEST-NO-LONGER-DEPENDS-ON-THE-CLOCK",
+    "claude-TCK-20270101-THE-STATUS-PAGE-TEST-NO-LONGER-DEPENDS-ON-THE-CLOCK-1798811695610"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270101-THE-STATUS-PAGE-TEST-NO-LONGER-DEPENDS-ON-THE-CLOCK",
+  "tier": "hotfix",
+  "writer": "hand"
+}

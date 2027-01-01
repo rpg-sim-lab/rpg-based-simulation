@@ -47,7 +47,7 @@ class ProjectEnd(str, Enum):
     Each value names the terminal status it pairs with:
       `SUPERSEDED_BY_TARGET` (ABANDONED): a candidate of the same kind at a different target replaced this live record (`supersede_record`).
       `THREAT_CLEARED` (COMPLETED): a COMBAT_RETREAT project whose threat is gone.
-      `WAY_CLOSED` (ABANDONED): a fatigue or recover project whose subject reached the building and found no bed for it (F3, divergence 2.155), or a hunger project whose subject reached the SEEK_WORK target (the town centre) with nothing there to take (D73, divergence 2.218), or a guild_join project whose subject reached a hall that does not serve it (divergence 2.313).
+      `WAY_CLOSED` (ABANDONED): a fatigue or recover project whose subject reached the building and found no bed for it (F3, divergence 2.155), or a hunger project whose subject reached the SEEK_WORK target (the town centre) with nothing there to take (D73, divergence 2.218), or a guild_join project whose subject reached a hall that does not serve it (divergence 2.313), or a hunger project whose subject reached a building that cannot do what it came for now.
       `SUSPENSION_EXPIRED` (ABANDONED): a SUSPENDED project that stayed suspended for `SUSPENSION_TTL_TICKS` without resuming (N10, divergence 2.212); every project kind.
       `BLOCKER_TIMEOUT` (ABANDONED): a resolve_blocker project that ran for the 50-tick window without its blocker resolving (divergence 2.214).
       `BLOCKER_CLEARED` (COMPLETED): a resolve_blocker project whose blocker was removed after a quiet spell (divergence 2.214).
@@ -56,9 +56,10 @@ class ProjectEnd(str, Enum):
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
       `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
       `PLACE_GONE` (ABANDONED): the place it was for is gone, no longer known, or no longer works (an errand's place left the body's known places; a shop is dead); for a walk over unseen cells, no cell is left or the body cannot see to search now.
-      `REFUSED` (ABANDONED): the errand's act said no at its place.
+      `REFUSED` (ABANDONED): the errand's act said no at its place, or a hunger project's subject was refused a service at the building it reached.
       `TIME_SPENT` (ABANDONED): a walk over unseen cells used up its time without finding a place the body did not know.
       `REJECTED_OUT` (ABANDONED): every intent the subject emitted was rejected for the backoff limit of consecutive ticks (STRAT-234); every project kind.
+      `CROWDED_OUT` (ABANDONED): other bodies stood at the place a hunger or guild_join project walked to, and another known place was the shorter way (`wait_or_go.leaves_crowd`). Not a failure and not a give-up.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
     THREAT_CLEARED = "THREAT_CLEARED"
@@ -75,6 +76,7 @@ class ProjectEnd(str, Enum):
     REFUSED = "REFUSED"
     REJECTED_OUT = "REJECTED_OUT"
     TIME_SPENT = "TIME_SPENT"
+    CROWDED_OUT = "CROWDED_OUT"
 
 
 class ErrandAct(str, Enum):
