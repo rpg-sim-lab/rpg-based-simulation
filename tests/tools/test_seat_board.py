@@ -131,6 +131,14 @@ def test_a_human_record_closes_the_question(root: Path, tmp_path: Path) -> None:
     assert (_record(root)["status"], _record(root)["asks"]) == ("idle", [])
 
 
+def test_a_question_asked_again_after_its_answer_is_a_new_one(root: Path, tmp_path: Path) -> None:
+    """It opens with the new time."""
+    path = _transcript(tmp_path / "t.jsonl", _row(2, "human"))
+    _stop(root, ASK, 0, transcript_path=path)
+    _stop(root, ASK, 5, transcript_path=path)
+    assert [a["at"] for a in _record(root)["asks"]] == [_at(5).isoformat()]
+
+
 def test_the_transcript_is_read_across_blocks(root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A line longer than a block is put together."""
     monkeypatch.setattr(sb, "BLOCK_BYTES", 64)

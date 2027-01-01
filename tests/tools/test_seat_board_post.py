@@ -5,6 +5,8 @@ from __future__ import annotations
 import datetime as dt
 import fcntl
 import json
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -116,6 +118,13 @@ def test_without_a_setting_file_nothing_happens(tmp_path: Path) -> None:
     gh = FakeGh()
     post.run(tmp_path, _reach(gh))
     assert gh.sent == [] and post.health_line(tmp_path) is None
+
+
+def test_the_writer_starts_as_a_script(tmp_path: Path) -> None:
+    """Its imports work as the hook starts it; with no setting file it ends silently."""
+    done = subprocess.run([sys.executable, post.__file__, "--root", str(tmp_path)], capture_output=True, text=True,
+                          check=False)
+    assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
 
 
 def test_the_private_answer_is_kept_for_a_day(root: Path) -> None:

@@ -94,9 +94,28 @@ See plan.md.
 Remove the hook lines; nothing else depends on the page.
 
 ## Implementation Notes
+Built in plan steps 1, 2, 4, 3, 5, 6; the differences from the plan are in plan.md, "Changes made while building".
+
+Left for the install:
+- Hook lines for `UserPromptSubmit`, `Stop`, `StopFailure`, `Interrupt`, `Notification`, `PostToolUse`, `SessionEnd`,
+  all to `seat_hook.py`. Whether `Interrupt` is an event the installed Claude Code fires was not checked.
+  `tests/tools/test_settings_json_hooks_wiring.py` lists the wired events and was not changed.
+- `_seat_board/target.json`: `{"repo", "issue", "comment", "queue"}`.
+- Criterion 4's timing and criterion 8 are not checked yet. `PostToolUse` costs a Python start and one
+  `git rev-parse`.
 
 ## Test Summary
+`tests/tools/test_seat_board.py` (rules, hook) and `tests/tools/test_seat_board_post.py` (writer, fake `gh`, no
+network). The light runs of the touched and naming test files passed (292 for the hook step, 383 for the report step);
+after the last change the two new files with the context-size and daily-report tests passed (123). Ruff is clean on the
+new code, the code health check reports 0 new and 0 worse, the import contracts hold.
 
 ## Files Changed
+- New: `tools/sessions/seat_board.py`, `tools/sessions/seat_board_post.py`, their two test files.
+- Changed: `tools/sessions/seat_hook.py`, `resolve.py`, `seat_notes.py`, `tools/agent-monitoring/daily_agent_report.py`,
+  `daily_report_post.py`, `tests/tools/test_session_roster.py`, `test_daily_agent_report.py`,
+  `docs/guides/cross_session_messages.md`.
+- Removed: `tools/sessions/stop_advisory.py`, `tests/tools/test_stop_advisory.py`.
 
 ## Completion Summary
+Code for criteria 1 to 7 is built and tested; criterion 4's "no measurable time" and criterion 8 wait for the install.

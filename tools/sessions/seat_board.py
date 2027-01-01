@@ -197,11 +197,12 @@ def _waiting_mark(root: Path, session_id: str) -> Path | None:
 
 def _closing(record: dict, payload: dict, now: str) -> tuple[str, str]:
     """`Stop`: the closing text adds its asks, then the answered ones go."""
+    # The answered ones go first: a question asked again after its answer is a new one.
+    record["asks"] = open_asks(record["asks"], record["transcript"])
     text = payload.get("last_assistant_message")
     if isinstance(text, str) and text.strip():
         record["last"], record["last_at"] = first_sentence(text), now
         record["asks"] = merge_asks(record["asks"], asks_in(text), now)
-    record["asks"] = open_asks(record["asks"], record["transcript"])
     return ("needs_you" if record["asks"] else "idle"), ""
 
 

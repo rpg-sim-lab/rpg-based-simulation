@@ -62,6 +62,17 @@ first sentence of the last closing text, its time, open asks (text, time, PR num
 
 No timer. No message to a seat. No edit in `.claude/`. No model call. No text from tools or files on the page, only closing texts.
 
+## Changes made while building
+
+- `PostToolUse` looks for `_seat_board/<session id>.waiting`, which exists only during a permission prompt, instead of
+  reading the record: the record is named by seat, and finding the seat is the costly part.
+- `role_of` went to `resolve.py` (`roster.py` cannot import `instance_ids` without a cycle).
+- An implementer seat is on the page only while it needs the owner, so that its prompt or question is not lost.
+- The JSON also has `needs` (every open ask, oldest first) and `host` per seat.
+- A PR's domain is that of the seat whose merge ask names it, else the branch name's domain prefix, else empty.
+- The queue folder is `queue` in `target.json`, else `$HOST_QUEUE_ROOT`.
+- The daily report line is added by `daily_agent_report.py` after the report is rendered.
+
 ## Planner's part, after the build
 
 Measure a turn end with and without the hook, create the issue with the u24 comment and the setting file, add the hook lines after the owner's yes, check criterion 8.

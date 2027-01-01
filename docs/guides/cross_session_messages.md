@@ -94,6 +94,14 @@ the ledger. Lines live under the session state root, never in the repo.
     when a decision changes the order of work, touches another domain or contradicts an earlier decision.
   - An implementer or a worker asks its planner, not the owner.
 
+## The status page
+
+One private page shows what needs the owner, what each seat does and what waits. The seats' own hooks keep it up to
+date (`tools/sessions/seat_board.py`, writer `seat_board_post.py`); no seat writes it by hand and no seat sends a
+message for it. A question reaches the page when the turn's closing message **ends with it** (the last paragraph ends
+with `?`) or holds a `gh pr merge <n>` command. It leaves the page when the owner answers in that terminal, or when
+the PR is merged or closed; a peer message or a task notice does not close it.
+
 ## Who handles each state
 
 | State a phase or seat ends in | Handled by | Within | Next step |
