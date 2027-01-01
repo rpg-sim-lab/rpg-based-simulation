@@ -10,11 +10,13 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from src.content.actions import known_action, swing_length
 from src.content.blow_settings import blow_settings
 from src.content.common_knowledge_seed import warmed_catalog
 from src.engine.blow_time import ticks_between_blows
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVATION
+from src.engine.swing import BLOW_ROW
 
 ENGAGEMENT_SETTINGS_FILE = "data/content/strategy/engagement_settings.yaml"
 ENGAGEMENT_SETTINGS_ID = "engagement_settings"
@@ -37,6 +39,16 @@ def longest_default_attack_interval(catalog: Optional[Any] = None) -> int:
     return attack_interval(recovery_scale=MIN_RECOVERY_SCALE, catalog=catalog)
 
 
+def swing_spread(interval: int, catalog: Optional[Any] = None) -> int:
+    """How much further apart than ``interval`` two landings of one body can be: the longest swing less the shortest, over the blow row's share and every skill row's own."""
+    cat = warmed_catalog() if catalog is None else catalog
+    if known_action(BLOW_ROW, cat) is None:  # a test fixture catalog with no action rows
+        return 0
+    shares = [None, *(row.swing_share for row in getattr(cat, "skills", {}).values() if row.swing_share is not None)]
+    lengths = [swing_length(BLOW_ROW, interval, share, cat) for share in shares]
+    return max(lengths) - min(lengths)
+
+
 def engagement_hold_ticks(catalog: Optional[Any] = None) -> int:
     """The engagement hold from ``catalog`` (default: the warmed catalog), validated; raises ``EngagementHoldError`` naming the file and the constants when it is absent or too short."""
     cat = warmed_catalog() if catalog is None else catalog
@@ -44,12 +56,13 @@ def engagement_hold_ticks(catalog: Optional[Any] = None) -> int:
     if record is None:
         raise EngagementHoldError(f"{ENGAGEMENT_SETTINGS_FILE}: no record with id {ENGAGEMENT_SETTINGS_ID!r}; the catalog did not load it or it failed its schema")
     value = int(record.engagement_hold_ticks)
-    needed = longest_default_attack_interval(cat)
-    if value < needed:
+    interval = longest_default_attack_interval(cat)
+    spread = swing_spread(interval, cat)
+    if value < interval + spread:
         numbers = blow_settings(cat)
         raise EngagementHoldError(
             f"{ENGAGEMENT_SETTINGS_FILE}: engagement_hold_ticks {value} is below ceil(full_readiness {numbers.full_readiness} / (readiness_per_tick {numbers.readiness_per_tick} x "
-            f"MIN_RECOVERY_SCALE {MIN_RECOVERY_SCALE})) + 1 = {needed}: a weakened attacker's blows would be further apart than the hold"
+            f"MIN_RECOVERY_SCALE {MIN_RECOVERY_SCALE})) + 1 = {interval}, plus the {spread} ticks the swing shares in the data differ by: a weakened attacker's blows would land further apart than the hold"
         )
     return value
 

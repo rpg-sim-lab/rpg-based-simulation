@@ -21,7 +21,7 @@ def landed(started: Dict[int, EntityUpdate], state: Any) -> Dict[int, EntityUpda
     striker = replace(state.entities[striker_id], action=record)
     at_end = replace(state, tick=record.until_tick, entities={**dict(state.entities), striker_id: striker})
     merged = {**started, striker_id: replace(started[striker_id], action=None)}
-    for eid, update in land_swing(striker, at_end.entities.get(record.target.number), record.what, at_end).items():
+    for eid, update in land_swing(striker, at_end.entities.get(record.target.number), record.what, at_end)[1].items():
         merged[eid] = merged[eid].merge(update) if eid in merged else update
     return merged
 

@@ -114,11 +114,19 @@ Step 2, unit tests to the new timing (no rule of play changed, no expected damag
 - test_diagonal_melee_pair_strikes: the patched guard takes `(entity, ent_upd)` now.
 - `src/engine/swing.py` is bound under `combat_resolution`; unbound files 300 -> 299.
 
+Step 2, second half:
+- After a swing, also a lost one, the striker is left with the task of a resolved blow (`ATTACK`/`SKILL` with its outcome), which wakes it to decide on the next tick (`interruption.swing_is_over`). A blow that killed leaves no task, as before.
+- A swing that lands on nobody is the event `swing_lost` (CombatShaper) with its reason. `ActionUpdate.swing_end` carries it inside the tick; nothing new is saved. Ledger row ENTITY-004, `unscored_events` row.
+- The load check of the engagement hold adds the difference of the swing lengths over the longest interval (`swing_spread`); 0 with today's data.
+- Blows of one tick with exactly equal leftover: a keyed draw for striker, target and tick (`ORDER_PURPOSE` in `graze.py`) replaces the lower id. One old unit test that asked for id order now asks for the draw.
+- Limit, not mended: the decision after a swing reads the hits from the body's record as it is. That record keeps only the last damaging hit, and the act test and target choice count it for 10 ticks, so on a swing longer than 10 ticks (a weakened body) a hit from its first ticks no longer counts as an act.
+
 ## Test Summary
 Queued check on the step 1 head b6f01bb151 (job q1417): 8 failed, 8411 passed, 3 skipped, and one mypy error; their causes are fixed in step 2.
 
 ## Files Changed
 src/content/{action_schema,actions,settings_schema,skills}.py; src/core/busy.py; src/engine/{blow_time,blow_choice,engagement_hold,combat,legality,body_verdicts,positioning,tactical,danger_reports}.py; src/systems/world_systems/groups.py; data/content/actions/action_rows.yaml; data/content/progression/skills.yaml (comment); tests/unit/combat/test_swing_pieces.py
 Step 2, first half: src/engine/swing.py (new); src/core/busy.py; src/content/action_schema.py; src/engine/{action_wake,interruption,legality,movement,tactical_hold,perceived_neighbours,phase_graph}.py; src/engine/domain/{combat_actions,skill_actions}.py; src/engine/pipeline_phases/{actions,body_actions,interactions,movement}.py; src/engine/access_audit/declarations.py; data/content/actions/action_rows.yaml (comment); tests/unit/combat/test_swing_start_and_landing.py and tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py (new); tests/unit/tools/test_mechanism_registry_completeness_check.py (count 300); tests/architecture/tuning_literal_allowlist.yaml (one row follows a moved line)
+Step 2, second half: src/core/action_record.py; src/engine/domain/combat_actions.py; src/engine/pipeline_phases/actions.py; src/engine/engagement_hold.py; src/engine/graze.py; src/observability/shapers/combat.py; config/simulation_quality/scoring_weights.yaml; docs/event_ledger/entity.yaml; docs/mechanics/02_combat_laws.md; tests/unit/combat/test_swing_end_and_order.py (new); tests/unit/engine/test_blow_order_in_one_tick.py; tests/helpers/swing.py; tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py
 
 ## Completion Summary

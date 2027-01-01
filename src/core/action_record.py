@@ -34,6 +34,18 @@ class ActionClearReason(str, Enum):
     BAG_FULL = "BAG_FULL"
 
 
+class SwingEnd(str, Enum):
+    """How a swing ended: it hit its target, or why it landed on nobody. Told for the event of the tick; never saved."""
+
+    LANDED = "landed"
+    STRIKER_DEAD = "striker_dead"
+    STRIKER_COLLAPSED = "striker_collapsed"
+    TARGET_DEAD = "target_dead"
+    TARGET_INSIDE = "target_inside"
+    NOT_ALLOWED = "not_allowed"
+    TARGET_GONE = "target_gone"
+
+
 @dataclass(frozen=True, slots=True)
 class ActionTarget:
     """Which place, thing or body."""
@@ -73,15 +85,16 @@ class ActionUpdate:
     set_record: Optional[ActionRecord] = None
     clear: bool = False
     clear_reason: Optional[ActionClearReason] = None
+    swing_end: Optional[SwingEnd] = None  # set by the blow part when it lands a swing; the apply step does not read it
 
     def is_noop(self) -> bool:
-        """True when it neither sets nor clears."""
-        return self.set_record is None and not self.clear
+        """True when it neither sets nor clears, and tells no swing's end (a merge of updates drops a noop)."""
+        return self.set_record is None and not self.clear and self.swing_end is None
 
     def merge(self, other: "ActionUpdate") -> "ActionUpdate":
         """Keeps a clear and a set from either side; of two sets or two reasons the later one stands."""
         return replace(self, set_record=other.set_record or self.set_record, clear=self.clear or other.clear,
-                       clear_reason=other.clear_reason or self.clear_reason)
+                       clear_reason=other.clear_reason or self.clear_reason, swing_end=other.swing_end or self.swing_end)
 
     def applied_to(self, record: Optional[ActionRecord]) -> Optional[ActionRecord]:
         """The record after this update."""

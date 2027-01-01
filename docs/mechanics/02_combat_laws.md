@@ -223,9 +223,12 @@ perceive it. When there is no attack target, a posture and posture target stored
     more it gains nothing, so the tick of a blow brings nothing. A blow takes 100. What is left over is always
     less than one tick's gain, so nobody saves up a second blow. A paid bed fills at most to 100 and takes nothing
     from what is left over; when a cost and a bonus arrive in one tick the cost is taken first. Pages show at most 100.
-*   **Order of blows in one tick**: among the blows of one tick, the attacker with more left over goes first, then
-    the lower id. Only blows change places; eating, resting, selling and working stay in id order.
-*   **Engaged hold**: the hold is at least the longest interval between two blows of one body, 21 ticks.
+*   **Order of blows in one tick**: among the blows of one tick, the attacker with more left over goes first; blows that
+    start and swings that land take the same rule. Of exactly equal leftovers a seeded draw for the striker, its target and
+    the tick says which goes first, not the lower id. Only blows change places; eating, resting, selling and working stay in
+    id order. A kill stays final within the tick.
+*   **Engaged hold**: the hold is at least the longest interval between two blows of one body, 21 ticks, plus how much the
+    swing shares in the data differ in length over that interval (nothing while every blow takes the same share).
 *   **Passive Regeneration**: Every tick, an entity below 100.0 readiness regenerates by its own
     `readiness_speed` stat (`CombatComponent.readiness_speed`). This closes a gap
     between the documented kernel contract (`docs/engine/contracts/minimal_kernel.md` §5,

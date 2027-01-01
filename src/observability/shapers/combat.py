@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import time
-from typing import List
+from typing import List, Mapping
 
+from src.core.action_record import ActionClearReason, SwingEnd, TargetSort
 from src.core.species import occupation_of
 from src.core.state import AuthoritativeState
-from src.core.updates import StateUpdate
+from src.core.updates import EntityUpdate, StateUpdate
 from src.observability.config import ObservabilityMode
 from src.observability.events import SimulationEvent
 from src.observability.extraction.combat import (
@@ -16,6 +17,32 @@ from src.observability.hit_events import (
     combat_entity_snapshot as _combat_entity_snapshot,
 )
 from src.observability.hit_events import hit_events
+
+#: A swing cleared before its last tick by its striker's body giving out.
+_BROKEN_BY = {ActionClearReason.DIED: SwingEnd.STRIKER_DEAD, ActionClearReason.COLLAPSED: SwingEnd.STRIKER_COLLAPSED}
+
+
+def _swing_lost_events(prior_state: AuthoritativeState, entity_updates: Mapping[int, EntityUpdate], tick: int) -> List[SimulationEvent]:
+    """``swing_lost`` for each swing this tick's update ends without a hit, with its reason. A swing that landed tells nothing, also when its striker dies later in the tick.
+    A lost swing changes no combat record of anybody, so it is read from the action update alone."""
+    events: List[SimulationEvent] = []
+    for eid, e_upd in entity_updates.items():
+        change, striker = e_upd.action, prior_state.entities.get(eid)
+        record = None if striker is None else striker.action
+        if change is None or not change.clear or record is None or record.target.sort is not TargetSort.BODY:
+            continue
+        end = change.swing_end
+        if end is None and change.clear_reason is not None:
+            end = _BROKEN_BY.get(change.clear_reason)
+        if end is None or end is SwingEnd.LANDED:
+            continue
+        events.append(SimulationEvent(
+            event_type="swing_lost", event_category="combat",
+            tick=tick, entity_id=eid, target_id=record.target.number, severity="INFO",
+            source_system="event_shapers", message="",
+            payload={"reason": end.value, **({"skill_id": record.what} if record.what else {})},
+        ))
+    return events
 
 
 class CombatShaper:
@@ -183,4 +210,4 @@ class CombatShaper:
                     payload={"damage": int(hazard_damage)},
                 ))
 
-        return events
+        return events + _swing_lost_events(prior_state, entity_updates, tick)

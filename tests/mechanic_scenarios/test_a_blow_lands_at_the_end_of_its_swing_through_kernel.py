@@ -10,6 +10,7 @@ from src.content.actions import swing_length
 from src.engine.blow_time import bar_rate, ticks_between_blows
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import scenario_kernel
+from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
@@ -55,6 +56,29 @@ def _fight(name, walks_away):
         return record, set(tiles), hit.last_hit_tick
     finally:
         kernel.shutdown()
+
+
+def _blows_of_a_standing_fight(ticks=200):
+    """The ticks on which either of two bodies that stand and fight was hit."""
+    pair = [make_entity(eid, kind=kind, pos=(float(eid - 1), 0.0), hp=100000, max_hp=100000, atk=12, def_stat=4, readiness=100, attack_range=1,
+                        properties={"faction_id": faction, "archetype_id": archetype})
+            for eid, (kind, faction, archetype) in ((ATTACKER, ("human", "town_council", "adventurer_hero")), (TARGET, ("goblin", "goblin_warband", "goblin_raider")))]
+    kernel = scenario_kernel(make_state(entities=pair, tick=1, seed=SEED, world_time=1200), seed=SEED, flags=FLAGS)
+    try:
+        hits = set()
+        for _ in range(ticks):
+            kernel.tick_once()
+            hits |= {(eid, body.combat.last_hit_tick) for eid, body in kernel.state.entities.items() if body.combat.last_hit_tick is not None}
+        return len(hits)
+    finally:
+        kernel.shutdown()
+
+
+def test_two_bodies_that_stand_and_fight_strike_as_often_as_with_a_swing_of_one_tick():
+    with one_tick_swings():  # the control: the rate before the swing took time
+        instant = _blows_of_a_standing_fight()
+    swung = _blows_of_a_standing_fight()
+    assert instant > 10 and abs(swung - instant) <= 1, (swung, instant)
 
 
 @pytest.mark.parametrize("name", sorted(PAIRS))

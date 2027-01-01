@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, Callable, Mapping, cast
 
 from src.content.blow_settings import full_readiness
 from src.content.recover_settings import is_recovered
-from src.core.action_record import ActionRecord
+from src.core.action_record import ActionRecord, ActionUpdate, SwingEnd
 from src.core.busy import landing_due, swinging
 from src.core.combat_constants import SINGLE_TARGET_BLOWS
 from src.core.enums import ReasonCode
@@ -25,6 +25,7 @@ from src.core.state import EntityState, _readonly_mapping
 from src.engine.blow_time import bar_rate
 from src.engine.domain.combat_actions import land_swing
 from src.engine.domain_logic import SimulationDomainLogic
+from src.engine.graze import ORDER_PURPOSE, PLAIN_BLOW, luck_draw
 from src.engine.pipeline_phases.actor_validity import acts_refused
 from src.engine.killed_this_tick import apply_mid_tick
 from src.engine.legality import LegalityServiceV2
@@ -224,20 +225,23 @@ def _with_refusal(update: StateUpdate, event: RejectionEvent) -> StateUpdate:
 _BLOW_ACTIONS = (*SINGLE_TARGET_BLOWS, "AOE_ATTACK")
 
 
-def blows_by_readiness(actors: list, entities: Mapping[int, EntityState], full_bar: float, tick: int = 0) -> list:
+def blows_by_readiness(actors: list, entities: Mapping[int, EntityState], full_bar: float, tick: int = 0, seed: int = 0) -> list:
     """``actors`` (``(id, update)`` with a task, in id order) as they act in one tick: only the blows change places, among the places blows already hold, the one with more left over
-    above ``full_bar`` in ``entities`` first, then the lower id. Every other act keeps its place, so eating, resting, selling and working stay in id order.
-    A swing that lands now has ``None`` for its update and takes part with what was left over when it started (``tick`` is then needed)."""
+    above ``full_bar`` in ``entities`` first, and of exactly equal leftovers the one with the lower draw for its striker, target and tick. Every other act keeps its place, so eating,
+    resting, selling and working stay in id order. A swing that lands now has ``None`` for its update and takes part with what was left over when it started (``tick`` is then needed)."""
     places = [place for place, (_, upd) in enumerate(actors) if upd is None or (upd.task.payload_set or {}).get("action") in _BLOW_ACTIONS]
 
     def rank(actor: tuple) -> tuple:
         entity = entities.get(actor[0])
         if entity is None:
-            return (0.0, actor[0])
-        over = entity.combat.readiness - full_bar
+            return (0.0, 0.0, actor[0])
         if actor[1] is None:  # the bar was paid at the start and has filled since
-            over = round(entity.combat.readiness - bar_rate(entity) * (tick - cast(ActionRecord, entity.action).since_tick), 6)
-        return (-max(0.0, over), actor[0])
+            record = cast(ActionRecord, entity.action)
+            over, target_id = entity.combat.readiness - bar_rate(entity) * (tick - record.since_tick), record.target.number
+        else:
+            over, target_id = entity.combat.readiness - full_bar, (actor[1].task.payload_set or {}).get("target_id")
+        other = target_id if isinstance(target_id, int) else 0  # a blow around a body names none
+        return (-max(0.0, round(over, 6)), luck_draw((seed, tick), actor[0], other, PLAIN_BLOW, ORDER_PURPOSE), actor[0])
 
     ordered = list(actors)
     for place, actor in zip(places, sorted((actors[place] for place in places), key=rank)):
@@ -272,6 +276,13 @@ class _Sliding:
                     object.__setattr__(self.state, "_readonly_entities_cache", None)
 
 
+def _after_swing(record: ActionRecord, end: SwingEnd) -> TaskUpdate:
+    """The task a body is left with when its swing is over, that of a resolved blow: it wakes the body to decide at once (``interruption.swing_is_over``), also when the blow was lost."""
+    payload: dict[str, Any] = {"action": "SKILL" if record.what else "ATTACK", "target_id": record.target.number, **({"skill_id": record.what} if record.what else {})}
+    payload.update({"outcome": "SUCCESS"} if end is SwingEnd.LANDED else {"outcome": "FAILURE", "reason": end.value})
+    return TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload)
+
+
 def _swing_turn(state: AuthoritativeState, sliding: _Sliding, entity: EntityState, ent_upd: Any, world_events: list) -> None:
     """The turn of a swinging body: at its last tick the blow lands, before that any task it was given is emptied. A striker killed or collapsed first lands nothing."""
     if ent_upd is not None:
@@ -281,10 +292,12 @@ def _swing_turn(state: AuthoritativeState, sliding: _Sliding, entity: EntityStat
     striker, record = sliding.working[entity.id], cast(ActionRecord, entity.action)
     if not (striker.combat.alive and striker.lifecycle.active) or acts_refused(striker) or must_collapse(striker.biological.sleep_debt):
         return
-    landed = land_swing(striker, sliding.working.get(record.target.number), record.what, sliding.state)
+    end, landed = land_swing(striker, sliding.working.get(record.target.number), record.what, sliding.state)
     world_events.extend(_combat_loss_events(state, entity.id, landed))
     kill = _killing_blow("SKILL" if record.what else "ATTACK", "SUCCESS", entity.id, landed)
-    sliding.stage(entity.id, landed, _hold_in_place if kill else lambda merged: merged)
+    own = EntityUpdate(entity_id=entity.id, action=ActionUpdate(swing_end=end), task=None if kill else _after_swing(record, end))  # a kill's task stays empty and the killer holds
+    updates = {**landed, entity.id: landed[entity.id].merge(own) if entity.id in landed else own}
+    sliding.stage(entity.id, updates, _hold_in_place if kill else lambda merged: merged)
 
 
 class ActionRoutingPhase:
@@ -379,7 +392,7 @@ class ActionRoutingPhase:
 
         sliding = _Sliding(refined_entity_updates, working_entities, sliding_state)
 
-        for eid, ent_upd in blows_by_readiness(actors, state.entities, full_readiness(), state.tick):
+        for eid, ent_upd in blows_by_readiness(actors, state.entities, full_readiness(), state.tick, state.seed):
             entity = state.entities.get(eid)
             if not entity or not entity.lifecycle.active:
                 continue

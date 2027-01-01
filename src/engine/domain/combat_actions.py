@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.content.blow_settings import blow_settings, full_readiness
 from src.content.skills import skill_row
-from src.core.action_record import ActionUpdate
+from src.core.action_record import ActionUpdate, SwingEnd
+from src.core.lodging_rules import is_lodged
 from src.core.updates import (
     EntityUpdate, NavigationUpdate, CombatUpdate,
     LifecycleUpdate, QuestUpdate, SocialUpdate, StaminaUpdate
@@ -65,19 +66,23 @@ def wearing_armour(updates: Dict[int, EntityUpdate], target_id: int, combat_up: 
     return {**updates, target_id: replace(updates[target_id], equipment=combat_up.equipment_upd)}
 
 
-def land_swing(attacker: EntityState, target: Optional[EntityState], skill_id: str, context: Any) -> Dict[int, EntityUpdate]:
-    """The end of a swing, with both bodies as they are now; {} when it is lost (the price stays paid). ``skill_id`` is empty for the normal attack."""
+def land_swing(attacker: EntityState, target: Optional[EntityState], skill_id: str, context: Any) -> Tuple[SwingEnd, Dict[int, EntityUpdate]]:
+    """The end of a swing, with both bodies as they are now: how it ended and what it does, nothing when it is lost (the price stays paid). ``skill_id`` is empty for the normal attack."""
     if target is None:
-        return {}
+        return SwingEnd.TARGET_GONE, {}
+    if not (target.combat.alive and target.lifecycle.active):
+        return SwingEnd.TARGET_DEAD, {}
+    if is_lodged(target):
+        return SwingEnd.TARGET_INSIDE, {}
     from src.engine.combat import CombatResolutionSystem
 
     skill = skill_row(skill_id) if skill_id else None
     skill_atk = None if skill is None else attack_of(attacker, skill.category) * skill.power
     combat_up = CombatResolutionSystem.land_blow(attacker, target, context, skill_atk, skill_id=None if skill is None else skill.id)
     if combat_up.outcome_kind == "REJECTED":
-        return {}
+        return SwingEnd.NOT_ALLOWED, {}
     updates = landed_blow(attacker, target, combat_up, context, EntityUpdate(entity_id=attacker.id))
-    return updates if skill is None else wearing_armour(updates, target.id, combat_up)
+    return SwingEnd.LANDED, updates if skill is None else wearing_armour(updates, target.id, combat_up)
 
 
 class CombatActions:

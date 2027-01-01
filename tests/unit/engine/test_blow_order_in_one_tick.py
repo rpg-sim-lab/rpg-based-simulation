@@ -33,10 +33,12 @@ def test_the_blow_with_more_left_over_goes_first(action):
     assert _ids(blows_by_readiness([_act(1, action), _act(2, action)], bodies, 100.0)) == [2, 1]
 
 
-def test_blows_with_nothing_left_over_stay_in_id_order():
-    bodies = {1: _body(1, 40.0), 2: _body(2, 100.0)}
+def test_blows_with_nothing_left_over_are_parted_by_the_draw_not_by_the_bar():
+    actors = [_act(1, "ATTACK"), _act(2, "ATTACK")]
+    orders = {tick: _ids(blows_by_readiness(actors, {1: _body(1, 40.0), 2: _body(2, 100.0)}, 100.0, tick)) for tick in range(20)}
 
-    assert _ids(blows_by_readiness([_act(1, "ATTACK"), _act(2, "ATTACK")], bodies, 100.0)) == [1, 2]
+    assert orders == {tick: _ids(blows_by_readiness(actors, {1: _body(1, 100.0), 2: _body(2, 40.0)}, 100.0, tick)) for tick in range(20)}
+    assert [1, 2] in orders.values() and [2, 1] in orders.values()
 
 
 @pytest.mark.parametrize("action", ["EAT", "REST", "SELL", "WORK"])
