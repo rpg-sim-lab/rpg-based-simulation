@@ -89,10 +89,23 @@ Revert the pull request. Nothing stored changes.
 
 **Stored older form:** only the resolved worlds' `compile_context.json` files hold `combat_profile_id`; no entity or checkpoint does. The old files still load, because the extra key is ignored.
 
-**Own magic of a body (not done in this run):** the next run takes it. Today's base 8 is used in `src/engine/blow_numbers.py::attack_of`, and this run's ruling forbids editing `src/engine`; rpg-planner has to say which holds.
+**Own magic of a body (run 2):** every stat profile carries `own_magic` (8.0, required, 0 or more). `first_magic_attack(archetype_id)` in `src/content/blow_settings.py` answers it from the profile the archetype names, else the blow settings' number, and `attack_of` asks it (rpg-planner allowed that one function under `src/engine`). Nothing is stored on a body. A missing or negative value stops the load with file and row (`OwnMagicError`).
+
+**Mended after run 1's wide check (run 2):** a refused row's schema error now starts with the row's id, for every family. The test population of role guard in `test_assembly.py` names `frontier_guard`, as the shipped worlds do, because a role reach of 2 without an archetype is refused. The unbound-files pin is 299: `normal_attack_checks.py` is a load helper with no mechanism.
+
+**To settle in step 4:** today's gear choice takes the ember axe over a mage's staff.
 
 ## Test Summary
 
+So far (the ticket stays in progress). Run 1's queued check q1462: 6676 passed, 5 failed (mended in run 2), mypy clean, the table of ordinary blows green. Run 2: ruff clean on the new test, code health 0 new and 0 worse, import contracts 17 kept. Queued check q1466 on ba8ca59fcf (the unit, integration, scene and architecture folders, mypy on the changed `src` files): result not yet known.
+
 ## Files Changed
+
+So far, resolved worlds aside (`data/worlds/*/resolved/`, made again with the world resolve command):
+- data: `combat/blow_settings.yaml`, `entities/{combat_profiles (removed), normal_attacks, weapon_types, entity_archetypes, stat_profiles}.yaml`, `world/items.yaml`, `progression/skills.yaml`
+- src: `content/{blow_settings, matrix, normal_attack_checks, profile_lookups, reference_graph, repository, resolver, schema, validator}.py`, `engine/blow_numbers.py`, `worldassembly/{models, resolver}.py`
+- tests: `unit/content/{test_normal_attack_table, test_normal_attack_rows, test_layered_catalog, test_resolvers}.py` and `normal_attack_table.txt`, `unit/combat/test_own_magic.py`, `unit/core/{test_registry_bridge, test_catalog_fallback}.py`, `unit/worldassembly/{test_assembly, test_archetype_preservation}.py`, `unit/tools/test_mechanism_registry_completeness_check.py`
+- docs: `mechanics/{01_entity_anatomy, attribute_progression_contract, content_usage_matrix}.md`
+- tools: `generate_content_inventory.py`
 
 ## Completion Summary
