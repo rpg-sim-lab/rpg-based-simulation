@@ -97,6 +97,7 @@ class RedisStreamAdapter(EventStreamAdapter):
         redis_url: str = "redis://localhost:6379/0",
         stream_name: str = "simulation:events",
         max_queue_size: int = 1000,
+        offline_warning_interval_s: float = 60.0,
         **kwargs: Any
     ) -> None:
         self.redis_url = redis_url
@@ -122,8 +123,20 @@ class RedisStreamAdapter(EventStreamAdapter):
         self._running = True
         self._worker_thread = None
 
-        # Initial connect check (safe)
-        self._connect()
+        # Outage log state, touched only here and by the worker thread. An outage opens at a failed
+        # connect or xadd and closes at the next successful xadd.
+        self.offline_warning_interval_s = offline_warning_interval_s
+        self._outage_started_at: Optional[float] = None
+        self._outage_has_line = False
+        self._dropped_at_last_success = 0
+        self._unreported_lost = 0  # lost in closed outages that no recovery line has named
+        self._lost_in_lines = 0    # how much of the unreported and current loss a line has named
+        self._last_offline_warning_at: Optional[float] = None
+        self._last_payload_warning_at: Optional[float] = None
+
+        # Initial connect check (safe); it counts no lost event
+        if self._connect() is None:
+            self._note_outage_failure()
 
         # Start worker thread
         self._worker_thread = threading.Thread(
@@ -133,28 +146,68 @@ class RedisStreamAdapter(EventStreamAdapter):
         )
         self._worker_thread.start()
 
-    def _connect(self) -> None:
+    def _connect(self) -> Optional[Any]:
+        """Return a client that answered a ping, or None with the cause in `last_error`. Logs nothing."""
         try:
             import redis
-            self.client = redis.from_url(
+            client = redis.from_url(
                 self.redis_url,
                 socket_connect_timeout=1.0,
                 socket_timeout=1.0,
                 decode_responses=True
             )
+            self.client = client
             # Safe connection ping verification
-            self.client.ping()
+            client.ping()
             self._connected = True
             self.last_success_at = datetime.now(timezone.utc).isoformat()
             self.last_error = None
+            return client
         except ImportError:
             self.last_error = "redis package not installed"
-            self._connected = False
-            logger.warning("redis library missing. RedisStreamAdapter running in degraded mode.")
         except Exception as e:
             self.last_error = f"Connection failed: {e}"
-            self._connected = False
-            logger.warning(f"Redis offline or unreachable: {e}. RedisStreamAdapter running in degraded mode.")
+        self._connected = False
+        return None
+
+    def _count_dropped(self) -> None:
+        with self._queue_lock:
+            self.dropped_count += 1
+
+    def _warning_due(self, last_at: Optional[float], now: float) -> bool:
+        return last_at is None or now - last_at >= self.offline_warning_interval_s
+
+    def _note_outage_failure(self) -> None:
+        """Open an outage if none is open, and write at most one warning per interval. Count the event first."""
+        now = time.monotonic()
+        if self._outage_started_at is None:
+            self._outage_started_at = now
+        if not self._warning_due(self._last_offline_warning_at, now):
+            return
+        in_outage = self.dropped_count - self._dropped_at_last_success
+        pending = self._unreported_lost + in_outage
+        logger.warning(
+            "Redis offline or unreachable: %s. RedisStreamAdapter running in degraded mode; "
+            "events: %d lost since the last line, %d in this outage.",
+            self.last_error, pending - self._lost_in_lines, in_outage)
+        self._lost_in_lines = pending
+        self._last_offline_warning_at = now
+        self._outage_has_line = True
+
+    def _note_success(self) -> None:
+        """Close an open outage. Called after a successful xadd, not after a successful ping."""
+        if self._outage_started_at is not None:
+            lost = self._unreported_lost + self.dropped_count - self._dropped_at_last_success
+            if self._outage_has_line:
+                logger.warning(
+                    "Redis reachable again after %.0f s: %d events lost and not replayed.",
+                    time.monotonic() - self._outage_started_at, lost)
+                lost = 0
+                self._lost_in_lines = 0
+            self._unreported_lost = lost
+            self._outage_started_at = None
+            self._outage_has_line = False
+        self._dropped_at_last_success = self.dropped_count
 
     def _publish_worker(self) -> None:
         while self._running:
@@ -178,13 +231,6 @@ class RedisStreamAdapter(EventStreamAdapter):
                         self._in_flight -= 1
 
     def _send_to_redis(self, event: SimulationEvent) -> None:
-        if not self._connected or self.client is None:
-            self._connect()
-
-        if not self._connected or self.client is None:
-            self.dropped_count += 1
-            return
-
         try:
             payload = {
                 "event_type": event.event_type,
@@ -194,20 +240,43 @@ class RedisStreamAdapter(EventStreamAdapter):
                 "message": event.message,
                 "payload": event.model_dump_json()
             }
+        except (AttributeError, RecursionError, TypeError, ValueError) as e:  # pydantic's serialisation error is a ValueError
+            # A broken event is not an outage.
+            self._count_dropped()
+            self.last_error = f"Publish failed: {e}"
+            now = time.monotonic()
+            if self._warning_due(self._last_payload_warning_at, now):
+                logger.warning("RedisStreamAdapter dropped an event it cannot serialise: %s", e)
+                self._last_payload_warning_at = now
+            return
+
+        # A local reference: health() on another thread may clear _connected at any time.
+        client = self.client if self._connected else None
+        if client is None:
+            client = self._connect()
+        if client is None:
+            self._count_dropped()
+            self._note_outage_failure()
+            return
+
+        try:
             # Limit the stream size (approximate capping)
-            self.client.xadd(self.stream_name, payload, maxlen=self.max_queue_size, approximate=True)
-            self.published_count += 1
-            self.last_success_at = datetime.now(timezone.utc).isoformat()
-            self.last_error = None
+            client.xadd(self.stream_name, payload, maxlen=self.max_queue_size, approximate=True)
         except Exception as e:
-            self.dropped_count += 1
+            self._count_dropped()
             self.last_error = f"Publish failed: {e}"
             self._connected = False
-            logger.error(f"RedisStreamAdapter failed to publish event: {e}")
+            self._note_outage_failure()
+            return
+
+        self.published_count += 1
+        self.last_success_at = datetime.now(timezone.utc).isoformat()
+        self.last_error = None
+        self._note_success()
 
     def publish(self, event: SimulationEvent) -> None:
         if self.max_queue_size <= 0:
-            self.dropped_count += 1
+            self._count_dropped()
             self.backpressure_active = True
             return
 

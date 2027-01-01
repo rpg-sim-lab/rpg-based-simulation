@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-EVENTS-LOST-BY-THE-REDIS-STREAM-ADAPTER-ARE-NOT-COUNTED-ON-THE-METRICS-PORT
-phase: open
+phase: done
 date: 2026-12-24
 tags: [observability]
 ---
@@ -15,7 +15,7 @@ tags: [observability]
 Events lost by the Redis stream adapter are not counted on the metrics port, so event loss shows only in the log
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -77,9 +77,19 @@ Read the counts the adapter already keeps from a metrics collector.
 Revert the PR.
 
 ## Implementation Notes
+- `StreamPublishCollector` reads `published_count` and `dropped_count` at scrape time; `V2EngineManager` registers it on the registry port 9109 serves, through `peek_event_stream_adapter()`, which creates nothing and takes no lock.
+- The adapter writes at most one offline warning per `offline_warning_interval_s` (60 s) and one recovery line, on the first successful write, if that outage had an offline line.
+- Not counted: events still queued when the adapter closes. Nothing scrapes the process after that.
+- The finished-code design-fit check is the planner's, before the merge ask.
 
 ## Test Summary
+The test plan's scoped run: 81 passed, 1 skipped. Tests 5, 7 and 8 were red against the old adapter first. `python3 -m codebase.health check` (ruff 0.17.8, complexipy 8.3.0, ast-grep 0.51.4): no new or worse blocking violation. Nothing was run against a live Redis.
 
 ## Files Changed
+- src/observability/stream/adapters.py, factory.py, publish_metrics.py (new)
+- src/api/engine_manager.py
+- tests/unit/observability/test_redis_stream_adapter.py, stream/test_stream_publish_metrics.py (new), tests/api/test_backend_metrics_port.py
+- docs/observability/prometheus_metrics.md, docs/runbooks/redis-down.md, docs/performance/wall_clock_inventory.{md,json} (regenerated)
 
 ## Completion Summary
+The Redis stream adapter's sent and lost events are counters on the metrics port, and an outage writes a few lines instead of one per event.

@@ -44,6 +44,10 @@ All duration-based metrics are exported in **seconds** in accordance with standa
 | `sim_quest_status_count` | Gauge | Active quests in the simulation grouped by current lifecycle state. | `status` |
 | `sim_dropped_work_delta` | Gauge | Work items shed in the current tick. | None |
 | `sim_errors_total` | Counter | Cumulative simulation tick loop execution errors. | None |
+| `sim_stream_events_published_total` | Counter | Events the Redis stream adapter sent. | None |
+| `sim_stream_events_dropped_total` | Counter | Events the Redis stream adapter lost (offline, publish error, full queue). | None |
+
+The two `sim_stream_events_*` counters are read from the stream adapter at scrape time, not from the tick snapshot. Both read 0 until an adapter exists, and with a stream backend other than Redis.
 
 ---
 
