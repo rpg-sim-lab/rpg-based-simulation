@@ -83,6 +83,9 @@ Refresh the stored target where the live position is already resolved, or read t
 Revert the commit.
 
 ## Implementation Notes
+No code. Acceptance point 1 is met by the written limit (`docs/engine/known_limitations.md`, section 4): movement follows the living quarry and the wake on arrival passes the readiness gate. Acceptance point 2 is the scene of TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES (a hunter behind a walker in the real kernel).
 ## Test Summary
+Documentation only; the scene is the one of the chase ticket.
 ## Files Changed
+docs/engine/known_limitations.md
 ## Completion Summary
