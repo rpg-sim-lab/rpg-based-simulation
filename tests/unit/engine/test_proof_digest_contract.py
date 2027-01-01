@@ -58,6 +58,8 @@ FIXTURE_DIGEST_V7 = "6ad9a34a14624a4f99c40478c9b68312467a0ada6accec8c22bffeae980
 FIXTURE_DIGEST_V8 = "a1ee1b7ff4889b1c0ccfeba7b9f0203affdf0ca8271e2d63501cafe23346c9bb"
 # v9 (`flat-sha256-v9`) `get_hash` of `_carried_state()`: v8 with the birth talent key `birth_gift` in place of `genetic_profile`. It must never change without a new scheme version.
 FIXTURE_DIGEST_V9 = "6b01a5d47f14cacfbc830effaf8af141bd088a82b5c911dad044b421f3eac3a5"
+# v10 (`flat-sha256-v10`) adds `nearest` and `no_gain` to `task.approach` and drops `stale_ticks` from a pursuit's payload; the fixture holds neither, so its value is v9's.
+FIXTURE_DIGEST_V10 = FIXTURE_DIGEST_V9
 # The seven per-creature social keys of v6 and the values they had for a body that knows nobody, put back by `_v6_form`.
 V7_FOLDED: dict = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
@@ -145,9 +147,9 @@ def _evolved_state(scenario: str, ticks: int = 8) -> AuthoritativeState:
 # 1. Byte-identity of the flat hash
 # ---------------------------------------------------------------------------
 
-def test_flat_hash_of_carried_fixture_is_pinned_under_v9():
-    assert PROOF_DIGEST_SCHEME == "flat-sha256-v9"
-    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V9
+def test_flat_hash_of_carried_fixture_is_pinned_under_v10():
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v10"
+    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V10
 
 
 def test_v9_is_v8_with_the_birth_gift_under_its_old_key():

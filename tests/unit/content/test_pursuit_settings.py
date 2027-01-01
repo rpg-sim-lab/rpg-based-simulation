@@ -30,7 +30,7 @@ def _load(root):
 def test_the_shipped_values_load_without_a_schema_error():
     repo, report = _load(REAL)
     assert FILE not in report.schema_errors
-    assert pursuit_settings(repo) == PursuitSettings(10, 3, 0.5, 0.6, 0.2, 0.8)
+    assert pursuit_settings(repo) == PursuitSettings(10, 3, 0.5, 0.6, 0.2, 0.8, 10, 5)
 
 
 def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):

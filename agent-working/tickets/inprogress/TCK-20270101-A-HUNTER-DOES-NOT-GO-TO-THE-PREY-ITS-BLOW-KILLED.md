@@ -4,7 +4,7 @@ layer: engine
 authority: P2
 audience: agent
 ticket_id: TCK-20270101-A-HUNTER-DOES-NOT-GO-TO-THE-PREY-ITS-BLOW-KILLED
-phase: open
+phase: inprogress
 date: 2027-01-01
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 A hunter does not go to the prey its own blow killed when the prey fell some tiles away
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
@@ -62,4 +62,13 @@ the landing of a swing, the known places of food, the choice of food
 It can happen wherever prey does not stand still; how often it costs a meal in a full world is not counted.
 
 ## Implementation Notes
-Not started.
+`landed_blow` is the one landing of a single-target blow. A killing one writes an ordinary carcass row into the striker's known places (`known_places.with_own_kill`). No new record or field. `CORPSE_ID_BASE` moved to `carcass.py`.
+Limits: area attacks do not pass this landing and teach nothing. A later death from a wound or hunger teaches nobody. Divergence 2.363.
+
+## Test Summary
+The four red cases of the first runs were faults of the staging, not of the rule: the prey often outlived the hunter's blows or starved nobody in time, and two of them stood outside the world. Now the first blow kills for certain and the far-off death comes from deadly land. The control shows only that the place is unknown at the kill when the rule is taken away; a hunter that then looks there may still find its prey.
+
+## Files Changed
+`src/engine/known_places.py`, `src/engine/domain/combat_actions.py`, `src/engine/carcass.py`, `src/engine/apply_plan.py`, `tests/mechanic_scenarios/test_a_hunter_goes_to_the_prey_its_blow_killed.py`, `docs/mechanics/04_strategic_cognition.md`, `docs/guidelines/intentional_divergences.md`.
+
+## Completion Summary

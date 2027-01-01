@@ -58,7 +58,11 @@ def landed_blow(attacker: EntityState, target: EntityState, combat_up: CombatUpd
     attacker_up = replace(price, equipment=combat_up.attacker_equipment_upd, resource_transfers=combat_up.resource_transfers,
                           quest=hunt_step(attacker, target, combat_up))
     defender_up = defender_update(attacker, target, combat_up, context.tick)
-    return with_fight_learning(attacker, target, {attacker.id: attacker_up, target.id: defender_up}, context.tick, context)
+    updates = with_fight_learning(attacker, target, {attacker.id: attacker_up, target.id: defender_up}, context.tick, context)
+    if combat_up.alive_set is not False:
+        return updates
+    from src.engine.known_places import with_own_kill  # noqa: PLC0415  # lazy, as this file's other engine imports
+    return {**updates, attacker.id: with_own_kill(attacker, target, updates[attacker.id], context.tick)}
 
 
 def wearing_armour(updates: Dict[int, EntityUpdate], target_id: int, combat_up: CombatUpdate) -> Dict[int, EntityUpdate]:

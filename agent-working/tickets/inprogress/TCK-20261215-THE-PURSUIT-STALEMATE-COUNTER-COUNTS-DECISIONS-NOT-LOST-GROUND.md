@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND
-phase: open
+phase: inprogress
 date: 2026-12-15
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 The pursuit stalemate counter counts decisions, not lost ground: a chase that is gaining still breaks off into a wander after about 11 wakes
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
@@ -89,9 +89,14 @@ Grow the counter only when the pursuer made no progress since its last decision;
 One commit in tactical.py plus tests and docs; revert restores the per-decision counter.
 
 ## Implementation Notes
+Pursuit, intercept and bracketing now count decisions since a new nearest distance (`ApproachMemory.nearest`, `no_gain`; `tactical_approach.approach_now`). The limit 10 and the weight 5 are in the pursuit settings row. Digest scheme v10; older saves fill `nearest` = remembered distance, `no_gain` = 0. Divergence 2.361.
+After the fresh review: a decision nearer than the last one no longer counts (a hunter that comes up again after a sprint of its quarry was broken off), and the unread `stale_ticks: 0` of blows is gone. The blocked-kite pursuit writes no memory, so it counts nothing, as before. `stale_ticks` of the curiosity settings is another thing (age of a known place).
+Parity rows COMB-010, 274, 275 and 368 have the new evidence; COMB-010 is verified by its test, COMB-275 (loops of kiting) is marked divergent: the code does not count them.
 
 ## Test Summary
+The mechanic scenarios ran (see the chase ticket). The unit run over engine, combat, strategic and architecture was asked again: 8644 passed, 2 failed, both repaired (see the closing summary).
 
 ## Files Changed
+`src/engine/tactical.py`, `src/engine/tactical_approach.py`, `src/core/approach_memory.py`, `src/engine/checkpoint.py`, `src/engine/checkpoint_fields.py`, `src/engine/patches.py`, `src/content/pursuit_settings.py`, `src/content/schema.py`, `src/perf/benchmark_record.py`, `data/content/movement/pursuit_settings.yaml`, docs under `docs/engine`, `docs/mechanics` and `docs/guidelines`, and their tests.
 
 ## Completion Summary

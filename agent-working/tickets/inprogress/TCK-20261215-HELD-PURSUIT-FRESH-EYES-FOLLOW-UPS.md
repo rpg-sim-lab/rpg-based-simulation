@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS
-phase: open
+phase: inprogress
 date: 2026-12-15
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 Held-pursuit fresh-eyes follow-ups: kiting keeps the pursuit's approach memory, the ranged wake diamond ignores the own tile and line of sight, and pursuit settings load late
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
@@ -89,9 +89,12 @@ Narrow still_applies to closing moves, share legality's line-of-sight rule with 
 One commit per item; each reverts alone.
 
 ## Implementation Notes
+Item 3 done: a task update that writes a new payload and no memory drops the approach memory (`approach_after`), so kiting ends it. A re-aim writes no payload and keeps it. Items 4 and 5 go to a ticket of their own at the close.
 
 ## Test Summary
+As in the stalemate ticket; the unit run has to be asked again.
 
 ## Files Changed
+`src/core/approach_memory.py`, `tests/unit/engine/test_held_pursuit_redecided.py`.
 
 ## Completion Summary

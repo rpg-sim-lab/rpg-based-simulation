@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-HELD-CHASES-STORED-NAVIGATION-TARGET-IS-ONLY-REFRESHED-WHEN-THE-BRAIN-IS-ASKED
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The stored navigation target of a held chase is only refreshed when the brain is asked
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 hotfix
@@ -83,6 +83,9 @@ Refresh the stored target where the live position is already resolved, or read t
 Revert the commit.
 
 ## Implementation Notes
+No code. Acceptance point 1 is met by the written limit (`docs/engine/known_limitations.md`, section 4): movement follows the living quarry and the wake on arrival passes the readiness gate. Acceptance point 2 is the scene of TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES (a hunter behind a walker in the real kernel).
 ## Test Summary
+Documentation only; the scene is the one of the chase ticket.
 ## Files Changed
+docs/engine/known_limitations.md
 ## Completion Summary

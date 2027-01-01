@@ -27,7 +27,6 @@ from src.engine.own_land import land_of
 from src.engine.spatial_query import SpatialQueryService
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.scenario import compile_world, run_scenario
-from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("world"), pytest.mark.level("mechanic_scenario")]
 
@@ -181,10 +180,7 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
             project = body.strategic.projects.get(body.strategic.current_project_id or "")
             return (body.biological.hunger, None if project is None else project.kind)
 
-        # Blows land at once: with a real swing the prey walks on and falls out of the spider's sight, and the spider does not go to it
-        # (TCK-20270101-A-HUNTER-DOES-NOT-GO-TO-THE-PREY-ITS-BLOW-KILLED). Here the question is who calls the hunter back before its meal.
-        with one_tick_swings():
-            return run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: s.entities[body_id], trace=read).trace
+        return run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: s.entities[body_id], trace=read).trace
 
     state, body_id, _spot = scene(HUNGRY)
     trace = walk(state, body_id)
