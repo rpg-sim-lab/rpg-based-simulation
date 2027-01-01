@@ -5,11 +5,16 @@ capability blocker is written: it was never resolved and made RESOLVE_BLOCKER sc
 """
 from __future__ import annotations
 
+import pytest
+
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction, ReasonCode
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
+
+# Blows land at once: these ask what a refused or a taken attack writes, not when it lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _fighter(eid, pos, faction, readiness=100.0):

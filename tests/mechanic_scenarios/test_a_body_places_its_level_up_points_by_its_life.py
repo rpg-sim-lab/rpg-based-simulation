@@ -25,7 +25,7 @@ from tests.helpers.entities import make_entity, make_state
 from tests.helpers.level_up import hold_rounding_still, settings_with_two_closed
 from tests.helpers.scenario import run_scenario, run_with_control
 
-pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario")]
+pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 TARGET = 2
 REMEMBERED = "entity.99"

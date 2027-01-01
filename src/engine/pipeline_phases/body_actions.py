@@ -10,6 +10,7 @@ from dataclasses import dataclass, field, replace
 from math import floor
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Tuple
 
+from src.content.action_schema import OWN_CHOICE, TARGET_LEAVES
 from src.content.actions import action_row, action_ticks, harvest_action_for
 from src.core.action_record import (
     ActionClearReason,
@@ -298,14 +299,36 @@ def _chose_other(state: AuthoritativeState, entity: EntityState, ent_upd: Option
     return ActionClearReason.CHOSE_OTHER
 
 
+def _body_gave_out(entity: EntityState, ent_upd: Optional[EntityUpdate], *, refusal: bool = True) -> Optional[ActionClearReason]:
+    """Death and collapse end every action; ``refusal`` also counts a stun, a freeze or sleep, which end every action but a swing."""
+    if killed_this_tick(entity, ent_upd) or not entity.combat.alive or not entity.lifecycle.active:
+        return ActionClearReason.DIED
+    if (refusal and acts_refused(entity)) or must_collapse(entity.biological.sleep_debt):
+        return ActionClearReason.COLLAPSED
+    return None
+
+
+def _swing_turn(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate], record: ActionRecord,
+                row: ActionRowDefinition) -> _Turn:
+    """A strike's record keeps the time only: the blow part lands the hit. Its row says what ends it early (``stopped_by``)."""
+    reason = _body_gave_out(entity, ent_upd, refusal=False)
+    if reason is None and OWN_CHOICE in row.stopped_by:
+        reason = _chose_other(state, entity, ent_upd, record)
+    if reason is None and TARGET_LEAVES in row.stopped_by and record.target.number not in state.entities:
+        reason = ActionClearReason.TARGET_GONE
+    if reason is None and state.tick >= record.until_tick:
+        reason = ActionClearReason.FINISHED
+    change = ActionUpdate() if reason is None else ActionUpdate(clear=True, clear_reason=reason)
+    return _Turn(entity, answered=STOP_ACTION_KEY in pending_task(entity, ent_upd)[1], may_start=False, change=change)
+
+
 def _stop_reason(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate], record: ActionRecord,
                  thing: Optional[_Thing]) -> Optional[ActionClearReason]:
     """Why the running action stops this tick, or None."""
     row = action_row(record.action)
-    if killed_this_tick(entity, ent_upd) or not entity.combat.alive or not entity.lifecycle.active:
-        return ActionClearReason.DIED
-    if acts_refused(entity) or must_collapse(entity.biological.sleep_debt):
-        return ActionClearReason.COLLAPSED
+    gave_out = _body_gave_out(entity, ent_upd)
+    if gave_out is not None:
+        return gave_out
     chosen = _chose_other(state, entity, ent_upd, record)
     if chosen is not None:
         return chosen
@@ -387,6 +410,8 @@ def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityS
     if record is None:
         return update, _Turn(entity, answered=asked, may_start=not asked, ended=_ASKED_TO_STOP if asked else None)
     row = action_row(record.action)
+    if row.sort == "strike":
+        return update, _swing_turn(state, entity, ent_upd, record, row)
     sort = _SORTS[row.sort]
     thing = sort.find(state, update, entity, record.target, taken)
     reason = _stop_reason(state, entity, ent_upd, record, thing)

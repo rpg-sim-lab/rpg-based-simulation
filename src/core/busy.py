@@ -51,7 +51,32 @@ def ask_stop(entity: Any, ent_upd: "EntityUpdate") -> "EntityUpdate":
 def action_length(base_ticks: int, attribute_value: Optional[int] = None, per_point: float = 0.0, most: float = 0.0, *, counted_from: int) -> int:
     """Ticks an action of ``base_ticks`` takes: each point of the attribute above ``counted_from`` saves ``per_point`` of it, ``most`` at most; nearest whole tick, at least 1."""
     saved = 0.0 if attribute_value is None else min(most, per_point * max(0, attribute_value - counted_from))
-    return max(1, floor(round(base_ticks * (1.0 - saved), 6) + 0.5))
+    return share_of(base_ticks, 1.0 - saved)
+
+
+def share_of(ticks: int, share: float) -> int:
+    """``share`` of ``ticks``: nearest whole tick, halves up, at least 1."""
+    return max(1, floor(round(ticks * share, 6) + 0.5))
+
+
+def foe_of(entity: Any) -> Any:
+    """The body ``entity`` fights by its own doing: the body its action record names, else the ``target_id`` of its task (a running action leaves the task empty)."""
+    record = entity.action
+    if record is not None and record.target.sort is TargetSort.BODY:
+        return record.target.number
+    return entity.task.payload.get("target_id")
+
+
+def swinging(entity: Any, ent_upd: Optional["EntityUpdate"] = None) -> bool:
+    """True while a blow of ``entity`` is under way, also one ``ent_upd`` starts this tick: only a strike's record names a body. Its body stands still."""
+    change = None if ent_upd is None else ent_upd.action
+    record = entity.action if change is None or change.set_record is None else change.set_record
+    return record is not None and record.target.sort is TargetSort.BODY
+
+
+def landing_due(entity: Any, tick: int) -> bool:
+    """True on the last tick of a swing."""
+    return swinging(entity) and tick >= entity.action.until_tick
 
 
 def last_working_tick(since_tick: int, length: int) -> int:

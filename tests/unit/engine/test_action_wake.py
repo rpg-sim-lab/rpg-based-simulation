@@ -71,6 +71,9 @@ def _staged(word, monkeypatch):
         return _reported(_body())
     if word == "need":
         return _body(hunger=PRESSING + 0.001)
+    if word == "swing_seen":   # who it wakes: tests/unit/combat/test_swing_seen.py
+        monkeypatch.setattr(action_wake, "swing_seen_wakes", lambda e, s, strikers: True)
+        return _body()
     return _body(record=None, payload={ENDED_ACTION_KEY: word})
 
 

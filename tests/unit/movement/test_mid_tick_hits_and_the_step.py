@@ -13,13 +13,16 @@ from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.pipeline import AuthoritativeApplyPipeline
 
+# Blows land at once: these ask what a hit of this tick does to the step, not when a swing lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
+
 V, X, G, Y = 1, 2, 3, 4
 TARGET = (10.0, 20.0)
 
 
-def body(eid, pos, faction, hp, moving=False, style=None, evolution_points=None, attack_range=1):
+def body(eid, pos, faction, hp, moving=False, style=None, evolution_points=None, attack_range=1, readiness=100.0):
     b = (V2EntityBuilder(eid).kind("hero" if faction == Faction.HERO_GUILD else "goblin").location(*pos).identity(faction=faction)
-         .combat(hp=hp, max_hp=100, alive=True, readiness=100.0, attack_range=attack_range, **({"action_style": style} if style is not None else {})).lifecycle(active=True))
+         .combat(hp=hp, max_hp=100, alive=True, readiness=readiness,attack_range=attack_range, **({"action_style": style} if style is not None else {})).lifecycle(active=True))
     if evolution_points is not None:
         b = b.identity(evolution_points=evolution_points)
     if moving:
@@ -57,23 +60,24 @@ def test_two_actions_phase_attackers_never_leave_a_body_at_zero_hp_alive(hp):
     assert not (v.combat.hp <= 0 and v.combat.alive)
 
 
-def _struck_by(hp, *attackers):
-    """The victim at (10, 11) with ``hp``, struck in one tick by the hostiles of ``attackers`` standing east (X) and south (Y) of it."""
+def _struck_by(hp, *attackers, fuller=None):
+    """The victim at (10, 11) with ``hp``, struck in one tick by the hostiles of ``attackers`` standing east (X) and south (Y) of it; ``fuller`` has more in its bar."""
     at = {X: (11.0, 11.0), Y: (10.0, 12.0)}
-    ents = {V: body(V, (10.0, 11.0), Faction.HERO_GUILD, hp), **{a: body(a, at[a], Faction.MONSTER_HORDE, 100) for a in attackers}}
+    ents = {V: body(V, (10.0, 11.0), Faction.HERO_GUILD, hp), **{a: body(a, at[a], Faction.MONSTER_HORDE, 100, readiness=105.0 if a == fuller else 100.0) for a in attackers}}
     return generation(AuthoritativeState(tick=10, seed=42, entities=ents), StateUpdate(entity_updates={a: attack(a, V) for a in attackers}))[1]
 
 
-def test_two_hits_only_lethal_together_give_one_death_one_corpse_and_one_reward():
+@pytest.mark.parametrize("fuller, last", [(X, Y), (Y, X)])
+def test_two_hits_only_lethal_together_give_one_death_one_corpse_and_one_reward(fuller, last):
     hp = 6
     for alone in (X, Y):
         assert _struck_by(hp, alone).entities[V].combat.alive, "setup: each blow alone is survivable"
-    after = _struck_by(hp, X, Y)
+    after = _struck_by(hp, X, Y, fuller=fuller)  # the fuller bar strikes first, so the other takes the last health
     v = after.entities[V]
     assert not v.combat.alive and not v.lifecycle.active
     assert len(after.corpses) == 1
-    assert v.lifecycle.death_record is not None and v.lifecycle.death_record.last_attacker_id == Y, "the actions pass runs in id order: Y took the last health"
-    assert (after.entities[X].identity.evolution_points, after.entities[Y].identity.evolution_points) == (0, 8)
+    assert v.lifecycle.death_record is not None and v.lifecycle.death_record.last_attacker_id == last
+    assert (after.entities[X].identity.evolution_points, after.entities[Y].identity.evolution_points) == ((8, 0) if last == X else (0, 8))
 
 
 def test_a_lethal_actions_hit_still_takes_no_step():

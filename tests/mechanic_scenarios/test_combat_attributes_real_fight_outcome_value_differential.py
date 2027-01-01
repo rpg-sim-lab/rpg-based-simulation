@@ -41,6 +41,8 @@ progression program) or any other entry this scenario does not itself exercise.
 import os
 from dataclasses import replace
 
+import pytest
+
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 from src.engine.kernel import Kernel
@@ -54,6 +56,10 @@ GOBLIN_ID = 1
 ORC_ID = 2
 SEED = 42
 ORC_STARTING_HP = 200.0
+
+
+# Blows land at once: the scene asks how much a blow deals, in one tick, not how long its swing takes.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _compile_world():

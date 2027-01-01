@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import pytest
+
 from src.config.profiles import PROD_SMALL
 from src.core.state import TaskComponent
 from src.engine.kernel import Kernel
@@ -24,6 +26,17 @@ from tests.mechanic_scenarios.test_combat_death_trace_encounterability import (
     _compile_world,
     _force_lethal_attack,
 )
+
+# Blows land at once: the scenes ask what survives a kill inside one pass, so the kill has to fall in that pass, not at the end of a swing.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
+
+
+def _killer_goes_first(state):
+    """The killer starts with more left over than a full bar, so its blow goes first whatever the draw for equal leftovers says."""
+    goblin = state.entities[GOBLIN_ID]
+    ents = {**state.entities, GOBLIN_ID: replace(goblin, combat=replace(goblin.combat, readiness=goblin.combat.readiness + 10.0))}
+    object.__setattr__(state, "entities", ents)
+    return state
 
 
 def _attack(target_id):
@@ -67,8 +80,8 @@ def test_baseline_kill_without_a_victim_action_lands_and_grants_the_reward():
 
 
 def test_kill_lands_when_the_victim_also_has_an_attack_queued_in_the_same_tick():
-    """The victim (id 2) would act after the killer (id 1); it is dead by then, so it takes no turn."""
-    state = _with_orc(_force_lethal_attack(_compile_world()), task=_attack(GOBLIN_ID))
+    """The victim would act after the killer, which has more left over; it is dead by then, so it takes no turn."""
+    state = _with_orc(_killer_goes_first(_force_lethal_attack(_compile_world())), task=_attack(GOBLIN_ID))
     final = _tick(state)
     _assert_orc_killed(final)
     assert final.entities[GOBLIN_ID].identity.evolution_level == 1, "the kill reward must be granted"  # 18 XP, below level 2 (owner #1045 7410894649)
@@ -77,7 +90,7 @@ def test_kill_lands_when_the_victim_also_has_an_attack_queued_in_the_same_tick()
 
 
 def test_no_rejection_is_recorded_for_the_killed_bodys_queued_attack():
-    state = _with_orc(_force_lethal_attack(_compile_world()), task=_attack(GOBLIN_ID))
+    state = _with_orc(_killer_goes_first(_force_lethal_attack(_compile_world())), task=_attack(GOBLIN_ID))
     final = _tick(state)
     _assert_orc_killed(final)
     assert _rejection_count(final, "TARGET_INVALID") == 0, dict(final.rejection_registry)

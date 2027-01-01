@@ -9,6 +9,7 @@ from src.core.state import AuthoritativeState, EquipSlot
 from src.engine.combat import CombatResolutionSystem
 from src.engine.domain.combat_actions import CombatActions
 from src.engine.domain.skill_actions import SkillActions
+from tests.helpers.swing import landed
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
@@ -43,7 +44,8 @@ TABLE = {
 def test_a_plain_blows_update_is_as_the_table_says(name):
     hp, outcome, alive, hp_delta, grudge, defeats, wounds, transfers = TABLE[name]
     attacker, defender = _attacker(), _defender(hp)
-    ups = CombatActions.execute_attack(attacker, {"action": "ATTACK", "target_id": V}, 5, [], _state(attacker, defender))
+    state = _state(attacker, defender)
+    ups = landed(CombatActions.execute_attack(attacker, {"action": "ATTACK", "target_id": V}, 5, [], state), state)
     mine, theirs = ups[A], ups[V]
     combat = theirs.combat
     assert (combat.outcome_kind, combat.alive_set, combat.hp_delta, combat.damage_taken, combat.is_lethal) == (outcome, alive, hp_delta, -hp_delta, True)
@@ -67,7 +69,8 @@ def test_a_refused_plain_blow_is_as_before():
 @pytest.mark.parametrize("hp, defeats", [(20, {A: 1}), (1000, {})])
 def test_a_skill_blow_counts_a_defeat_only_when_it_kills(hp, defeats):
     attacker, defender = _attacker(), _defender(hp)
-    ups = SkillActions.execute_skill(attacker, {"action": "SKILL", "skill_id": "power_strike", "target_id": V}, 5, [], _state(attacker, defender))
+    state = _state(attacker, defender)
+    ups = landed(SkillActions.execute_skill(attacker, {"action": "SKILL", "skill_id": "power_strike", "target_id": V}, 5, [], state), state)
     social = ups[V].social
     assert social is not None
     assert social.combat_loss_delta == defeats

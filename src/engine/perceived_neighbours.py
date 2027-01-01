@@ -16,6 +16,7 @@ import sys
 from typing import TYPE_CHECKING, Dict, Iterable, List, Mapping, Tuple
 
 from src.content_semantics.faction import are_entities_hostile
+from src.core.busy import foe_of
 from src.core.calendar import is_night
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.creature_cards import card_of
@@ -54,7 +55,7 @@ class SensoryFilter:
         scored: List[Tuple[float, EntityState]] = []
         sx, sy = subject.navigation.position
         
-        current_target_id = subject.task.payload.get("target_id")
+        current_target_id = foe_of(subject)
         
         for _, ent in neighbors:
             score = 0.0

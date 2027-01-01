@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional
 
+from src.core.action_record import TargetSort
+from src.core.busy import swinging
 from src.core.lodging_rules import is_lodged, outside_entity
 from src.core.movement_modes import Gait, MovementMode
 from src.core.navigation_purpose import haste_in_force, walk_is_orphaned
@@ -51,14 +53,22 @@ def _merge_move_update(existing: EntityUpdate | None, u_upd: EntityUpdate, movem
     return merged
 
 
-def _already_settled_this_tick(ent_upd: EntityUpdate | None) -> bool:
-    """True when a prior phase moved the entity, or this tick's update ends its walk (``navigation.target_clear``).
+def _struck_up(entity_updates: dict) -> frozenset:
+    """The bodies whose swing starts this tick."""
+    return frozenset(e_id for e_id, u in entity_updates.items()
+                     if u.action is not None and u.action.set_record is not None and u.action.set_record.target.sort is TargetSort.BODY)
+
+
+def _already_settled_this_tick(entity: EntityState, ent_upd: EntityUpdate | None) -> bool:
+    """True when the body stands still for its swing, a prior phase moved it, or this tick's update ends its walk (``navigation.target_clear``).
 
     A tracked combat move that reaches its target ends in ``MovementCandidateSelector.tracked_move_completion_update``,
     which clears the navigation target. This phase reads the tick-start ``entity.navigation.target``, so without this
     check the entity still took one more step toward a target it had just reached: a pursuer that arrived orthogonally
     adjacent sidestepped off adjacency on the completion tick and idled to the next brain
     cadence (TCK-20261006-HELD-ATTACK-TASK-AGAINST-AN-OUT-OF-RANGE-TARGET-IS-NEVER-RE-DECIDED)."""
+    if swinging(entity, ent_upd):
+        return True
     if ent_upd is None:
         return False
     nav = ent_upd.navigation
@@ -255,6 +265,7 @@ class MovementPhase:
         
         dead_this_tick = _dead_this_tick_seed(state, refined_entity_updates)
         movement_codes: dict[int, tuple[Any, Any]] = {}  # per body: the code THIS phase last wrote, and the code it carried before the phase's first write
+        struck_up = _struck_up(refined_entity_updates)
         # Unified Pass over selected candidate IDs, in the order a contested tile is given away (who started first)
         for e_id in _in_claim_order(state, selected_ids):
             ent_upd = refined_entity_updates.get(e_id)
@@ -266,9 +277,9 @@ class MovementPhase:
                 continue  # killed earlier this tick: no move
             
             # Already moved by a prior phase or position swap, or its walk ends this tick?
-            if _already_settled_this_tick(ent_upd):
+            if _already_settled_this_tick(entity, ent_upd):
                 continue
-                
+
             # Determine target and mode (prefer update if present). With no fresh decision this tick the stored target is a
             # snapshot of an earlier decision: it is live-refreshed for an entity-tracking move (TCK-20260809-COMBAT-PURSUIT-PER-
             # TICK-TRACE, TCK-20260810-COMBAT-PURSUIT-STALE-TARGET-SNAPSHOT-NEVER-RETARGETS) and ignored for an entity holding an
@@ -280,7 +291,7 @@ class MovementPhase:
 
             mode = ent_upd.navigation.movement_mode_set if (ent_upd and ent_upd.navigation and ent_upd.navigation.movement_mode_set is not None) else entity.navigation.movement_mode
 
-            sliding = SlidingTick(quarry_of(entity, mode, state.entities, refined_entity_updates, dead_this_tick), haste_in_force(entity, ent_upd))
+            sliding = SlidingTick(quarry_of(entity, mode, state.entities, refined_entity_updates, dead_this_tick), haste_in_force(entity, ent_upd), struck_up)
             move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, sliding=sliding)
             for u_id, u_upd in move_updates.items():
                 existing = refined_entity_updates.get(u_id)
@@ -345,6 +356,8 @@ class MovementPhase:
         if a.navigation.movement_mode == MovementMode.HOLD:
             return False
         if b.navigation.movement_mode == MovementMode.HOLD:
+            return False
+        if swinging(a, update.entity_updates.get(a.id)) or swinging(b, update.entity_updates.get(b.id)):
             return False
         # Terrain cost is time (D75): an entity still taking its previous step does not swap either.
         if state.tick < a.navigation.step_ready_tick or state.tick < b.navigation.step_ready_tick:

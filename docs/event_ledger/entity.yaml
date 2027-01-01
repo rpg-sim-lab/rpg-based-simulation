@@ -35,8 +35,8 @@
   mutation_source: "EntityUpdate.action (ActionUpdate)"
   status: partial
   evidence: "docs/simulation_quality/event_type_coverage.md §1.1 (resource_harvested)"
-  event_types: ["resource_harvested"]
-  notes: "Harvest completion observed, and a stopped action is recorded as action_stopped. The ticks of a running action have no event."
+  event_types: ["resource_harvested", "swing_lost"]
+  notes: "Harvest completion observed, and a stopped action is recorded as action_stopped. A blow's swing that lands on nobody is swing_lost, with its reason (CombatShaper); a landed one is the blow's own events. The ticks of a running action have no event."
 
 - id: ENTITY-005
   mutation_source: "EntityUpdate.inventory (InventoryUpdate, result type)"

@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.decision_bids import Proposal, ThreatStanding
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
 from src.engine.decision import danger_reading
@@ -53,6 +54,22 @@ def test_an_adjacent_foe_holds_the_flight_without_a_step(world, templates):
 def test_a_still_foe_beyond_the_threat_range_does_not_hold_it(world, templates):
     me = _holding(fighter(templates, ME, 10))
     assert _standings(world, me, fighter(templates, FOE, 17)) == []
+
+
+def _mid_swing_at_me(foe):
+    """The foe in a swing at me, begun two ticks ago and standing still for it."""
+    return replace(foe, action=ActionRecord("blow", ActionTarget(TargetSort.BODY, ME), DAY - 2, DAY + 3))
+
+
+def test_a_pursuer_in_its_swing_at_me_holds_the_flight_beyond_the_threat_range(world, templates):
+    me = _holding(fighter(templates, ME, 10))
+    assert _standings(world, me, _mid_swing_at_me(fighter(templates, FOE, 16))) == [(FOE, ThreatStanding.ENGAGED)]
+
+
+@pytest.mark.parametrize("ago, holds", [(10, True), (11, False)], ids=["in_the_window", "aged_out"])
+def test_a_recent_hit_holds_the_flight_beyond_the_threat_range_until_the_window_ends(world, templates, ago, holds):
+    me = _holding(struck(fighter(templates, ME, 10), FOE, ago=ago))
+    assert _standings(world, me, fighter(templates, FOE, 16)) == ([(FOE, ThreatStanding.ENGAGED)] if holds else [])
 
 
 def test_a_wound_alone_holds_no_flight_from_an_idle_far_enemy(world, templates, monkeypatch):

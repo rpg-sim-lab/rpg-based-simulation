@@ -33,6 +33,7 @@ class SkillRow:
     cooldown: int
     range: int
     element: Optional[str] = None
+    swing_share: Optional[float] = None
     requires: Tuple[BodyRequirement, ...] = ()
 
 
