@@ -60,7 +60,7 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     # Reads are derived from the entry function alone; its helpers also read `buildings`, `chests`, `corpses`, `ground_items` and `resource_nodes`.
     _d(("interaction_routing", "src.engine.pipeline_phases.body_actions:BodyActionPhase.run", ('entities', 'tick'),('eu:action', 'eu:task', 'eu:resource_transfers', 'eu:stamina_update', 'su:chest_updates'), "phase_graph", True)),
     _d(("building_sabotage", "src.engine.sabotage:BuildingSabotageSystem.resolve", ('entities',), ('su:building_updates', 'eu:social'), "phase_graph", False)),
-    _d(("town_resolution", "src.engine.town_resolution:TownResolutionSystem.resolve", ('entities', 'recent_world_events', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:social', 'eu:inventory'), "phase_graph", True)),
+    _d(("town_resolution", "src.engine.town_resolution:TownResolutionSystem.resolve", ('recent_world_events', 'regions', 'town_tiles'), ('su:metric_counters',), "phase_graph", True)),
     _d(("town_upkeep", "src.engine.town_upkeep:TownUpkeepSystem.resolve", ('buildings', 'entities', 'global_resources', 'owed', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:inventory'), "phase_graph", True)),
     _d(("world_dynamics", "src.engine.world_dynamics:WorldDynamicsSystem.resolve_dynamics", ('chests', 'entities', 'feature_flags', 'next_entity_id', 'regions', 'tick'), ('su:*',), "phase_graph", True)),
     _d(("world_emergence", "src.domains.world_emergence.phase:WorldEmergencePhase.execute", ('entities', 'seed', 'tick'), ('su:*',), "phase_graph", False)),

@@ -21,7 +21,7 @@ def _hardening_eligible(combat_update: CombatUpdate, tick: int) -> bool:
     The hit is the typed fact CombatPatch itself uses to write last_attacker_id / last_hit_tick:
     attacker_id set, damage_taken > 0, hit_tick_set == this tick. The sign of hp_delta is not the
     test: a hit and a heal that net to 0 still count. A heal, a hazard drain, or nothing, while at
-    or under the line, grants nothing: a town heal or a hazard never does.
+    or under the line, grants nothing: a heal or a hazard never does.
     """
     if combat_update.outcome_kind == "REJECTED":
         return False

@@ -299,7 +299,6 @@ rows:
 - {file: src/engine/graze.py, symbol: _BLOW_SORTS, value: 4, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
 - {file: src/engine/graze.py, symbol: _PURPOSES, value: 4, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
 - {file: src/engine/graze.py, symbol: _SUB_IDS, value: 65536, count: 1, class: not_tuning, reason: "numbering of the keyed draws, so that no two lucks share a draw; no chance or strength follows from it (rpg-planner, 2026-12-31)"}
-- {file: src/engine/town_resolution.py, symbol: PASSIVE_HEAL_AMT, value: 1, count: 1, class: unruled}
 - {file: src/engine/work_shift.py, symbol: WAGE_GOLD, value: 6, count: 1, class: unruled}
 - {file: src/engine/work_units.py, symbol: ENTITY_MS, value: 0.68, count: 1, class: unruled}
 - {file: src/engine/work_units.py, symbol: LEAD_MS, value: 7.42, count: 1, class: unruled}

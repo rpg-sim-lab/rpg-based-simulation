@@ -1728,7 +1728,7 @@
   proof_type: regression
   test_path: tests/unit/engine/test_natural_healing.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.116.
-  support_boundary: 'Named D33 placeholder constants in one table; per-kind rates come with M1 body properties. Town-tile, paid inn rest and level-up healing are unchanged (the town tile still heals free, disclosed for M3).'
+  support_boundary: 'Named D33 placeholder constants in one table; per-kind rates come with M1 body properties. Paid inn rest and level-up healing are unchanged. A town tile adds nothing since divergence 2.360.'
 - id: PROG-132
   text: 'TCK-20261013-HEALTH-NEVER-RISES-ABOVE-MAX-HP-AT-THE-PATCH-WRITER: health never exceeds max_hp. The combat patch writer clamps every CombatUpdate to min(max_hp after the update, max(0, hp + hp_delta)), so a paid inn rest, a level-up or any other hp_delta writer cannot lift a body past its maximum (Mechanics Bible 01).'
   status: verified
@@ -1791,15 +1791,15 @@
   divergence_note: null
   support_boundary: "Recency of the last attacker is not recorded (no last_attacker_tick); a follow-up if testing or SimQ need it."
 - id: PROG-138
-  text: "TCK-20261122-TOWN-TILE-HEALING-IGNORES-STARVATION-SO-A-STARVING-BODY-IN-TOWN-NEVER-DIES: town-tile healing obeys the starving line (hunger 95): a living body on a town tile is healed 1 HP per town-resolution pass only while its hunger, after the same tick's accrual step, is below the line, so a starving body in town loses HP on the starvation schedule and gains none (Mechanics Bible 01 Staged Starvation D36, Natural Healing D42)."
+  text: "TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT: the ground of a town heals nobody: a hurt body on a town tile gains the hit points it would gain anywhere else, friend or enemy of the town, awake or at rest, at any town cadence (Mechanics Bible 01, natural healing). It replaces the town-tile heal and its starving gate."
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: "src/engine/town_resolution.py (Part A, _hunger_when_applied), src/engine/biological_needs.py (hunger_after_accrual, shared with src/engine/apply.py), src/engine/starvation.py (STARVING_LINE)."
+  v2_evidence: "src/engine/town_resolution.py (no entity update), src/engine/natural_healing.py (the only heal by time)."
   proof_type: regression
-  test_path: tests/unit/engine/test_town_heal_starvation_line.py
-  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.221.
-  support_boundary: "The paid bed (+5), the inn rest and the vitality AP are unchanged; whether they heal a starving body is an open designer question. The town heal does not slow while weakened."
+  test_path: tests/mechanic_scenarios/test_town_ground_heals_nobody.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.360.
+  support_boundary: "The paid bed (+5), the inn rest and the vitality AP are unchanged; whether they heal a starving body is an open designer question. A paid treatment by a healer is not built."
 - id: PROG-139
   text: "TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES: a body that dealt or took a damaging blow and is alive at the start of the tick its fight closes (fight_quiet_ticks with no blow, or every opponent dead, inactive or gone) gains fight XP, fight_xp_base x factor per counted opponent; the killer gains kill_xp_bonus x factor on top; factor = clamped level ratio x clamped species power band weight ratio, read from properties only (Mechanics Bible 01 Section 5 Combat Experience)."
   status: verified

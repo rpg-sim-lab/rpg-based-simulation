@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import fcntl
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -74,6 +75,7 @@ def _seat(root: Path, seat: str = PLANNER, **record: Any) -> None:
     full = {"seat": seat, "status": "working", "reason": "", "since": NOW.isoformat(), "last": "", "last_at": "",
             "asks": [], "transcript": "", **record}
     sb.write_json(sb.record_path(root, seat), full)
+    os.utime(sb.record_path(root, seat), (NOW.timestamp(), NOW.timestamp()))  # its age is judged against the write at NOW
 
 
 def _page(gh: FakeGh) -> dict:
