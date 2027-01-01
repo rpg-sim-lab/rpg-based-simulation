@@ -41,7 +41,7 @@ See [Feed modes](#feed-modes) below for when each feed path applies.
 flowchart LR
     Engine["Engine<br/>observability event bus"]
 
-    Engine --> InProcess["InProcessQualityFeed<br/><small>default — QueueDrainWorker<br/>thread, same process</small>"]
+    Engine --> InProcess["SimQ run observer<br/><small>default — QueueDrainWorker<br/>thread, same process</small>"]
     Engine --> Broker["BrokerQualityFeed<br/><small>production multi-process —<br/>Redis stream via RedisStreamConsumer</small>"]
 
     InProcess --> Hub["QualityHub<br/>.on_envelope()"]
@@ -64,7 +64,8 @@ flowchart LR
 SimQ is **on by default** in in-process mode. Each kernel given
 `STANDARD_RUN_OBSERVERS` builds its own `QualityHub` through the SimQ run observer; the FastAPI
 server publishes that hub, and `src/api/dependencies.py:get_quality_hub()` returns it. Events flow from the global
-observability queue through `InProcessQualityFeed → QualityHub.on_envelope()`.
+observability queue through the event recorder's drain worker → the SimQ run observer →
+`QualityHub.on_envelope()`.
 
 Check it's alive:
 
@@ -297,7 +298,7 @@ When a pillar drops to D or F, follow this path:
 
 ### In-process (default)
 
-The `InProcessQualityFeed` drains the global observability queue via a `QueueDrainWorker`
+The event recorder's `QueueDrainWorker` drains the observability queue into the SimQ run observer on a
 background thread. No external dependencies. Works in development and single-process deploys.
 
 ```bash

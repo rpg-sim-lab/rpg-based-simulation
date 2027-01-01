@@ -1,4 +1,4 @@
-"""Observers of a run: they receive each finished event envelope and are closed once at the end. The engine names none of them.
+"""Observers of a run: they receive each finished event envelope and are closed at shutdown. The engine names none of them.
 
 Whoever builds a kernel passes the factories; the kernel builds the observers when observability is not OFF."""
 from __future__ import annotations
@@ -25,10 +25,11 @@ class RunObserver(Protocol):
         """Take one finished event envelope, on the recorder's drain thread.
 
         The recorder waits at most 1 second for that thread at shutdown, so a slow batch can still arrive after ``close``:
-        a late call must not raise."""
+        a late call must not raise. All observers share that one thread and one bounded queue, so a slow one makes
+        events drop for all."""
 
     def close(self) -> None:
-        """Called once, after ``EventRecorder.shutdown()`` returned."""
+        """Called at each ``Kernel.shutdown()``, after ``EventRecorder.shutdown()`` returned; a repeated call must be harmless."""
 
 
 RunObserverFactory = Callable[[RunObserverContext], Optional[RunObserver]]
@@ -51,7 +52,7 @@ def build_run_observers(factories: Sequence[RunObserverFactory], context: RunObs
 
 
 def close_run_observers(observers: Sequence[RunObserver]) -> None:
-    """Close each observer once; one that raises is logged and the next is still closed."""
+    """Close each observer; one that raises is logged and the next is still closed."""
     for observer in observers:
         try:
             observer.close()

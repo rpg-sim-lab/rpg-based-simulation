@@ -1121,8 +1121,8 @@ class Kernel:
 
         self._worker_manager.shutdown()
 
-        # The recorder is shut down (drain thread stopped, last drain done) before an observer is closed, so an envelope
-        # in flight reaches it while its files are open (TCK-20260830-KERNEL-SHUTDOWN-PERSISTENCE-DRAIN-ORDERING-HAZARD).
+        # The recorder is shut down (drain thread joined for at most 1s, last drain done) before an observer is closed, so an
+        # envelope in flight reaches it while its files are open (TCK-20260830-KERNEL-SHUTDOWN-PERSISTENCE-DRAIN-ORDERING-HAZARD).
         if hasattr(self, "_event_recorder") and self._event_recorder:
             self._event_recorder.shutdown()
             workers_stopped += 1

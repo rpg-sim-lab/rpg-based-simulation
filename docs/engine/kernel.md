@@ -190,8 +190,8 @@ After shutdown, `shutdown_report()` returns a cached `ShutdownReport` with:
 
 **Run observers.** The kernel does not import the quality layer. It takes `run_observers`, a
 sequence of factories (`src/engine/run_observer.py`). When observability is not OFF it builds them
-in `Kernel.__init__`, hands each observer's `on_envelope` to the `EventRecorder`, and closes each
-observer once at shutdown. A failing `close` is logged and the next one still runs. A normal run
+in `Kernel.__init__`, hands each observer's `on_envelope` to the `EventRecorder`, and calls each
+observer's `close` at each `Kernel.shutdown()` (a repeated call must be harmless). A failing `close` is logged and the next one still runs. A normal run
 passes `STANDARD_RUN_OBSERVERS` (`src/observability/standard_run_observers.py`), which holds the
 SimQ observer; a kernel given none scores nothing.
 
