@@ -204,13 +204,13 @@ def _execute(repo, tmp_path, *more):
     return pb.main(["--root", str(repo), "--worktrees", "--execute", "--backup", str(tmp_path / "b.txt"), *more])
 
 
-@pytest.mark.parametrize("unsaved", ["data/runs/run_1/x.json", "notes/plan.txt", "reports/my_numbers.json"])
+@pytest.mark.parametrize("unsaved", ["data/runs/run_1/x.json", "notes/plan.txt", "reports/my_numbers.json", "tmp/other.log"])
 def test_an_ignored_file_that_is_no_cache_or_test_output_keeps_the_worktree(repo, tmp_path, unsaved):
-    (repo / ".gitignore").write_text("data/runs/\nnotes/\nreports/*\n__pycache__/\n")
+    (repo / ".gitignore").write_text("data/runs/\nnotes/\nreports/*\ntmp/*\n__pycache__/\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "ignore")
     path, sha = add_worktree(repo, "holds", "b-holds")
-    for rel in ("__pycache__/a.pyc", "reports/code_health/r.json"):
+    for rel in ("__pycache__/a.pyc", "reports/code_health/r.json", "tmp/config_change.log"):
         (path / rel).parent.mkdir(parents=True, exist_ok=True)
         (path / rel).write_text("x")
     prs = PrData({"b-holds": (sha,)}, frozenset())

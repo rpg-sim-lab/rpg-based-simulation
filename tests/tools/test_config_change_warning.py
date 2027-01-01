@@ -101,12 +101,12 @@ def test_settings_wires_exactly_one_config_change_hook_that_fails_open_and_never
 def test_the_wired_command_runs_from_the_repo_and_prints_the_warning(tmp_path):
     log = tmp_path / "c.log"
     env = {**os.environ, "CONFIG_CHANGE_WARNING_LOG": str(log)}
-    before = (_REPO / "tmp" / "config_change.log").stat().st_size if (_REPO / "tmp" / "config_change.log").exists() else None
+    before = ccw.default_log().stat().st_size if ccw.default_log().exists() else None
     done = subprocess.run(["bash", "-c", _wired_command()], input=json.dumps({"source": "project_settings", "file_path": "f"}),
                           capture_output=True, text=True, cwd=_REPO, env=env)
     assert done.returncode == 0 and "project_settings" in json.loads(done.stdout)["terminalSequence"]
     assert log.exists()
-    after = (_REPO / "tmp" / "config_change.log").stat().st_size if (_REPO / "tmp" / "config_change.log").exists() else None
+    after = ccw.default_log().stat().st_size if ccw.default_log().exists() else None
     assert after == before
 
 
@@ -119,3 +119,11 @@ def test_the_hook_is_registered_in_the_capability_envelope():
     lines = (_REPO / "registries" / "capability_envelope_registry.jsonl").read_text(encoding="utf-8").splitlines()
     values = {json.loads(line)["value"] for line in lines if line.strip() and json.loads(line)["field"] == "hooks"}
     assert f"ConfigChange||{_wired_command()}" in values
+
+
+def test_the_log_lies_in_the_state_folder_all_worktrees_share():
+    """It outlives the worktree it was written from."""
+    shared = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True,
+                            text=True, cwd=_REPO, check=True).stdout.strip()
+    assert ccw.default_log().parent == Path(shared) / "session-roles"
+    assert ccw.default_log().name.startswith("_")  # a folder scan for seats skips such names
