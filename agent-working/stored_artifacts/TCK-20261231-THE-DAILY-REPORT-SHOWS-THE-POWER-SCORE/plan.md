@@ -52,3 +52,4 @@ Under the pairs table of `daily_report_growth.py` add the sentence: "Full health
 - The settings are named `gap_ticks`, `equal_up_to` (1.2), `double` (2) and `watch_fewest`.
 - The watch line picks the kind with the largest share of such fights (among kinds with `watch_fewest` fights or more), then the largest count.
 - The record keeps one attacker per struck body and tick, so a helper whose every blow lands on the same tick as a partner's is not seen. Said in the runbook.
+- The fewest fights for the watch line is 20, not 10 (rpg-designer after the trial page).

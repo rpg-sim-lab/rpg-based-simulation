@@ -1,12 +1,12 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261231-THE-DAILY-REPORT-SHOWS-THE-POWER-SCORE
-phase: open
+phase: done
 date: 2026-12-31
-tags: []
+tags: [testing]
 ---
 
 # TCK-20261231-THE-DAILY-REPORT-SHOWS-THE-POWER-SCORE
@@ -15,7 +15,7 @@ tags: []
 The daily world report shows the power score
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -79,6 +79,9 @@ See the summary.
 ## Approach
 Side work, behind the planned changes of the game.
 
+## Durable state, lifecycle and clocks
+N/A: nothing durable changes in the game; the numbers live in one run's summary file.
+
 ## Revert Path
 Revert the pull request.
 
@@ -87,10 +90,14 @@ Revert the pull request.
 - The start event's tick is the blow row's tick (both the state after apply), so only an event on a fight's first tick is used.
 - Of two first blows in one tick, the first row of the record is taken as "began".
 - A helper whose every blow lands on the same tick as a partner's is not seen: the record keeps one attacker per struck body and tick.
-- Smaller choices are in plan.md, "Changes made while building". Not yet tried on a real run.
+- Smaller choices are in plan.md, "Changes made while building". Tried on a real run: see Test Summary.
 
 ## Test Summary
-Queued check not yet run.
+- Queued check q1413 on fde21e613: 431 passed, mypy clean. (q1401 before it: the formula test failed because it compared today's bodies with scores of the arena fights; the level-up rules changed after those fights. It now uses the stats recorded in them; all 30 recorded bodies give their written scores, at most 1 point off.)
+- Trial run of the daily batch on this branch, run 53094063520 (24 runs, game of f5b617053): every game number equals batch 53050047176; only `power`, run times and the size of the review records differ. It took no noticeable extra time (819 s against 807 s for all numbers of all runs).
+- Separate count from the raw records of batch 53050047176: 778 fights, the same as the new block.
+- The tables: 351 of 778 fights judged; the stronger won 108 of 108 at more than double, 20 of 21 between a fifth and double, 5 of 7 under a fifth.
+- Known limit: the weights come from fights before the level-up changes of #1509, #1512, #1514 and #1515. The page names their date and commit.
 
 ## Files Changed
 - `tools/test_architecture/nightly_batch_power.py`, `daily_report_power.py` (new)
@@ -100,4 +107,4 @@ Queued check not yet run.
 - `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
-Not started.
+The daily report has the part "How strong are they?" with the three tables. Trial page read by rpg-designer on 2027-01-01: fine, with one change, made here: a kind is named in the line "Most often against one more than twice as strong" only with 20 judged fights or more (was 10). The first daily batch after the merge prints the tables in the real report. A table that says nothing after three reports is dropped (rpg-designer).
