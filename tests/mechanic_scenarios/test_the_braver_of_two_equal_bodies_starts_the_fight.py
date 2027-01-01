@@ -1,7 +1,8 @@
 """TCK-20261227-THE-BRAVERY-TEST-CANNOT-TELL-ITS-LIMIT-FROM-CHANCE: of two bodies that differ only in bravery, the braver one starts the fight.
 
 One body and one foe of a people it may attack, 5 tiles apart by day on open ground with room to walk away, nobody hurt, full stamina. The foe neither steps nor
-strikes, so only the observer can start anything. The odds are the band gap the observer itself judges (``judge_power``), set by what it believes about the foe's kind.
+strikes, so only the observer can start anything. The odds are the band gap the observer itself judges (``judge_power``): the foe's true power and what the observer
+believes about its kind are set to the same band, as it judges by the belief before it has seen the foe and by the power after.
 WINNING     the foe is weaker: bravery 0 and bravery 1 both start.
 HOPELESS    the widest gap to a stronger foe: neither starts.
 IN BETWEEN  the gap where the game's own comparison (``beats_keeping_away``) answers bravery 0 and 1 differently, so a retune moves the gap and not the scene:
@@ -18,6 +19,7 @@ from typing import NamedTuple, Optional, Tuple
 import pytest
 
 from src.content import decision_settings as decision_settings_module
+from src.content.power_settings import band_of, power_settings
 from src.content.schema import COMMON_KNOWLEDGE_DANGER_LEVELS
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
@@ -32,6 +34,7 @@ from src.core.state import (
     RegionState,
 )
 from src.core.strategic import GoalKind, same_kind
+from src.domains.combat_engagement.power import true_power
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import beats_keeping_away
 from src.engine.power_judgement import judge_power
@@ -74,19 +77,32 @@ class _UnweightedRules(BidRules):
         object.__setattr__(self, "engage_motive_bravery_weight", 0.0)
 
 
-def _body(eid: int, kind: str, faction_id: str, x: float, *, bravery: float) -> EntityState:
+def _body(eid: int, kind: str, faction_id: str, x: float, *, bravery: float, atk: int = 20) -> EntityState:
     bucket = get_faction_semantics_service().get_legacy_faction_bucket(faction_id)
     body = (V2EntityBuilder(eid).kind(kind).location(x, HERE[1])
             .identity(faction=bucket, properties={"species_id": kind, "faction_id": faction_id}, personality=PersonalityComponent(bravery=bravery))
             .lifecycle(active=True).inventory(gold=0)
-            .combat(hp=100, max_hp=100, atk=20, def_stat=0, attack_range=1, alive=True, readiness=100.0).build())  # power band 1: room for a weaker foe and two stronger
+            .combat(hp=100, max_hp=100, atk=atk, def_stat=0, attack_range=1, alive=True, readiness=100.0).build())  # atk 20 is power band 1: room for a weaker foe and two stronger
     return replace(body, stamina=replace(body.stamina, current=body.stamina.max_stamina))
 
 
+def _foe(foe_kind: str, level: str) -> EntityState:
+    """A foe whose true power is in the band ``level`` names. Once the observer has seen it, it judges it by that power and no longer by its belief about
+    the kind, so the two must say the same."""
+    cuts = power_settings().band_cuts
+    rank = COMMON_KNOWLEDGE_DANGER_LEVELS.index(level)
+    edges = (0.0, *cuts, 2 * cuts[-1])
+    rest = true_power(_body(FOE, foe_kind, FACTION_OF[foe_kind], HERE[0] + APART, bravery=0.5, atk=0))  # what its health alone is worth
+    atk = max(1, round((edges[rank] + edges[rank + 1]) / 2 - rest))
+    foe = _body(FOE, foe_kind, FACTION_OF[foe_kind], HERE[0] + APART, bravery=0.5, atk=atk)
+    assert band_of(true_power(foe), cuts) == rank, f"no attack puts the foe in band {rank}: {true_power(foe)} against {cuts}"
+    return neither_steps_nor_strikes(foe)
+
+
 def _scene(kind: str, level: str, bravery: float) -> AuthoritativeState:
-    """The two bodies, the observer believing the foe's kind as dangerous as ``level`` says."""
+    """The two bodies, the foe as dangerous as ``level`` says, and the observer believing so of its kind."""
     side, foe_kind = SIDES[kind]
-    foe = neither_steps_nor_strikes(_body(FOE, foe_kind, FACTION_OF[foe_kind], HERE[0] + APART, bravery=0.5))
+    foe = _foe(foe_kind, level)
     me = _body(SUBJECT, kind, side, HERE[0], bravery=bravery)
     rating = LearnedRating("danger", species_of(foe), "hurt_by", START, level)
     me = replace(me, self_model=me.self_model.with_learned({rating.key: rating}))
