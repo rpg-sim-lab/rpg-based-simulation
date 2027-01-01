@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE
-phase: open
+phase: inprogress
 date: 2026-11-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body waiting on an occupied place can try another place that serves the same purpose
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
