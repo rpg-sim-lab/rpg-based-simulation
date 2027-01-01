@@ -35,7 +35,6 @@ from src.observability.config import ObservabilityConfig, ObservabilityMode
 from src.observability.reporting.artifact_repository import RunArtifactRepository
 from src.observability.review_record_rows import body_fields
 from src.platform.rng import DeterministicRNG
-from src.world.births import _fallback_genetics
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 from tests.helpers.chosen_fight import choosing, struck_by
@@ -82,7 +81,7 @@ def _stage(kernel) -> int:
     living = sorted((e for e in state.entities.values() if e.combat.alive and e.lifecycle.active), key=lambda e: e.id)
     wolves = [e for e in living if species_of(e) == MOTHER_KIND]
     mother, father = wolves[0], wolves[1]
-    pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=0, due_tick=0, litter_size=1, father_genetic_profile=_fallback_genetics(state, father))
+    pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=0, due_tick=0, litter_size=1, father_gift=father.lifecycle.birth_gift)
     mother = replace(mother, lifecycle=replace(mother.lifecycle, pregnancy=pregnancy))
     striker = next(e for e in living if e.kind == "human")
     victim = next(e for e in living if e.kind == "goblin")

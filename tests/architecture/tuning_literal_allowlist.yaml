@@ -42,7 +42,6 @@ rows:
 - {file: src/content_semantics/relation.py, symbol: RelationProjectionService.project_relation, value: 5.0, count: 2, class: unruled}
 - {file: src/core/active_goal_choice_trace.py, symbol: TIER5_WINNER_UTILITY_FLOOR, value: 20.0, count: 1, class: unruled}
 - {file: src/core/arrival.py, symbol: ARRIVAL_DISTANCE, value: 1.0, count: 1, class: unruled}
-- {file: src/core/builder.py, symbol: _WORLD_SEED_COMBO_STRIDE, value: 2147483647, count: 1, class: unruled}
 - {file: src/core/calendar.py, symbol: DAYS_PER_SEASON, value: 30, count: 1, class: unruled}
 - {file: src/core/calendar.py, symbol: NIGHT_END_TICK, value: 600, count: 1, class: unruled}
 - {file: src/core/calendar.py, symbol: NIGHT_START_TICK, value: 1800, count: 1, class: unruled}

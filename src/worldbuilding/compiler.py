@@ -7,6 +7,7 @@ import yaml
 from pathlib import Path
 from typing import Optional, Any, Dict, List, Set, Tuple
 
+from src.content_semantics.birth_talent import own_gift, with_birth_gift
 from src.platform.rng import DeterministicRNG
 from src.core.enums import Domain
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
@@ -808,7 +809,7 @@ class WorldCompiler:
                         .lifecycle(active=True)
                     )
                     builder = with_declared_content(builder, context, declared_species, pop_key)
-                    entities[next_entity_id] = builder.build()
+                    entities[next_entity_id] = with_birth_gift(builder.build(), own_gift(seed, next_entity_id))
                     if region.kind == "TOWN":
                         town_entity_ids.add(next_entity_id)
                     next_entity_id += 1

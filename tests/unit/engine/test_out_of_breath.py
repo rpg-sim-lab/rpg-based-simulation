@@ -7,14 +7,14 @@ from dataclasses import replace
 import pytest
 
 from src.content.body_states import is_out_of_breath, skills_barred
-from src.core.enums import Faction, ReasonCode
+from src.core.enums import Faction
 from src.core.state import StaminaComponent, StatusEffectState
 from src.core.updates import EntityUpdate, StaminaUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.blow_choice import blows_ready, known_blows
 from src.engine.body_states import held_pace
 from src.engine.combat import CombatResolutionSystem
-from src.engine.legality import LegalityServiceV2
+from src.engine.rpg_depth import StaminaService
 from src.observability.event_extractor import EventExtractor
 from tests.helpers.entities import make_entity, make_state
 
@@ -101,4 +101,4 @@ def test_no_skill_is_offered_or_legal_while_out_of_breath(held):
     offered = [blow.skill.id for blow in blows_ready(known_blows(body), state, body, target) if blow.skill]
 
     assert offered == ([] if held else [SKILL])
-    assert LegalityServiceV2.verify_skill_legality(body, SKILL, state) == ((False, ReasonCode.ACTION_EXHAUSTION) if held else (True, ReasonCode.LEGAL))
+    assert StaminaService.body_can_use_skill(body, 1) is not held, "the check a strike makes when it lands"

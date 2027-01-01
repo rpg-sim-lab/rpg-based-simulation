@@ -403,12 +403,12 @@ def test_the_evolution_step_hands_on_the_worlds_seed():
     assert got[0] != got[1] and any(points != unseeded for points in got), (got, unseeded)
 
 
-def test_the_role_changes_the_skills_and_not_the_points(bravery_alone):
+def test_the_role_changes_neither_the_skills_nor_the_points(bravery_alone):
     hero = _level_up(_body("human", 0.9, EntityRole.HERO))
     other = _level_up(_body("human", 0.9, EntityRole.GUARD))
     assert _points(hero) == _points(other) == (4, 2, 2, 2, 1, 1)
     assert hero.identity.unspent_ap_delta == other.identity.unspent_ap_delta == 0
-    assert hero.identity.learned_skills == ["power_strike"] and other.identity.learned_skills == []
+    assert hero.identity.learned_skills == other.identity.learned_skills == ["power_strike"]
 
 
 def test_three_levels_at_once_give_three_times_the_split(bravery_alone):

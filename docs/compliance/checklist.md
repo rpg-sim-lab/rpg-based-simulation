@@ -3118,14 +3118,14 @@ These items are appended rather than replacing existing checklist items. They ar
 - [x] PROG-074: Skill definition includes type/category. <!-- ID: PROG-074 SOURCE: src/engine/rpg_depth.py TEST: tests/integration/pipeline/test_combat_legality_matrix.py PROOF: unit -->
 - [x] PROG-075: Skill definition includes target rule. <!-- ID: PROG-075 SOURCE: src/engine/rpg_depth.py TEST: tests/integration/pipeline/test_combat_legality_matrix.py PROOF: unit -->
 - [x] PROG-076: Skill definition includes range where relevant. <!-- ID: PROG-076 SOURCE: src/engine/rpg_depth.py TEST: tests/integration/pipeline/test_combat_legality_matrix.py PROOF: unit -->
-- [x] PROG-077: Skill definition includes cost/cooldown where relevant. <!-- ID: PROG-077 SOURCE: src/engine/legality.py TEST: tests/integration/pipeline/test_combat_legality_matrix.py PROOF: unit -->
+- [x] PROG-077: Skill definition includes cost/cooldown where relevant. <!-- ID: PROG-077 SOURCE: src/engine/domain/skill_actions.py TEST: tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py PROOF: unit -->
 - [x] PROG-078: Physical skill scaling is defined. <!-- ID: PROG-078 SOURCE: src/engine/rpg_depth.py TEST: tests/integration/pipeline/test_combat_legality_matrix.py PROOF: unit -->
 - [x] PROG-079: Magical skill scaling is defined. <!-- ID: PROG-079 SOURCE: src/engine/rpg_depth.py TEST: tests/integration/pipeline/test_combat_legality_matrix.py PROOF: unit -->
 - [x] PROG-080: Elemental skill scaling is defined. <!-- ID: PROG-080 SOURCE: src/engine/rpg_depth.py TEST: tests/integration/pipeline/test_combat_legality_matrix.py PROOF: unit -->
 - [x] PROG-081: Hybrid skill scaling is defined. <!-- ID: PROG-081 SOURCE: src/engine/rpg_depth.py TEST: tests/integration/pipeline/test_combat_legality_matrix.py PROOF: unit -->
 - [x] PROG-082: Skill scaling uses effective stats, not raw stats, where intended. <!-- ID: PROG-082 SOURCE: src/engine/rpg_depth.py TEST: tests/integration/pipeline/test_combat_legality_matrix.py PROOF: unit -->
 - [x] PROG-083: Passive skills apply through defined modifier path. <!-- ID: PROG-083 SOURCE: src/engine/rpg_depth.py TEST: tests/integration/pipeline/test_authoritative_apply.py PROOF: unit -->
-- [x] PROG-084: Active skills require legality checks before applying effects. <!-- ID: PROG-084 SOURCE: src/engine/legality.py TEST: tests/integration/pipeline/test_combat_legality_matrix.py PROOF: unit -->
+- [x] PROG-084: Active skills require legality checks before applying effects. <!-- ID: PROG-084 SOURCE: src/engine/domain/skill_actions.py TEST: tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py PROOF: unit -->
 - [x] PROG-085: Class selection or assignment is explicit. <!-- ID: PROG-085 SOURCE: src/core/builder.py TEST: tests/unit/core/test_state_serialization.py PROOF: unit -->
 - [x] PROG-086: Class starting gear is data-driven or documented. <!-- ID: PROG-086 SOURCE: src/systems/world_systems/generator.py TEST: tests/unit/world/test_generator_determinism.py PROOF: unit -->
 - [x] PROG-087: Class skill unlocks are deterministic. <!-- ID: PROG-087 SOURCE: src/engine/apply.py TEST: tests/unit/progression/test_leveling.py PROOF: unit -->

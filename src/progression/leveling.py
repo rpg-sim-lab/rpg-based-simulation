@@ -44,11 +44,6 @@ class LevelingService:
         return IdentityUpdate(evolution_points_delta=xp_gain)
 
     @staticmethod
-    def get_unlocked_skills(level: int, settings: Optional[ProgressionSettings] = None) -> list[str]:
-        """Returns skills that unlock at a specific level (skill_unlocks, data/content/progression/progression_settings.yaml)."""
-        return list(_settings(settings).skill_unlocks.get(level, ()))
-
-    @staticmethod
     def recalculate_combat_stats(
         attributes: AttributeComponent,
         equipment: Optional[EquipmentComponent] = None,

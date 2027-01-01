@@ -21,12 +21,13 @@ from src.content.progression_settings import (
 )
 from src.content.repository import CatalogRepository, check_points_a_level
 from src.content.settings_schema import PROGRESSION_SETTINGS_ID
+from src.content_semantics.level_points import level_points
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, EntityState
 from src.core.updates import EntityUpdate, IdentityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.evolution import EvolutionSystem
-from src.engine.level_up_choice import choose_level_up_growth, level_points
+from src.engine.level_up_choice import choose_level_up_growth
 from src.progression.leveling import LevelingService
 from tests.helpers.level_up import settings_with_only, settings_with_two_closed
 

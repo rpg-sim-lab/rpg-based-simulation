@@ -44,6 +44,7 @@ def _make_entity(entity_id: int, level: int, alive: bool) -> MagicMock:
     e.identity.evolution_points = 0
     e.identity.faction = 1
     e.lifecycle.active = alive
+    e.lifecycle.birth_gift = None   # a body with no birth gift: a bare MagicMock's rank is no known rank, and the rebuild refuses it
     e.social.public_reputation = 1.0
     e.equipment.slots = {}
     e.equipment.durability = {}

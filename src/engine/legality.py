@@ -1,5 +1,5 @@
 # Compliance IDs: API-003, COMBAT-002, COMBAT-003, COMBAT-016, COMBAT-030, COMBAT-031, COMBAT-033, COMBAT-036, WORLD-118, WORLD-160, WORLD-170, WORLD-171, WORLD-172, WORLD-173
-# Compliance IDs: COMB-001, COMB-002, COMB-004, COMB-005, COMB-108, COMB-121, COMB-197, COMB-198, COMB-217, COMB-218, COMB-253, COMB-256, COMB-257, COMB-258, COMB-259, COMB-260, COMB-261, COMB-262, COMB-266, PROG-077, PROG-084, SOC-185
+# Compliance IDs: COMB-001, COMB-002, COMB-004, COMB-005, COMB-108, COMB-121, COMB-197, COMB-198, COMB-217, COMB-218, COMB-253, COMB-256, COMB-257, COMB-258, COMB-259, COMB-260, COMB-261, COMB-262, COMB-266, SOC-185
 # Compliance IDs: COMB-108, COMB-121
 # src/engine/legality.py
 from __future__ import annotations
@@ -7,8 +7,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.content.blow_settings import full_readiness
-from src.content.body_states import skills_barred
-from src.content.skills import skill_row
 from src.content.terrain_cost import (
     DEFAULT_TERRAIN_ID,
     terrain_gives_cover,
@@ -329,33 +327,6 @@ class LegalityServiceV2:
         if not LegalityServiceV2.has_line_of_sight(attacker.navigation.position, target_pos, state_or_context):
             return False, ReasonCode.LOS_OBSTRUCTED
 
-        return True, ReasonCode.LEGAL
-
-    @staticmethod
-    def verify_skill_legality(
-        actor: EntityState,
-        skill_id: str,
-        state: AuthoritativeState
-    ) -> Tuple[bool, ReasonCode]:
-        """
-        Pillar 8: Skill Execution Law.
-        Skills require cost and cooldown verification.
-        Logic ID: PROG-077 (Skill definition includes cost/cooldown)
-        Logic ID: PROG-084 (Active skills require legality checks)
-        """
-        # 1. Learned check
-        if skill_id not in actor.identity.learned_skills:
-            return False, ReasonCode.SKILL_NOT_LEARNED
-            
-        # 2. Cooldown check
-        if actor.identity.cooldowns.get(skill_id, 0) > 0:
-            return False, ReasonCode.SKILL_ON_COOLDOWN
-            
-        # 3. Cost check
-        skill = skill_row(skill_id)
-        if skills_barred(actor) or (skill and actor.stamina.current < skill.cost):
-            return False, ReasonCode.ACTION_EXHAUSTION
-            
         return True, ReasonCode.LEGAL
 
     @staticmethod

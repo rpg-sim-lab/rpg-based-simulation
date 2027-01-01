@@ -6,7 +6,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from src.content.repository import CatalogRepository, SkillUnlockError
+from src.content.repository import CatalogRepository
+from src.content.skill_checks import SkillUnlockError
 from src.content.skills import SkillRow, SkillsError, active_skill, skill_row
 from src.core.skills import SkillCategory, SkillEffect
 from src.core.state import AttributeComponent

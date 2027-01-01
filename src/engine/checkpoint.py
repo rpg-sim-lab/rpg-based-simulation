@@ -30,7 +30,8 @@ if TYPE_CHECKING:
 # v6 (TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR): v5 without the dormant cognition and social fields; nothing else changed, so a v6 digest is not comparable with a v5 one.
 # v7 (TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS): v6 with the social stratum's seven per-creature keys replaced by `cards`; nothing else changed, so a v7 digest is not comparable with a v6 one.
 # v8 (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING): v7 without the entity's `interaction` key and with `action` always present (null when idle); nothing else changed, so a v8 digest is not comparable with a v7 one.
-PROOF_DIGEST_SCHEME = "flat-sha256-v8"
+# v9 (TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND): v8 with two keys renamed, `lifecycle.genetic_profile` to `birth_gift` and `pregnancy.father_genetic_profile` to `father_gift`; nothing else changed, so a v9 digest is not comparable with a v8 one.
+PROOF_DIGEST_SCHEME = "flat-sha256-v9"
 
 # With `replay_digest_every_tick` off, an audit_mode run hashes the state at tick 0 (`RUN_START`) and at every multiple of this many ticks; a live run hashes only at the end
 # (PERF-D5 amendment 2026-11-29). Counted in tick numbers, never the wall clock. TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.

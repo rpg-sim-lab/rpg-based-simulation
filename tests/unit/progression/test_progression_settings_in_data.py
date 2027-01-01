@@ -23,6 +23,7 @@ from src.content.progression_settings import (
 )
 from src.content.repository import CatalogRepository, KindWordError, check_kind_words
 from src.content.settings_schema import ProgressionSettingsDefinition
+from src.content.skills import Offer, level_offers
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction, LevelUpReason
 from src.core.state import AuthoritativeState
@@ -73,7 +74,7 @@ def changed(catalog, monkeypatch):
                          "push": {**{reason: {a: row[a] for a in ("strength", "vitality")} for reason, row in values["level_up_choice"]["push"].items()},
                                   "temperament": {"strength": 0.2, "vitality": -0.2}}},
         attribute_gain_per_level={"vitality": 6, "strength": 4, "endurance": 9},
-        skill_unlocks={2: ["changed_skill"]},
+        skill_unlocks={2: ["swift_reflexes"]},
     )
     record = ProgressionSettingsDefinition(**values)
     proxy = _Proxy(catalog, record)
@@ -251,8 +252,8 @@ def _body(entity_id, *, role, faction, level=1, points=0, hp=100, x=0.0, kind="g
 def test_the_curve_and_the_skill_table_follow_the_record(changed):
     assert LevelingService.get_xp_required(4) == int(200 * (4 ** 1.5))
     assert LevelingService.get_xp_required(0) == 7
-    assert LevelingService.get_unlocked_skills(2) == ["changed_skill"]
-    assert LevelingService.get_unlocked_skills(5) == []
+    assert level_offers(1, progression_settings()) == ()
+    assert level_offers(5, progression_settings()) == (Offer("swift_reflexes", "level"),)  # offered from level 2 on
 
 
 def _evaluate(entity, xp):
@@ -269,7 +270,7 @@ def test_evolution_follows_the_record(changed):
     assert hero.identity.unspent_ap_delta == 0
     # a human (medium wits, the general number of points) of bravery 0: of 6 + 4 = 10 points, weights 4 x (1 - 0.2) and 6 x (1 + 0.2) give strength 3 and vitality 7
     assert (hero.attributes.vitality_delta, hero.attributes.strength_delta, hero.attributes.endurance_delta) == (2 * 7, 2 * 3, 2 * 9)
-    assert list(hero.identity.learned_skills) == ["changed_skill"]
+    assert list(hero.identity.learned_skills) == ["swift_reflexes"]
     assert hero.combat.hp_delta == 0   # a level writes no health of its own (divergence 2.323)
     monster = _evaluate(_body(2, role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, kind="human"), xp)
     attrs = monster.attributes
