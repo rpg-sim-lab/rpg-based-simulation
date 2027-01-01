@@ -225,7 +225,6 @@ def _none_on_unbound_group(state: Any, owner: Any) -> None:
 
 _GROUP_RULING = "rpg-designer 2026-11-01, checkpoint restore (TCK-20261031-A-PAIR-RE-FORMS-AND-LEAVES-A-GROUP-EVERY-TWO-TICKS)"
 
-# F3 (2.155): a pre-F3 state never lodged anyone, so the field is None. ``beds`` is content (per building spec) that a restore cannot reach: refuse.
 def _own_reach(state: Any, owner: Any) -> int:
     """The own reach of the body that carries ``owner``. Its reach (``range``) and ``readiness_speed`` are worked out here too, once, by the function a change of gear uses
     (``SkillScalingService.get_effective_stats``), so that what it holds and what hurts it count as they do there. A body of no known archetype starts from reach 1."""
@@ -260,6 +259,7 @@ FIELD_RULES: List[FieldRule] = [
     # After the task row, which fills the slot this one reads.
     FieldRule("place", _contract_tasks, "place", fill=lambda state, owner: None, ruling="TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED: a task that predates the told place named none; None is exactly that state", record="ContractTask"),
     FieldRule("agreed_tasks", _strategics, "agreed_tasks", fill=lambda state, owner: {}, ruling="TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED: a state that predates the helper's entry had taken on no task", record="StrategicComponent"),
+    # F3 (2.155): a pre-F3 state never lodged anyone, so the field is None. ``beds`` is content (per building spec) that a restore cannot reach: refuse.
     FieldRule("lodged_in", _navigations, "lodged_in", fill=lambda state, owner: None, ruling="2.155: a state that predates lodging lodged no one", record="NavigationComponent"),
     # PERC-02 (2.210): a state that predates the step clock never recorded a step, so the body reads still until it steps; None is exactly that state.
     FieldRule("last_moved_tick", _navigations, "last_moved_tick", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, PERC-02: a state that predates the step clock recorded no step", record="NavigationComponent"),
@@ -297,9 +297,9 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("holder", _place_signs, "holder", fill=lambda state, owner: None, ruling="TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS (plan v2 PR B, rpg-planner's design-fit reply): a sign that predates the holder recorded none; None (not known) is exactly that state", record="PlaceSign"),
     FieldRule("told", _known_places, "told", fill=lambda state, owner: None, ruling="TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS: a state that predates told places had seen every place it knew, or known it from the start", record="KnownPlace"),
     FieldRule("swept_cells", _spatial_memories, "swept_cells", fill=lambda state, owner: {}, ruling="owner #1045 7509610684 (S2a package v2: swept_cells, the durable field): a state that predates the cell rule had swept no cell", record="SpatialMemory"),
-    # 2.270: a state that predates the approach memory had remembered no quarry distance, so None is exactly that state.
     # Item 8 stage 8b: a state that predates the guild record had no guild and no membership, so an empty mapping is exactly that state.
     FieldRule("guilds", _state_itself, "guilds", fill=lambda state, owner: {}, ruling="owner #1093 7740529631 (item 8 stage 8b): a state that predates the guild record held no guild", record="AuthoritativeState"),
+    # 2.270: a state that predates the approach memory had remembered no quarry distance, so None is exactly that state.
     FieldRule("approach", _tasks, "approach", fill=lambda state, owner: None, ruling="rpg-planner ruling 2 on the held-pursuit plan (owner #1093 7705100833): a state that predates the approach memory held none", record="TaskComponent"),
     # 2.361: a memory from before the count starts its smallest distance at the remembered one, with nothing counted. After the "approach" rule, which gives an older task its None.
     FieldRule("nearest", _approaches, "nearest", fill=lambda state, owner: owner.distance, ruling="TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND (rpg-planner plan 'a chase works', change 2): the remembered distance is the smallest one known", record="ApproachMemory"),

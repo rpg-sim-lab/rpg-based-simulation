@@ -174,8 +174,8 @@ def _other_maker_lines(catalog: CatalogRepository) -> Iterator[str]:
     yield f"builder default (compiler without a context, scenario and campaign runners): {_told(V2EntityBuilder(1).kind('human').build())}"
 
 
-def test_the_table_of_ordinary_blows_is_unchanged(catalog: CatalogRepository, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The table is what it was before the rows of normal attacks."""
+def test_the_table_of_ordinary_blows_matches_the_recorded_one(catalog: CatalogRepository, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each line that differs from the recorded table is a changed ordinary blow; a line moves there only when a change means it to."""
     monkeypatch.setattr(LegalityServiceV2, "verify_attack_legality", staticmethod(lambda *a, **k: (True, None)))  # who may strike whom is not in the table
     lines = [*_archetype_lines(catalog), *_class_lines(catalog), *_life_lines(catalog), *_other_maker_lines(catalog)]
     expected = TABLE.read_text(encoding="utf-8").splitlines()

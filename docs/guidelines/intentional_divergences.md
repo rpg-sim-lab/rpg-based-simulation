@@ -4714,7 +4714,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: every ordinary blow was the same physical blow, reach came from the stat profile, and the attack names in the data were read by nothing.
 - **New Behavior**: the weapon type in the hand and the archetype's one special attack give the ordinary blow's sort, strength, reach and pace; the gear choice weighs a weapon by what that blow would do; the records name the attack that landed.
 - **Rationale**: **Unified**.
-- **Limits**: the shipped rows keep every reach, damage and time between blows as before, and no special attack differs from the basic blow. Area blows strike with the plain physical attack.
+- **Limits**: the shipped rows of this change kept every reach, damage and time between blows as before, and no special attack differed from the basic blow; 2.366 changed both. Area blows strike with the plain physical attack.
 - **Verification**: `tests/unit/content/test_normal_attack_table.py`, `tests/mechanic_scenarios/test_the_weapon_in_the_hand_decides_the_normal_attack_through_kernel.py`.
 
 ### 2.365 A Kind Strikes In Its Own Way (ch01 "Level Up Rewards", ch02 "Skill Blows"; owner #1093 8122652005, 8120809778, 8142743587; TCK-20261229-KINDS-STRIKE-IN-THEIR-OWN-WAY)

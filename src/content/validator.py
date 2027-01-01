@@ -426,7 +426,7 @@ class CatalogValidator:
                     target_id=arch_id,
                     filename="entities/entity_archetypes.yaml"
                 ))
-            # Check combat profile
+            # Check the special attack
             if arch.special_attack not in {None, *self.repo.normal_attacks}:
                 issues.append(ValidationIssue(
                     severity="ERROR",
