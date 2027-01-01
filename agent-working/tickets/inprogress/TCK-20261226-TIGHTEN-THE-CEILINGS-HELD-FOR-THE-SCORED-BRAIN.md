@@ -82,6 +82,7 @@ Re-run `tighten` on current main with an empty or near-empty hold list, then set
 Revert the commit; the earlier ceilings come back.
 
 ## Implementation Notes
+**2027-01-02, parked** before the scan; no ceiling has changed yet. The next start merges the then current main, asks rpg-planner and rpg-planner-ubuntu again for files under unmerged work (the list below is from today), and then goes on with plan.md, step 0.4.
 **2027-01-02, base and hold list.** Base: main a70e81f1a. 133 files keep main's ceilings, because unmerged RPG work changes them or may (asked: rpg-planner, rpg-planner-ubuntu; open PR #1543); the list is `hold.txt` in the stored artifacts. This change merges after #1543.
 
 ## Test Summary
