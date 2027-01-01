@@ -37,15 +37,23 @@ A hungry body with coin that knows no inn walks at dusk to the nearest known tow
 
 ## Scope
 1. Show on a trace why the body stays: that it waits for light is read in the source, not seen.
-2. Build the rule rpg-designer gives for it.
+   If the trace shows another cause, stop and ask rpg-designer.
+2. Build rpg-designer's rule (2027-01-01, read on main after #1539, nothing run): **a search that cannot go on now is no way, so the body does what else it would do at that hour, and searches on when it can see.**
+   1. A search closed for darkness ends its leg and its hold. With no open step the hunger goal offers nothing and keeps no project alive; sleep, rest and the others bid as always. At dusk the body looks for a bed or a resting tile, never a door tile.
+   2. At first light the search opens again by itself, by the same test as today.
+   3. Starving stays as it is: from the night line the body searches in the dark at its short reach. No new line, and no better sight in a town (#1093 7651419538).
+   4. A place helps only with what the body lacks. For a body that can already pay for a meal, `_can_help_now` is true only for a place that serves a meal or whose sign it has not read; no sale and no shift helps it.
+   5. The look at a known town stays, as a look: standing there without seeing an inn, that cell is searched and the next unswept cell is the target.
 
 ## Out of Scope
-A visit that the place refuses (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE).
+A visit that the place refuses (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE). Asking somebody the way (TCK-20261228-ONE-BODY-TELLS-ANOTHER-OF-ONE-PLACE-FACE-TO-FACE). No new record, no new number.
 
 ## Acceptance Criteria
 - [ ] The cause is shown on a trace before the change.
 - [ ] rpg-designer's rule is written in the Bible.
-- [ ] Real kernel, two kinds: the same start at dusk, and the body does not stand for hours at a place that gives no meal. Control: the same start in the morning.
+- [ ] Real kernel, human and goblin, coin in hand, a shop known and no inn, start at dusk: never more than 100 ticks awake on one tile for hunger, sleeps or rests away from the door, finds the inn in the morning and eats. Control 1: the same start in the morning. Control 2: starving, it searches at night.
+- [ ] Unit: a body that can pay and has spare goods does not choose a shop for food.
+- [ ] After the merge, in the daily world report: long stands on hunger at night. Wrong if more bodies starve because they now sleep hungry.
 
 ## Related Tickets
 - TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE (found on the way; changes the first step of the same search)
@@ -62,7 +70,7 @@ agent-working/stored_artifacts/TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LO
 `src/ai/goals/opening_steps.py` (the search step and its first target), `src/engine/search_cells.py`
 
 ## Assumptions / Open Questions
-The waiting for light is read, not seen. The rule is rpg-designer's.
+The waiting for light is read, not seen. rpg-designer also reads that spare goods make a shop "helpful" to a body with 284 coin; not run.
 
 ## Durable state, lifecycle and clocks
 None expected.
