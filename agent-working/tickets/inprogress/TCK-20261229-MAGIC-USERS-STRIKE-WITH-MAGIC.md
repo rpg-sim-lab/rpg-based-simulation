@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC
-phase: open
+phase: inprogress
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Mages cast, guards slash: the first special attacks
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
