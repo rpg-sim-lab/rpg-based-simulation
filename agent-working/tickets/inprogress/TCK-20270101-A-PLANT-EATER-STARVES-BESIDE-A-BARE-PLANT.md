@@ -77,9 +77,17 @@ First the trace, then the comparison that exists.
 Revert the pull request.
 
 ## Implementation Notes
+- Decided (rpg-designer, 2027-01-02): a bare plant ends the visit; no wait-or-go comparison, so the control "it stays when the other plant is farther than the wait" is dropped.
+- Decided: the end check is `hunger_way_closed` in `src/ai/goals/live_record_route.py`, beside `errand_record_closed`; the step counts as a node step only when the remembered node stands at the step's tile, because a building and a node can share a number.
+- Seen failing before the change: on both kinds the body stayed on the bare plant (hunger rising, never at the other one).
+- Tried: a goblin control with 20 charges ran the plant dry by gathering; the control plant now has 500.
+- Left: Bible ch04 and parity (plan step 3); carcass targets were not probed. Moved world pins: none measured (no long run).
 
 ## Test Summary
+`tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py` (small plant eater and goblin; control with plenty of charges) and `tests/unit/ai/test_hunger_way_closed.py`: 10 passed. The hunger and search test files of the investigation: green.
 
 ## Files Changed
+- `src/ai/goals/live_record_route.py`, `src/systems/strategic_systems/intelligence.py`
+- the two test files above
 
 ## Completion Summary

@@ -28,9 +28,11 @@ from src.core.strategic import (
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
+    ProjectEnd,
     ProjectKind,
     ProjectState,
     ProjectStatus,
+    end_record,
     ended_blocker_stamps,
     is_live_project,
     is_resting_step,
@@ -45,6 +47,7 @@ from src.core.updates import StrategicUpdate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.errand_ways import way_has_offer
 from src.engine.ground_walk import ground_remains
+from src.engine.known_places import known_place
 from src.engine.lesson import stands_by_teacher
 from src.engine.news import can_ask, nothing_to_tell
 from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held
@@ -68,6 +71,20 @@ class LiveRecordRoute:
 def errand_record_closed(state: Any, body: EntityState, project: ProjectState) -> Optional[ProjectState]:
     """``strategy.errand.errand_closed`` with the engine reads, which the strategic pass may not import."""
     return errand_closed(state, body, project, world=_ERRAND_WORLD)
+
+
+def hunger_way_closed(body: EntityState, project: ProjectState, current_tick: int) -> Optional[ProjectState]:
+    """A hunger project whose own way closed, ended ``ABANDONED`` / ``PLACE_GONE``, or None: its target is a plant or other node the body itself remembers as not open. A body does not know how long
+    a bare plant stays bare, so it does not wait; its memory of the plant keeps it from choosing it again. A node it no longer remembers, a building, a carcass and a living target are left as they are."""
+    if str(getattr(project.kind, "value", project.kind)) != "hunger":
+        return None
+    active = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    if active is None or active.target_entity_id is not None or active.target_position is None:
+        return None
+    node = known_place(body, f"node:{active.target}")  # a building's id can equal a node's: the place says which the step is for
+    if node is None or node.seen_state.open or tuple(node.position) != tuple(active.target_position):
+        return None
+    return end_record(project, ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE, current_tick)
 
 
 def _earn_objective(state: Any, objective: Any, candidate_target_id: Any) -> bool:
