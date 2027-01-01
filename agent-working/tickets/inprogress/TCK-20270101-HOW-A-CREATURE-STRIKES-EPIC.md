@@ -31,7 +31,7 @@ A one-time trial of a bundle (rpg-private#2 8272353023): changes on the same cod
 
 ## Scope
 One branch, one commit or more per ticket, in this order:
-1. The founders' traits, the first part of TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR.
+1. TCK-20270101-FOUNDERS-CARRY-THE-TRAITS-OF-THEIR-ARCHETYPE: the founders' traits.
 2. TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK: the shared core.
 3. TCK-20261229-KINDS-STRIKE-IN-THEIR-OWN-WAY.
 4. TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC.
