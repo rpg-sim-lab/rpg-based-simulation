@@ -69,7 +69,7 @@
   power: 2.0
   cost: 25
   cooldown: 60
-  range: 1
+  range: 4
   requires:
     - {wits: "medium"}
     - {trait: "magic_sensitive"}

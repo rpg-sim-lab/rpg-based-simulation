@@ -38,11 +38,12 @@ def _body(catalog: CatalogRepository, archetype_id: str) -> EntityState:
     return ArchetypeEntityFactory().build_entity(1, contract, EntitySpawnContext(position=(5.0, 5.0)), 42)
 
 
-def test_the_magic_attack_of_every_archetype_is_what_it_was() -> None:
-    """The number written down before own magic."""
+def test_the_magic_attack_of_every_archetype_is_its_profile_s_own_magic_and_half_its_intelligence() -> None:
+    """10.5 for an ordinary body; the full magic users, the spirit and the dragon have more of their own (TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC)."""
     catalog = _catalog(REAL)
     got = {archetype_id: attack_of(_body(catalog, archetype_id), MAGIC) for archetype_id in catalog.entity_archetypes}
-    assert got == dict.fromkeys(catalog.entity_archetypes, 10.5)
+    more = dict.fromkeys(("arcane_mage", "moon_cult_sorcerer", "lizardfolk_shaman"), 13.5) | {"spirit_guardian": 14.5, "dragon_cult_champion": 24.5}
+    assert got == dict.fromkeys(catalog.entity_archetypes, 10.5) | more
 
 
 def _content_with(tmp_path: Path, file: str, edit: Callable[[list], None]) -> Path:

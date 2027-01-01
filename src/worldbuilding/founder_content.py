@@ -5,7 +5,7 @@ import logging
 from typing import Any, Iterator, Optional, Sequence, Tuple
 
 from src.content.life_stages import stamp_founder_life
-from src.content.skills import natural_offers, skills_at_the_start
+from src.content.skills import birth_offers, skills_at_the_start
 from src.core.state import ItemStack
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,8 @@ def with_declared_content(builder: Any, context: Any, declared_species: Optional
     """The start of its life, its traits, its inventory and the skills it begins with, as declared."""
     stamp_founder_life(builder, declared_species, f"compile of population '{population_id}'")
     if declared_species:
-        builder = builder.begins_with_skills(skills_at_the_start(declared_species, natural_offers(declared_species)))
+        archetype_id = getattr(context.entities.get(population_id), "archetype_id", None)
+        builder = builder.begins_with_skills(skills_at_the_start(declared_species, birth_offers(declared_species, archetype_id)))
     return _with_declared_inventory(builder, context, population_id)
 
 

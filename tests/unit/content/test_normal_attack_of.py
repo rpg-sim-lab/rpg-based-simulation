@@ -46,7 +46,7 @@ def _special_for_sword_and_axe(monkeypatch: pytest.MonkeyPatch, archetype_id: st
 
 
 def test_the_special_attack_is_used_only_with_a_weapon_type_its_row_lists() -> None:
-    assert _names(_body("arcane_mage")) == {"none": "arcane_bolt", "sword": "sword_blow", "axe": "axe_blow", "staff": "staff_blow"}
+    assert _names(_body("arcane_mage")) == {"none": "fists", "sword": "sword_blow", "axe": "axe_blow", "staff": "arcane_bolt"}
 
 
 def test_a_body_without_a_special_attack_has_the_basic_blows() -> None:

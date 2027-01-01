@@ -459,6 +459,7 @@ class EntityArchetypeDefinition(CatalogBaseDefinition):
     drive_profile: str = Field(..., description="Referenced DriveProfileDefinition ID")
     inventory_profile: str = Field(..., description="Referenced InventoryProfileDefinition ID")
     skill_profile: Optional[str] = Field(None, description="Referenced SkillProfileDefinition ID")
+    starting_skills: List[str] = Field(default_factory=list, description="Referenced SkillDefinition IDs a body of this archetype begins with; it must meet their requirements")
     traits: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
     defend_weight: float = Field(..., ge=0.0, le=1.0, description="How strongly a body of this archetype stands for its side: answers a reported attack, and fights a body whose only offence is that it attacked its side (0 = it does neither)")

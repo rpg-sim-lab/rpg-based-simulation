@@ -1,6 +1,7 @@
-# The normal attacks (TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK).
+# The normal attacks (TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK, TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC).
 # A basic row per weapon type, for anybody. A special row is what a body has from what it is: its archetype names at most one (special_attack).
-# A row with no range reaches as far as the weapon. The special rows here only keep the reach a body has by itself today.
+# A row with no range reaches as far as the weapon. A magical row starts from magic attack (the stat profile's own_magic plus attributes) and meets magic defence;
+# its strength holds only the character of the attack. A staff without a special attack for it is a club. Paces other than 1 wait until eating has left the readiness bar.
 
 - id: "fists"
   display_name: "Fists"
@@ -53,6 +54,7 @@
   weapon_types: ["staff"]
   special: false
   sort: "physical"
+  range: 1
   strength: 1.0
   pace: 1.0
   damage_tags: ["physical", "blunt"]
@@ -67,23 +69,72 @@
   pace: 1.0
   damage_tags: ["physical", "piercing"]
 
-- id: "arcane_bolt"
-  display_name: "Arcane Bolt"
-  weapon_types: ["none"]
+- id: "slash"
+  display_name: "Slash"
+  weapon_types: ["sword", "axe"]
   special: true
   sort: "physical"
+  strength: 1.15
+  pace: 1.0
+  damage_tags: ["physical", "slashing"]
+
+- id: "spark"
+  display_name: "Spark"
+  weapon_types: ["staff"]
+  special: true
+  sort: "magical"
+  range: 2
+  strength: 1.2
+  pace: 1.0
+  damage_tags: ["arcane"]
+
+- id: "arcane_bolt"
+  display_name: "Arcane Bolt"
+  weapon_types: ["staff"]
+  special: true
+  sort: "magical"
+  range: 4
+  strength: 1.1
+  pace: 1.0
+  damage_tags: ["arcane"]
+
+- id: "moon_ray"
+  display_name: "Moon Ray"
+  weapon_types: ["staff"]
+  special: true
+  sort: "magical"
+  range: 5
+  strength: 1.15
+  pace: 1.0
+  damage_tags: ["arcane"]
+
+- id: "thorn_shot"
+  display_name: "Thorn Shot"
+  weapon_types: ["staff"]
+  special: true
+  sort: "magical"
+  range: 3
+  strength: 1.3
+  pace: 1.0
+  damage_tags: ["arcane", "piercing"]
+
+- id: "water_jet"
+  display_name: "Water Jet"
+  weapon_types: ["staff"]
+  special: true
+  sort: "magical"
   range: 3
   strength: 1.0
   pace: 1.0
   damage_tags: ["arcane"]
 
-- id: "spirit_touch"
-  display_name: "Spirit Touch"
+- id: "cold_touch"
+  display_name: "Cold Touch"
   weapon_types: ["none"]
   special: true
-  sort: "physical"
-  range: 2
-  strength: 1.0
+  sort: "magical"
+  range: 1
+  strength: 1.25
   pace: 1.0
   damage_tags: ["arcane"]
 
@@ -91,8 +142,8 @@
   display_name: "Dragon Fire"
   weapon_types: ["none"]
   special: true
-  sort: "physical"
-  range: 3
-  strength: 1.0
+  sort: "magical"
+  range: 2
+  strength: 1.65
   pace: 1.0
   damage_tags: ["fire", "arcane"]

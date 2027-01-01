@@ -60,6 +60,14 @@ def natural_offers(species_id: str, catalog: Optional[Any] = None) -> Tuple[Offe
     return tuple(Offer(skill_id, "natural") for skill_id in species.natural_skills) if species is not None else ()
 
 
+def birth_offers(species_id: str, archetype_id: Optional[str], catalog: Optional[Any] = None) -> Tuple[Offer, ...]:
+    """What a body of the kind and the archetype is offered when it is made: the kind's ``natural_skills`` and the archetype's ``starting_skills``."""
+    cat = warmed_catalog() if catalog is None else catalog
+    archetype = getattr(cat, "entity_archetypes", {}).get(archetype_id) if archetype_id else None
+    own = () if archetype is None else tuple(Offer(skill_id, "archetype") for skill_id in archetype.starting_skills)
+    return (*natural_offers(species_id, cat), *own)
+
+
 def starting_skills(offers: Iterable[Offer], facts: LearnerFacts, catalog: Optional[Any] = None) -> Tuple[str, ...]:
     """The ids of the skills a body begins with: what of ``offers`` it can learn. It knows no source; each place that makes a body hands in its offers."""
     offers = tuple(offers)

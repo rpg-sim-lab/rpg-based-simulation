@@ -11,7 +11,7 @@ from src.content.home_range import default_leash, keeps_a_home
 from src.content.life_stages import start_of
 from src.content.progression_settings import largest_stamina
 from src.content.schema import EntityArchetypeDefinition
-from src.content.skills import natural_offers, skills_at_the_start
+from src.content.skills import birth_offers, skills_at_the_start
 from src.content.species_senses import require_species_sense_profile
 from src.content_semantics.birth_talent import own_gift, with_birth_gift
 from src.content_semantics.personality import (
@@ -190,7 +190,7 @@ class ArchetypeEntityFactory:
             )
             .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule, attack_numbers).replace_self_model(default_self_model())
             .life(start_of(contract.kind, origin, f"spawn of entity {entity_id}"))
-            .begins_with_skills(skills_at_the_start(contract.kind, natural_offers(contract.kind)))
+            .begins_with_skills(skills_at_the_start(contract.kind, birth_offers(contract.kind, contract.archetype_id)))
         )
 
         entity = with_home_given(builder.build(), spawn.current_tick)
@@ -245,7 +245,7 @@ class ArchetypeEntityFactory:
             .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule, attack_numbers)
             .replace_self_model(default_self_model())
             .life(start_of(contract.kind, LifeOrigin.NEWBORN, f"birth of entity {entity_id}"))
-            .begins_with_skills(skills_at_the_start(contract.kind, natural_offers(contract.kind)))
+            .begins_with_skills(skills_at_the_start(contract.kind, birth_offers(contract.kind, contract.archetype_id)))
             .build()
         )
         return with_birth_gift(with_home_given(newborn, birth.tick), birth.gift)

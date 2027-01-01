@@ -157,6 +157,17 @@
   own_magic: 8.0
 
 # STATE: ADDITIONAL
+# A full magic user: the apprentice's body with more magic of its own.
+- id: "full_mage_base"
+  hp: 70
+  max_hp: 70
+  atk: 14
+  def: 1
+  attack_range: 3
+  readiness: 100.0
+  own_magic: 11.0
+
+# STATE: ADDITIONAL
 - id: "ranger_base"
   hp: 95
   max_hp: 95
@@ -204,7 +215,7 @@
   def: 3
   attack_range: 2
   readiness: 100.0
-  own_magic: 8.0
+  own_magic: 12.0
 
 # STATE: ADDITIONAL
 - id: "troll_brute_base"
@@ -224,7 +235,7 @@
   def: 10
   attack_range: 3
   readiness: 100.0
-  own_magic: 8.0
+  own_magic: 22.0
 
 # STATE: ADDITIONAL
 - id: "alpha_predator_base"
