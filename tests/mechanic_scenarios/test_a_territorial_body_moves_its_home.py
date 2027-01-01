@@ -27,7 +27,6 @@ from src.engine.own_land import land_of
 from src.engine.spatial_query import SpatialQueryService
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.scenario import compile_world, run_scenario
-from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("world"), pytest.mark.level("mechanic_scenario")]
 
@@ -181,10 +180,7 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
             project = body.strategic.projects.get(body.strategic.current_project_id or "")
             return (body.biological.hunger, None if project is None else project.kind)
 
-        # Blows land at once: with a real swing the prey walks on and falls out of the spider's sight, and the spider does not go to it
-        # (TCK-20270101-A-HUNTER-DOES-NOT-GO-TO-THE-PREY-ITS-BLOW-KILLED). Here the question is who calls the hunter back before its meal.
-        with one_tick_swings():
-            return run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: s.entities[body_id], trace=read).trace
+        return run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: s.entities[body_id], trace=read).trace
 
     state, body_id, _spot = scene(HUNGRY)
     trace = walk(state, body_id)
@@ -194,36 +190,6 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
 
     sated, sated_id, _spot = scene(0.0)
     assert GoalKind.OWN_LAND in [kind for _, kind in walk(sated, sated_id)]   # the control: a fed one is called back at once
-
-
-def test_zz_temporary_trace_of_the_spiders_kill():
-    world = compile_world(WORLD, SEED)
-    spider = _of_kind(world, "spider")[0]
-    prey = _of_archetype(world, PREY["spider"])
-    spot = _away(spider, world)
-    spider = _put(spider, spot, hunger=HUNGRY, fed_tick=world.tick)
-    prey = replace(prey, navigation=replace(prey.navigation, position=(spot[0] + 1.0, spot[1]), target=None), combat=replace(prey.combat, hp=5, max_hp=5))
-    state = _bare(world, spider, prey)
-    carcass_id = f"carcass:{1_000_000 + prey.id}"
-
-    def read(s):
-        h, p = s.entities[spider.id], s.entities.get(prey.id)
-        record = None if p is None else p.lifecycle.death_record
-        project = h.strategic.projects.get(h.strategic.current_project_id or "")
-        return (s.tick, h.navigation.position, None if p is None else p.navigation.position, None if p is None else p.combat.hp,
-                None if record is None else (record.cause.value, record.tick, record.last_attacker_id),
-                carcass_id in h.cognition.memory.spatial.known_places, 1_000_000 + prey.id in s.corpses,
-                None if project is None else project.kind.value, h.task.payload.get("action"), h.task.work_kind,
-                round(h.biological.hunger), h.navigation.target, h.task.payload.get("target_id"), h.strategic.current_project_id)
-
-    trace = run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: None, trace=read).trace
-    rows, previous = [], None
-    for row in trace:
-        shown = (row[5], row[6], row[9], row[11], row[13])
-        if 104 <= row[0] <= 215 and (shown != previous or row[0] % 8 == 0):
-            rows.append(repr((row[0], row[1], row[5], row[6], row[9], row[10], row[11], row[13])))
-        previous = shown
-    raise AssertionError("\n".join(rows[:30]))
 
 
 def test_danger_on_the_rounds_is_answered():
