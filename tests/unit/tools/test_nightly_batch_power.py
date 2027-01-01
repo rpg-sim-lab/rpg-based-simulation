@@ -9,7 +9,7 @@ from tools.rpg_measure import cause_record_reader
 from tools.test_architecture import nightly_batch_metrics as metrics, nightly_batch_power as power
 from tools.test_architecture.nightly_batch_activity import Power, load_settings
 
-LIMITS = Power(gap_ticks=100, equal_up_to=1.2, double=2, watch_fewest=10)
+LIMITS = Power(gap_ticks=100, equal_up_to=1.2, double=2, watch_fewest=20)
 #: score = health x attack, so a body of health 10 and attack 10 has 100
 PLAIN = power.Weights("2027-01-01", "abcdef0123", 100.0, {"health": 1.0, "attack": 1.0, "defence": 0.0, "quickness": 0.0, "graze": 0.0})
 
@@ -128,7 +128,7 @@ def test_one_made_up_run_is_filled_and_a_broken_event_file_is_not_read(tmp_path,
     record = cause_record_reader.Record({}, [_blow(1, 1, 2), _blow(2, 1, 2), _death(2, 2, 1)], None)
     assert metrics.power(run, record) == {
         "weights": {"date": "2027-01-01", "commit": "abcdef0123"},
-        "settings": {"gap_ticks": 100, "equal_up_to": 1.2, "double": 2, "watch_fewest": 10},
+        "settings": {"gap_ticks": 100, "equal_up_to": 1.2, "double": 2, "watch_fewest": 20},
         "began": {"wolf": [1, 0, 0, 0]}, "began_helped": [0, 0, 0, 0], "winners": [[0, 0], [0, 0], [1, 0]], "no_winner": 0,
         "fights": 1, "judged": 1, "scores": {"wolf": [[2, 300]]}}
     assert load_settings().power == LIMITS

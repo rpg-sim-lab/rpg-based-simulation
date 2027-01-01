@@ -55,4 +55,4 @@ power:
   gap_ticks: 100      # more ticks than this without a blow of a pair parts two fights of the pair
   equal_up_to: 1.2    # two scores are about equal when the higher is at most this many times the lower (within a fifth)
   double: 2           # above this many times the lower, the gap is "more than double"
-  watch_fewest: 10    # a kind is named in the watch line only with this many fights begun
+  watch_fewest: 20    # a kind is named in the watch line only with this many fights begun
