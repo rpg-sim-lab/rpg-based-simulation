@@ -20,6 +20,7 @@ from src.worldbuilding.repository import WorldRepository, WorldRepositoryError
 from src.worldbuilding.validator import WorldValidator
 from src.lab.validator import ScenarioValidator, ExperimentValidator
 from src.observability.config import ObservabilityConfig, ObservabilityMode
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from src.config.loader import ConfigLoader
 from src.observability.world_farm_io import claim_run_dir, ensure_run_dir_free
 
@@ -34,6 +35,20 @@ def ensure_seed_run_dirs_free(lab_run_id: str, seeds: Iterable[int]) -> None:
     for seed in seeds:
         run_id = f"run_{lab_run_id}_seed_{seed}"
         ensure_run_dir_free(os.path.abspath(os.path.join("data/runs", run_id)), label=f"run directory for lab run '{lab_run_id}'")
+
+
+def _compiled_kernel_paths(world_dir: Path, compile_report_path: str) -> Dict[str, Any]:
+    """The ``Kernel`` arguments that name the resolved files of a world compiled with a context."""
+    resolved = world_dir / "resolved"
+    validation_report_path = resolved / "validation_report.json"
+    return {
+        "resolved_world_path": str(resolved / "world.resolved.yaml"),
+        "compile_context_path": str(resolved / "compile_context.json"),
+        "provenance_manifest_path": str(resolved / "provenance_manifest.json"),
+        "assembly_report_path": str(resolved / "assembly_report.json"),
+        "validation_report_path": str(validation_report_path) if validation_report_path.is_file() else None,
+        "compile_report_path": str(compile_report_path),
+    }
 
 
 class ScenarioLabOrchestrator:
@@ -198,10 +213,6 @@ class ScenarioLabOrchestrator:
                     # Load compile context and resolved paths if resolved files exist
                     world_dir = self.world_repo.worlds_dir / scenario_spec.world_id
                     compile_context_path = world_dir / "resolved" / "compile_context.json"
-                    resolved_world_path = world_dir / "resolved" / "world.resolved.yaml"
-                    provenance_manifest_path = world_dir / "resolved" / "provenance_manifest.json"
-                    assembly_report_path = world_dir / "resolved" / "assembly_report.json"
-                    validation_report_path = world_dir / "resolved" / "validation_report.json"
                     
                     compile_context = None
                     if compile_context_path.is_file():
@@ -233,28 +244,9 @@ class ScenarioLabOrchestrator:
 
                     rng = DeterministicRNG(seed)
                     
-                    if compile_context:
-                        kernel = Kernel(
-                            profile=profile,
-                            state=initial_state,
-                            rng=rng,
-                            run_id=run_id,
-                            world_id=scenario_spec.world_id,
-                            resolved_world_path=str(resolved_world_path),
-                            compile_context_path=str(compile_context_path),
-                            provenance_manifest_path=str(provenance_manifest_path),
-                            assembly_report_path=str(assembly_report_path),
-                            validation_report_path=str(validation_report_path) if validation_report_path.is_file() else None,
-                            compile_report_path=str(compile_report_path)
-                        )
-                    else:
-                        kernel = Kernel(
-                            profile=profile,
-                            state=initial_state,
-                            rng=rng,
-                            run_id=run_id,
-                            world_id=scenario_spec.world_id
-                        )
+                    compiled_paths = _compiled_kernel_paths(world_dir, compile_report_path) if compile_context else {}
+                    kernel = Kernel(profile=profile, state=initial_state, rng=rng, run_id=run_id, world_id=scenario_spec.world_id,
+                                    run_observers=STANDARD_RUN_OBSERVERS, **compiled_paths)
 
                     try:
                         for _ in range(experiment_spec.run.ticks):

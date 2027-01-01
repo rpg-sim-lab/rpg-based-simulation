@@ -16,6 +16,7 @@ from src.api.death_tally import DeathTally
 from src.api.read_model_cache import ReadModelCache
 from src.observability.live.chronicle_store import ChronicleDayStore, DeathLookup
 from src.observability.lifecycle_payloads import death_cause_name
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from src.observability.stream.factory import peek_event_stream_adapter
 from src.observability.stream.publish_metrics import StreamPublishCollector
 from src.worldbuilding.compiler import WorldCompiler
@@ -145,7 +146,7 @@ class V2EngineManager:
 
         state = dataclasses.replace(compiled_state, tick=0, seed=self._seed)
 
-        self._kernel = Kernel(profile=self._profile, state=state, rng=rng)
+        self._kernel = Kernel(profile=self._profile, state=state, rng=rng, run_observers=STANDARD_RUN_OBSERVERS)
         self._kernel._event_listeners = self._event_listeners
         self._chronicle.clear(state.tick)
         self._death_tally.seed(state)

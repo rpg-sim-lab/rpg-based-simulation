@@ -36,6 +36,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import coverage as coverage_mod
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -113,8 +114,6 @@ def _run_one_world_under_coverage(world: str, seed: int, ticks: int, data_file: 
     Returns True on success. Any world load/compile/run failure is reported and skipped rather
     than aborting the whole corpus-run -- one bad world should not prevent measuring the rest.
     """
-    import coverage as coverage_mod
-
     cov = coverage_mod.Coverage(
         data_file=str(data_file), branch=True, source=COVERAGE_SOURCES,
     )
@@ -123,6 +122,7 @@ def _run_one_world_under_coverage(world: str, seed: int, ticks: int, data_file: 
         from src.worldbuilding.compiler import WorldCompiler
         from src.worldbuilding.repository import WorldRepository
         from src.engine.kernel import Kernel
+        from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
         from src.config.profiles import PROD_SMALL
         from src.platform.rng import DeterministicRNG
 
@@ -132,7 +132,7 @@ def _run_one_world_under_coverage(world: str, seed: int, ticks: int, data_file: 
 
         kernel = Kernel(
             profile=PROD_SMALL, state=state, rng=DeterministicRNG(seed),
-            flags={"no_frame_pacing": True},
+            flags={"no_frame_pacing": True}, run_observers=STANDARD_RUN_OBSERVERS,
         )
         try:
             for _ in range(ticks):
@@ -169,7 +169,6 @@ def cmd_corpus_run(args: argparse.Namespace) -> int:
 
     if CORPUS_DATA_FILE.exists():
         CORPUS_DATA_FILE.unlink()
-    import coverage as coverage_mod
     combined = coverage_mod.Coverage(data_file=str(CORPUS_DATA_FILE), branch=True, source=COVERAGE_SOURCES)
     combined.combine(per_world_files, keep=True)
     combined.save()
@@ -258,8 +257,6 @@ def _classify(unit_cov, corpus_cov, filename: str) -> List[BranchFinding]:
 
 
 def cmd_report(args: argparse.Namespace) -> int:
-    import coverage as coverage_mod
-
     if not CORPUS_DATA_FILE.exists():
         print(f"[execution_census] ERROR: no corpus coverage data at {CORPUS_DATA_FILE} -- run 'corpus-run' first", file=sys.stderr)
         return 1
@@ -392,8 +389,6 @@ def cmd_stability_check(args: argparse.Namespace) -> int:
     TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2's deferred kernel wall-clock
     determinism fix. Before any census report is trusted, this check must report STABLE.
     """
-    import coverage as coverage_mod
-
     data_a = DATA_DIR / ".coverage.stability_a"
     data_b = DATA_DIR / ".coverage.stability_b"
     for p in (data_a, data_b):

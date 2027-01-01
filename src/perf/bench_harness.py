@@ -13,6 +13,7 @@ from typing import Dict, List, Any, Optional, Tuple
 import psutil
 
 from src.engine.kernel import Kernel
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from src.core.state import AuthoritativeState
 from src.platform.rng import DeterministicRNG
 from src.config.profiles import RuntimeProfile
@@ -91,7 +92,7 @@ def run_memory_pass(
     """
     process = psutil.Process(os.getpid())
     rng = DeterministicRNG(initial_state.seed)
-    kernel = Kernel(profile, initial_state, rng, flags={"no_replay": True, "no_frame_pacing": True})  # the M1 defaults of ``run_benchmark``
+    kernel = Kernel(profile, initial_state, rng, flags={"no_replay": True, "no_frame_pacing": True}, run_observers=STANDARD_RUN_OBSERVERS)  # the M1 defaults of ``run_benchmark``
     gc_was_enabled = gc.isenabled()
     try:
         for _ in range(warmup_ticks):
@@ -203,7 +204,7 @@ class BenchHarness:
 
         # Initialize Kernel — always shut down to release EventRecorder thread
         rng = DeterministicRNG(initial_state.seed)
-        kernel = Kernel(self._profile, initial_state, rng, flags=effective_flags)
+        kernel = Kernel(self._profile, initial_state, rng, flags=effective_flags, run_observers=STANDARD_RUN_OBSERVERS)
 
         try:
             cpu_start = self._process.cpu_times()
