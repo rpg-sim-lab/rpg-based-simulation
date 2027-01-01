@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Each kind grows at its own pace
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -57,7 +57,7 @@ The talent of one body (next ticket); other starting values per kind.
 docs/plans/systemic_world/character_building_design.md
 
 ## Related Stored Artifacts
-agent-working/stored_artifacts/TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE/ (investigation, plan, test plan; written before the work by rpg-designer)
+agent-working/stored_artifacts/TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE/
 
 ## Related Code Areas
 src/engine/level_up_choice.py; the species row; data/content/living/species.yaml
@@ -87,10 +87,30 @@ Revert the pull request; points already placed stay.
 - 2026-12-31 (rpg-planner): replayed on main after endurance, agility, perception and spirit opened and the rounding began to step. The body now places all of its kind's points; no fixed endurance is left. The reasons of the level_up event compare with the usual share of the kind's own points: against the share of 12, a dragonkin's 20 points would have counted as raised everywhere. Expected splits of kinds with their own number were calculated from the formula (goblin and wolf 11, dragonkin 20); a wolf stands no more for the general number, a spider does.
 
 ## Test Summary
-New: a real-kernel scene (wolf 11, orc 13, control 12 each) and `tests/unit/progression/test_points_a_level.py`. Neither was seen red: only the queued check can run these folders. Its result is in the worker's report.
+- q1400 on 19e6c31e3e. Scenes, progression growth, observability and tool tests: 4,789 passed, two failed, both known on main: `test_defeat_deaths_are_recorded_in_unscripted_corpus_play` and `test_smoke_on_the_live_repo_has_every_layer_and_a_denominator` (a time limit on a busy host).
+- q1397 on c3d198fac6 (before the review's text points): 3,903 unit tests of progression, content, rendering, quest and visual assets and the four level-up scenes passed; mypy 0.
+- New: `test_each_kind_grows_at_its_own_pace` (real kernel: wolf 11, orc 13, control 12 each) and `tests/unit/progression/test_points_a_level.py`.
 
 ## Files Changed
-`src/engine/level_up_choice.py`, `src/content/{schema,settings_schema,progression_settings,repository,matrix}.py`, `data/content/living/species.yaml`, chapter 01, the progression contract, the content usage matrix, divergence 2.332, the design line, and the tests named above.
+- data/content/living/species.yaml
+- data/content/progression/progression_settings.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/attribute_progression_contract.md
+- docs/mechanics/content_usage_matrix.md
+- docs/plans/systemic_world/character_building_design.md
+- src/content/matrix.py
+- src/content/progression_settings.py
+- src/content/repository.py
+- src/content/schema.py
+- src/content/settings_schema.py
+- src/engine/level_up_choice.py
+- tests/mechanic_scenarios/test_a_body_places_its_level_up_points_by_its_life.py
+- tests/mechanic_scenarios/test_each_kind_grows_at_its_own_pace.py
+- tests/mechanic_scenarios/test_level_up_split_follows_bravery_through_the_real_tick.py
+- tests/unit/progression/test_level_up_growth.py
+- tests/unit/progression/test_points_a_level.py
+- tests/unit/progression/test_progression_settings_in_data.py
 
 ## Completion Summary
-Not started.
+A kind's row may name its points a level: goblin and wolf 11, elf and orc 13, troll 15, dragonkin 20, all others 12. The body places all of them by the rules it had. Reasons compare with the usual share of the kind's own points. Limit: under 12 points a reason may name an attribute that got only its usual whole point.
