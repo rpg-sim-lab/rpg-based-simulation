@@ -10,7 +10,7 @@ last_verified: 2026-08-30
 
 **Source:** `src/domains/progression/` (phase.py, ledger.py, generator.py, resolver.py, selector.py, gaps.py, possession.py, interpretation.py, schema.py)  
 **Pipeline phase:** the Progression Conversion stage (`ProgressionConversionPhase`)  
-**Authoritative status:** Tick orchestration domain — manages reward ledger tracking and conversion decisions. Level-up mechanics, stat recalculation, and skill unlocks live in `src/progression/leveling.py`, NOT here.
+**Authoritative status:** Tick orchestration domain — manages reward ledger tracking and conversion decisions. Level-up mechanics, and stat recalculation live in `src/progression/leveling.py`, the learning of skills in `src/content/skills.py`, NOT here.
 
 ---
 
@@ -180,7 +180,7 @@ For agents implementing or investigating level-up behaviour, the authoritative m
 | XP threshold formula | `int(100 * level ** 1.5)` — VERIFIED v2: `xp_threshold_formula` |
 | Level cap | 99 — VERIFIED v2: `level_cap_enforced` |
 | AP granted per level | +5 unspent AP per level-up |
-| Skill unlock thresholds | Levels 2, 5, 10 |
+| Skill unlock thresholds | Offered from levels 2, 5, 10 on; learned by a body that meets the skill's requirements |
 | Stat recalc order | 6-phase recalculation sequence inside `recalculate_combat_stats()` |
 | DEF formula | `base_def + vitality × 0.3 + gear_def` (holds fractions) |
 

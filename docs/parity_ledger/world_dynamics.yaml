@@ -1978,12 +1978,8 @@
     and RoleModelSelectionPhase.RADIUS in src/strategy/role_model_phase.py) to find
     same-kind, cooldown-clear pairs. A matched pair produces a real newborn (life_stage=CHILD,
     age_ticks=0) via EntityGenerator.spawn_humanoid_offspring(), calling V2EntityBuilder.birth_record()
-    with real parent_a_entity_id/parent_b_entity_id, birth_tick, and each parent''s
-    GeneticProfile -- resolved via GeneticsSystem.generate_profile_from_seed(parent_id)
-    when a first-generation parent has none of its own, since birth_record()''s internal
-    combine_profiles() call only fires when at least one supplied parent profile is
-    non-None. parent_a_role/parent_b_role are threaded through from each parent''s
-    live identity.role, driving combine_profiles()''s existing combat-lean bias. Both
+    with real parent_a_entity_id/parent_b_entity_id, birth_tick, and the newborn''s
+    birth gift, whose talent rank takes after one parent (divergence 2.333). Both
     parents receive a per-key LifecycleUpdate.reproduction_cooldowns_add upsert (REPRODUCTION_COOLDOWN_TICKS=400,
     2x the cadence interval), and build_parent_bond_updates_for_birth() seeds each
     parent''s reciprocal SocialBond toward the child. Eligibility is suppressed when

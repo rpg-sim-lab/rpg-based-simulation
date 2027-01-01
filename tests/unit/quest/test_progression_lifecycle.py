@@ -19,8 +19,10 @@ def test_xp_separation_full_inventory(base_hero):
     # Setup: Hero with full inventory
     # V2 builder default max_slots is 16
     builder = (V2EntityBuilder(1)
+               .kind("human")  # a level skill is learned by a body whose species meets it
                .location(0, 0)
                .identity(role=EntityRole.HERO)
+               .attributes(strength=7)  # what Power Strike requires, so the level's points do not decide it
                .inventory(items=[ItemStack(item_id="iron_ore", quantity=1)] * 16))
     entity = builder.build()
     

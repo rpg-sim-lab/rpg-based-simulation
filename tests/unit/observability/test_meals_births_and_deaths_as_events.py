@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.core.birth_gift import BirthGift
 from src.core.death_cause import DeathCause, DeathRecord
 from src.core.need_lines import STARVING_LINE, WEAKENED_LINE
 from src.core.spawn_source import SpawnKind, SpawnSource
@@ -28,7 +29,10 @@ def _ent(eid=1, kind="orc", hunger=50.0, hp=100, alive=True, death_record=None, 
 
 def test_a_birth_carries_its_declared_source_and_an_unsourced_add_says_so():
     born = birth_payload(_ent(), SpawnSource(kind=SpawnKind.BIRTH, parent_ids=(3, 4)))
-    assert born == {"kind": "orc", "source": "BIRTH", "parent_ids": [3, 4], "rule_kind": None, "rule_id": None, "source_corpse_id": None}
+    assert born == {"kind": "orc", "talent": None, "source": "BIRTH", "parent_ids": [3, 4], "rule_kind": None, "rule_id": None, "source_corpse_id": None}
+    gifted = _ent()
+    gifted.lifecycle.birth_gift = BirthGift("gifted")
+    assert birth_payload(gifted, None)["talent"] == "gifted"  # every arrival names it, not only a birth
     arrival = birth_payload(_ent(), SpawnSource(kind=SpawnKind.AUTHORED_ARRIVAL, rule_kind="camp", rule_id="r1"))
     assert arrival["source"] == "AUTHORED_ARRIVAL" and (arrival["rule_kind"], arrival["rule_id"]) == ("camp", "r1")
     risen = birth_payload(_ent(), SpawnSource(kind=SpawnKind.RISEN, source_corpse_id=9, original_entity_id=2))

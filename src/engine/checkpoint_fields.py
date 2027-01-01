@@ -13,6 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, List, Optional
 
+from src.content_semantics.birth_talent import require_known_rank
+from src.core.birth_gift import BirthGift
 from src.core.cognition import (
     PLACE_ID_PREFIX,
     PlaceRefusal,
@@ -108,6 +110,18 @@ def _leads(state: Any) -> Iterable[Any]:
 def _lifecycles(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         yield (f"entity {e.id}", e.lifecycle)
+
+
+def _pregnancies(state: Any) -> Iterable[Any]:
+    # after the pregnancy fill: a state that predates the record itself has None here
+    for label, lifecycle in _lifecycles(state):
+        if lifecycle.pregnancy is not None:
+            yield (label, lifecycle.pregnancy)
+
+
+def _birth_gift_of(value: Any) -> Any:
+    """A saved ``BirthGift`` as it is; anything else (the six-multiplier profile an older checkpoint holds, or None) is no gift."""
+    return value if isinstance(value, BirthGift) else None
 
 
 def _identities(state: Any) -> Iterable[Any]:
@@ -277,6 +291,9 @@ FIELD_RULES: List[FieldRule] = [
     # No fill: the cards of an older checkpoint are built from its seven records while it is read (checkpoint_schema.CONVERTERS), so a file that brings neither form is refused.
     FieldRule("cards", _socials, "cards", ruling="TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS: what a body holds about others cannot be derived from the rest of the state", record="SocialComponent"),
     FieldRule("action", _bodies, "action", fill=lambda state, owner: None, ruling="TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING: a state that predates the action record held none", record="EntityState"),
+    # Birth talent: the six never-read multipliers give way to the rank, at the same position. After the pregnancy row, which fills the record the second one reads.
+    FieldRule("birth_gift", _lifecycles, "birth_gift", fill=lambda state, owner: None, replaces="genetic_profile", upgrade=_birth_gift_of, ruling="TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND (plan v6, #1093 8138986648): a body from before birth talent has no gift, which reads as the lowest rank", record="LifecycleComponent"),
+    FieldRule("father_gift", _pregnancies, "father_gift", fill=lambda state, owner: None, replaces="father_genetic_profile", upgrade=_birth_gift_of, ruling="TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND (plan v6, #1093 8138986648): a father's profile from before birth talent is no gift", record="PregnancyState"),
 ]
 
 
@@ -287,14 +304,24 @@ def check_group_counter(state: Any) -> None:
         raise GroupCounterBehindStoreError(f"next_group_id {state.next_group_id} is not above the highest non-squad group id in the store (needs >= {floor})")
 
 
+def check_birth_gifts(state: Any) -> None:
+    """Every saved birth gift, a body's and a pregnant mother's copy of the father's, must name a rank the settings have. Runs once at restore, after the fill."""
+    held = [(label, lifecycle.birth_gift) for label, lifecycle in _lifecycles(state)]
+    held += [(f"{label} pregnancy, the father's gift", pregnancy.father_gift) for label, pregnancy in _pregnancies(state)]
+    for label, gift in held:
+        require_known_rank(gift, f"{label}, restored from a checkpoint")
+
+
 def _upgrade_present(rule: FieldRule, owners: Iterable[Any]) -> None:
-    """``rule.upgrade`` applied to every record that carries the field."""
+    """``rule.upgrade`` applied to every record that carries the field. A saved canonical dict that still holds the ``replaces`` name is dropped, so it is rebuilt from the fields."""
     if rule.upgrade is None:
         return
     for _, owner in owners:
         value = getattr(owner, rule.field, _UNSET)
         if value is not _UNSET:
             object.__setattr__(owner, rule.field, rule.upgrade(value))
+        if rule.replaces and rule.replaces in (getattr(owner, "_canonical_cache", None) or {}):
+            object.__setattr__(owner, "_canonical_cache", None)
 
 
 def fill_missing_fields(state: Any, rules: Optional[List[FieldRule]] = None) -> Any:

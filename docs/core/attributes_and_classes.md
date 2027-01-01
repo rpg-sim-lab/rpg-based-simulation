@@ -275,7 +275,7 @@ Checked on level-up and attribute training via `check_breakthroughs()`.
 
 ### Skill Definitions
 
-The skills that exist, with their effect and numbers, are the rows of `data/content/progression/skills.yaml`; a body stores their ids (`identity.learned_skills`).
+The skills that exist, with their effect and numbers, are the rows of `data/content/progression/skills.yaml`; a body stores their ids (`identity.learned_skills`). Each row says what it `requires` of a body; a source is a row that offers it (today the level list `skill_unlocks`). Any body that meets the requirements learns it at a level-up (`docs/mechanics/01_entity_anatomy.md` "Level Up Rewards").
 
 ### Skill Instances (`SkillInstance`)
 

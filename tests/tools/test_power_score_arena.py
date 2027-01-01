@@ -35,7 +35,7 @@ def test_thirty_names_and_each_raised_body_differs_in_one_stat(table: dict[str, 
 
 
 def test_levels_make_a_body_stronger(table: dict[str, EntityState]) -> None:
-    """The game's level-up ran on the grown bodies and taught no skill."""
+    """The game's level-up ran on the grown bodies; the arena fights without skills, so they hold none of those the levels taught."""
     for kind in ("human", "wolf", "goblin", "orc", "troll"):
         first, last = table[f"{kind}-1"], table[f"{kind}-10"]
         assert last.identity.evolution_level == 10

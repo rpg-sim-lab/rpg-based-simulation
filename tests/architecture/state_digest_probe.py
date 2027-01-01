@@ -38,7 +38,7 @@ MAX_DEPTH = 14
 CACHE_FIELD = "_canonical_cache"
 READONLY_FIELD = "_readonly_cache"
 _NS_MODULES = ("src.core.state", "src.core.cognition", "src.core.strategic", "src.core.self_model", "src.core.social", "src.core.inventory",
-               "src.core.death_cause", "src.core.genetics", "src.core.updates", "src.domains.culture.model", "src.domains.fame.legend",
+               "src.core.death_cause", "src.core.genetics", "src.core.birth_gift", "src.core.updates", "src.domains.culture.model", "src.domains.fame.legend",
                "src.domains.belief_institution.model", "src.domains.combat_engagement.schema", "src.core.models.quests", "src.domains.information.providers")
 
 

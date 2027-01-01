@@ -4708,3 +4708,17 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: fights between kinds shift with level, listed and not tuned. Points already placed are not redone. For a kind with fewer than 12 points the usual share of an attribute is a fraction, so a reason may name an attribute that got only its usual whole point.
 - **Verification**: `tests/mechanic_scenarios/test_each_kind_grows_at_its_own_pace.py`, `tests/unit/progression/test_points_a_level.py`.
+
+### 2.333 A Body Is Born With A Talent, And Takes After A Parent (ch01, Birth talent; owner #1093 8142743587; TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND; amends 2.332)
+- **Legacy Behavior**: a born child got six blended multipliers from its parents' profiles. Nothing read them, and bodies without parents had none. Every body of a kind grew alike.
+- **New Behavior**: the six unused multipliers are gone. Every body is born with a rank (common, promising, gifted, excellent, legendary; odds 600, 250, 110, 35, 5 of 1,000) that adds 0, 1, 2, 3 or 5 points to each level. A child takes after one parent, the better one in 7 of 10 births; half the time it gets that rank, else one lower; the better of that and its own roll counts. A parent hands on at most excellent. All numbers are data. The proof digest scheme is `flat-sha256-v9`: v8 with the two renamed keys (`birth_gift`, `father_gift`).
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: in long worlds the share of common bodies falls over the generations, listed and not tuned. A body from an old save has no rank and grows as common. A campaign survivor from an old record is common.
+- **Verification**: `tests/mechanic_scenarios/test_a_child_takes_after_a_parent.py`, `tests/mechanic_scenarios/test_a_gifted_body_grows_faster_than_its_brother.py`, `tests/unit/content_semantics/test_birth_talent.py`, `tests/unit/content_semantics/test_birth_rank_readers.py`, `tests/unit/engine/test_checkpoint_birth_gift.py`, `tests/unit/world/test_every_created_body_has_a_birth_gift.py`, `tests/unit/domains/campaigns/test_carry_forward_birth_gift.py`.
+
+### 2.331 Any Body That Meets A Skill's Requirements Learns It (ch01 "Level Up Rewards"; TCK-20261227-SKILLS-BY-NATURE-AND-NEED)
+- **Legacy Behavior**: a level-up taught the skills of exactly the levels passed, to hero-role bodies only; no skill asked anything of a body.
+- **New Behavior**: the level list offers a skill from its level on; each skill row says what it `requires` (natural trait or body part, least attribute, earlier skill, wits); at every level-up any body learns each offered skill it meets, whatever its role. Power Strike needs medium wits and strength 7, Swift Reflexes and Fireball medium wits. `skill_unlocked` names the source.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8122652005, 8120809778).
+- **Limits**: nothing but the level list offers a skill; kinds of small wits learn none; practice, teachers, scrolls and inheritance are not built. Survival shifts are not tuned. The rollback extractor's `skill_unlocked` names no source.
+- **Verification**: `tests/mechanic_scenarios/test_any_body_that_meets_a_skill_learns_it.py`, `tests/unit/progression/test_learning_offered_skills.py`, `tests/unit/content/test_skill_requirements.py`.

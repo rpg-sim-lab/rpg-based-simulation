@@ -13,7 +13,6 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import LifeStage
 from src.engine.body_verdicts import _defend_weight
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from src.entities.archetype_factory import ArchetypeEntityFactory, NewbornBirth, declared_newborn_role
 from src.entities.contract_builder import resolved_archetype_to_contract
 
@@ -41,7 +40,7 @@ def _newborn(catalog, archetype_id="village_worker", entity_id=900, seed=42, mot
     mother = _parent(1, contract.species_id, mother_role, **mother_props)
     mate = _parent(2, contract.species_id, mother_role)
     child = ArchetypeEntityFactory().build_newborn(
-        entity_id, contract, NewbornBirth(mother, mate, (3.0, 4.0), 120, seed, GeneticsSystem.generate_profile_from_seed(1), GeneticsSystem.generate_profile_from_seed(2), "r1", declared_newborn_role(catalog, mother)[0]))
+        entity_id, contract, NewbornBirth(mother, mate, (3.0, 4.0), 120, seed, None, "r1", declared_newborn_role(catalog, mother)[0]))
     return contract, mother, mate, child
 
 
@@ -82,7 +81,7 @@ def test_a_grown_raiders_child_is_a_raider(catalog):
     assert (role, source) == (EntityRole.MONSTER, "ARCHETYPE")
     contract = resolved_archetype_to_contract(EntityArchetypeResolver(catalog).resolve("goblin_raider"))
     grandchild = ArchetypeEntityFactory().build_newborn(
-        901, contract, NewbornBirth(grown, grown, (3.0, 4.0), 240, 42, GeneticsSystem.generate_profile_from_seed(1), GeneticsSystem.generate_profile_from_seed(2), "r1", role))
+        901, contract, NewbornBirth(grown, grown, (3.0, 4.0), 240, 42, None, "r1", role))
     assert grandchild.identity.role == EntityRole.MONSTER
 
 
@@ -132,7 +131,7 @@ def test_newborn_omits_the_home_anchor_and_home_region_when_there_is_none_and_co
     contract = resolved_archetype_to_contract(EntityArchetypeResolver(catalog).resolve("village_worker"))
     bare = V2EntityBuilder(1).kind("human").location(3.0, 4.0).build()
     child = ArchetypeEntityFactory().build_newborn(
-        900, contract, NewbornBirth(bare, bare, (3.0, 4.0), 5, 42, GeneticsSystem.generate_profile_from_seed(1), GeneticsSystem.generate_profile_from_seed(2)))
+        900, contract, NewbornBirth(bare, bare, (3.0, 4.0), 5, 42, None))
     assert child.navigation.home_position is None and child.strategic.home_region_id is None
     assert child.social.public_reputation == V2EntityBuilder(900).build().social.public_reputation
 
@@ -141,7 +140,7 @@ def _troll_contract_and_birth(catalog, **mother_props):
     """The troll newborn contract resolved while the catalog is GOOD (a bad sense profile already fails in the resolver), and the birth for it."""
     contract = resolved_archetype_to_contract(EntityArchetypeResolver(catalog).resolve(catalog.species["troll"].newborn_archetype))
     mother, mate = _parent(1, contract.species_id, EntityRole.CITIZEN, **mother_props), _parent(2, contract.species_id, EntityRole.CITIZEN)
-    birth = NewbornBirth(mother, mate, (3.0, 4.0), 120, 42, GeneticsSystem.generate_profile_from_seed(1), GeneticsSystem.generate_profile_from_seed(2), "r1")
+    birth = NewbornBirth(mother, mate, (3.0, 4.0), 120, 42, None, "r1")
     return contract, birth
 
 

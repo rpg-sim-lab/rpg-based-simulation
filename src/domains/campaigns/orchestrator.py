@@ -548,7 +548,7 @@ class CampaignOrchestrator:
                 # carry-forward preferences, they're the entity's own identity
                 # (TCK-20260911-CAMPAIGN-SURVIVOR-IDENTITY-NOT-RESTORED-ON-RECONSTRUCTION). A
                 # reconstructed survivor must be identity-equivalent to a spawned entity.
-                kind=entity.kind,
+                kind=entity.kind, birth_rank=entity.lifecycle.birth_gift.rank if entity.lifecycle.birth_gift else "",
                 role=entity.identity.role,
                 faction=entity.identity.faction,
                 properties=dict(entity.identity.properties),

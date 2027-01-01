@@ -568,16 +568,12 @@ state)` exceeds the birth region's `young`-bracket `migration_threshold` (defaul
 region with no `population_cohorts` seeded, or no region at all, is treated as eligible (not
 suppressed), mirroring the Migration Law's own skip-when-empty convention.
 
-**Tracked-parent birth record, not parentless:** the offspring is built via
-`EntityGenerator.spawn_humanoid_offspring()`, which calls `V2EntityBuilder.birth_record()` with
-real `parent_a_entity_id`/`parent_b_entity_id`, `birth_tick`, and each parent's own
-`lifecycle.genetic_profile` — resolved to a concrete `GeneticProfile` via
-`GeneticsSystem.generate_profile_from_seed(parent_id)` when a first-generation parent has none of
-its own yet (no live spawn path today populates a parent's own `genetic_profile`), since
-`birth_record()`'s internal `combine_profiles()` call only fires when at least one supplied parent
-profile is non-`None` — passing both through as `None` would silently skip genetics combination for
-every first-generation pairing. The parents' occupations do not shape the combination
-(divergence 2.285). The offspring spawns at `life_stage=LifeStage.CHILD`,
+**Tracked-parent birth record, not parentless:** the offspring's birth record holds the real
+`parent_a_entity_id`/`parent_b_entity_id` and `birth_tick`. Its birth rank is given at the end of
+making the body. The rank comes from the child's own roll and from one parent's rank, the better parent's more often
+(01, Birth talent); the father's rank is kept with the pregnancy, so his death before the birth
+changes nothing. The parents' occupations do not shape it (divergence 2.285).
+The offspring spawns at `life_stage=LifeStage.CHILD`,
 `age_ticks=0` — a real newborn, not the Natural-Creature sibling's fast-forwarded maturation-clock
 trick, since this path has no analogous "must appear battle-ready soon" requirement.
 

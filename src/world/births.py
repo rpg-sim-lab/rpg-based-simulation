@@ -8,12 +8,13 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
 
 from src.content.perception_settings import perception_settings
 from src.content.resolver import EntityArchetypeResolver
+from src.content_semantics.birth_talent import child_gift
 from src.core.builder import build_parent_bond_updates_for_birth
 from src.core.enums import Domain
 from src.core.pregnancy import PregnancyState
 from src.core.spawn_source import SpawnKind, SpawnSource
 from src.core.species import species_of
-from src.core.state import EntityState, GeneticProfile, LifeStage
+from src.core.state import EntityState, LifeStage
 from src.core.updates import (
     BiologicalUpdate,
     EntityUpdate,
@@ -30,7 +31,6 @@ from src.entities.archetype_factory import (
     declared_newborn_role,
 )
 from src.entities.contract_builder import resolved_archetype_to_contract
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from src.systems.world_systems.generator import NoFreeSpawnTileError
 from src.world.mate_gate import passes_mate_gate
 
@@ -173,12 +173,12 @@ def _draw_litter(weights: Dict[int, float], draw: float) -> int:
 
 
 def _conceive(check: _Check, mother: EntityState, mate: EntityState, profile: ReproductionProfileDefinition) -> StateUpdate:
-    """The conception: the pregnancy is recorded on the mother (litter drawn now, father's genes snapshotted) and the father's interval starts."""
+    """The conception: the pregnancy is recorded on the mother (litter drawn now, father's birth gift copied) and the father's interval starts."""
     state = check.state
     litter = _draw_litter(profile.litter_weights, check.generator.rng.get_float(Domain.SPAWN, state.tick, mother.id, sub_id=LITTER_DRAW_SUB_ID))
     pregnancy = PregnancyState(
         father_entity_id=mate.id, conceived_tick=state.tick, due_tick=state.tick + profile.gestation_ticks, litter_size=litter,
-        father_genetic_profile=mate.lifecycle.genetic_profile or _fallback_genetics(state, mate),
+        father_gift=mate.lifecycle.birth_gift,
     )
     expiry = state.tick + profile.min_birth_interval_ticks
     return StateUpdate(entity_updates={
@@ -208,11 +208,12 @@ def _birth_at_term(check: _Check, mother: EntityState, profile: ReproductionProf
         except NoFreeSpawnTileError:
             unplaced.append(WorldEvent(category=WorldEventCategory.NEWBORN_UNPLACED, tick=state.tick, subject=str(mother.id), payload={"litter_slot": slot}))
             continue
+        child_id = generator.get_next_id()
         birth = NewbornBirth(
-            mother, father, position, state.tick, state.seed, mother.lifecycle.genetic_profile or _fallback_genetics(state, mother),
-            pregnancy.father_genetic_profile, home_region_id, declared_newborn_role(check.catalog, mother)[0],
+            mother, father, position, state.tick, state.seed, child_gift(mother.lifecycle.birth_gift, pregnancy.father_gift, state.seed, child_id),
+            home_region_id, declared_newborn_role(check.catalog, mother)[0],
         )
-        newborn = ArchetypeEntityFactory().build_newborn(generator.get_next_id(), check.contract(species_id), birth)
+        newborn = ArchetypeEntityFactory().build_newborn(child_id, check.contract(species_id), birth)
         # M1 item 4 S1 (spec 5): a newborn starts knowing what its kind declares (a trading newborn the buildings of its birth region, a homed one the food places in reach of its home),
         # as of the birth tick: the same function as t0 (src.engine.known_places.starting_places).
         newborns.append(with_known_places(newborn, starting_places(state, newborn, _known_settings), _known_settings.known_places_per_kind))
@@ -237,11 +238,6 @@ def _birth_at_term(check: _Check, mother: EntityState, profile: ReproductionProf
         bonds = build_parent_bond_updates_for_birth(living, newborn.id, state.tick)
         update = update.merge(StateUpdate(entity_updates={u.entity_id: u for u in bonds}))
     return update
-
-
-def _fallback_genetics(state: AuthoritativeState, parent: EntityState) -> GeneticProfile:
-    """A parent with no genetic profile (every t0 body) gets one derived from (world seed, id), so the same id does not breed the same genes in every seed."""
-    return GeneticsSystem.generate_profile_from_seed(state.seed * 1_000_003 + parent.id)
 
 
 def _cooldown_update(parent: EntityState, partner_id: int, expiry: int, tick: int) -> LifecycleUpdate:
