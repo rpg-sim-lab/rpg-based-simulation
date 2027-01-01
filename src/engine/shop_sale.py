@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from typing import Any, List, Optional
 
-from src.core.inventory import place_stacks, what_fits
+from src.core.inventory import place_stacks
 from src.core.items import ItemRegistry, food_hunger_recovery
 from src.core.models.inventory import ItemKind, ItemStack
 from src.core.updates import ResourceTransferIntent
@@ -37,12 +37,6 @@ def spare_quantity(entity: Any, item: Any) -> int:
         return 0
     keeps_one = definition.kind in (ItemKind.WEAPON, ItemKind.ARMOR) or item_id in entity.equipment.slots.values()
     return held - 1 if keeps_one else held
-
-
-def shelves_take_nothing(entity: Any, shop: Any) -> bool:
-    """True when `entity` has goods to spare and `shop`'s shelves can hold none of them."""
-    spare = [ItemStack(item.item_id, spare_quantity(entity, item)) for item in entity.inventory.items if spare_quantity(entity, item) > 0]
-    return bool(spare) and not what_fits(shop.inventory, spare)
 
 
 def unit_price(state: Any, shop: Any, item_id: str) -> int:
