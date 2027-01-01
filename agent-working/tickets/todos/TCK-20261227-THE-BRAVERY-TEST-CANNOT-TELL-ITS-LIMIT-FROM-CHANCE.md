@@ -46,6 +46,8 @@ Measured 2026-12-27, main 1e02979e1 against the helper branch d3b06916e (no othe
 The top quarter is above the bottom one in 48 of 72 seeds on main and 55 of 72 on the branch.
 
 ## Scope
+2027-01-01: part 1, the scene, is built (testing-planner). Parts 2 and 3 are rpg-planner's: what this test checks belongs to the game's seats (rpg-private#2 8280745333).
+
 1. One scene through the real kernel, at least three kinds, same body and situation, only bravery differs (rpg-designer and rpg-planner, 2026-12-27):
    - clearly winning odds: both the bravest and the least brave fight;
    - hopeless odds with a way out: neither fights;
@@ -60,7 +62,7 @@ The top quarter is above the bottom one in 48 of 72 seeds on main and 55 of 72 o
 - Any change of how bravery works.
 
 ## Acceptance Criteria
-- [ ] The scene passes for three kinds with every row and both controls.
+- [x] The scene passes for three kinds with every row and both controls.
 - [ ] The owner's answer on the world-wide ratio is cited, and the test matches it.
 - [ ] The known-red entry is gone.
 
@@ -95,6 +97,15 @@ Prove the effect of bravery in one controlled scene; ask the owner about the wor
 Revert the PR that lands it.
 
 ## Implementation Notes
+Step 1 (the scene) is built and green. Step 2 (the world-wide ratio, the known-red entry) is not started. Differences from plan.md:
+- The gap is set by two things that must agree: the foe's true power and what the observer believes about the foe's kind. `judge_power` goes by the belief before the observer has seen the foe and by the true power after, so setting one alone gave a different gap inside the run (run q1469: a bravery 0 body started on a foe built as strong as itself). The observer's attack (20) puts it in power band 1, which leaves room for one weaker and two stronger gaps.
+- The weights of control 2 are zeroed where the settings are bound (`BidRules` in `decision_settings`), not in the cached value: every kernel warms a new catalog and binds again, so a patched cache was replaced (run q1464).
+- The factor on bravery in `src/ai/personality.py` is left on for control 2.
+
 ## Test Summary
+Host queue run q1475 on 06d7a5eb17 (the new scene file and `tests/static`): 275 passed, 1 warning; mypy passed on the new file. Ruff passed on it. The scene file's own run time was not measured, so it has no `slow` marker yet.
+
 ## Files Changed
+- `tests/mechanic_scenarios/test_the_braver_of_two_equal_bodies_starts_the_fight.py` (new)
+
 ## Completion Summary
