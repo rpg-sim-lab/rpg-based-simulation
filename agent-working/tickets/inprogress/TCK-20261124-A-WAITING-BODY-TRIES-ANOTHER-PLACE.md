@@ -64,6 +64,22 @@ To be set at planning.
 
 ## Implementation Notes
 
+**Run 4 (step 4 not started: the count that comes before any code was not run).**
+
+Decided:
+- No count, so no code, 4a included: the ruling puts the count before any code, and it decides whether 4b and 4c are built at all.
+- The worker run has no form for measurements on this host. A test written only to count would be a measurement through the test runner, so none was written. No number for the stands exists yet.
+
+Read in the source, not measured (`engine/movement.py`):
+- A give-up record, OCCUPIED among them, is filed only by `_oscillation_replan`: the step goes back onto the tile just left, `oscillation_count` is 3 or more, and no way-round step is left.
+- A body whose step fails outright counts `wait_count` and replans at 5; that path files no record. So a body that stands still files nothing, and only one that walks to and fro can. How many long stands are of each sort is the open number.
+
+Tried and failed: reading the worker test script was refused (a read only; nothing depended on it).
+
+Left: the count (stands over 600 ticks beside an occupied place: with an OCCUPIED record, with only the wait replan; ticks between two filings for a quick and a slow body), then 4a, 4b, 4c and the scenes.
+
+Moved pins: none. Changed old tests: none.
+
 ## Test Summary
 
 ## Files Changed
