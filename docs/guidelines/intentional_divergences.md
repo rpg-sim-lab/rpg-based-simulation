@@ -4718,7 +4718,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.331 Any Body That Meets A Skill's Requirements Learns It (ch01 "Level Up Rewards"; TCK-20261227-SKILLS-BY-NATURE-AND-NEED)
 - **Legacy Behavior**: a level-up taught the skills of exactly the levels passed, to hero-role bodies only; no skill asked anything of a body.
-- **New Behavior**: the level list offers a skill from its level on; each skill row says what it `requires` (natural trait or body part, least attribute, earlier skill, wits); at every level-up any body learns each offered skill it meets, whatever its role. Power Strike needs medium wits and strength 8, Swift Reflexes and Fireball medium wits. `skill_unlocked` names the source.
+- **New Behavior**: the level list offers a skill from its level on; each skill row says what it `requires` (natural trait or body part, least attribute, earlier skill, wits); at every level-up any body learns each offered skill it meets, whatever its role. Power Strike needs medium wits and strength 7, Swift Reflexes and Fireball medium wits. `skill_unlocked` names the source.
 - **Rationale**: **Intentional Gameplay Change** (owner, #1093 8122652005, 8120809778).
 - **Limits**: nothing but the level list offers a skill; kinds of small wits learn none; practice, teachers, scrolls and inheritance are not built. Survival shifts are not tuned. The rollback extractor's `skill_unlocked` names no source.
 - **Verification**: `tests/mechanic_scenarios/test_any_body_that_meets_a_skill_learns_it.py`, `tests/unit/progression/test_learning_offered_skills.py`, `tests/unit/content/test_skill_requirements.py`.

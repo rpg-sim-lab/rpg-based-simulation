@@ -22,7 +22,7 @@ Any body that meets what a skill requires learns it. Third of four changes: afte
 ```yaml
 requires:
   - {trait: "strong_jaws"}
-  - {attribute: "strength", at_least: 8}
+  - {attribute: "strength", at_least: 7}
   - {skill: "power_strike"}
   - {wits: "medium"}
 ```
@@ -45,7 +45,7 @@ It is asked at each level-up, with the attributes **after** the level's points. 
 
 | Skill | requires |
 |---|---|
-| Power Strike | wits medium, strength 8 |
+| Power Strike | wits medium, strength 7 (8 until level-up points went into six attributes; rpg-designer, 2027-01-01) |
 | Swift Reflexes | wits medium |
 | Fireball | wits medium |
 | Heavy Strike | nothing yet: nobody offers it until the next ticket |

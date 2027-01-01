@@ -59,20 +59,25 @@ def _goblin(**more):
     return _ordinary("goblin", **more)
 
 
+def _power_strike_strength():
+    return next(need.at_least for need in seed.warmed_catalog().skills["power_strike"].requires if need.attribute == "strength")
+
+
 def test_later_is_not_never(monkeypatch):
     _no_taste_no_chance(monkeypatch)
-    low = _level_up(_goblin(strength=0))
-    assert low.identity.evolution_level == 2 and low.attributes.strength < 8
+    least = _power_strike_strength()
+    low = _level_up(_goblin(strength=least - 4))
+    assert low.identity.evolution_level == 2 and low.attributes.strength < least
     assert set(low.identity.learned_skills) == set()
     later = _level_up(low)
-    assert later.attributes.strength >= 8 and set(later.identity.learned_skills) == {"power_strike"}
+    assert later.attributes.strength >= least and set(later.identity.learned_skills) == {"power_strike"}
 
 
 def test_this_levels_own_points_count(monkeypatch):
     _no_taste_no_chance(monkeypatch)
     body = _goblin(strength=5)
     grown = _level_up(body)
-    assert body.attributes.strength < 8 <= grown.attributes.strength
+    assert body.attributes.strength < _power_strike_strength() <= grown.attributes.strength
     assert set(grown.identity.learned_skills) == {"power_strike"}
 
 

@@ -58,7 +58,7 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
 5. **Attribute points per level** are the kind's `points_a_level`, or the general number 12 (the sum of the gains), plus the extra points of the body's birth rank (`01_entity_anatomy.md` "Birth talent"), times aptitude, spent as given (`unspent_ap` is unchanged). The body places all of them itself on strength, vitality, endurance, agility, perception and spirit (base weights 3, 3, 2, 2, 1, 1), by its kind, temperament, taste, remembered fights and flights, recorded wounds and chance, scaled by its wits (`01_entity_anatomy.md` "Level Up Rewards"; divergences 2.326, 2.348, 2.350, 2.351, 2.352, 2.332 and 2.333). No role or kind name is read.
 
 6. **Skills are offered by level and learned by requirement** (`01_entity_anatomy.md` "Level Up Rewards"; divergence 2.331). Any body that meets the skill row's `requires` learns it at a level-up at or above the offering level:
-   - From level 2: `power_strike` (medium wits, strength 8)
+   - From level 2: `power_strike` (medium wits, strength 7)
    - From level 5: `swift_reflexes` (medium wits)
    - From level 10: `fireball` (medium wits)
 

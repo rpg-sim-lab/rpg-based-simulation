@@ -7,9 +7,9 @@ import pytest
 import yaml
 
 from src.content.repository import CatalogRepository
-from src.content.skill_checks import SkillUnlockError
 from src.content.requirements import LearnerFacts, body_facts, meets
 from src.content.settings_schema import BodyRequirement
+from src.content.skill_checks import SkillUnlockError
 from src.content.skills import skill_row
 from src.core.classes import CLASS_REGISTRY
 from src.core.state import AttributeComponent

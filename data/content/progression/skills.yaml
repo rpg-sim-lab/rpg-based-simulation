@@ -25,7 +25,7 @@
   range: 1
   requires:
     - {wits: "medium"}
-    - {attribute: "strength", at_least: 8}
+    - {attribute: "strength", at_least: 7}
 - id: "HEAVY_STRIKE"
   display_name: "Heavy Strike"
   description: "A massive blow."
