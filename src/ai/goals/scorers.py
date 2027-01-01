@@ -19,6 +19,7 @@ from src.ai.goals.present_threat import (
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach, known_bed
 from src.content.body_states import recovered_health_share, wounded_health_share
+from src.content.decision_settings import decision_settings
 from src.content.guild_affinity import guild_settings
 from src.content.perception_settings import perception_settings
 from src.content.recover_settings import (
@@ -72,7 +73,7 @@ from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE
-from src.engine.walking_clock import own_pace
+from src.engine.walking_clock import own_pace, travel_ticks
 
 
 def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
@@ -123,7 +124,7 @@ def _travel_tiles(entity: EntityState, target_pos: Tuple[float, float]) -> float
 
 def _travel_ticks(entity: EntityState, target_pos: Tuple[float, float]) -> float:
     """The ticks the body's own legs take for that walk (the estimate leaves out the ground)."""
-    return _travel_tiles(entity, target_pos) * own_pace(entity)
+    return travel_ticks(entity, target_pos)
 
 
 def _escalated_unless_threatened(entity: EntityState, state: AuthoritativeState, raw: float, escalated: float) -> float:
@@ -206,7 +207,7 @@ class EatScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         bio = entity.biological
         # Early exit: if hunger is low, don't bother searching
-        if bio.hunger < 20.0:
+        if bio.hunger < decision_settings().hunger_need_floor:
             return GoalScore(kind=GoalKind.HUNGER, utility=bio.hunger)
 
         utility = bio.hunger

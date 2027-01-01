@@ -137,10 +137,12 @@ def test_work_opens_only_where_an_inn_could_pay_a_wage():
     state, ent, inn = _world(inn_gold=WAGE_GOLD)
     assert _hireable(state, ent) is inn
     from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
-    assert arrival_refusals(state, walking_to(ent, 10)) == {("building:10", RefusalPurpose.TRADE_OR_WORK): None}       # the door lets a purse that covers the wage through
+    # TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE: one refusal per service, and the body's own matter writes nothing, so the walker is hungry (a fed body looks for no work)
+    walker = replace(walking_to(ent, 10), biological=replace(ent.biological, hunger=60.0))
+    assert arrival_refusals(state, walker) == {("building:10", RefusalPurpose.WORK): None}       # the door lets a purse that covers the wage through
     poor, ent2, _ = _world(inn_gold=WAGE_GOLD - 1)
     assert _hireable(poor, ent2) is None
-    assert arrival_refusals(poor, walking_to(ent2, 10)) == {("building:10", RefusalPurpose.TRADE_OR_WORK): int(poor.tick)}             # a purse one coin short is refused at the door, with the tick
+    assert arrival_refusals(poor, replace(walking_to(ent2, 10), biological=walker.biological)) == {("building:10", RefusalPurpose.WORK): int(poor.tick)}  # a purse one coin short is refused at the door, with the tick
     closed = replace(state, buildings={10: replace(inn, functional=False)})
     assert _hireable(closed, ent) is None
     assert not offers_work(closed.buildings[10])                                       # a closed building offers no shift (the door gives it no verdict; asserted on the predicate, the state's building index being the original state's)
@@ -153,8 +155,8 @@ def test_only_a_kind_that_keeps_coin_and_trades_is_served_or_hired():
     wolf = replace(ent, kind="wolf", identity=replace(ent.identity, properties={"species_id": "wolf"}))
     assert not keeps_coin(wolf) and not serves(state, wolf, inn)
     assert _hireable(state, wolf) is None
-    from src.engine.known_places import _refused_at_the_door
-    assert _refused_at_the_door(state, wolf, inn)                                      # a kind the building does not serve is refused at the door (a body that keeps no coin is never judged on an errand: arrival_refusals gives it no verdict)
+    from src.engine.door_answer import DoorAnswer, door_answer
+    assert door_answer(state, wolf, inn, RefusalPurpose.WORK) is DoorAnswer.OWN_MATTER   # a body that keeps no coin is not "refused" (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE): nothing is remembered
 
 
 def test_a_building_whose_region_belongs_to_a_hostile_faction_does_not_serve():
