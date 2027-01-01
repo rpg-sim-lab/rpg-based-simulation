@@ -195,8 +195,12 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
             rows.append((s.tick, h.navigation.position, h.task.work_kind, h.task.payload.get("action") or h.task.payload.get("reason"), h.action and (h.action.action, h.action.until_tick),
                          v and (v.navigation.position, v.combat.hp, v.combat.alive), [c.position for c in s.corpses.values()]))
 
-        run_scenario(_s, ticks=40, seed=SEED, observe=lambda s: None, trace=_see)
-        raise AssertionError("\n".join(str(r) for r in rows[:40]))
+        run_scenario(_s, ticks=8, seed=SEED, observe=lambda s: None, trace=_see)
+        from tests.helpers.swing import one_tick_swings
+        rows.append("one tick swings")
+        with one_tick_swings():
+            run_scenario(_s, ticks=8, seed=SEED, observe=lambda s: None, trace=_see)
+        raise AssertionError("\n".join(str(r) for r in rows))
     assert fed_at is not None, "the hunt ended in a meal"
     assert GoalKind.OWN_LAND not in [kind for _, kind in trace[:fed_at]]
 

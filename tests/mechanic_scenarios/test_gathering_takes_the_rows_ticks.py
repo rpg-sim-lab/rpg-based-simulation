@@ -9,6 +9,7 @@ from src.core.enums import Faction
 from src.core.state import EntityState
 from tests.helpers import act_proposal_scenes as S
 from tests.helpers.scenario import run_scenario
+from tests.helpers.swing import one_tick_swings
 
 NODE_ID = 10000
 TICKS = 20
@@ -64,8 +65,10 @@ def test_gathering_ends_after_the_rows_ticks_and_a_stronger_body_is_sooner(kind)
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_hard_hit_stops_it_and_a_small_one_does_not(kind):
-    # 8 ticks: the foe's blow takes a swing (at most 6 ticks) and lands at its end.
-    hard, small = _rows(_scene(kind, foe_atk=40, working=True), 8), _rows(_scene(kind, foe_atk=2, working=True), 8)
+    # Blows land at once: with a real swing the gatherer sees it coming and leaves its work before either blow lands (seen in the run), so how hard the
+    # hit is would no longer be asked.
+    with one_tick_swings():
+        hard, small = _rows(_scene(kind, foe_atk=40, working=True), 2), _rows(_scene(kind, foe_atk=2, working=True), 2)
 
     for rows, stopped in ((hard, True), (small, False)):
         hit = next(n for n, row in enumerate(rows) if row[3] < 100)

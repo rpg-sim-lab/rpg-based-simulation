@@ -117,6 +117,16 @@ def test_a_wounded_archer_shoots_from_where_it_stands(monkeypatch: pytest.Monkey
     run = run_scenario(staged, ticks=TICKS, observe=lambda s: (_tiles(s), s.entities[ARCHER_ID].navigation.position, s.entities[FOE_ID].combat.hp),
                        until=lambda s: s.entities[FOE_ID].combat.hp < 200)
     tiles, spot, hp = run.observed
+    if hp >= 200:  # TEMPORARY TRACE
+        rows = []
+
+        def _see(s):
+            a = s.entities[ARCHER_ID]
+            rows.append((s.tick, _tiles(s), a.task.payload.get("action") or a.task.payload.get("reason"), a.action and (a.action.action, a.action.until_tick), a.combat.readiness,
+                         a.combat.hp, s.entities[FOE_ID].combat.hp))
+
+        run_scenario(staged, ticks=16, observe=lambda s: None, trace=_see)
+        raise AssertionError("\n".join(str(r) for r in rows))
     assert hp < 200, "the archer never hit, so the scene shows nothing"
     assert (tiles, spot == HERE) == ((REACH, True) if arm == "own_reach" else (1, False))
 
