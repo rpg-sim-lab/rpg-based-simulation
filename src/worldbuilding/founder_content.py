@@ -25,7 +25,8 @@ def with_declared_content(builder: Any, context: Any, declared_species: Optional
     """The start of its life, its traits, its inventory and the skills it begins with, as declared."""
     stamp_founder_life(builder, declared_species, f"compile of population '{population_id}'")
     if declared_species:
-        archetype_id = getattr(context.entities.get(population_id), "archetype_id", None)
+        profile = context.entities.get(population_id) if context is not None else None
+        archetype_id = getattr(profile, "archetype_id", None)
         builder = builder.begins_with_skills(skills_at_the_start(declared_species, birth_offers(declared_species, archetype_id)))
     return _with_declared_inventory(builder, context, population_id)
 

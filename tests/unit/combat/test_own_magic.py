@@ -71,8 +71,9 @@ def test_own_magic_of_one_profile_moves_its_bodies_and_no_others(tmp_path: Path,
     bodies = {archetype_id: _body(shipped, archetype_id) for archetype_id in shipped.entity_archetypes}  # made before the change: nothing is stored on them
     of_ranger = {archetype_id for archetype_id, row in shipped.entity_archetypes.items() if row.stat_profile == "ranger_base"}
     assert of_ranger and of_ranger != set(bodies)
+    before = {archetype_id: attack_of(body, MAGIC) for archetype_id, body in bodies.items()}
     _ask(monkeypatch, _catalog(_content_with(tmp_path, "entities/stat_profiles.yaml", lambda records: _row(records, "ranger_base").update(own_magic=13.0))))
-    assert {archetype_id: attack_of(body, MAGIC) for archetype_id, body in bodies.items()} == {a: 15.5 if a in of_ranger else 10.5 for a in bodies}
+    assert {archetype_id: attack_of(body, MAGIC) for archetype_id, body in bodies.items()} == {a: 15.5 if a in of_ranger else before[a] for a in bodies}
 
 
 def test_a_body_without_an_archetype_starts_from_the_settings_number(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

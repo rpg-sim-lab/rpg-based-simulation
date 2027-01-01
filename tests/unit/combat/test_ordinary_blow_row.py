@@ -1,4 +1,6 @@
-"""The ordinary blow takes its sort and strength from the row of the normal attack, and a swing's record keeps that row (TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK)."""
+"""The ordinary blow takes its sort and strength from the row of the normal attack, and a swing's record keeps that row (TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK).
+
+The attacker is a hero, whose blow with a sword is the ``slash`` row (TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC)."""
 from __future__ import annotations
 
 import dataclasses
@@ -69,7 +71,7 @@ def _damage(me) -> int:
 
 def test_the_strength_of_the_row_is_in_the_blow_and_in_the_choice_of_a_blow(monkeypatch: pytest.MonkeyPatch) -> None:
     plain = _damage(_mid_swing(_me()))
-    _change_row(monkeypatch, "sword_blow", strength=2.0)
+    _change_row(monkeypatch, "slash", strength=2.0)
     assert _damage(_mid_swing(_me())) > plain
     state = make_state(entities=[_me(), _foe()], tick=TICK, world_time=1200)
     assert choose_blow(state, _me(), _foe()).attack == 40.0
@@ -77,14 +79,14 @@ def test_the_strength_of_the_row_is_in_the_blow_and_in_the_choice_of_a_blow(monk
 
 def test_a_magical_ordinary_blow_does_not_wear_the_weapon(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _landing(_mid_swing(_me()))[1].entity_updates[ME].equipment is not None
-    _change_row(monkeypatch, "sword_blow", sort="magical")
+    _change_row(monkeypatch, "slash", sort="magical")
     assert _landing(_mid_swing(_me()))[1].entity_updates[ME].equipment is None
 
 
 def test_a_swing_lands_with_the_row_it_began_with_and_is_logged_as_an_attack(monkeypatch: pytest.MonkeyPatch) -> None:
-    _change_row(monkeypatch, "sword_blow", strength=3.0)
+    _change_row(monkeypatch, "slash", strength=3.0)
     me = _mid_swing(_me())
-    assert me.action.what == "sword_blow"
+    assert me.action.what == "slash"
     broken = dataclasses.replace(me, equipment=dataclasses.replace(me.equipment, durability={EquipSlot.MAIN_HAND: 0.0}))
     assert _damage(broken) == _damage(me)
     task = _landing(me)[1].entity_updates[ME].task.payload_set
@@ -111,9 +113,9 @@ def test_the_landed_blow_and_the_fight_mark_name_the_row_it_was_struck_by_not_th
     me = _mid_swing(_me())
     broken = dataclasses.replace(me, equipment=dataclasses.replace(me.equipment, durability={EquipSlot.MAIN_HAND: 0.0}))  # bare hands now
     state, update = _landing(broken)
-    assert [blow.normal_attack_id for blow in update.entity_updates[FOE].combat.fight_blows] == ["sword_blow"]
+    assert [blow.normal_attack_id for blow in update.entity_updates[FOE].combat.fight_blows] == ["slash"]
     (mark,) = _fight_marks(state, ApplyPath.apply_generation(state, update), update)
-    assert (mark["normal_attacks"], "skills" in mark) == (["sword_blow"], False)
+    assert (mark["normal_attacks"], "skills" in mark) == (["slash"], False)
 
 
 def test_a_pace_of_one_and_a_half_slows_the_body_by_as_much(monkeypatch: pytest.MonkeyPatch) -> None:

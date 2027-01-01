@@ -90,9 +90,14 @@ Rows for the rule that is there, a magic value per stat profile, and a list of s
 Revert the pull request. Nothing stored changes; mages go back to the staff.
 
 ## Implementation Notes
+Run 1 (plan steps 2 to 4): `own_magic` was already a stat profile field, so only values moved (new `full_mage_base`, spirit 12, dragon 22). Eight special rows at pace 1.0, staff blow reach 1, Fireball reach 4, new archetype field `starting_skills` with its load check (trait and wits).
+Open, for rpg-planner: (1) apprentice and shaman do not put on their staff by choice, since fists (attack 14) score higher than spark or water jet; (2) the apprentice's spark starts out of reach of the wolf but lands when it is beside him (a swing takes time); (3) the strong hero in the Fireball scene now slashes (16) and never casts (15); (4) dragon fire at pace 1.0 is stronger per time than the table's 26.
+Left: `skill_profile` family removal; `normal_attack_table.txt`; the scenes still red; step 5; docs; `special_attack_id` in the checked-in resolved compile contexts.
 
 ## Test Summary
+q1553 (unit domains and architecture, commit e091dea514): mypy clean; 8 failed, 8129 passed, 3 skipped. q1554 (all mechanic scenarios and integration content): 8 failed, 1369 passed. Fixes made after those runs are not run.
 
 ## Files Changed
+data/content (archetypes, normal attacks, stat profiles, skills); src/content (schema, skills, skill_checks); the three places that make a body from an archetype; the tests beside them.
 
 ## Completion Summary

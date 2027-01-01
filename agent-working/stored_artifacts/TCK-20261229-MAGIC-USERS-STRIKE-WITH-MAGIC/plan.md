@@ -31,6 +31,8 @@ The body's own magic is what its magic attack starts from (`first_magic_attack`,
 
 **Pace waits for the bar.** `readiness_speed` also pays for eating and harvesting until the walking clock and the common action record have taken them off the bar. If this change comes first, every pace is 1.0, moon ray has strength 1.15 (damage 10) and thorn shot 1.3 (damage 8); the change that takes the last of them off the bar puts in the values above.
 
+*Built (run 1):* every pace is 1.0 (moon ray 1.15, thorn shot 1.3); the paces of the table go in when eating has left the bar. Two points are open. The mage stat profiles' physical attack 14 is higher than an apprentice's spark (10.5 x 1.2) and a shaman's water jet (13.5 x 1.0), so by the unchanged gear rule those two do not put on the staff they carry. The removal of the `skill_profile` family is not done yet (nothing reads it).
+
 **One physical special, to show the rule is not about magic:** slash, for the frontier guard and the two heroes, with a sword or an axe: strength 1.15, everything else as the basic sword blow (attack 22 on defence 4: 15 becomes 18). All other classes get theirs in the next ticket.
 
 **The staff as a club:** the basic staff row goes from reach 3 to 1. It touches whoever holds a staff without a special attack for it (the town healer). The rows with reach 3 for the bare hands of the four mages go; without a staff they use their fists.
