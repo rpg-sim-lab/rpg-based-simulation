@@ -8,6 +8,7 @@ from unittest import mock
 
 import pytest
 
+from src.core.state import RegionState
 from src.engine import known_places
 from src.engine.carcass import CORPSE_ID_BASE
 from tests.helpers.scenario import compile_world, run_scenario
@@ -28,6 +29,19 @@ pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario
 
 HUNT_WINDOW, MEAL_AFTER = 300, 60
 REACHES = (1, 4)  # a blow beside the prey, and one from some tiles off: the hunter then has to walk to what it killed
+KILLING_ATTACK = 10_000.0  # far above any health: the kill does not hang on how much the prey has left
+DEADLY_LEVEL = 12.0
+
+
+def _deadly_beyond(state, hunter_x, prey_x):
+    """Land that drains the prey, from half way to it and on, and calm land on the hunter's side: a death that is certain and nobody's blow."""
+    middle = (hunter_x + prey_x) / 2.0
+    far, near = (middle - 200.0, middle - 1.0), (middle, middle + 200.0)
+    if prey_x > hunter_x:
+        far, near = (middle + 1.0, middle + 200.0), (middle - 200.0, middle)
+    deadly = RegionState(id="deadly", name="Deadly", bounds=(far[0], -200.0, far[1], 300.0), hazard_level=DEADLY_LEVEL, hazard_kind="ARCANE_CORRUPTION")
+    calm = RegionState(id="calm", name="Calm", bounds=(near[0], -200.0, near[1], 300.0), hazard_level=0.0)
+    return replace(state, regions={"deadly": deadly, "calm": calm})
 
 
 def _hunt(kind, reach):
@@ -35,8 +49,8 @@ def _hunt(kind, reach):
     hunter, prey = _of_kind(world, kind)[0], _of_archetype(world, PREY[kind])
     spot = _away(hunter, world)
     hunter = _put(hunter, spot, hunger=HUNGRY, fed_tick=world.tick)
-    hunter = replace(hunter, combat=replace(hunter.combat, range=reach))
-    prey = replace(prey, navigation=replace(prey.navigation, position=(spot[0] + float(reach), spot[1]), target=None), combat=replace(prey.combat, hp=5, max_hp=5))
+    hunter = replace(hunter, combat=replace(hunter.combat, range=reach, atk=KILLING_ATTACK, base_atk=KILLING_ATTACK))   # its first blow kills
+    prey = replace(prey, navigation=replace(prey.navigation, position=(spot[0] + float(reach), spot[1]), target=None))
     return _bare(world, hunter, prey), hunter.id, prey.id
 
 
@@ -88,10 +102,10 @@ def test_prey_that_dies_out_of_sight_of_a_wound_teaches_the_hunter_nothing(kind)
     state, hunter_id, prey_id = _hunt(kind, 1)
     hunter, prey = state.entities[hunter_id], state.entities[prey_id]
     x, y = hunter.navigation.position
-    prey = replace(prey, navigation=replace(prey.navigation, position=(x - 40.0 if x > 88 else x + 40.0, y)), biological=replace(prey.biological, hunger=100.0),
-                   combat=replace(prey.combat, hp=1, last_attacker_id=hunter_id))   # wounded by it, then starving far off
+    prey = replace(prey, navigation=replace(prey.navigation, position=(x - 40.0 if x > 88 else x + 40.0, y)),
+                   combat=replace(prey.combat, hp=1, last_attacker_id=hunter_id))   # wounded by it, then drained by the land far off
     hunter = replace(hunter, biological=replace(hunter.biological, hunger=0.0))
-    state = replace(state, entities={hunter_id: hunter, prey_id: prey})
+    state = _deadly_beyond(replace(state, entities={hunter_id: hunter, prey_id: prey}), x, prey.navigation.position[0])
     later = run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: s, until=lambda s: not s.entities[prey_id].combat.alive).observed
     assert not later.entities[prey_id].combat.alive, "setup: the prey dies"
     assert not _knows(later, hunter_id, prey_id)

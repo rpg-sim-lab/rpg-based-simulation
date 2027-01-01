@@ -10,7 +10,7 @@ from src.core.updates import WorldUpdate, EntityUpdate, CombatUpdate, ResourceNo
 from src.core.combat_constants import TERMINAL_COMBAT_OUTCOME_KINDS
 from src.core.violent_cause import is_violent_death_cause
 from src.domains.world_emergence.schema import WorldEvent as _WorldEvent, WorldEventCategory as _WorldEventCategory
-from src.engine.carcass import RAW_MEAT_ITEM
+from src.engine.carcass import CORPSE_ID_BASE, RAW_MEAT_ITEM
 from src.engine.corpse_goods import decays_this_tick, rotted_events
 from src.engine.hostility import is_feeding_kill
 from src.engine.region_trauma import HAZARD_GROWTH_TRAUMA_THRESHOLD
@@ -36,7 +36,7 @@ def _feeding_kill_event(state: "AuthoritativeState", victim_id: int, victim: "En
     if victim is None or killer_id is None or not is_feeding_kill(state, killer_id, victim):
         return None
     return _WorldEvent(category=_WorldEventCategory.FEEDING_KILL, tick=state.tick, subject=str(victim_id),
-                       payload={"killer": float(killer_id), "victim": float(victim_id), "corpse": float(1000000 + victim_id)})
+                       payload={"killer": float(killer_id), "victim": float(victim_id), "corpse": float(CORPSE_ID_BASE + victim_id)})
 
 
 def _meat_decayed_events(state: "AuthoritativeState") -> list:
