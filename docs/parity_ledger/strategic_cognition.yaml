@@ -5023,3 +5023,13 @@
   test_path: tests/unit/world/test_council_people_and_their_relations.py, tests/mechanic_scenarios/test_a_border_dispute_starts_no_fight_from_a_distance.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.293.
   support_boundary: 'Trespass is not detected, so an intruder label never starts a fight (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS).'
+- id: STRAT-382
+  text: 'A visit a place cannot serve ends with its reason and the body looks elsewhere (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE): one answer per service at the door, read by the arrival and by the memory of the place; a refusal bars only that service at that place for the recheck time; the choice of a sale, work, meal or gear place passes over refused places and hostile holders as last seen; a farther usable inn stands in for a nearer unusable one.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/door_answer.py (door_answer, visit_answers), src/engine/building_arrival.py, src/engine/known_places.py (arrival_refusals, known_sale_place, known_work_place), src/engine/work_shift.py (nearest_inn), src/ai/goals/opening_steps.py, docs/mechanics/04_strategic_cognition.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_door_answer.py, tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.354 to 2.357.
+  support_boundary: 'Unit rows and hand-built kernel scenes. No world-scale measurement.'
