@@ -1,9 +1,7 @@
 """Every registered HTTP and WebSocket route rejects an unauthenticated caller.
 
-The walk covers the routes `include_router` registers, not only the top-level `app.routes`: from starlette 1.x
-the app holds one `_IncludedRouter` per `include_router` call, so a walker that reads `app.routes[i].path` sees
-none of the included routes, and ws routes carry their path on `starlette_route` (the effective context's own
-`path` is empty). A cross-check against the OpenAPI document fails the test if the walk misses an HTTP route.
+The walk covers the routes `include_router` registers, not only the top-level `app.routes` (tests/helpers/api_routes.py).
+A cross-check against the OpenAPI document fails the test if the walk misses an HTTP route.
 """
 from __future__ import annotations
 

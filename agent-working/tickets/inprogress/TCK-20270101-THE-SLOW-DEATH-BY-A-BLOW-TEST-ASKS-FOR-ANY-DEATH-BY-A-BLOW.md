@@ -79,13 +79,19 @@ N/A: a test.
 Revert the commit.
 
 ## Implementation Notes
-Not started.
+- A death by a blow is found from health and the last hit alone: the body lived before the tick, has no health after it, and the hit of that tick took at least what it had. So a death without a record is found too.
+- The record is then checked: reason, typed cause, tick, killer among the attackers, neither alive nor active.
+- A quick test spoils the record of the staged kill in five ways, one of them the missing reason; each is found.
+- The long history of window sizes above the seeds is gone; the comment says how the seeds are used and when the first death came.
+- With it, the docstring of `tests/api/test_all_routes_require_auth.py` no longer describes the route walk that #1530 replaced.
 
 ## Test Summary
 Not started.
 
 ## Files Changed
-None.
+- `tests/mechanic_scenarios/test_entity_death_authority_boundary.py`
+- `tools/test_architecture/slow_known_reds.yaml`
+- `tests/api/test_all_routes_require_auth.py` (docstring)
 
 ## Completion Summary
 Not started.

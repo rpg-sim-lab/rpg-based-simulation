@@ -230,6 +230,7 @@ def test_a_faulty_record_of_a_death_by_a_blow_is_found() -> None:
 # `frontier_marches`, the seeds of CORPUS_SEEDS in order, each until its first death by a blow or CORPUS_WINDOW ticks; the sweep stops at the first seed that has
 # one, so a passing run costs one seed's run. The order decides only the time. The window leaves room for a blow that lands some ticks after it starts. If no seed
 # has a death by a blow within it, that is a finding to report, not a reason to widen the window.
+# First death by a blow on f54a83e6e1 (main e05455a2b7): seed 44 at tick 97; the other seeds were not needed.
 CORPUS_SEEDS = (44, 42, 43, 45, 46)
 CORPUS_WINDOW = 400
 
@@ -265,7 +266,6 @@ def test_every_death_by_a_blow_in_a_played_world_is_recorded(record_property: Ca
             break
 
     record_property("first_death_by_a_blow_by_seed", str(first_death_by_seed))
-    raise AssertionError(f"PROBE first={first_death_by_seed} faults={faults}")
     assert any(t is not None for t in first_death_by_seed.values()), (
         f"no death by a blow within {CORPUS_WINDOW} ticks in any of the seeds {CORPUS_SEEDS}; first by seed: {first_death_by_seed}")
     assert {where: f for where, f in faults.items() if f} == {}
