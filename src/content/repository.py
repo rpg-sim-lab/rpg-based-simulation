@@ -81,6 +81,7 @@ from src.content.schema import (
     DriveProfileDefinition,
     CognitionProfileDefinition,
     StatsProfileDefinition,
+    OwnMagicError,
     NormalAttackDefinition,
     WeaponTypeDefinition,
     InventoryProfileDefinition,
@@ -280,6 +281,8 @@ def _schema_error_text(family: str, item: dict, err: Exception) -> str:
         raise AttributeUsesError(attribute_uses_error_text(item, err)) from err
     if family == "combat.blow_settings":
         raise BlowSettingsError(f"{BLOW_SETTINGS_FILE}: {err}") from err
+    if family == "entities.stat_profiles" and isinstance(err, ValidationError) and any(e["loc"][:1] == ("own_magic",) for e in err.errors()):
+        raise OwnMagicError(f"data/content/entities/stat_profiles.yaml: row {item.get('id')!r}: own_magic must be a number of 0 or more, not {item.get('own_magic')!r}") from err
     if family == "living.species" and "sense_profile" in item and item["sense_profile"] is None:
         raise SenseProfileError(f"species {item.get('id')!r} declares no sense profile (sense_profile: null)") from err
     if family == "living.species" and isinstance(err, ValidationError) and any(e["loc"][:1] == ("walk_ticks",) for e in err.errors()):

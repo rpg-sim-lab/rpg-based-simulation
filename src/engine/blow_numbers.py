@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from src.content.attribute_uses import attribute_uses
-from src.content.blow_settings import blow_settings
+from src.content.blow_settings import blow_settings, first_magic_attack
 from src.core.derived_stats import attribute_amount, without_float_noise
 from src.core.skills import SkillCategory
 from src.progression.class_tiers import attributes_in_effect
@@ -26,7 +26,7 @@ def attack_of(entity: EntityState, sort: SkillCategory) -> float:
     """The attack a blow of ``sort`` by this body starts from, before a skill's power."""
     if sort is SkillCategory.PHYSICAL:
         return entity.combat.atk
-    return _from_attributes(entity, blow_settings().first_magic_attack, "magic_attack")
+    return _from_attributes(entity, first_magic_attack(entity.identity.properties.get("archetype_id")), "magic_attack")
 
 
 def defence_against(entity: EntityState, sort: SkillCategory) -> float:

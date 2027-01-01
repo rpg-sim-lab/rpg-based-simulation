@@ -416,6 +416,7 @@ def test_resolved_bundle_includes_compile_context_and_preserves_profiles(repos):
             "atk": 25,
             "def": 5,
             "attack_range": 2,
+            "own_magic": 8.0,
             "readiness": 120.0
         }
     )

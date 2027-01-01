@@ -193,6 +193,10 @@ class CognitionProfileDefinition(CatalogBaseDefinition):
     supports_adventure_routing: bool = Field(False)
 
 
+class OwnMagicError(ValueError):
+    """A stat profile has no usable ``own_magic``; the message names the file and the row."""
+
+
 class StatsProfileDefinition(CatalogBaseDefinition):
     """Schema for entity statistical properties defaults."""
     hp: int = Field(..., gt=0, description="Base starting HP")
@@ -202,6 +206,7 @@ class StatsProfileDefinition(CatalogBaseDefinition):
     attack_range: int = Field(..., gt=0, description="Standard attack range in units")
     readiness: float = Field(100.0, ge=0.0, description="Default starting readiness")
     attribute_bias: Dict[str, str] = Field(default_factory=dict, description="Attribute priority biases")
+    own_magic: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="magic attack the body starts from, before its attributes")
 
 
 class WeaponTypeDefinition(CatalogBaseDefinition):

@@ -194,7 +194,7 @@ What a skill's strength is before the defence it meets (the blow itself: `02_com
 | `MAGICAL` | `magic attack * skill.power` | magic defence |
 | effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` (0.05) to the chance to be only grazed (`02_combat_laws.md` section 1) | none |
 
-A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`. Neither number is cut to a whole number. Magic attack is 8 plus 0.5 per point of intelligence and magic defence 2 plus 0.3 per point of spirit, both from the attributes in effect (class and breakthrough gifts count); neither is stored (Mechanics Bible 01, derived combat stats).
+A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`. Neither number is cut to a whole number. Magic attack is the body's own magic (8 in every stat profile today) plus 0.5 per point of intelligence and magic defence 2 plus 0.3 per point of spirit, both from the attributes in effect (class and breakthrough gifts count); neither is stored (Mechanics Bible 01, derived combat stats).
 
 ---
 

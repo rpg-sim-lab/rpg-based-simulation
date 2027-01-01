@@ -213,7 +213,8 @@ def mock_catalog_repo():
                 "max_hp": 15,
                 "atk": 4,
                 "def": 1,
-                "attack_range": 1
+                "attack_range": 1,
+                "own_magic": 8.0
             },
             {
                 "id": "wolf_stats",
@@ -221,7 +222,8 @@ def mock_catalog_repo():
                 "max_hp": 45,
                 "atk": 12,
                 "def": 3,
-                "attack_range": 1
+                "attack_range": 1,
+                "own_magic": 8.0
             }
         ]
         with open(os.path.join(tmp_dir, "entities", "stat_profiles.yaml"), "w", encoding="utf-8") as f:

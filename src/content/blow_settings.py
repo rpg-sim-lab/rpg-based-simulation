@@ -38,6 +38,15 @@ def blow_settings(catalog: Optional[Any] = None) -> BlowSettingsDefinition:
     return record
 
 
+def first_magic_attack(archetype_id: Optional[str]) -> float:
+    """The magic attack a body of this archetype starts from, before its attributes: the ``own_magic`` of the stat profile the archetype names,
+    else ``first_magic_attack`` of the blow settings. Looked up when asked; nothing is stored on a body."""
+    cat = warmed_catalog()
+    archetype = getattr(cat, "entity_archetypes", {}).get(archetype_id) if archetype_id else None
+    profile = getattr(cat, "stats_profiles", {}).get(archetype.stat_profile) if archetype is not None else None
+    return blow_settings(cat).first_magic_attack if profile is None else profile.own_magic
+
+
 def full_readiness() -> float:
     """The readiness a blow takes, and from which a body may act."""
     return blow_settings().full_readiness

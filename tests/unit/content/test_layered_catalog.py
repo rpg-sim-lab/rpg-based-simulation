@@ -208,7 +208,7 @@ def test_phase23_reference_graph_and_dead_active_data():
 
         # Stat, combat, drive, cognition, need, sense, body profiles, roles, inventory
         with open(os.path.join(tmp_dir, "entities", "stat_profiles.yaml"), "w") as f:
-            yaml.dump([{"id": "guard_stats", "display_name": "Guard Stats"}], f)
+            yaml.dump([{"id": "guard_stats", "display_name": "Guard Stats", "own_magic": 8.0}], f)
         with open(os.path.join(tmp_dir, "entities", "inventory_profiles.yaml"), "w") as f:
             yaml.dump([{"id": "guard_inv", "display_name": "Guard Inv"}], f)
         with open(os.path.join(tmp_dir, "social", "roles.yaml"), "w") as f:

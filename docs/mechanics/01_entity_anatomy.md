@@ -65,11 +65,11 @@ At perception 5 or below a body senses exactly as before. At night a person sees
 **Magic attack and magic defence** are not stored: they are worked out when a blow is chosen and when it lands, from the attributes in effect (the body's own plus what its class and breakthroughs give).
 
 ```python
-Magic_Attack = 8 + (intelligence * 0.5)     # no strength, no weapon
+Magic_Attack = own_magic + (intelligence * 0.5)     # no strength, no weapon
 Magic_Defense = 2 + (spirit * 0.3)          # no vitality, no armour
 ```
 
-The amounts per point are rows of the attribute uses table. The two first numbers are one content record of the numbers of a blow; a missing or wrong number stops the load. Which blow uses which: chapter 02, section 1.
+The amounts per point are rows of the attribute uses table. `own_magic` is the body's own magic: a field of the stat profile its archetype names (8 in every row today), looked up when asked and never stored on a body. A body without an archetype, or whose archetype names no stat profile, starts from the first magic attack of the numbers of a blow (8). That number and the first magic defence are one content record of the numbers of a blow; a missing or wrong number, there or in a stat profile, stops the load. Which blow uses which: chapter 02, section 1.
 
 Attack, Defense and their two base terms hold fractions: nothing on the way from the attributes to the damage sum cuts them, so a point of strength is
 always 0.5 more attack and a point of vitality 0.3 more defence. Only the final damage is cut to a whole number (ch02 section 1). The derivation ends
