@@ -177,4 +177,6 @@ def test_the_table_of_ordinary_blows_is_unchanged(catalog: CatalogRepository, mo
     lines = [*_archetype_lines(catalog), *_class_lines(catalog), *_life_lines(catalog), *_other_maker_lines(catalog)]
     expected = TABLE.read_text(encoding="utf-8").splitlines()
     if lines != expected:
-        pytest.fail("TABLE\n" + "\n".join(lines), pytrace=False)
+        changed = [line for line in lines if line not in expected]
+        gone = [line for line in expected if line not in lines]
+        pytest.fail("\n".join(["LINES GONE", *gone, "LINES NOW", *changed]), pytrace=False)

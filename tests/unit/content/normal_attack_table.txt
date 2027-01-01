@@ -1,1 +1,48 @@
-unfilled
+orc_warchief: bare 1/1 d17 t11 p=ember_axe
+spirit_guardian: bare 2/2 d12 t11 p=-
+swamp_troll: bare 1/1 d21 t11 p=ember_axe
+town_healer: bare 1/1 d1 t11 p=ember_axe | wooden_staff 3/1 d4 t11 p=ember_axe
+town_hero: bare 1/1 d6 t11 p=ember_axe
+traveling_merchant: bare 1/1 d1 t11 p=ember_axe
+undead_sentinel: bare 1/1 d8 t11 p=-
+village_blacksmith: bare 1/1 d1 t11 p=ember_axe
+village_worker: bare 1/1 d5 t11 p=ember_axe
+wild_small_plant_eater: bare 1/1 d1 t11 p=-
+class WARRIOR: 1/1 d15 t11 p=ember_axe
+class MAGE: 3/1 d11 t11 p=ember_axe
+class ROGUE: 1/1 d6 t11 p=ember_axe
+broken bow, goblin_archer: 3/3 d6 t11 p=-
+restored goblin_archer: bare 3/3 d6 t11 p=ember_axe | basic_bow 3/3 d9 t11 p=ember_axe
+carried goblin_archer: bare 1/1 d7 t11 p=ember_axe | basic_bow 3/1 d10 t11 p=ember_axe
+newborn human: 1/1 d5 t11 p=ember_axe
+newborn goblin: 1/1 d5 t11 p=ember_axe
+label-only adventurer_hero (numbers of role hero): 1/1 d5 t11 p=ember_axe
+no archetype, role alpha: 1/1 d10 t11 p=ember_axe
+no archetype, role blacksmith: 1/1 d1 t11 p=ember_axe
+no archetype, role brute: 1/1 d21 t11 p=ember_axe
+no archetype, role citizen: 1/1 d5 t11 p=ember_axe
+no archetype, role dragon_champion: 3/3 d28 t11 p=ember_axe
+no archetype, role guard: 1/1 d6 t11 p=ember_axe
+no archetype, role guardian: 2/2 d12 t11 p=ember_axe
+no archetype, role healer: 1/1 d1 t11 p=ember_axe
+no archetype, role hero: 1/1 d5 t11 p=ember_axe
+no archetype, role hunter: 3/3 d7 t11 p=ember_axe
+no archetype, role leader: 1/1 d17 t11 p=ember_axe
+no archetype, role mage: 3/3 d8 t11 p=ember_axe
+no archetype, role merchant: 1/1 d1 t11 p=ember_axe
+no archetype, role miner: 1/1 d3 t11 p=ember_axe
+no archetype, role predator_hunter: 1/1 d6 t11 p=ember_axe
+no archetype, role priest: 1/1 d1 t11 p=ember_axe
+no archetype, role raider: 1/1 d5 t11 p=ember_axe
+no archetype, role ranger: 3/3 d7 t11 p=ember_axe
+no archetype, role scout: 1/1 d3 t11 p=ember_axe
+no archetype, role sentinel: 1/1 d8 t11 p=ember_axe
+no archetype, role shaman: 3/3 d8 t11 p=ember_axe
+no archetype, role shopkeeper: 1/1 d1 t11 p=ember_axe
+no archetype, role wild_creature: 1/1 d1 t11 p=ember_axe
+no archetype, role worker: 1/1 d5 t11 p=ember_axe
+generator spawn_hero: 1/1 d9 t11 p=ember_axe
+generator spawn_goblin: 1/1 d3 t11 p=ember_axe
+generator spawn_magical_demonic_entity: 1/1 d23 t11 p=-
+generator spawn_monster: 1/1 d5 t11 p=-
+builder default (compiler without a context, scenario and campaign runners): 1/1 d5 t11 p=ember_axe
