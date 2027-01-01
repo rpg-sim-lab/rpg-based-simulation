@@ -1,4 +1,5 @@
 import pytest
+from pathlib import Path
 from dataclasses import replace
 from src.engine.kernel import Kernel
 from src.core.state import AuthoritativeState, EntityState, RegionState, NavigationComponent
@@ -90,7 +91,7 @@ def test_rejection_tracking_certification():
     finally:
         kernel.shutdown()
 
-def test_final_certification_report_generation(tmp_path):
+def test_final_certification_report_generation(tmp_path: Path) -> None:
     """
     Verifies that the CertificationReporter pulls from real kernel results including rejections.
     """

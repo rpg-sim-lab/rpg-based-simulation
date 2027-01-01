@@ -1,4 +1,6 @@
 import os
+from pathlib import Path
+
 from src.domains.campaigns.schema import (
     CampaignResult,
     CampaignScorecard,
@@ -8,7 +10,7 @@ from src.domains.campaigns.schema import (
 from src.domains.campaigns.reports import CampaignReportGenerator
 
 
-def test_report_generator_writes_markdown_and_json(tmp_path):
+def test_report_generator_writes_markdown_and_json(tmp_path: Path) -> None:
     scorecard = CampaignScorecard("pass", "pass", "pass", "pass", "pass", "pass", "pass", "partial", "partial", 10, 0.8, 0.0, 0, "pass")
     diversity = RouteDiversityReport(3, {"cautious_growth": 3}, {}, 0.0, 0.0, False)
     entity_reports = [
