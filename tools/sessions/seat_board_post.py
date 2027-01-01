@@ -29,6 +29,7 @@ for _entry in (str(_REPO_ROOT), str(_REPO_ROOT / "tools" / "agent-monitoring")):
 import daily_report_numbers as numbers  # noqa: E402
 import daily_report_post as posting  # noqa: E402
 
+from tools.agent_working_paths import TICKETS  # noqa: E402
 from tools.delivery.host_test_caps import host_tag  # noqa: E402
 from tools.sessions import seat_board as sb  # noqa: E402
 from tools.sessions.host_queue.ledger import CLOSED_STATUSES  # noqa: E402
@@ -140,7 +141,7 @@ def _seat_rows(root: Path, reach: Reach, prs: list[dict], unread: list[str]) -> 
 def _title(worktree: str, ticket: str) -> str:
     """The line under `## Title` of the run's ticket; "" when there is none."""
     try:
-        path = Path(worktree) / "agent-working" / "tickets" / "inprogress" / f"{ticket}.md"
+        path = Path(worktree) / TICKETS / "inprogress" / f"{ticket}.md"
         rows = path.read_text(encoding="utf-8").split("\n## Title\n", 1)[1].strip().splitlines()
         return sb.safe_text(rows[0])
     except (OSError, IndexError, ValueError):
