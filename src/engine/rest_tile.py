@@ -3,7 +3,7 @@
 
 A body is never sent to rest where its rest is refused, nor onto a door tile (an orthogonal neighbour of a building tile), nor onto land that harms it (`land_hazard.hazard_rate`).
 The goals ask `rest_tile_for`; the REST act asks `may_rest_at`, so both read the one refusal test (`building_services.no_bed_in_reach`). The tactical pass asks `on_a_door` and `tile_off_the_doors`,
-which use the same tile search. Reads only: no state is written and no RNG drawn.
+which use the same tile search, and `harms_more_than_here` before it takes up a fighting place it does not need. Reads only: no state is written and no RNG drawn.
 """
 from __future__ import annotations
 
@@ -157,6 +157,15 @@ def _walked_or_nearest(search: _Elsewhere, here: Tile, walked: Optional[Tile], c
 def land_harms(state: Any, entity: Any) -> bool:
     """True when the land under ``entity`` takes health from it."""
     return not _harmless(state, entity, (int(entity.navigation.position[0]), int(entity.navigation.position[1])), {})
+
+
+def harms_more_than_here(state: Any, entity: Any, place: Position) -> bool:
+    """True when the land at ``place`` takes more health from ``entity`` per tick than the land it stands on: a body takes up no place there that it does not need."""
+    there = SpatialQueryService.get_region_at(state, (int(place[0]), int(place[1])))
+    if there is None:
+        return False
+    here = SpatialQueryService.get_region_at(state, (int(entity.navigation.position[0]), int(entity.navigation.position[1])))
+    return hazard_rate(there, entity) > (0.0 if here is None else hazard_rate(here, entity))
 
 
 def harmless_tile_near(state: Any, entity: Any) -> Optional[Position]:

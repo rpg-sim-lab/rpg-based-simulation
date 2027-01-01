@@ -73,9 +73,19 @@ Files:
 ## Implementation Notes
 After v1.
 
+- **Fault shown first (2027-01-02):** on the code before this change, the real-kernel scene had a human of a group step from harmless ground to (21,31) on level 2 NATURAL_TERRAIN while bracketing; the level 0 control offered the same place.
+- **Decided:** a body does not take up an unneeded fighting place on land that takes more health from it per tick than the land it stands on (`rest_tile.harms_more_than_here`, which reads `hazard_rate`). It covers BRACKETING, INTERCEPTING, SEEK_COVER and REGROUP; the pass then goes on to the next thing it would do. Going at the enemy, guarding an ally and flight are not covered. A body that takes none of the land takes the place as before.
+- **Tried and failed:** the first scenes (foe hp 400, then 60, then bravery 1.0) had the human keep away instead of striking, so the place was never offered; the foe's `atk=1.0` fixed the stage.
+- **Left to do:** ch04 and divergence 2.373 (planner). Not covered by the rule, seen by reading: the vanguard's charge-limit point in PURSUIT and the skirmisher's KITING tile are also picked with no look at the land. The second finding (a group fights on after its leader left) is not touched. World runs and measurements were not run.
+- **Moved pins:** none seen in the tests run; world runs were not run. **Changed old tests:** none.
+
 ## Test Summary
+14 new tests (`tests/unit/engine/test_fighting_place_on_worse_land.py`, 12; `tests/mechanic_scenarios/test_no_step_onto_worse_land_for_a_better_fighting_place.py`, 2). Named test files of the tactical pass, combat, movement, social groups and nearby mechanic scenes: 761 passed and 356 passed.
 
 ## Files Changed
+- `src/engine/rest_tile.py`: `harms_more_than_here`.
+- `src/engine/tactical.py`: the check in the four places.
+- the two new test files above.
 
 ## Completion Summary
 
