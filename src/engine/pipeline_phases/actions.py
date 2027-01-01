@@ -291,7 +291,7 @@ def _swing_turn(state: AuthoritativeState, sliding: _Sliding, entity: EntityStat
             sliding.refined[entity.id] = replace(sliding.refined.get(entity.id, ent_upd), task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
         return
     striker, record = sliding.working[entity.id], cast(ActionRecord, entity.action)
-    if not (striker.combat.alive and striker.lifecycle.active) or acts_refused(striker) or must_collapse(striker.biological.sleep_debt):
+    if not (striker.combat.alive and striker.lifecycle.active) or must_collapse(striker.biological.sleep_debt):  # a stun or freeze breaks off no swing
         return
     end, landed = land_swing(striker, sliding.working.get(record.target.number), record.what, sliding.state)
     world_events.extend(_combat_loss_events(state, entity.id, landed))

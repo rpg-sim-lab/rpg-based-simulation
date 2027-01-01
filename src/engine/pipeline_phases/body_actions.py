@@ -299,11 +299,11 @@ def _chose_other(state: AuthoritativeState, entity: EntityState, ent_upd: Option
     return ActionClearReason.CHOSE_OTHER
 
 
-def _body_gave_out(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Optional[ActionClearReason]:
-    """Death and collapse end every action."""
+def _body_gave_out(entity: EntityState, ent_upd: Optional[EntityUpdate], *, refusal: bool = True) -> Optional[ActionClearReason]:
+    """Death and collapse end every action; ``refusal`` also counts a stun, a freeze or sleep, which end every action but a swing."""
     if killed_this_tick(entity, ent_upd) or not entity.combat.alive or not entity.lifecycle.active:
         return ActionClearReason.DIED
-    if acts_refused(entity) or must_collapse(entity.biological.sleep_debt):
+    if (refusal and acts_refused(entity)) or must_collapse(entity.biological.sleep_debt):
         return ActionClearReason.COLLAPSED
     return None
 
@@ -311,7 +311,7 @@ def _body_gave_out(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Opti
 def _swing_turn(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate], record: ActionRecord,
                 row: ActionRowDefinition) -> _Turn:
     """A strike's record keeps the time only: the blow part lands the hit. Its row says what ends it early (``stopped_by``)."""
-    reason = _body_gave_out(entity, ent_upd)
+    reason = _body_gave_out(entity, ent_upd, refusal=False)
     if reason is None and OWN_CHOICE in row.stopped_by:
         reason = _chose_other(state, entity, ent_upd, record)
     if reason is None and TARGET_LEAVES in row.stopped_by and record.target.number not in state.entities:
