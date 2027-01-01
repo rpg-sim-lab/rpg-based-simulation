@@ -132,6 +132,8 @@ Step 3b (rpg-planner's rulings 8 to 10):
 - The left over of a landing is read at the current bar rate: if hunger or lost sleep changes the rate during a swing, the estimate is off by that difference times the ticks since the start (never below 0). Nothing new is saved.
 
 ## Test Summary
+Step 4 (head 6fcfa5a959, q1476): mypy passed; 4523 passed, 3 skipped, 1 xfailed, 1 failed (unit engine and combat; the swing and stranger scenes; the restaged scenes; the flight, leaving-a-fight and cornered scenes). The failure is the engage scene above.
+
 Step 2, second half (head e06b3061d1):
 - q1436: 4918 passed, 3 skipped, 1 failed, mypy 0 (unit combat, engine, movement, actions; architecture; the swing's scene). The failure is the tuning-literal gate: `src/engine/graze.py:ORDER_PURPOSE` (1) has no allowlist row and waits for rpg-planner's ruling.
 - q1432 (bb80e28a84): unit observability, kernel, tools and tests/simulation_quality had no failure.
@@ -151,6 +153,14 @@ Step 3b, open for rpg-planner: `test_combat_engage_objective_kind_through_kernel
 
 One case is about order, not time: in the queued-attack case of the same-tick kill, both bars are full and the draw now lets the victim (the higher id) strike first. Its expectation is not changed; it needs a ruling.
 
+Step 4 (run 7):
+- Flight (rpg-planner's ruling 12): a flight holds while the pursuer is attacking the runner (`attacking_me`, 10-tick window), at any perceived distance; `_flight_holds`, chapter 04 one sentence. Red first on 12e83e5739 (q1463: 2 failed as expected).
+- Engage scene, still red and unchanged. Trace (q1473) of the runner: t14, foe ENGAGED at 1 tile, band gap 0: FLEE 180.0 (weight 0.8, chance 0.77) against STRIKE 84.1 (weight 0.37, win 0.55). t19, after the hit, foe ENGAGED at 5 tiles (the flight holds now) but band gap +2 (judged two bands weaker): FLEE 131.4 + 15 head start (weight 1.04, chance 1.0) against STRIKE 180.0 (weight 1.42, win 2.2). Strike wins on the judged band, not on the flight hold.
+- Restaged, one-tick swings (the question does not depend on a swing's length): `a_body_picks_its_blow` (which blow, when a skill has rested), `a_body_killed_earlier_in_the_pass` (who takes a turn after a kill in one pass), `a_skill_blow_counts_like_a_plain_blow` (what a landed blow counts for), `a_hunter_whose_quarry_walks_off` (what wakes the hunter), `combat_attributes_..._value_differential` (damage of one blow), `same_tick_kill_survives_victim_action` (what survives a kill in one pass; in its two queued-attack cases the killer also starts with more left over), `a_defender_that_keeps_hitting`, the two "comes back" rows (whether the report permits blows again; a swing under way when the attacker is placed away still lands on it).
+- Restaged, more ticks: `conflict04_fighter_holds_between_blows`, two cases run 100 ticks instead of 70, so the held swing has landed. Same checks.
+- Restaged, the under-half defender: the staged reset (task, plan) now also clears the swing under way. It is a question of ticks, not of the flight rule (no flight is held before it decides). Traces: with the leftover swing the guard decides at t405 and STRIKE 208.3 (motive 33) beats FLEE 200.0, so it stays (q1473); with one-tick swings it decides at t401, motive 0, STRIKE 173.7 against FLEE 200.0, and flees (q1474). For rpg-planner: in play, a guard hurt in mid swing may so stay in its fight.
+- Divergence 2.353.
+
 Earlier:
 Queued check on the step 1 head b6f01bb151 (job q1417): 8 failed, 8411 passed, 3 skipped, and one mypy error; their causes are fixed in step 2.
 
@@ -158,5 +168,6 @@ Queued check on the step 1 head b6f01bb151 (job q1417): 8 failed, 8411 passed, 3
 src/content/{action_schema,actions,settings_schema,skills}.py; src/core/busy.py; src/engine/{blow_time,blow_choice,engagement_hold,combat,legality,body_verdicts,positioning,tactical,danger_reports}.py; src/systems/world_systems/groups.py; data/content/actions/action_rows.yaml; data/content/progression/skills.yaml (comment); tests/unit/combat/test_swing_pieces.py
 Step 2, first half: src/engine/swing.py (new); src/core/busy.py; src/content/action_schema.py; src/engine/{action_wake,interruption,legality,movement,tactical_hold,perceived_neighbours,phase_graph}.py; src/engine/domain/{combat_actions,skill_actions}.py; src/engine/pipeline_phases/{actions,body_actions,interactions,movement}.py; src/engine/access_audit/declarations.py; data/content/actions/action_rows.yaml (comment); tests/unit/combat/test_swing_start_and_landing.py and tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py (new); tests/unit/tools/test_mechanism_registry_completeness_check.py (count 300); tests/architecture/tuning_literal_allowlist.yaml (one row follows a moved line)
 Step 2, second half: src/core/action_record.py; src/engine/domain/combat_actions.py; src/engine/pipeline_phases/actions.py; src/engine/engagement_hold.py; src/engine/graze.py; src/observability/shapers/combat.py; config/simulation_quality/scoring_weights.yaml; docs/event_ledger/entity.yaml; docs/mechanics/02_combat_laws.md; tests/unit/combat/test_swing_end_and_order.py (new); tests/unit/engine/test_blow_order_in_one_tick.py; tests/helpers/swing.py; tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py
+Step 4: src/engine/decision/danger_reading.py; docs/mechanics/04_strategic_cognition.md; docs/guidelines/intentional_divergences.md; tests/unit/engine/decision/test_flight_hold.py; the eight restaged scene files in tests/mechanic_scenarios
 
 ## Completion Summary
