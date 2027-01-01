@@ -13,6 +13,7 @@ from src.config.profiles import PROD_SMALL
 from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
 from src.core.state import TaskComponent
+from src.engine.action_wake import _held_to_its_end
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
@@ -98,7 +99,7 @@ def test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decisi
             st = kernel.state
             index = MovementCandidateSelector.position_index(st.entities)
             for e in st.entities.values():
-                holding = e.task.work_kind == "ENTITY_ACT" and bool(e.task.payload)
+                holding = _held_to_its_end(e) or (e.task.work_kind == "ENTITY_ACT" and bool(e.task.payload))  # a body mid-swing has an empty payload and is not woken
                 if (e.lifecycle.active and e.combat.alive and not holding
                         and MovementCandidateSelector.unengaged_adjacent_hostile(e, st.entities, index, context=clock(is_night(st.world_time), st.tick))):  # mirrors the scheduler's predicate (its clock: night and tick)
                     runs.setdefault(e.id, []).append(st.tick)

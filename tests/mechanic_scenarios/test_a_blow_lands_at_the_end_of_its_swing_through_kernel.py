@@ -23,7 +23,7 @@ from src.engine.tactical import TacticalDecisionSystem
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import scenario_kernel
-from tests.helpers.swing import one_tick_swings
+from tests.helpers.swing import one_tick_swings, stamina_returns_between_blows
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
@@ -192,9 +192,10 @@ def test_a_hunter_that_arrives_behind_a_walker_begins_a_blow_in_the_next_tick(hu
 @pytest.mark.parametrize("hunter_kind", sorted(HUNTERS))
 @pytest.mark.parametrize("walker_kind", sorted(WALKERS))
 def test_a_walker_takes_clearly_fewer_blows_than_with_a_swing_of_one_tick(hunter_kind, walker_kind):
-    with one_tick_swings():  # the control
-        instant = [_blows_on_a_walker(walker_kind, seed, hunter_kind) for seed in CHASE_SEEDS]
-    swung = [_blows_on_a_walker(walker_kind, seed, hunter_kind) for seed in CHASE_SEEDS]
+    with stamina_returns_between_blows():  # both runs: the question is the swing, not the hunter's breath
+        with one_tick_swings():  # the control
+            instant = [_blows_on_a_walker(walker_kind, seed, hunter_kind) for seed in CHASE_SEEDS]
+        swung = [_blows_on_a_walker(walker_kind, seed, hunter_kind) for seed in CHASE_SEEDS]
     assert min(swung) > 1 and sum(swung) * 4 <= sum(instant) * 3, (swung, instant)
 
 
