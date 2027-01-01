@@ -219,11 +219,11 @@ def test_zz_temporary_trace_of_the_spiders_kill():
     trace = run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: None, trace=read).trace
     rows, previous = [], None
     for row in trace:
-        shown = (row[1], row[3], row[5], row[6], row[7], row[8], row[9], row[11], row[13])
-        if shown != previous and row[0] >= 104:
-            rows.append(repr(row))
+        shown = (row[5], row[6], row[9], row[11], row[13])
+        if 104 <= row[0] <= 215 and (shown != previous or row[0] % 8 == 0):
+            rows.append(repr((row[0], row[1], row[5], row[6], row[9], row[10], row[11], row[13])))
         previous = shown
-    raise AssertionError("\n".join(rows[:80]))
+    raise AssertionError("\n".join(rows[:30]))
 
 
 def test_danger_on_the_rounds_is_answered():
