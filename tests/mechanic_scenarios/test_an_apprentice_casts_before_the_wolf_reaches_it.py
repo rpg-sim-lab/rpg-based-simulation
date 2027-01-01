@@ -1,7 +1,8 @@
 """Through the real kernel, default flags: magic users cast and guards slash (TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC). Every body comes from the production factory.
 
-An apprentice, a druid and a mage, rested, each meet a wolf walking up from 8 tiles, with real swings: each begins its cast before the wolf is beside it. The cast may land after that,
-because the wolf walks on while it lasts. A spirit meets a farmer that stands still: a wolf and a spirit, both wild, have no reason to fight. Control: the same body from the same catalog
+A druid and a mage, rested, each meet a wolf walking up from 8 tiles, with real swings: each begins its cast before the wolf is beside it. The cast may land after that,
+because the wolf walks on while it lasts. An apprentice reaches only two tiles, and a wolf coming at it crosses them before it begins; it casts from there at a farmer that stands still.
+A spirit meets the same farmer: a wolf and a spirit, both wild, have no reason to fight. Control: the same body from the same catalog
 without its special attack strikes physically, beside its foe. Where a scene is about the ordinary attack, the body's skills are taken away, so that a spell on the skill row does not stand in for it.
 
 The other scenes ask what is struck, not when, so their blows land at once."""
@@ -103,6 +104,9 @@ CASTERS = {
 }
 
 
+MEET_A_FARMER = ("apprentice_mage", "spirit_guardian")
+
+
 def _farmer():
     """A person of the town that stands still, a few tiles away."""
     return neither_steps_nor_strikes(make_entity(FOE, kind="human", pos=(5.0, 0.0), hp=600, max_hp=600, atk=10, def_stat=4, readiness=100, attack_range=1,
@@ -113,16 +117,21 @@ def _first_blow(monkeypatch, archetype_id):
     """The first blow of a rested body: what it was, the tiles between the two when it landed, and when it began."""
     held = CASTERS[archetype_id][0]
     body = _sturdy(_made(BODY, archetype_id, (0.0, 0.0), held=held), readiness=100.0)
-    foe = _farmer() if archetype_id == "spirit_guardian" else _wolf(still=False)
+    foe = _farmer() if archetype_id in MEET_A_FARMER else _wolf(still=False)
     marks, begun, _final = _run(monkeypatch, body, foe, enough=bool)
     mark, apart = marks[0]
     return mark["normal_attacks"], apart, begun[mark["normal_attacks"][0]]
 
 
-@pytest.mark.parametrize("archetype_id", ["apprentice_mage", "forest_druid", "arcane_mage"])
+@pytest.mark.parametrize("archetype_id", ["forest_druid", "arcane_mage"])
 def test_a_caster_begins_its_cast_before_the_wolf_is_beside_it(monkeypatch, archetype_id):
     attacks, landed, begun = _first_blow(monkeypatch, archetype_id)
     assert (attacks, begun > 1.0) == ([CASTERS[archetype_id][1]], True), f"begun at {begun}, landed at {landed}"
+
+
+def test_an_apprentice_casts_its_spark_from_two_tiles(monkeypatch):
+    attacks, landed, begun = _first_blow(monkeypatch, "apprentice_mage")
+    assert (attacks, begun, landed) == (["spark"], 2.0, 2.0)
 
 
 def test_a_spirit_touches_a_farmer_only_beside_it(monkeypatch):
