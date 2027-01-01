@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT
-phase: inprogress
+phase: done
 date: 2026-12-27
 tags: [strategy]
 ---
@@ -15,7 +15,7 @@ tags: [strategy]
 A creature knows what land costs it
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -157,7 +157,70 @@ Open (seen, not looked into): why the bare scene state writes no known place for
 Moved world pins: none seen; world runs and measurements were not run. Changed old tests: none.
 
 ## Test Summary
+- Units: `tests/unit/engine/test_land_cost.py`, `tests/unit/ai/test_land_price.py`, `tests/unit/ai/test_leave_land.py`, `tests/unit/observability/test_leave_land_events.py`, rows in `test_rest_tile.py`.
+- Real kernel (`tests/mechanic_scenarios/test_a_body_leaves_land_that_harms_it.py`), each with its control: the harmed kind walks off and stays off while the enduring kind has no such goal; a hungry body goes to the food on harmful land and eats; a body that crosses such land for food does not turn back.
+- Wide run of the three tickets together on ab01b9ee0 (fast set): mechanic scenes 1,163 passed; units 17,377 passed; integration, simulation quality and refactor 1,426 passed; architecture, arena, regression and the rest 4,310 passed; tests of the tools 9,967 passed.
+- What failed there: three compile reports of the worlds that were generated again were out of date (compiled again, green now); five arena tests, the 5k run and the bravery quartile fail with the same figures on main 5612b462e without this change (rpg-planner repairs the arena tests, the other two are listed as known reds); `test_arena_5v5_startup` checks the memory of the whole test process and passes when the arena runs alone; one test of the worker sandbox expects its folder under /tmp, and this run's was elsewhere.
+- After the last edits: units of the engine, combat, world generation and tools, the land scenes and the world freshness tests: 6,666 passed, 4 skipped. After the cover search was rewritten: 645 passed.
 
 ## Files Changed
+- config/simulation_quality/scoring_weights.yaml
+- data/content/strategy/activity_settings.yaml
+- data/content/world/hazard_settings.yaml
+- data/worlds/dungeon_crawl/resolved/assembly_report.json
+- data/worlds/dungeon_crawl/resolved/provenance_manifest.json
+- data/worlds/frontier_extended/resolved/assembly_report.json
+- data/worlds/frontier_extended/resolved/provenance_manifest.json
+- data/worlds/generated_frontier_3_42/resolved/assembly_report.json
+- data/worlds/generated_frontier_3_42/resolved/provenance_manifest.json
+- data/worlds/simq_scale_stress_seed42/resolved/assembly_report.json
+- data/worlds/simq_scale_stress_seed42/resolved/provenance_manifest.json
+- docs/event_ledger/entity.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/05_world_evolution.md
+- docs/observability/goal_choice_trace_contract.md
+- docs/parity_ledger/strategic_cognition.yaml
+- docs/parity_ledger/world_dynamics.yaml
+- docs/plans/systemic_world/m1_kernel_spec_items_2_6.md
+- docs/plans/systemic_world/v1_disclosure.md
+- docs/simulation_quality/event_type_coverage.md
+- docs/world_rules/life-body/body-condition.md
+- docs/world_rules/scenarios/life-body-batch-05.md
+- docs/world_rules/scenarios/space-environment-batch-04.md
+- docs/world_rules/space-environment/environment.md
+- src/ai/goals/__init__.py
+- src/ai/goals/adventure_scorer.py
+- src/ai/goals/base.py
+- src/ai/goals/curiosity_scorer.py
+- src/ai/goals/gear_scorer.py
+- src/ai/goals/land_price.py
+- src/ai/goals/leave_land_scorer.py
+- src/ai/goals/live_record_route.py
+- src/ai/goals/opening_steps.py
+- src/ai/goals/scorers.py
+- src/content/actions.py
+- src/content/schema.py
+- src/core/strategic.py
+- src/engine/errand_ways.py
+- src/engine/land_cost.py
+- src/engine/rest_tile.py
+- src/engine/tactical_objective.py
+- src/observability/cognition/goal_choice_trace.py
+- src/observability/extraction/strategy.py
+- src/observability/shapers/strategy.py
+- src/systems/strategic_systems/intelligence.py
+- src/worldgeneration/generator.py
+- tests/mechanic_scenarios/test_a_body_leaves_land_that_harms_it.py
+- tests/unit/ai/test_land_price.py
+- tests/unit/ai/test_leave_land.py
+- tests/unit/engine/test_land_cost.py
+- tests/unit/engine/test_rest_tile.py
+- tests/unit/observability/test_leave_land_events.py
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
+- tools/rpg_measure/goal_classes.json
 
 ## Completion Summary
+Every goal that leads onto land that harms this body now pays for it: its score falls with the share of the health left that the way and the stay would take. A body whose land harms it also has one more goal, to leave. That goal stands in the last place, so it wins only when nothing else is worth the harm, and it ends on a harmless tile with one event, `left_harmful_land`. A strong enough need still keeps a body there or leads it there.
+
+Named limits (ch04): unseen land on the way is not priced, a route does not go round harmful land, places of one goal are not compared by their land, and with no harmless place known a body stays as before.
