@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.content.repository import CatalogRepository, SkillUnlockError
+from src.content.repository import CatalogRepository
+from src.content.skill_checks import SkillUnlockError
 from src.content.requirements import LearnerFacts, body_facts, meets
 from src.content.settings_schema import BodyRequirement
 from src.content.skills import skill_row

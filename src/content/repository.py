@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from typing import Dict, Iterator, List, Optional, Any, Type, TypeVar, Union
 from pydantic import BaseModel, ValidationError
 from src.core.calendar import TICKS_PER_DAY
-from src.core.classes import CLASS_REGISTRY
 from src.core.life_span import LifeStagesError
 
 
@@ -31,10 +30,6 @@ class DefendWeightError(ValueError):
 
 class WalkTicksError(ValueError):
     """A species declares no ``walk_ticks``: a content error, never a dropped record or a guessed pace."""
-
-
-class SkillUnlockError(ValueError):
-    """A level unlock or a class names a skill no row declares, or a skill row requires something no content declares."""
 
 
 class KindWordError(ValueError):
@@ -71,7 +66,6 @@ from src.content.profile_lookups import ProfileLookups
 from src.content.guild_schema import GuildSettingsDefinition, QuestTemplateDefinition
 from src.content.schema import (
     BIRTH_CHECK_INTERVAL_TICKS,
-    PROPERTY_BANDS,
     CatalogBaseDefinition,
     MaterialDefinition,
     TraitDefinition,
@@ -124,8 +118,8 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
+from src.content.skill_checks import check_skill_unlocks
 from src.content.settings_schema import (
-    ATTRIBUTE_NAMES,
     AskSettingsDefinition,
     AttributeUsesDefinition,
     AttributeUsesError,
@@ -404,56 +398,6 @@ def check_kind_words(repo: "CatalogRepository") -> None:
             word = choice.kind_word.get(attribute, attribute)
             if word not in repo.attributes:
                 raise KindWordError(f"the kind's word for {attribute!r} is read as {word!r}, which foundation/attributes.yaml does not declare")
-
-
-def check_skill_unlocks(repo: "CatalogRepository") -> None:
-    """A level unlock teaches a declared skill: a body never learns an id that has no row. A missing skills file shows up here."""
-    for settings in repo.progression_settings.values():
-        for level, skill_ids in settings.skill_unlocks.items():
-            for skill_id in skill_ids:
-                if skill_id not in repo.skills:
-                    raise SkillUnlockError(f"the level {level} unlock names skill {skill_id!r}, for which progression/skills.yaml has no valid row")
-    if repo.skills:
-        _check_class_skills(repo)
-        _check_skill_requirements(repo)
-
-
-def _check_class_skills(repo: "CatalogRepository") -> None:
-    for class_id, definition in CLASS_REGISTRY.items():
-        for skill_id in definition.starting_skills:
-            if skill_id not in repo.skills:
-                raise SkillUnlockError(f"class {class_id!r} starts with skill {skill_id!r}, for which progression/skills.yaml has no valid row")
-
-
-def _check_skill_requirements(repo: "CatalogRepository") -> None:
-    """A requirement names a declared trait (or a body part of a body model or species), attribute or other skill."""
-    traits = set(repo.traits)
-    for body_model in repo.body_models.values():
-        traits.update(body_model.traits)
-    for species in repo.species.values():
-        traits.update(species.natural_traits)
-    declared = {"trait": traits, "attribute": set(ATTRIBUTE_NAMES), "skill": set(repo.skills), "wits": set(PROPERTY_BANDS)}
-    for row_id, row in repo.skills.items():
-        for need in row.requires:
-            _check_requirement(row_id, need, declared)
-    _check_skill_rings(repo)
-
-
-def _check_skill_rings(repo: "CatalogRepository") -> None:
-    """Skills that wait for each other can never be learned: take out every skill whose earlier skills are out already; what stays is a ring."""
-    earlier = {row_id: {need.skill for need in row.requires if need.skill is not None} for row_id, row in repo.skills.items()}
-    while free := {row_id for row_id, skills in earlier.items() if not skills & set(earlier)}:
-        earlier = {row_id: skills for row_id, skills in earlier.items() if row_id not in free}
-    if earlier:
-        raise SkillUnlockError(f"progression/skills.yaml: skills {sorted(earlier)} require each other, so none can be learned")
-
-
-def _check_requirement(row_id: str, need: BaseModel, declared: Dict[str, set]) -> None:
-    word, value = next((word, value) for word, value in need if value is not None and word != "at_least")
-    if word == "skill" and value == row_id:
-        raise SkillUnlockError(f"progression/skills.yaml: skill {row_id!r} requires itself")
-    if value not in declared[word]:
-        raise SkillUnlockError(f"progression/skills.yaml: skill {row_id!r} requires {word} {value!r}, which no content declares")
 
 
 def check_points_a_level(repo: "CatalogRepository") -> None:
