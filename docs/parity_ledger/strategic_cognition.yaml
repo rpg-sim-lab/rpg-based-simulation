@@ -5030,6 +5030,16 @@
   legacy_evidence: null
   v2_evidence: 'src/engine/door_answer.py (door_answer, visit_answers), src/engine/building_arrival.py, src/engine/known_places.py (arrival_refusals, known_sale_place, known_work_place), src/engine/work_shift.py (nearest_inn), src/ai/goals/opening_steps.py, docs/mechanics/04_strategic_cognition.md.'
   proof_type: regression
-  test_path: tests/unit/engine/test_door_answer.py, tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py.py
+  test_path: tests/unit/engine/test_door_answer.py, tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py
   divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.354 to 2.357.
+  support_boundary: 'Unit rows and hand-built kernel scenes. No world-scale measurement.'
+- id: STRAT-383
+  text: 'A body other bodies keep from its place waits or goes to another known one, whichever is shorter (TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE): the wait is the larger of usual_wait_ticks (data, 30) and the time already waited; the walk is to the nearest other known place for the same service; equal means it waits. Leaving ends the project ABANDONED, CROWDED_OUT, counts no failure, and bars the crowded place for the recheck time.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/wait_or_go.py (leaves_crowd), src/engine/known_places.py (crowd_refusals), src/ai/goals/crowd_route.py (crowded_out_update), src/strategy/experience_due.py (waiting_since), src/engine/walking_clock.py (travel_ticks), docs/mechanics/04_strategic_cognition.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_wait_or_go.py, tests/mechanic_scenarios/test_a_body_kept_from_a_crowded_place_goes_to_another.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.358.
   support_boundary: 'Unit rows and hand-built kernel scenes. No world-scale measurement.'

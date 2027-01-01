@@ -206,7 +206,7 @@ def consume_giveup_records(entity: EntityState, staged: StrategicUpdate, ent_upd
     The #996 rework: the same step also computes the subject's navigation experience update (`navigation_experience_update`: reviews of due records, an upsert per pending give-up, evictions at the cap) and
     stages it on ``ent_upd``; it runs whenever the subject holds a pending record or an experience, so a due record is reviewed on any pass that serves the subject. It files NO ACCESS blocker: ``staged`` gets only
     the typed project end (`giveup_project_end_update`) or, when that ends nothing, `crowded_out_update`, which reads ``state`` (None: a caller with no world, which can know of no other place)."""
-    cur =ent_upd if ent_upd is not None else EntityUpdate(entity_id=entity.id)
+    cur = ent_upd if ent_upd is not None else EntityUpdate(entity_id=entity.id)
     nx = NavigationExperienceUpdate()
     if entity.navigation.giveup_records or entity.cognition.memory.navigation.records:
         project_id = (staged.current_project_id_set if staged.current_project_id_set is not None else entity.strategic.current_project_id) or ""
@@ -221,6 +221,6 @@ def consume_giveup_records(entity: EntityState, staged: StrategicUpdate, ent_upd
     filed = giveup_project_end_update(entity, staged, nx, tick, access_giveup_limit())
     if filed is None and state is not None:
         filed = crowded_out_update(entity, staged, state, tick)
-    clear =NavigationUpdate(giveup_records_clear=True)
+    clear = NavigationUpdate(giveup_records_clear=True)
     return (staged if filed is None else staged.merge(filed)), replace(cur, navigation=(cur.navigation or NavigationUpdate()).merge(clear))
 

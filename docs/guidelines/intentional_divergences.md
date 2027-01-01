@@ -4728,14 +4728,14 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: a service the holder refuses ends the visit ABANDONED, `REFUSED`; one the place cannot do now ABANDONED, `WAY_CLOSED`. A fed body, a body that can pay a meal where none is sold, and a visit stopped only by the body's own matter still end COMPLETED. The event `visit_ended_unserved` names place, need, reason and the refusals in force.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a place that refuses is tried again after the recheck time (600 ticks). Nothing is learnt about the kind of place.
-- **Verification**: `tests/unit/engine/test_door_answer.py`, `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py.py`.
+- **Verification**: `tests/unit/engine/test_door_answer.py`, `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py`.
 
 ### 2.355 A Place Is Refused For One Service At A Time, And Its Holder Is Judged As Last Seen (ch04, "Known places, work and shop finders"; TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE; amends 2.313)
 - **Legacy Behavior**: one joint refusal barred selling and working at a place. A body set out to sell, to work or to buy gear by the sign alone, or by who holds the shop now without having seen it.
 - **New Behavior**: selling, working, a meal, a bed and membership are refused each for itself. A body no longer sets out to sell, work or buy gear at a place it last saw in hostile hands; after it sees the place under another holder, the choice changes with it. An older save's joint refusal bars both until its time is over.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a place taken over unseen is walked to before it refuses.
-- **Verification**: `tests/unit/engine/test_door_answer.py`, `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py.py`, `tests/unit/engine/test_hiring_and_shop_places_are_known_places.py`.
+- **Verification**: `tests/unit/engine/test_door_answer.py`, `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py`, `tests/unit/engine/test_hiring_and_shop_places_are_known_places.py`.
 
 ### 2.356 A Farther Inn Stands In For A Nearer One That Cannot Be Used (ch04, "The inn for a meal"; TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE)
 - **Legacy Behavior**: the nearest known inn was taken first and then tested, so an inn out of range or one that had refused hid a usable one behind it.
@@ -4749,7 +4749,14 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: such a place is left out; one whose services the body has not seen stays.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a body whose only known places refused it searches the open land.
-- **Verification**: `tests/unit/engine/test_door_answer.py`, `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py.py`.
+- **Verification**: `tests/unit/engine/test_door_answer.py`, `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py`.
+
+### 2.358 A Body At A Crowded Place Goes To Another One When That Is Shorter (ch04, "Waiting at a crowded place, or going to another"; owner rpg-private#2 8277212831; TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE; amends 2.220)
+- **Legacy Behavior**: a body kept from its place by other bodies tried again and again for as long as they stood there, also when it knew another such place close by.
+- **New Behavior**: each time it gives up the way in, it compares the wait still to be expected (the larger of 30 ticks, in data, and the time already waited) with its walk to the nearest other known place for the same service. If the walk is shorter its visit ends ABANDONED, `CROWDED_OUT`, no failure is counted, and the place is passed over for the recheck time. A waiting record (`OCCUPIED`) now keeps the tick the wait began.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: only for selling, working, a meal and joining a guild; not for beds or gear. The body judges by its own way in, so it can leave a place whose far side is free. A body that stands still without giving up its way is not seen by the rule.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_kept_from_a_crowded_place_goes_to_another.py`, `tests/unit/engine/test_wait_or_go.py`, `tests/unit/strategic/test_navigation_experience_step.py`.
 
 ### 2.359 Someone On Bad Terms With The Dead Does Not Inherit (ch05, Succession; owner #1093 8067514804; TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT)
 - **Legacy Behavior**: the default heir was the living creature with the best score among the dead body's cards, a hostile feeling only weighed less. One blow taken writes a card, so a body with nobody else left its goods to the one that struck it.
