@@ -33,10 +33,12 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from tools.sessions import headless_end, headless_runs
 from tools.sessions import state as st
 from tools.sessions.launch import _worktree_entries as worktree_entries
 from tools.sessions.resolve import instance_ids
@@ -385,8 +387,11 @@ def classify_worktrees(cwd: Path, prs: PrData | None, roster, sroot: Path, proc_
         elif dirty := _dirty_paths(path):
             shown = ", ".join(dirty[:DIRTY_LISTED]) + (f" (+{len(dirty) - DIRTY_LISTED} more)" if len(dirty) > DIRTY_LISTED else "")
             rows.append(row(False, f"dirty ({len(dirty)}): {shown}"))
+        elif unsaved := headless_end.unsaved_ignored(path):
+            shown = ", ".join(unsaved[:DIRTY_LISTED]) + (" ..." if len(unsaved) > DIRTY_LISTED else "")
+            rows.append(row(False, f"ignored files that are no cache or test output ({len(unsaved)}): {shown}"))
         else:
-            rows.append(row(True, "tip equals the merged PR head, clean, no seat, no process inside"))
+            rows.append(row(True, "tip equals the merged PR head, clean, nothing unsaved, no seat, no process inside"))
     return WorktreeReport(tuple(rows), gh_ok=prs is not None)
 
 
@@ -440,12 +445,38 @@ def default_worktree_backup_path(today: date | None = None) -> Path:
     return Path.home() / "Working" / f"worktree-backup-{(today or date.today()).isoformat()}.txt"
 
 
+def _may_remove(root: Path, environ: Mapping[str, str] = os.environ) -> str | None:
+    """Why this caller may not remove worktrees, or None. The owner's own shell may; a Claude session needs a grant."""
+    if not any(environ.get(name) for name in ("SESSION_ROLE", "CLAUDECODE", headless_runs.MARKER)):
+        return None
+    try:
+        headless_end.check_authority(root, headless_end.REMOVE_MERGED_ACTION, environ)
+    except headless_runs.RunRefused as refused:
+        return str(refused)
+    return None
+
+
+def _only(report: WorktreeReport, paths: list[Path]) -> WorktreeReport:
+    """The report cut down to the named worktrees."""
+    wanted = {str(p.resolve()) for p in paths}
+    rows = tuple(r for r in report.rows if str(Path(r.path).resolve()) in wanted)
+    if missing := wanted - {str(Path(r.path).resolve()) for r in rows}:
+        raise SystemExit(f"not a worktree of this repository: {', '.join(sorted(missing))}; nothing was removed")
+    return WorktreeReport(rows, report.gh_ok)
+
+
 def _main_worktrees(args) -> int:
     from tools.sessions.roster import load_roster
+
+    if args.execute and (refused := _may_remove(args.root)):
+        print(f"refused: {refused}")
+        return 1
 
     roster = load_roster(args.root)
     sroot = st.state_root(args.root)
     report = classify_worktrees(args.root, fetch_prs(args.root), roster, sroot)
+    if args.only:
+        report = _only(report, args.only)
     print(render_worktrees(report))
     if not args.execute:
         print("\ndry run: nothing removed. Re-run with --worktrees --execute to remove the worktrees listed as removable.")
@@ -473,7 +504,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--backup", type=Path, default=None, help="backup file (default ~/Working/branch-backup-<date>.txt)")
     parser.add_argument("--worktrees", action="store_true", help="classify worktrees instead of branches; with --execute remove "
                         "the merged, clean, non-seat ones (git worktree remove, never --force; branches are kept)")
+    parser.add_argument("--only", type=Path, action="append", help="with --worktrees: only this worktree (repeat for more)")
     args = parser.parse_args(argv)
+    if args.only and not args.worktrees:
+        parser.error("--only needs --worktrees")
     if args.worktrees:
         if args.remote:
             parser.error("--worktrees cannot be combined with --remote")

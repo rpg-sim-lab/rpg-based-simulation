@@ -36,6 +36,13 @@ authority:
         date: 2026-10-04
         quote: "after a batch you always need to push and open PR"
         source: user, in the agent-working-implementer terminal
+  lead-planner-u24:
+    grants:
+      - action: [remove_merged_worktree]
+        scope: "on u24 only, through `prune_branches --worktrees --execute`, which refuses unless the worktree's head is the head of a merged PR, nothing in it is unsaved, and no seat or process uses it; never forced, the branch stays; every other worktree, branch or data delete still asks the user"
+        date: 2027-01-01
+        quote: "see the source"
+        source: "rpg-private#2 8260486555"
   agent-working-planner-u24:
     grants:
       - action: [start_headless_worker, end_headless_worktree]

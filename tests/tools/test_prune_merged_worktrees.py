@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from tools.agent_working_paths import AGENT_MONITORING, posix
+from tools.sessions import headless_end, headless_runs
 from tools.sessions import prune_branches as pb
 from tools.sessions import state as st
 from tools.sessions.prune_branches import PrData, classify_worktrees
@@ -22,6 +23,13 @@ def git(cwd: Path, *args: str) -> str:
     res = subprocess.run(["git", *args], cwd=str(cwd), env=ENV, capture_output=True, text=True, check=False)
     assert res.returncode == 0, res.stderr
     return res.stdout.strip()
+
+
+@pytest.fixture(autouse=True)
+def owners_shell(monkeypatch):
+    """The owner's own shell: no seat and no Claude session, whoever runs the tests."""
+    for name in ("SESSION_ROLE", "CLAUDECODE", headless_runs.MARKER):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture
@@ -170,3 +178,88 @@ def test_a_removal_git_refuses_is_reported_not_forced(repo, tmp_path):
 def test_worktrees_with_remote_is_rejected(repo):
     with pytest.raises(SystemExit):
         pb.main(["--root", str(repo), "--worktrees", "--remote"])
+
+
+def _ready(repo, tmp_path, monkeypatch, *names):
+    """Merged clean worktrees, and `main` faked to see them as such."""
+    made = {name: add_worktree(repo, name, f"b-{name}") for name in names}
+    monkeypatch.setattr(pb, "fetch_prs", lambda cwd: PrData({f"b-{n}": (sha,) for n, (_, sha) in made.items()}, frozenset()))
+    monkeypatch.setattr(st, "state_root", lambda *_: tmp_path / "state")
+    monkeypatch.setattr("tools.sessions.roster.load_roster", lambda root: ROSTER)
+    return [path for path, _ in made.values()]
+
+
+def _publish_grant(repo, tmp_path, action="remove_merged_worktree", source="rpg-private#2 1234567890"):
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", "origin.git")
+    (repo / "registries").mkdir()
+    (repo / "registries" / "session_authority.yaml").write_text(
+        f'authority:\n  lead-seat:\n    grants:\n      - {{action: [{action}], source: "{source}"}}\n')
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "grant")
+    git(repo, "remote", "add", "origin", str(tmp_path / "origin.git"))
+    git(repo, "push", "-q", "origin", "main")
+
+
+def _execute(repo, tmp_path, *more):
+    return pb.main(["--root", str(repo), "--worktrees", "--execute", "--backup", str(tmp_path / "b.txt"), *more])
+
+
+@pytest.mark.parametrize("unsaved", ["data/runs/run_1/x.json", "notes/plan.txt", "reports/my_numbers.json"])
+def test_an_ignored_file_that_is_no_cache_or_test_output_keeps_the_worktree(repo, tmp_path, unsaved):
+    (repo / ".gitignore").write_text("data/runs/\nnotes/\nreports/*\n__pycache__/\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "ignore")
+    path, sha = add_worktree(repo, "holds", "b-holds")
+    for rel in ("__pycache__/a.pyc", "reports/code_health/r.json"):
+        (path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (path / rel).write_text("x")
+    prs = PrData({"b-holds": (sha,)}, frozenset())
+    assert classify(repo, prs, tmp_path)[0]["holds"].removable  # caches and test output alone do not keep it
+    (path / unsaved).parent.mkdir(parents=True, exist_ok=True)
+    (path / unsaved).write_text("x")
+    row = classify(repo, prs, tmp_path)[0]["holds"]
+    assert not row.removable and row.reason.startswith("ignored files that are no cache")
+
+
+def test_a_seat_with_the_grant_on_main_removes_only_the_named_worktree(repo, tmp_path, monkeypatch):
+    _publish_grant(repo, tmp_path)
+    one, two = _ready(repo, tmp_path, monkeypatch, "one", "two")
+    monkeypatch.setenv("SESSION_ROLE", "lead-seat")
+    assert _execute(repo, tmp_path, "--only", str(one)) == 0
+    assert not one.exists() and two.is_dir() and git(repo, "branch", "--list", "b-one")
+
+
+@pytest.mark.parametrize(("env", "grant"), [
+    ({"SESSION_ROLE": "other-seat"}, {}), ({"CLAUDECODE": "1"}, {}),
+    ({"SESSION_ROLE": "lead-seat", headless_runs.MARKER: "r1"}, {}),
+    ({"SESSION_ROLE": "lead-seat"}, {"action": headless_end.END_ACTION}),
+    ({"SESSION_ROLE": "lead-seat"}, {"source": "the lead said so"}),
+])
+def test_a_claude_session_without_the_grant_is_refused(repo, tmp_path, monkeypatch, capsys, env, grant):
+    _publish_grant(repo, tmp_path, **grant)
+    (path,) = _ready(repo, tmp_path, monkeypatch, "one")
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    assert _execute(repo, tmp_path) == 1
+    assert "refused: authority" in capsys.readouterr().out and path.is_dir()
+
+
+def test_a_grant_that_is_only_on_the_callers_branch_does_not_count(repo, tmp_path, monkeypatch):
+    _publish_grant(repo, tmp_path, action="nothing")
+    registry = repo / "registries" / "session_authority.yaml"
+    registry.write_text(registry.read_text().replace("nothing", "remove_merged_worktree"))
+    (path,) = _ready(repo, tmp_path, monkeypatch, "one")
+    monkeypatch.setenv("SESSION_ROLE", "lead-seat")
+    assert _execute(repo, tmp_path) == 1 and path.is_dir()
+
+
+def test_a_named_path_that_is_no_worktree_removes_nothing(repo, tmp_path, monkeypatch):
+    (path,) = _ready(repo, tmp_path, monkeypatch, "one")
+    with pytest.raises(SystemExit, match="not a worktree"):
+        _execute(repo, tmp_path, "--only", str(path), "--only", str(tmp_path / "typo"))
+    assert path.is_dir()
+
+
+def test_only_needs_the_worktree_mode(repo):
+    with pytest.raises(SystemExit):
+        pb.main(["--root", str(repo), "--only", "x"])
