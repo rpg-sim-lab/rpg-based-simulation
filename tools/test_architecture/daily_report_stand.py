@@ -7,28 +7,31 @@ from typing import Any, Callable, Dict, List, Mapping, Tuple
 
 # ``Any`` below: cells of summary.json, a serialization boundary
 Cells = Mapping[Tuple[str, int], Mapping[str, Any]]
+Row = Tuple[str, str, int, int, int, Tuple[Any, ...]]
 TITLE = "### Who stands still for long?"
-FOOT = ("<sub>Not counted: creatures without a goal, resting, in a bed, or in a fight. A search for food pauses at night on purpose. The record "
-        "does not show whether a creature works or eats where it stands.</sub>")
+FOOT = ("<sub>Not counted: creatures without a goal, resting, in a bed, or in a fight. A search for food pauses at night on purpose. Health "
+        "lost while standing is not from a blow. The record does not show whether a creature works or eats where it stands.</sub>")
 
 
-def _rows(blocks: Mapping[Tuple[str, int], Mapping[str, Any]], label_of: Callable[[str], str]) -> List[Tuple[str, str, int, int, Tuple[Any, ...]]]:
-    """``(goal, kind, stands, mostly at night, (-longest, world, seed, first tick, body))`` per goal and shown kind, in the order shown."""
-    found: Dict[Tuple[str, str], Tuple[int, int, Tuple[Any, ...]]] = {}
+def _rows(blocks: Mapping[Tuple[str, int], Mapping[str, Any]], label_of: Callable[[str], str]) -> List[Row]:
+    """``(goal, kind, stands, mostly at night, lost health, (-longest, world, seed, first tick, body))`` per goal and shown kind, in the order shown."""
+    found: Dict[Tuple[str, str], Tuple[int, int, int, Tuple[Any, ...]]] = {}
     for (world, seed), block in blocks.items():
-        for goal, species, stands, night, longest, first, body in block["groups"]:
+        for goal, species, stands, night, lost, longest, first, body in block["groups"]:
             key = (goal.replace("_", " "), label_of(species))
             where = (-longest, world, seed, first, body)
-            before_stands, before_night, before_where = found.get(key, (0, 0, where))
-            found[key] = (before_stands + stands, before_night + night, min(before_where, where))
-    rows = [(goal, kind, stands, night, where) for (goal, kind), (stands, night, where) in found.items()]
-    return sorted(rows, key=lambda row: (-row[2], row[4][0], row[0], row[1]))
+            before_stands, before_night, before_lost, before_where = found.get(key, (0, 0, 0, where))
+            found[key] = (before_stands + stands, before_night + night, before_lost + lost, min(before_where, where))
+    rows = [(goal, kind, stands, night, lost, where) for (goal, kind), (stands, night, lost, where) in found.items()]
+    return sorted(rows, key=lambda row: (-row[2], row[5][0], row[0], row[1]))
 
 
-def _table(rows: List[Tuple[str, str, int, int, Tuple[Any, ...]]], rows_shown: int) -> List[str]:
-    lines = ["| Goal | Kind | Stands | Mostly at night | Longest (ticks) | Where the longest is |", "|---|---|---|---|---|---|"]
-    for goal, kind, stands, night, (longest, world, seed, first, body) in rows[:rows_shown]:
-        lines.append(f"| {goal} | {kind} | {stands:,} | {night:,} | {-longest:,} | {world}, seed {seed}, body {body}, from tick {first:,} |")
+def _table(rows: List[Row], rows_shown: int) -> List[str]:
+    lines = ["| Goal | Kind | Stands | Mostly at night | Lost health | Longest (ticks) | Where the longest is |",
+             "|---|---|---|---|---|---|---|"]
+    for goal, kind, stands, night, lost, (longest, world, seed, first, body) in rows[:rows_shown]:
+        lines.append(f"| {goal} | {kind} | {stands:,} | {night:,} | {lost:,} | {-longest:,} | {world}, seed {seed}, body {body}, "
+                     f"from tick {first:,} |")
     lines.append("")
     hidden = rows[rows_shown:]
     if hidden:

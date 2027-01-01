@@ -12,17 +12,17 @@ def _said(cells, rows_shown=10):
 
 
 def _runs():
-    return {("sandbox_world", 43): _cell(["town_return", "human", 2, 0, 1313, 5574, 33], ["hunger", "orc", 1, 1, 1100, 10, 4]),
-            ("frontier", 42): _cell(["town_return", "human", 1, 1, 1200, 7, 2], ["hunger", "small_grazer", 1, 0, 2857, 1200, 8])}
+    return {("sandbox_world", 43): _cell(["town_return", "human", 2, 0, 1, 1313, 5574, 33], ["hunger", "orc", 1, 1, 0, 1100, 10, 4]),
+            ("frontier", 42): _cell(["town_return", "human", 1, 1, 1, 1200, 7, 2], ["hunger", "small_grazer", 1, 0, 1, 2857, 1200, 8])}
 
 
 def test_the_runs_are_added_by_goal_and_kind_most_stands_first_then_the_longest():
     said = _said(_runs())
     assert said[:3] == ["### Who stands still for long?", "",
                         "5 times a creature held a goal and stayed on one tile for more than 1,000 ticks (10 hours)."]
-    assert said[6:9] == ["| town return | People | 3 | 1 | 1,313 | sandbox_world, seed 43, body 33, from tick 5,574 |",
-                         "| hunger | small grazer | 1 | 0 | 2,857 | frontier, seed 42, body 8, from tick 1,200 |",
-                         "| hunger | orc | 1 | 1 | 1,100 | sandbox_world, seed 43, body 4, from tick 10 |"]
+    assert said[6:9] == ["| town return | People | 3 | 1 | 2 | 1,313 | sandbox_world, seed 43, body 33, from tick 5,574 |",
+                         "| hunger | small grazer | 1 | 0 | 1 | 2,857 | frontier, seed 42, body 8, from tick 1,200 |",
+                         "| hunger | orc | 1 | 1 | 0 | 1,100 | sandbox_world, seed 43, body 4, from tick 10 |"]
     assert not [line for line in said if line.startswith("Not shown")]
     assert said[-2].startswith("<sub>Not counted: creatures without a goal")
 
@@ -38,7 +38,7 @@ def test_no_run_some_runs_and_no_stand_each_say_so():
     nothing = ["### Who stands still for long?", "", "Not measured: no run has these numbers.", ""]
     for cells in ({}, {("w", 1): {"error": "crashed"}}, {("w", 1): {"activity": {}}}):
         assert _said(cells) == nothing
-    some = _said({("w", 1): {"ticks_per_day": 2400}, ("w", 2): _cell(["hunger", "orc", 1, 0, 1001, 1, 1])})
+    some = _said({("w", 1): {"ticks_per_day": 2400}, ("w", 2): _cell(["hunger", "orc", 1, 0, 0, 1001, 1, 1])})
     assert some[2] == "Left out, because these numbers could not be read: 1 of 2 runs."
     none = _said({("w", 1): _cell()})
     assert none[2] == "0 times a creature held a goal and stayed on one tile for more than 1,000 ticks (10 hours)."

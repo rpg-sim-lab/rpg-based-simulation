@@ -4,8 +4,9 @@
 the attacker and the victim of each fight mark, before the tick of the mark is fed. A stand is a run of ticks in which the body holds a goal that is
 not one of rest, is not lodged and stays on one tile. A step, no goal, a rest goal, a bed, a hit given or taken, absence from a tick (death, gone)
 and the end of the run close it. It is counted when it is longer than ``longer_than`` ticks, under the goal it held for most of it (on a tie the
-goal held first). Summary: ``{"longer_than": n, "groups": [[goal, species, stands, mostly at night, longest, first tick, body], ...]}``, sorted by
-goal and species. "Mostly at night" is more than half of the stand's ticks. ``first tick`` and ``body`` say where the longest is; of two equally
+goal held first). Summary: ``{"longer_than": n, "groups": [[goal, species, stands, mostly at night, lost health, longest, first tick, body], ...]}``,
+sorted by goal and species. "Mostly at night" is more than half of the stand's ticks; "lost health" is health that fell between two ticks of it (never by
+a blow, which closes the stand). ``first tick`` and ``body`` say where the longest is; of two equally
 long ones the earlier first tick, then the lower body id.
 """
 from __future__ import annotations
@@ -32,6 +33,8 @@ class _Stand:
     first: int
     ticks: int = 0
     night: int = 0
+    health: Optional[float] = None  # at the tick before
+    lost: bool = False
     goals: Counter = field(default_factory=Counter)  # keeps the order in which the goals were first held
 
 
@@ -39,6 +42,7 @@ class _Stand:
 class _Group:
     stands: int = 0
     night: int = 0
+    lost: int = 0
     best: Optional[Tuple[int, int, int]] = None  # (-ticks, first tick, body): the smallest is the longest
 
 
@@ -68,6 +72,9 @@ class StandSum:
             stand.ticks += 1
             stand.night += self.is_night(tick)
             stand.goals[goal] += 1
+            health = fields.get("hp")
+            stand.lost |= health is not None and stand.health is not None and health < stand.health
+            stand.health = health
         for eid in [eid for eid in self.open if eid not in standing]:
             self.hit(eid)
 
@@ -80,6 +87,7 @@ class StandSum:
         group = self.groups.setdefault((goal, stand.species), _Group())
         group.stands += 1
         group.night += 2 * stand.night > stand.ticks
+        group.lost += stand.lost
         found = (-stand.ticks, stand.first, eid)
         group.best = found if group.best is None else min(group.best, found)
 
@@ -87,6 +95,6 @@ class StandSum:
         """The block the module docstring describes; closes what is open."""
         for eid in list(self.open):
             self.hit(eid)
-        groups: List[List[Any]] = [[goal, species, group.stands, group.night, -group.best[0], group.best[1], group.best[2]]
+        groups: List[List[Any]] = [[goal, species, group.stands, group.night, group.lost, -group.best[0], group.best[1], group.best[2]]
                                    for (goal, species), group in sorted(self.groups.items()) if group.best is not None]
         return {"longer_than": self.longer_than, "groups": groups}

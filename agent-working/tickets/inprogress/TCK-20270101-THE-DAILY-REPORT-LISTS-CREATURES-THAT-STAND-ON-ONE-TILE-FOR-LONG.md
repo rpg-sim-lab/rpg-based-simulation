@@ -38,7 +38,7 @@ Source: rpg-designer with testing-planner, 2026-12-30. Status: in work.
 A hand count after each daily batch finds creatures that stay on one tile for more than 1,000 ticks although they have a goal. The report does not show them: its row "Stuck, looking for a way" counts one kind of goal only and missed two such cases.
 
 ## Scope
-- A small table in section 3, "World at a glance": one row per goal and kind of creature with the number of long stands, how many were mostly at night, the longest, and where to find that one (world, seed, body, first tick). At most ten rows; the number of all stands is in the sentence above it.
+- A small table in section 3, "World at a glance": one row per goal and kind of creature with the number of long stands, how many were mostly at night, in how many the body lost health (rpg-designer's wish), the longest, and where to find that one (world, seed, body, first tick). At most ten rows; the number of all stands is in the sentence above it.
 - **A stand**: the body is alive, holds a goal that is not one of rest (the activity row "Rest and heal"), is not lodged and stays on one tile. A step, no goal, a rest goal, a bed, a hit given or taken, death and the end of the run close it. It is long above 1,000 ticks. Its goal is the one it held for most of it.
 - The limits (1,000 ticks, ten rows) are data, beside the other limits of the report.
 
@@ -47,7 +47,7 @@ An alarm, an effect on the stability score, and mending the causes.
 
 ## Acceptance Criteria
 - A made-up record with a stand of the limit and of one tick more, a rester, a lodger, a body without a goal, and a fighter gives the numbers worked out by hand; so does one stand with two goals, one at night, and one still open at the end.
-- On the stored records of batch 53050047176 the table holds 30 stands: town_return human 12 (0 mostly at night, longest 1,313), hunger orc 8 (8, 1,209), hunger small plant eater 6 (2, 2,857), hunger goblin 4 (3, 1,309). testing-planner runs this.
+- On the stored records of batch 53050047176 the table holds 30 stands: town_return human 12 (0 mostly at night, 0 lost health, longest 1,313), hunger orc 8 (8, 0, 1,209), hunger small plant eater 6 (2, 6, 2,857), hunger goblin 4 (3, 2, 1,309). testing-planner runs this.
 - rpg-designer has read the table once.
 
 ## Related Tickets

@@ -30,3 +30,5 @@ One worker run. No change under `src/`, no change of a check, an alarm or the st
 Changed in the build: the sentence of step 5 reads "N times a creature held a goal and stayed on one tile for more than 1,000 ticks (10 hours)." N is the number of stands, and one creature can have several, so "N creatures" would be wrong.
 
 Watch: `daily_report_sections.py` and `nightly_batch_activity.py` are near no limit, but the complexity check holds `_tick` and `feed` low; put the logic into the new module. The posting job imports the report modules with the standard library alone.
+
+Added by testing-planner after the build, on rpg-designer's wish: the column "Lost health", stands in which health fell between two of their ticks. It parts a harmless wait from a starving one.
