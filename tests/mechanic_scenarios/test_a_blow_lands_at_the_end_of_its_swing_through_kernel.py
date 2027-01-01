@@ -153,7 +153,6 @@ def _blows_on_a_walker(walker_kind, seed):
             kernel.shutdown()
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize("walker_kind", sorted(WALKERS))
 def test_a_wolf_after_a_walker_lands_clearly_fewer_blows_than_with_a_swing_of_one_tick_but_more_than_one(walker_kind):
     with one_tick_swings():  # the control
