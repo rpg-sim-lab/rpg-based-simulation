@@ -44,6 +44,13 @@ def branch(work: Path, name: str, *commits: tuple[str, str], age_days: float = 3
     return sha
 
 
+@pytest.fixture(autouse=True)
+def owners_shell(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The owner's own shell: in a Claude session `--execute` refuses."""
+    for name in ("SESSION_ROLE", "CLAUDECODE", "HEADLESS_RUN_ID"):
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture
 def work(tmp_path: Path) -> Path:
     origin = tmp_path / "origin.git"

@@ -33,6 +33,7 @@ from monitoring_batch_identifier import resolve_batch_identifier  # noqa: E402
 
 END_ACTION = "end_headless_worktree"
 START_ACTION = "start_headless_worker"
+REMOVE_MERGED_ACTION = "remove_merged_worktree"
 AUTHORITY_REF = "origin/main"
 _OWNER_COMMENT = re.compile(r"#\d+ \d{6,}")
 SHARDS = (AGENT_MONITORING / "data").as_posix() + "/"
@@ -177,10 +178,20 @@ def _removable_ignored(wt: Path, path: str) -> bool:
                for g in GENERATED)
 
 
+def _ignored_entries(wt: Path) -> list[str]:
+    """What git ignores in the worktree, without the caches and generated copies."""
+    listed = _git(wt, "status", "--porcelain", "-z", "--ignored=matching", "--untracked-files=all").split("\0")
+    return [e[3:] for e in listed if e.startswith("!! ") and not _removable_ignored(wt, e[3:])]
+
+
+def unsaved_ignored(wt: Path) -> list[str]:
+    """Ignored files that `git worktree remove` would delete without a word and that no test writes again."""
+    return ho.unsaved(wt, _ignored_entries(wt))
+
+
 def _check_ignored(repo: Path, state_root: Path, run: hr.RunRecord, wt: Path, number: int) -> ho.Output:
     """The test output that may go with the worktree; anything else that is ignored and no known cache refuses."""
-    listed = _git(wt, "status", "--porcelain", "-z", "--ignored=matching", "--untracked-files=all").split("\0")
-    entries = [e[3:] for e in listed if e.startswith("!! ") and not _removable_ignored(wt, e[3:])]
+    entries = _ignored_entries(wt)
     runs = [r for r in hr.all_runs(state_root) if r.ticket_id == run.ticket_id or r.worktree == run.worktree]
     output, unknown = ho.judge(wt, entries, min(datetime.fromisoformat(r.started_at) for r in runs))
     if unknown:
