@@ -106,6 +106,14 @@ Step 2, first half (a blow starts a swing and lands at its end; the body stands 
 - Not in this half: the seeded draw for two landings with exactly equal leftover (the lower number goes first, as before); the decision at once after a swing; the event of a swing landing on nobody; the hold's spread of shares; the seen swing; the sweep of old scenes.
 - `swing_target_left` still reads the task's target: it is about a held swing waiting on readiness.
 
+Step 2, unit tests to the new timing (no rule of play changed, no expected damage, reward, wear, order or permission changed, no test removed):
+- `tests/helpers/swing.py` (new): `landed` (real start, then real landing) and `one_tick_swings` (the blow row's share set so a swing lasts one tick).
+- `landed`, because they ask price, damage, reward or wear of a direct call: test_blow_choice (the reach-two skill), test_magic_attack_and_defence (`_strike`), test_skill_blow_shares_the_plain_blows_steps (the table and the defeat count), test_combat_actions_learning_wiring.
+- One-tick swings, because they ask something other than the swing's time: test_combat_reward_hardening, test_rpg_core_recovery, test_terrain_mechanics_forced_scenarios, test_a_heal_earlier_in_the_tick_does_not_hide_a_killing_hit, test_blow_order_in_one_tick (the routed case), test_diagonal_melee_pair_strikes (asks when the pursuer gets into reach), test_action_routing_combat_loss_world_event, test_action_routing_withheld_action, test_held_attack_out_of_range, test_readiness_wait_writes_no_blocker.
+- New tick: test_closing_bodies_meet, the two "a blow lands" cases run 17 ticks instead of 12 (a swing of 6 lands 5 ticks after its start). The controls still run 12.
+- test_diagonal_melee_pair_strikes: the patched guard takes `(entity, ent_upd)` now.
+- `src/engine/swing.py` is bound under `combat_resolution`; unbound files 300 -> 299.
+
 ## Test Summary
 Queued check on the step 1 head b6f01bb151 (job q1417): 8 failed, 8411 passed, 3 skipped, and one mypy error; their causes are fixed in step 2.
 

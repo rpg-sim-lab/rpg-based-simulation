@@ -8,6 +8,7 @@ from src.core.enums import Faction
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.pipeline_phases.actions import ActionRoutingPhase, blows_by_readiness
+from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
@@ -51,7 +52,8 @@ def test_the_fuller_bar_lands_the_killing_blow_although_its_id_is_higher():
     state = AuthoritativeState(tick=1, seed=42, entities={1: target, 2: _body(2, 100.0), 3: _body(3, 104.0, pos=(2.0, 0.0))})
     update = StateUpdate(entity_updates=dict([_act(2, "ATTACK", target_id=1), _act(3, "ATTACK", target_id=1)]))
 
-    routed = ActionRoutingPhase.route(state, update)
+    with one_tick_swings():
+        routed = ActionRoutingPhase.route(state, update)
 
     assert routed.entity_updates[3].readiness_delta < 0.0
     assert [event.actor_id for event in routed.rejection_events] == [2]

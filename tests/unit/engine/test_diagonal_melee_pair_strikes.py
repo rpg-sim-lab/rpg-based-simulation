@@ -27,12 +27,20 @@ from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.pipeline_phases import movement as movement_phase
 from src.platform.rng import DeterministicRNG
+from tests.helpers.swing import one_tick_swings
 
 CADENCE = 10
 BOUND = 2 * CADENCE
 
 if TYPE_CHECKING:
     from src.engine.judgement_context import JudgementContext
+
+
+@pytest.fixture(autouse=True)
+def _short_swings():
+    """These ask when the pursuer gets into reach and strikes, so the swing's own length is left out."""
+    with one_tick_swings():
+        yield
 
 
 def _fighter(eid, pos, faction, *, strong):
@@ -89,7 +97,7 @@ def test_a_diagonal_pair_strikes_within_two_brain_cadences(monkeypatch):
 
 def _disable_the_completion_tick_guard(monkeypatch):
     """The guard restored to the old rule (only `moved_this_tick` settles an entity)."""
-    monkeypatch.setattr(movement_phase, "_already_settled_this_tick", lambda ent_upd: bool(ent_upd) and ent_upd.moved_this_tick)
+    monkeypatch.setattr(movement_phase, "_already_settled_this_tick", lambda entity, ent_upd: bool(ent_upd) and ent_upd.moved_this_tick)
 
 
 def _disable_conflict_04(monkeypatch):

@@ -24,6 +24,7 @@ from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
 MAX_HP = 300
 TICKS = 12
+LANDING_TICKS = TICKS + 5  # a swing is half of these bodies' 11 ticks between blows, 6: it lands 5 ticks after the tick it starts
 
 
 def _fighter(eid, pos, faction):
@@ -111,7 +112,7 @@ PAIRS = {
 
 @pytest.mark.parametrize("geometry", PAIRS)
 def test_two_closing_bodies_meet_and_a_blow_lands(geometry):
-    seen = _run(_pair(*PAIRS[geometry]))
+    seen = _run(_pair(*PAIRS[geometry]), ticks=LANDING_TICKS)
 
     assert _hurt(seen), "no blow landed"
 
@@ -150,7 +151,7 @@ def test_control_without_the_rules_the_body_whose_quarry_came_into_reach_does_no
 
 
 def test_three_bodies_the_claimed_middle_tile_is_waited_out_and_a_blow_lands():
-    seen = _run(_three())
+    seen = _run(_three(), ticks=LANDING_TICKS)
 
     assert [seen[0][i].navigation.wait_count for i in (2, 3)] == [1, 1], "the pair did not wait out the claim"
     assert _hurt(seen), "no blow landed"
