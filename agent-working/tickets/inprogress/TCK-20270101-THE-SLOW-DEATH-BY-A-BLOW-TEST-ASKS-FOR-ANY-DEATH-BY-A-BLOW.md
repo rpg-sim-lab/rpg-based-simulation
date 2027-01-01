@@ -15,7 +15,7 @@ tags: [testing]
 The slow test of deaths by a blow asks for any such death, not for a "defeat"
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -55,10 +55,10 @@ Any change in `src/`: the unused choice of a blow that does not kill stays with 
 - TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING
 
 ## Related Docs
-- docs/mechanics/02_combat_logic.md
+- docs/mechanics/02_combat_laws.md
 
 ## Related Stored Artifacts
-None (hotfix).
+- agent-working/stored_artifacts/TCK-20270101-THE-SLOW-DEATH-BY-A-BLOW-TEST-ASKS-FOR-ANY-DEATH-BY-A-BLOW/plan.md
 
 ## Related Code Areas
 `tests/mechanic_scenarios/test_entity_death_authority_boundary.py`
