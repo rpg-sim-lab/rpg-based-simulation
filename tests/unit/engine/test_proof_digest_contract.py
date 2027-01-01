@@ -57,7 +57,7 @@ FIXTURE_DIGEST_V7 = "6ad9a34a14624a4f99c40478c9b68312467a0ada6accec8c22bffeae980
 # v8 (`flat-sha256-v8`) `get_hash` of `_carried_state()`: v7 without the interaction part and with the action record always present. It must never change without a new scheme version.
 FIXTURE_DIGEST_V8 = "a1ee1b7ff4889b1c0ccfeba7b9f0203affdf0ca8271e2d63501cafe23346c9bb"
 # v9 (`flat-sha256-v9`) `get_hash` of `_carried_state()`: v8 with the birth talent key `birth_gift` in place of `genetic_profile`. It must never change without a new scheme version.
-FIXTURE_DIGEST_V9 = "pending-the-first-run"
+FIXTURE_DIGEST_V9 = "6b01a5d47f14cacfbc830effaf8af141bd088a82b5c911dad044b421f3eac3a5"
 # The seven per-creature social keys of v6 and the values they had for a body that knows nobody, put back by `_v6_form`.
 V7_FOLDED: dict = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
