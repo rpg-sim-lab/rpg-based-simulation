@@ -24,29 +24,19 @@ class PositioningService:
         Finds the nearest walkable tile that has NO line of sight to the threat, among the tiles ``allows`` takes (default: all).
         Used by Skirmishers or low-HP entities when facing ranged threats.
         """
-        start_x, start_y = int(entity.navigation.position[0]), int(entity.navigation.position[1])
-        best_tile = None
-        min_dist = float('inf')
-
-        for dx in range(-max_dist, max_dist + 1):
-            for dy in range(-max_dist, max_dist + 1):
-                tx, ty = start_x + dx, start_y + dy
-                dist = abs(dx) + abs(dy)
-                if dist > max_dist or dist == 0:
-                    continue
-                
-                # 1. Walkable check
-                is_walkable, _ = LegalityServiceV2.verify_occupancy((tx, ty), state, ignore_entity_id=entity.id)
-                if not is_walkable:
-                    continue
-
-                # 2. Cover check: No LoS to threat
-                if not LegalityServiceV2.has_line_of_sight((tx, ty), threat.navigation.position, state):
-                    if dist < min_dist and (allows is None or allows((float(tx), float(ty)))):
-                        min_dist = dist
-                        best_tile = (float(tx), float(ty))
-
-        return best_tile
+        x, y = int(entity.navigation.position[0]), int(entity.navigation.position[1])
+        steps = range(-max_dist, max_dist + 1)
+        offsets = ((dx, dy) for dx in steps for dy in steps if 0 < abs(dx) + abs(dy) <= max_dist)
+        # Nearest first; equally near tiles keep the order of the offsets
+        for dx, dy in sorted(offsets, key=lambda step: abs(step[0]) + abs(step[1])):
+            tile = (x + dx, y + dy)
+            is_walkable, _ = LegalityServiceV2.verify_occupancy(tile, state, ignore_entity_id=entity.id)
+            if not is_walkable or LegalityServiceV2.has_line_of_sight(tile, threat.navigation.position, state):
+                continue
+            cover = (float(tile[0]), float(tile[1]))
+            if allows is None or allows(cover):
+                return cover
+        return None
 
     @staticmethod
     def closing_up_point(entity: EntityState, anchor: Tuple[float, float], radius: float) -> Tuple[float, float]:
