@@ -71,7 +71,7 @@ None.
 The docs site builds with package versions that have known denial-of-service faults. The exposure is small: the build reads our own pages, and ws runs only in the local dev server.
 
 ## Approach
-One override, and two moves inside existing ranges.
+Two lock-only moves inside existing ranges (ws, js-yaml). The planned domutils override is not shipped: version 4 breaks the docs build.
 
 ## Revert Path
 Revert the commit.

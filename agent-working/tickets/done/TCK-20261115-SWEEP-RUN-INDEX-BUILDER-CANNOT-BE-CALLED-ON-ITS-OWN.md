@@ -62,6 +62,18 @@ src/observability/sweeper.py; tests/unit/observability/test_run_index_builder.py
 ## Assumptions / Open Questions
 - The world farm is on main (#926, checked 2027-01-01). rpg-planner: free for platform (2027-01-01).
 
+## Durable state, lifecycle and clocks
+None. The same two files are written at the same point of a sweep.
+
+## Problem
+The index builder was inline in run_sweep. Since a used sweep id is refused, no test could check that the index survives a freshly corrupted run.
+
+## Approach
+Move the block into a function that needs only the sweep's manifest; run_sweep calls it.
+
+## Revert Path
+Revert the commit.
+
 ## Implementation Notes
 `build_sweep_index(manifest, base_dir)` in `src/observability/reporting/sweep_index.py`; `run_sweep` calls it. A file that cannot be read is now logged with a warning; the old code skipped it in silence. Dispatched by platform-planner on 2027-01-01.
 
