@@ -5,11 +5,11 @@ Read from the WARMED catalog like the body states, so there is no file read at t
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from typing import Any, Dict, Iterable, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.progression_settings import ProgressionSettings
-from src.content.requirements import LearnerFacts, meets
+from src.content.requirements import LearnerFacts, body_facts, meets
 from src.content.settings_schema import BodyRequirement
 from src.core.skills import SkillCategory, SkillEffect
 
@@ -50,6 +50,29 @@ class Offer:
 def level_offers(level: int, settings: ProgressionSettings) -> Tuple[Offer, ...]:
     """What the level list offers a body of ``level``: a row's skills are offered from that level on."""
     return tuple(Offer(skill_id, "level") for from_level, skill_ids in sorted(settings.skill_unlocks.items()) if from_level <= level for skill_id in skill_ids)
+
+
+def natural_offers(species_id: str, catalog: Optional[Any] = None) -> Tuple[Offer, ...]:
+    """What the kind's own row offers its bodies (``natural_skills``); a kind with no row offers nothing."""
+    cat = warmed_catalog() if catalog is None else catalog
+    species = cat.get_species(species_id) if species_id else None
+    return tuple(Offer(skill_id, "natural") for skill_id in species.natural_skills) if species is not None else ()
+
+
+def starting_skills(offers: Iterable[Offer], facts: LearnerFacts, catalog: Optional[Any] = None) -> Tuple[str, ...]:
+    """The ids of the skills a body begins with: what of ``offers`` it can learn. It knows no source; each place that makes a body hands in its offers."""
+    offers = tuple(offers)
+    return tuple(offer.skill_id for offer in learnable(offers, facts, catalog)) if offers else ()
+
+
+def skills_at_the_start(species_id: str, offers: Iterable[Offer]) -> Callable[[Iterable[str], Any, Iterable[str]], Tuple[str, ...]]:
+    """``starting_skills`` for a body still being built, as the rule ``V2EntityBuilder.begins_with_skills`` asks at build, when its traits and attributes are all set."""
+    offers = tuple(offers)
+
+    def rule(own_traits: Iterable[str], attributes: Any, held: Iterable[str]) -> Tuple[str, ...]:
+        return starting_skills(offers, body_facts(species_id, own_traits, attributes, held))
+
+    return rule
 
 
 def learnable(offers: Iterable[Offer], facts: LearnerFacts, catalog: Optional[Any] = None) -> Tuple[Offer, ...]:

@@ -282,6 +282,7 @@ class SpeciesDefinition(CatalogBaseDefinition):
     drive_profile: str = Field(..., description="Referenced DriveProfileDefinition ID")
     intelligence_tier: str = Field(..., description="Species cognitive-sophistication classification: 'high' or 'low', anchored via tool_user presence in natural_traits (see docs/mechanics species-tier note if authored) with explicitly justified exceptions.")
     natural_traits: List[str] = Field(default_factory=list)
+    natural_skills: List[str] = Field(default_factory=list, description="Skill ids the kind itself offers its bodies, at their making and at each level-up; each needs a skill row, and the row's trait and wits must be the kind's (checked at load)")
     attribute_tendencies: Dict[str, str] = Field(default_factory=dict)
     compatible_roles: List[str] = Field(default_factory=list)
     camp_spawn_kind: Optional[str] = Field(None, min_length=1, description="The spawn kind a camp or nest of this species spawns; absent means the species itself (checked against the spawn catalogue by a test)")

@@ -85,6 +85,13 @@ Revert the pull request; bodies made in between keep unknown skill ids, which re
 
 ## Implementation Notes
 
+Run 1 (the rows and the skills a body begins with). The ticket stays in progress.
+- Rows: traits `strong_jaws`, `heavy_arms`; skills `bite`, `arcane_burst`; `HEAVY_STRIKE` now requires `heavy_arms`; species field `natural_skills` on six kinds; load refusal in `src/content/skill_checks.py`.
+- Heavy Strike had no source before this change (no level row, no class, no profile; only tests put it on a body directly), so no body loses anything by the requirement.
+- `starting_skills(offers, facts)` and `natural_offers(kind)` are in `src/content/skills.py`. The five places do not call it directly: each sets a rule on the builder (`V2EntityBuilder.begins_with_skills`, as with the graze rule), asked at `build()`, so traits and attributes set after `species_builder` are seen. The campaign survivor rebuild sets the rule to none and keeps exactly its saved skills.
+- A level-up asks the level's offers and the kind's own; a skill learned then names the source `natural`.
+- Left for later runs: the long fight scenes (fewer blows), the spirit in a scene, the unit row on the strike's damage, the docs chapters 01 and 02.
+
 ## Test Summary
 
 ## Files Changed

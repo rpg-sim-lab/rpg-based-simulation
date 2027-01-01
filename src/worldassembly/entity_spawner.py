@@ -8,6 +8,7 @@ from src.content.blow_settings import graze_rule, readiness_gain
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.life_stages import start_of
 from src.content.progression_settings import largest_stamina
+from src.content.skills import natural_offers, skills_at_the_start
 from src.content.species_senses import require_species_sense_profile
 from src.content_semantics.birth_talent import own_gift, with_birth_gift
 from src.core.life_span import LifeOrigin
@@ -180,6 +181,7 @@ class WorldEntitySpawner:
             .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule)
             .replace_self_model(default_self_model())
             .life(start_of(profile.species_id, LifeOrigin.FOUNDER, f"spawn of entity {entity_id}"))
+            .begins_with_skills(skills_at_the_start(profile.species_id, natural_offers(profile.species_id)))
         )
         entity: EntityState = with_profile_inventory(builder, profile).build()
         return with_birth_gift(entity, own_gift(seed, entity_id))

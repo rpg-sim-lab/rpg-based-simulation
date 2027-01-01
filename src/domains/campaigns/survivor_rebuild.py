@@ -43,6 +43,7 @@ def _base_body(eid: int, cf: Any) -> EntityState:
     # real spawns already follow.
     base = (
         species_builder(eid, cf.kind, f"campaign episode body {eid}")
+        .begins_with_skills(None)  # a survivor keeps exactly its saved skills; what its kind offers since, it learns at its next level
         .identity(
             role=cf.role,
             faction=cf.faction,

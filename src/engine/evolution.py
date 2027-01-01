@@ -6,7 +6,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
 from src.content.requirements import body_facts
 from src.content.settings_schema import APTITUDE_OF, ATTRIBUTE_NAMES
-from src.content.skills import learnable, level_offers
+from src.content.skills import learnable, level_offers, natural_offers
 from src.engine.level_up_choice import choose_level_up_growth
 from src.core.species import species_of
 from src.core.state import EntityState
@@ -25,8 +25,10 @@ def xp_multiplier(entity: EntityState, tick: int) -> float:
 def _with_learned_skills(id_upd: IdentityUpdate, entity: EntityState, attr_upd: AttributeUpdate, level: int, settings: ProgressionSettings) -> IdentityUpdate:
     """``id_upd`` with the offered skills this body learns at ``level``: asked with its attributes after the level's points and the skills it held before."""
     after = replace(entity.attributes, **{name: getattr(entity.attributes, name) + getattr(attr_upd, f"{name}_delta") for name in ATTRIBUTE_NAMES})
-    facts = body_facts(species_of(entity), entity.identity.traits, after, entity.identity.learned_skills)
-    new = [offer for offer in learnable(level_offers(level, settings), facts) if offer.skill_id not in id_upd.learned_skills]
+    species_id = species_of(entity)
+    facts = body_facts(species_id, entity.identity.traits, after, entity.identity.learned_skills)
+    offers = (*level_offers(level, settings), *natural_offers(species_id))  # the kind's own too: a body saved before its kind had one learns it here
+    new = [offer for offer in learnable(offers, facts) if offer.skill_id not in id_upd.learned_skills]
     return replace(id_upd, learned_skills=sorted(set(id_upd.learned_skills) | {offer.skill_id for offer in new}),
                    skill_sources=(*id_upd.skill_sources, *((offer.skill_id, offer.source) for offer in new)))
 

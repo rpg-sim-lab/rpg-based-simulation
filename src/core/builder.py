@@ -130,6 +130,7 @@ class V2EntityBuilder:
         self._largest_stamina_rule: Optional[Callable[[int], float]] = None
         self._readiness_gain_rule: Optional[Callable[[AttributeComponent], float]] = None
         self._graze_rule: Optional[Callable[..., Tuple[float, float]]] = None
+        self._starting_skills_rule: Optional[Callable[..., Iterable[str]]] = None
         self._navigation = NavigationComponent()
         self._strategic = StrategicComponent()
         self._social = SocialComponent()
@@ -178,6 +179,11 @@ class V2EntityBuilder:
         self._graze_rule = graze_rule
         return self
 
+    def begins_with_skills(self, rule: Optional[Callable[..., Iterable[str]]]) -> V2EntityBuilder:
+        """``rule`` answers the skills the body begins with, asked at build() with its own traits, attributes and held skills, which it adds to; None asks nothing (a body that keeps its saved skills)."""
+        self._starting_skills_rule = rule
+        return self
+
     def build(self) -> EntityState:
         # Done here, not in .combat(), so it is independent of call order.
         # Attack and defence are floats whatever the caller handed, so a body spawned with 10 and one derived to 10.0 hash alike.
@@ -189,6 +195,11 @@ class V2EntityBuilder:
             self._stamina = replace(self._stamina, current=largest, max_stamina=largest)
         if self._readiness_gain_rule is not None:
             self._combat = replace(self._combat, readiness_speed=self._readiness_gain_rule(self._attributes))
+        if self._starting_skills_rule is not None:  # before the graze rule, which reads the learned skills
+            held = self._identity.learned_skills
+            begun = self._starting_skills_rule(self._identity.traits, self._attributes, held)
+            if begun:
+                self._identity = replace(self._identity, learned_skills=set(held) | set(begun))
         if self._graze_rule is not None:
             first, chance = self._graze_rule(self._attributes, self._equipment, self._identity.learned_skills, self._identity.traits)
             self._combat = replace(self._combat, evasion=chance, base_evasion=first)

@@ -102,7 +102,9 @@ def test_the_shipped_rows_require_what_the_table_says():
         "power_strike": [{"wits": "medium"}, {"attribute": "strength", "at_least": 7}],
         "swift_reflexes": [{"wits": "medium"}],
         "fireball": [{"wits": "medium"}, {"trait": "magic_sensitive"}],
-        "HEAVY_STRIKE": [],
+        "HEAVY_STRIKE": [{"trait": "heavy_arms"}],
+        "bite": [{"trait": "strong_jaws"}],
+        "arcane_burst": [{"trait": "spiritual"}],
     }
 
 

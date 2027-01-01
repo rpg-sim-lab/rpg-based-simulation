@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Dict
 
 from pydantic import BaseModel
 
+from src.content.requirements import LearnerFacts, meets
 from src.content.schema import PROPERTY_BANDS
 from src.content.settings_schema import ATTRIBUTE_NAMES
 from src.core.classes import CLASS_REGISTRY
@@ -27,6 +28,22 @@ def check_skill_unlocks(repo: "CatalogRepository") -> None:
     if repo.skills:
         _check_class_skills(repo)
         _check_skill_requirements(repo)
+    _check_natural_skills(repo)
+
+
+def _check_natural_skills(repo: "CatalogRepository") -> None:
+    """A kind offers only skills it can learn: the skill has a row, and the trait and wits the row asks are the kind's (attributes and earlier skills differ body by body)."""
+    for species_id, species in sorted(repo.species.items()):
+        for skill_id in species.natural_skills:
+            offered = f"living/species.yaml: species {species_id!r} offers skill {skill_id!r}"
+            if skill_id not in repo.skills:
+                raise SkillUnlockError(f"{offered}, for which progression/skills.yaml has no valid row")
+            body_model = repo.body_models.get(species.body_model)
+            traits = frozenset(species.natural_traits) | frozenset(body_model.traits if body_model is not None else ())
+            kind_facts = LearnerFacts(traits=traits, attributes={}, skills=frozenset(), wits=species.wits)
+            unmet = [need for need in repo.skills[skill_id].requires if (need.trait is not None or need.wits is not None) and not meets((need,), kind_facts)]
+            if unmet:
+                raise SkillUnlockError(f"{offered}, which requires {unmet[0].model_dump(exclude_none=True)} that the kind does not have")
 
 
 def _check_class_skills(repo: "CatalogRepository") -> None:
