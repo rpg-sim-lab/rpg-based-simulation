@@ -18,7 +18,8 @@ from src.worldbuilding.repository import WorldRepository
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import DEFAULT_WORLDS_DIR, compile_world, run_scenario
 
-pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario")]
+# The one-tick kill is about what a level offers, not about a swing's time.
+pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 SEED = 42
 WORLD = "generated_frontier_3_42"

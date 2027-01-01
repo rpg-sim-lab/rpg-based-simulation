@@ -13,6 +13,7 @@ from src.entities.contract_builder import resolved_archetype_to_contract
 from src.observability import review_record
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.entities import make_entity, make_state
+from tests.helpers.graze import with_graze_chance
 from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import run_with_control
 
@@ -53,9 +54,9 @@ def _attacker(archetype_id):
 
 
 def _world(attacker, distance):
-    """The target stands and does nothing, so every blow of the run is the attacker's."""
-    victim = make_entity(TARGET, kind="human", pos=(distance, 0.0), hp=500, max_hp=500, atk=10, def_stat=4, readiness=100, attack_range=1,
-                         properties={"faction_id": "town_council", "archetype_id": "village_worker"})
+    """The target stands and does nothing, so every blow of the run is the attacker's. It is never only grazed, so the two arms differ by the blows and not by luck."""
+    victim = with_graze_chance(make_entity(TARGET, kind="human", pos=(distance, 0.0), hp=500, max_hp=500, atk=10, def_stat=4, readiness=100, attack_range=1,
+                                           properties={"faction_id": "town_council", "archetype_id": "village_worker"}))
     return make_state(entities=[attacker, neither_steps_nor_strikes(victim)], tick=1, seed=SEED, world_time=1200)
 
 
