@@ -317,7 +317,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, agent-working-designer, agent-working-planner]
     capability: {may_write: ["**"]}
-    placement: {worktree: agent-working, max_sessions: 1}
+    placement: {worktree: agent-working, max_sessions: 2}  # slot 2 is for headless workers
     handover: .claude/handover/agent-working-implementer.md
     card_note: "Host ubuntu; twin `-u24`."
   - role: testing-designer
@@ -369,7 +369,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, codebase-planner]
     capability: {may_write: ["**"]}
-    placement: {worktree: codebase, max_sessions: 1}
+    placement: {worktree: codebase, max_sessions: 2}  # slot 2 is for headless workers
     handover: .claude/handover/codebase-implementer.md
 
   - role: asset-planner
@@ -389,7 +389,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, asset-planner]
     capability: {may_write: ["**"]}
-    placement: {worktree: asset, max_sessions: 1}   # ubuntu: launch.py --worktree ~/Work/rpg-aseprite-mcp
+    placement: {worktree: asset, max_sessions: 2}  # slot 2 is for headless workers   # ubuntu: launch.py --worktree ~/Work/rpg-aseprite-mcp
     handover: .claude/handover/asset-implementer.md
 
   - role: perf-planner
@@ -409,7 +409,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, perf-planner]
     capability: {may_write: ["**"]}
-    placement: {worktree: perf, max_sessions: 1}   # ubuntu: launch.py --worktree ~/Work/rpg-perf
+    placement: {worktree: perf, max_sessions: 2}  # slot 2 is for headless workers   # ubuntu: launch.py --worktree ~/Work/rpg-perf
     handover: .claude/handover/perf-implementer.md
 
   - role: lead-planner   # advisory and sequencing only: it must never appear in any accepts_dispatch_from
@@ -459,7 +459,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, architecture-planner]
     capability: {may_write: ["docs/plans/architecture/**", "agent-working/tickets/**", "agent-working/staging_artifacts/**", "agent-working/stored_artifacts/**", "agent-working/agent-monitoring/**", "docs/REGISTRY.yaml", ".claude/handover/drafts/**"]}   # docs only until architecture owns code (owner 2026-10-22, #715); code goes to rpg or perf implementers
-    placement: {worktree: architecture, max_sessions: 1}
+    placement: {worktree: architecture, max_sessions: 2}  # slot 2 is for headless workers
     handover: .claude/handover/architecture-implementer.md
     card_note: "Host ubuntu; twin `-u24`."
   - role: architecture-implementer-u24   # host u24desktop (owner 2026-10-22)
@@ -468,7 +468,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, architecture-planner-u24]
     capability: {may_write: ["docs/plans/architecture/**", "agent-working/tickets/**", "agent-working/staging_artifacts/**", "agent-working/stored_artifacts/**", "agent-working/agent-monitoring/**", "docs/REGISTRY.yaml", ".claude/handover/drafts/**"]}   # docs only until architecture owns code (owner 2026-10-22, #715); code goes to rpg or perf implementers
-    placement: {worktree: architecture-u24, max_sessions: 1}
+    placement: {worktree: architecture-u24, max_sessions: 2}  # slot 2 is for headless workers
     handover: .claude/handover/architecture-implementer-u24.md
     card_note: "Host u24desktop; twin is plain."
 
@@ -488,7 +488,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, platform-planner]
     capability: {may_write: ["**"]}
-    placement: {worktree: platform, max_sessions: 1}
+    placement: {worktree: platform, max_sessions: 2}  # slot 2 is for headless workers
     handover: .claude/handover/platform-implementer.md
     card_note: "Host ubuntu; twin `-u24`."
 
@@ -510,7 +510,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, platform-planner-u24]
     capability: {may_write: ["**"]}
-    placement: {worktree: platform-u24, max_sessions: 1}
+    placement: {worktree: platform-u24, max_sessions: 2}  # slot 2 is for headless workers
     handover: .claude/handover/platform-implementer-u24.md
     card_note: "Host u24desktop; twin is plain."
   - role: agent-working-designer-u24   # runs on host u24desktop (#620, owner 2026-10-18)

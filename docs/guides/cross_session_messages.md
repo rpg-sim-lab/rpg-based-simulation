@@ -118,8 +118,8 @@ the PR is merged or closed; a peer message or a task notice does not close it.
 
 A planner can hand one bounded step to a disposable `claude -p` worker instead of messaging a long-lived implementer
 (C1; `tools/sessions/headless_cli.py`). Allowed for the planners with the grant `start_headless_worker` in
-`registries/session_authority.yaml`. Workers replace the regular game and testing implementer seats on both hosts
-(#1093 8096321376). Each planner has at most one open run (#1093 8084093300; `rpg-planner` on u24 two, see
+`registries/session_authority.yaml`. Workers replace the regular implementer seats of every domain on both hosts
+(rpg-private#2 8282545724; what does not fit a worker yet: "What a worker cannot do yet"). Each planner has at most one open run (#1093 8084093300; `rpg-planner` on u24 two, see
 "Two workers at once"), and only for a role that accepts
 dispatch from it.
 The project settings allow `start` without a prompt (#1093 7984123846); the grant check inside `start` is what
@@ -194,6 +194,17 @@ One step is one commit group that one run finishes with its checks; cut at the p
 2026-12-26 to 2026-12-27 peaked at 33k to 202k of context, and a build over about 15 changed files, tests included,
 reached about 200k. A run on ubuntu that peaked at 279k needed another run. Tests or docs can be their own step.
 
+### What a worker cannot do yet
+
+A ticket that needs one of these goes to a regular seat, with one line to the owner; wider rights for a worker are a
+question of their own to him.
+
+- Platform: `docker` is refused, and no image, compose stack or service can be started.
+- Asset: the drawing program and its tools are not among the worker's commands; catalogue, script and doc work fits.
+- Perf: on ubuntu there is no form for measurements; on u24 one committed script goes through the queue.
+- Every domain: `npm` and `node` (frontend builds), installing packages, and GitHub.
+- Small commands outside the host's check commands, such as `codebase.health tighten`: the planner runs them itself.
+
 ### Before your first worker
 
 You need, before `start`:
@@ -232,7 +243,7 @@ Limits: one open run per planner; time and budget per phase in `limits.yaml`; on
 `limits.yaml`. The planner checks before the second `start` that the two changes edit different files, from the plans'
 file lists, tests and docs included; nothing checks it for you. Changes that depend on each other keep their order. The
 weekly quota is only recorded and holds back no work (#1093 8158236943). The host still takes at most three open runs
-from all planners together, so a third planner may have to wait. Checks run one at a time: a
+from all planners together and ubuntu two, so a further planner may have to wait. Checks run one at a time: a
 queued job waits its turn, and a worker whose light script says `REFUSED` because another check runs waits a minute and
 tries again (its rules say so).
 
