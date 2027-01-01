@@ -4,7 +4,8 @@ from unittest import mock
 import pytest
 
 from src.engine import pipeline
-from tests.mechanic_scenarios.test_a_hunter_goes_to_the_prey_its_blow_killed import _hunt, _until_the_kill
+from tests.helpers.scenario import run_scenario
+from tests.mechanic_scenarios.test_a_hunter_goes_to_the_prey_its_blow_killed import SEED, _hunt, _until_the_kill
 
 
 def _nav(upd, hunter_id):
@@ -38,5 +39,18 @@ def test_trace(kind):
         if changed != last or "action_routing" in row or "strategic" in row:
             out.append(row)
         last = changed
-    out.append(f"after {killed.tick}: stored={body.navigation.target} {body.navigation.movement_mode} pos={body.navigation.position}")
+    out.append(f"after {killed.tick}: stored={body.navigation.target} {body.navigation.movement_mode} pos={body.navigation.position} prey={killed.entities[prey_id].navigation.position}")
+
+    def note(s):
+        e = s.entities[hunter_id]
+        st = e.strategic
+        project = st.projects.get(st.current_project_id) if st.current_project_id else None
+        goal = (str(project.kind.name), [o.target_position for o in project.objectives]) if project else None
+        writes = [row.split(" ", 1)[1].split(" | ")[0] for tick, row in rows if tick == s.tick - 1 and "set=(" in row][:1]
+        out.append(f"{s.tick} pos={e.navigation.position} to={e.navigation.target} {e.navigation.movement_mode.name} {e.task.payload.get('action')} hunger={e.biological.hunger:.0f} {goal} {writes}"[:260])
+        return False
+
+    with mock.patch.object(pipeline, "dispatch_phase", traced):
+        run_scenario(killed, ticks=45, seed=SEED, observe=lambda s: s, until=note)
+    out = out[-48:]
     raise AssertionError("\n".join(out))
