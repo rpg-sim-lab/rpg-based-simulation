@@ -57,12 +57,7 @@ Steps 2 and 3 do not depend on each other. If point 1 says "repair only", step 2
 ## Not here
 New recipes, quality by skill, learning a recipe, a goal to craft, the dead blacksmith phase, armour that an ordinary blow does not wear.
 
-## Needs an answer (owner or designer)
-1. **Build it now?** No body does either. Options: (a) core and repair now, with a small goal "mend my gear", since role gear now wears out; (b) core only, with craft waiting for the recipe ticket; (c) all as written, unused until later; (d) wait.
-2. **Lengths.** How many ticks is a craft and a repair? One length, or longer for a harder recipe or more damage?
-3. **Which attribute shortens them?** None, strength, intelligence, or a different one for each.
-4. **Where may a body craft?** Anywhere (today), or only at a building whose service lists the recipe?
-5. **Who gets the coin of a craft?** Today nobody is named. The building's purse would match repair.
-6. **Who works at a smith's repair?** The customer stands there for the whole time, or leaves the thing and returns.
-7. **Kit repair.** Anywhere as today? The same length as at the smith?
-8. **One thing or all worn gear** in one repair?
+## Answers (rpg-designer, 2027-01-01)
+- Repair leaves this plan: TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR takes steps 1 and 3 with its own goal and prices. Step 2 waits for known recipes.
+- The core (the row chosen by the request, the wider "same request") is built by whichever change needs it first; eating needs it too.
+- Craft costs 0.2 stamina a tick. Its length, place and the receiver of its coin are asked again when it starts.
