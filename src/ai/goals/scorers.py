@@ -59,7 +59,6 @@ from src.engine.decision.motive import engage_motive_against, fight_wish
 from src.engine.hostility import has_reason_to_fight_wild, is_engaged, is_wild_creature
 from src.engine.known_places import (
     CLASS_NODE,
-    is_settlement,
     known_place,
     known_place_of,
 )
@@ -72,7 +71,6 @@ from src.engine.rest_tile import rest_tile_for
 from src.engine.serves import held_against, keeps_coin, serves
 from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
-from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE
 from src.engine.walking_clock import own_pace, travel_ticks
 
@@ -232,13 +230,8 @@ class SocialScorer(GoalScorer):
         return GoalScore(kind=GoalKind.SOCIAL, utility=10.0)
 
 def _uses_town(entity: EntityState, state: AuthoritativeState, town: Tuple[float, float]) -> bool:
-    """True when the town at `town` has services for this body: it keeps coin or its home lies in a settlement, and the town is not held against it."""
-    if not keeps_coin(entity):
-        home = entity.navigation.home_position
-        region = None if home is None else SpatialQueryService.get_region_at(state, home)
-        if region is None or not is_settlement(region, perception_settings()):
-            return False
-    return not held_against(state, entity, town)
+    """True when the town at `town` has services for this body: it keeps coin and the town is not held against it. Where its home lies says nothing."""
+    return keeps_coin(entity) and not held_against(state, entity, town)
 
 
 class TownScorer(GoalScorer):

@@ -79,12 +79,17 @@ Revert the PR.
 - Not here: a kept animal comes home because of a bond to its owner, not because of a tile.
 
 ## Implementation Notes
-
+- Decided: `_uses_town` is `keeps_coin(body) and not held_against(...)`; the home clause and its two imports in `scorers.py` are gone.
+- Changed old test, by rpg-designer's answer of 2027-01-02 (who uses a town is decided by keeping coin): `test_a_body_homed_in_a_settlement_is_scored_without_coin` is turned round and renamed `test_a_wild_body_placed_on_town_ground_is_not_scored` (wolf, small plant eater).
+- Seen failing before the change: both rows scored 45.0.
+- Tried and failed: nothing. Left: Bible ch04 and the parity ledger (plan step 3). Moved world pins: none measured (no long run).
 
 ## Test Summary
-
+`tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py`: 6 passed. mypy: no new error.
 
 ## Files Changed
+- `src/ai/goals/scorers.py`
+- `tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py`
 
 
 ## Completion Summary
