@@ -76,7 +76,7 @@ So the test would be red on main too with the governor pinned. Without the pin i
 - docs/mechanics/05_world_evolution.md
 
 ## Related Stored Artifacts
-None yet.
+- agent-working/stored_artifacts/TCK-20261227-THE-BIRTH-TEST-WAITS-FOR-A-BIRTH-BY-CHANCE/plan.md
 
 ## Related Code Areas
 - tests/simulation_quality/test_reproduction_cohort_seeding_corpus.py
