@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20270101-THE-GATE-BASELINE-ACCEPTS-A-RULING-ON-THE-PRESENT-OWNER-LOG
-phase: open
+phase: done
 date: 2027-01-01
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The gate baseline accepts an owner ruling on the present owner log
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -80,7 +80,7 @@ Revert the commit.
 - Three older type errors in the same file are mended without a change in what it does.
 
 ## Test Summary
-Not run yet.
+Queued check q1428 on d096b9805: 497 passed (baseline, report and candidate tests of the gate, static checks), mypy clean.
 
 ## Files Changed
 - `tools/test_architecture/rpg_gate_baseline.py`
