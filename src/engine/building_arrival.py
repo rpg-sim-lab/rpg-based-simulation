@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional, cast
 
+from src.content.decision_settings import decision_settings
 from src.core.lodging_rules import REST_AWAKE
 from src.core.strategic import ObjectiveStatus, ProjectEnd, ProjectStatus, end_record
 from src.core.updates import EntityUpdate, StrategicUpdate, TaskUpdate
@@ -39,9 +40,6 @@ def _end_project(entity: Any, project: Any) -> EntityUpdate:
 def finished_visit(state: Any, entity: Any, project: Any, shop: Any) -> Optional[EntityUpdate]:
     """The update that ends `project` when `entity`, in `shop`'s reach, has nothing left to sell it; None while a sale remains."""
     return None if plan_sale(state, entity, shop) is not None else _end_project(entity, project)
-
-
-HUNGER_NEED_FLOOR = 20.0  # the hunger scorer's own floor (EatScorer): below it there is no hunger need to meet
 
 
 def _act(entity: Any, action: str, building_id: int) -> EntityUpdate:
@@ -88,7 +86,7 @@ def _hunger_arrival(state: Any, entity: Any, project: Any, building_id: int) -> 
             return _act(entity, "SELL", building_id)
         if _meal_in_reach(state, entity):
             return done
-    if entity.biological.hunger < HUNGER_NEED_FLOOR:
+    if entity.biological.hunger < decision_settings().hunger_need_floor:
         return _end_project(entity, project)  # fed: a meal is bought only for a hunger (no paying to eat when not hungry)
     # The action is derived from what this building can do for the subject, never stored on the project: a building that serves a meal and would
     # deliver it to this subject (the one admission rule) is a meal; otherwise a building that offers a shift the subject can start (`shift_startable`, the one predicate the open

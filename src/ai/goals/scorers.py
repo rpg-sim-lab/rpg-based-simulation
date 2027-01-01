@@ -19,6 +19,7 @@ from src.ai.goals.present_threat import (
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach, known_bed
 from src.content.body_states import recovered_health_share, wounded_health_share
+from src.content.decision_settings import decision_settings
 from src.content.guild_affinity import guild_settings
 from src.content.perception_settings import perception_settings
 from src.content.recover_settings import (
@@ -206,7 +207,7 @@ class EatScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         bio = entity.biological
         # Early exit: if hunger is low, don't bother searching
-        if bio.hunger < 20.0:
+        if bio.hunger < decision_settings().hunger_need_floor:
             return GoalScore(kind=GoalKind.HUNGER, utility=bio.hunger)
 
         utility = bio.hunger

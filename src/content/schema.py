@@ -793,6 +793,7 @@ class DecisionSettingsDefinition(CatalogBaseDefinition):
     engage_motive_life_stage_factor: LifeStageFactors
     score_scale_goal: float = Field(..., gt=0.0)
     score_scale_adventure: float = Field(..., gt=0.0)
+    hunger_need_floor: float = Field(..., ge=0.0)
 
 
 class DangerSettingsDefinition(CatalogBaseDefinition):
