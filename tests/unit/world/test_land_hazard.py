@@ -11,18 +11,19 @@ from src.world.environment import EnvironmentService
 LAND = RegionState(id="deep", name="Deep", bounds=(0, 0, 10, 10), hazard_level=1.0, hazard_kind="NATURAL_TERRAIN")
 
 CASES = {
-    "harmed": ("town_council", {}, [3, 14, 24, 35]),
-    "enduring": ("wild_beast_pack", {}, []),
-    "calamity": ("town_council", {"calamity_intensity": 0.5}, [0, 7, 14, 21, 28, 35]),
-    "calamity_and_miasma": ("town_council", {"calamity_intensity": 0.5, "active_modifiers": ["MIASMA"]}, [2, 7, 11, 16, 21, 26, 30, 35]),
+    # kind, land, the ticks a point is taken on: the undead name no natural land (the whole damage), the wolf takes none of it.
+    "harmed": ("undead", {}, [3, 14, 24, 35]),
+    "enduring": ("wolf", {}, []),
+    "calamity": ("undead", {"calamity_intensity": 0.5}, [0, 7, 14, 21, 28, 35]),
+    "calamity_and_miasma": ("undead", {"calamity_intensity": 0.5, "active_modifiers": ["MIASMA"]}, [2, 7, 11, 16, 21, 26, 30, 35]),
 }
 
 
 @pytest.mark.parametrize("case", CASES)
 def test_the_drain_takes_one_point_on_exactly_these_ticks(case: str) -> None:
     """The same ticks for the same body and land, and no tick at all for a body that endures it."""
-    faction, land, ticks_hit = CASES[case]
-    body = V2EntityBuilder(7).kind("human").location(5.0, 5.0).identity(properties={"faction_id": faction}).combat(hp=113, max_hp=113).build()
+    kind, land, ticks_hit = CASES[case]
+    body = V2EntityBuilder(7).kind(kind).location(5.0, 5.0).combat(hp=113, max_hp=113).build()
     region = replace(LAND, **land)
 
     drain = [EnvironmentService.calculate_hazard_drain(region, body, tick) for tick in range(40)]

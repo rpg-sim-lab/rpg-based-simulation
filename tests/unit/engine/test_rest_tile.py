@@ -103,8 +103,8 @@ def _regions(north, south):
 
 
 def _enduring(body):
-    """The same body in a faction that endures ``NATURAL_TERRAIN``."""
-    return replace(body, identity=replace(body.identity, properties={**body.identity.properties, "faction_id": "wild_beast_pack"}))
+    """The same body as a kind that is at home on ``NATURAL_TERRAIN``."""
+    return replace(body, kind="goblin")
 
 
 def test_it_does_not_walk_onto_land_that_harms_it():
