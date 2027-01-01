@@ -107,6 +107,25 @@ Changed old tests, each with its rule:
 - the threat question moved into `door_answer`: `test_hunger_arrival_at_a_shop` patches it there.
 - a new source file: `test_mechanism_registry_completeness_check` unbound count 298 to 299; rpg-planner binds `door_answer.py`.
 
+**Run 2 (plan.md step 2, items 1 to 4; step 3 not started).**
+
+Decided:
+- `nearest_inn` takes `accept` as a required argument, as the plan's seam names it; `inn_in_reach` and `meal_position_after` pass `usable_for_meal`.
+- Rule 8: "could finish a shift" is `shift_takeable`, the test the earn step uses; "for a meal" is `admits(EAT)`; a sale or a shift helps only a body that keeps coin. A refusal of SELL, WORK or MEAL leaves a place out even when its sign shows no service.
+- `cognition_update_events` takes `prior_state` to tell a building target from a node or a walk; the event reads the refusals from this tick's cognition write when there is one.
+- The Bible (ch04, known places) says which places are passed over.
+
+Tried and failed: one run of engine, AI, kernel and scenario tests together passed its time limit; run by folder instead.
+
+Left: step 3 (scenes, divergences 2.354 to 2.357, parity rows, the inn sentence in divergence 2.223 superseded there) and step 4. `tests/mechanic_scenarios` did not finish: stopped by the time limit at 65%, no failure shown up to there.
+
+Moved pins: none seen in what ran.
+
+Changed old tests, each with its rule:
+- a farther inn in range stands in for a nearer one out of it (step 2 item 1): `test_hunger_arrival_at_a_shop` (two rows; the one-definition row's body now knows the inns, before it knew none).
+- `nearest_inn` takes the test for a candidate (step 2 item 1): the two building-order rows of the same file.
+- the holder as last seen bars the walk (step 2 item 2): `test_gear_offer` patches `sign_serves`.
+
 ## Test Summary
 
 ## Files Changed
