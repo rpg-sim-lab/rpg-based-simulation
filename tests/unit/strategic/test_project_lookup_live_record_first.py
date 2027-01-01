@@ -16,14 +16,12 @@ from src.ai.goals.base import GoalScore
 from src.ai.goals.live_record_route import pursued_record, route_live_record
 from src.core.quests import QuestState
 from src.engine.service_prices import REST_PRICE_GOLD
-from src.ai.goals.base import GoalScore
-from src.ai.goals.live_record_route import route_live_record
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
-    SEARCH_TARGET_ID, ErrandBrief, GoalKind, ObjectiveKind,ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus,
+    SEARCH_TARGET_ID, ErrandBrief, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus,
     is_live_project, live_projects, project_target_matches, same_kind_record, supersede_record,
 )
 from src.core.updates import EntityUpdate, StateUpdate
@@ -34,6 +32,7 @@ from src.engine.known_places import _building_place, with_known_places
 from src.engine.tactical import _suspend_project_for_threat
 from src.systems.strategic_systems import intelligence
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
+from tests.helpers.clock import DAY_WORLD_TIME
 
 FATIGUE = GoalKind.FATIGUE
 INN = "7"          # the id of the only inn: the fatigue candidate's target_id in these states
@@ -56,7 +55,7 @@ def _entity(projects, current=None, max_projects=3, sleep_debt=90.0):
 
 
 def _state(entity):
-    return AuthoritativeState(tick=500, seed=1, entities={entity.id: entity}, buildings={7: INN_BUILDING})
+    return AuthoritativeState(tick=500, seed=1, world_time=DAY_WORLD_TIME, entities={entity.id: entity}, buildings={7: INN_BUILDING})  # daylight: a hunger search cannot go on in the dark
 
 
 def _evaluate(entity):
