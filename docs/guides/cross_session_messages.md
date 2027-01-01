@@ -70,7 +70,7 @@ the ledger. Lines live under the session state root, never in the repo.
   are in `tools/sessions/status_schema.py`.
 - **Owner flags:** `owner_flag` goes to a lead seat only, which turns it into an owner ask. Who may ask the owner
   without one: "Who asks the owner" below. A Stop-time advisory (`tools/sessions/stop_advisory.py`) sends every seat
-  but the lead to an `owner_flag`; it does not run, and must learn the u24desktop rule before it is switched on.
+  but the lead to an `owner_flag`; it does not run, and must learn that rule before it is switched on.
 - **Urgent:** `--urgent` needs `--urgency` (blocked_work, new_defect, data_loss_or_security, broken_shared_infra
   or real_deadline), `--severity`, `--expected-response` and `--fallback <seat>`. Nothing wakes the recipient by
   itself: `post` prints `WAKE <seat> now: <id>` and the **posting** seat sends that line with `SendMessage`. With
@@ -79,8 +79,8 @@ the ledger. Lines live under the session state root, never in the repo.
 
 ## Who asks the owner
 
-- **Host ubuntu:** the lead only. Another long-lived seat raises an `owner_flag` for it.
-- **Host u24desktop** (owner, #1093 8177211410): the domain seats ask the owner themselves, each in its own terminal.
+- **Both hosts** (owner, #1093 8177211410; ubuntu since 2027-01-01, rpg-private#2 8277887841): the domain seats ask the owner
+  themselves, each in its own terminal. "The lead" here is the lead of the seat's own host.
   - A designer asks about its domain's logic. A planner asks for its own merges, and stands in for the designer while its
     domain has none.
   - The ask is in plain words: the point first, what it changes for the owner, one question. A merge ask also says what is
@@ -307,7 +307,7 @@ be durable and both hosts must see it: a Remote Control message to the other lea
 over Remote Control") carries no read receipt and may not survive a `/clear`.
 
 - **Covers:** owner decisions (gameplay and design direction) and rule changes. A merge is the owner's own act, from
-  a pinned command that the host lead hands over, on u24desktop the domain planner ("Who asks the owner").
+  a pinned command that the domain planner hands over ("Who asks the owner").
 - **Citation:** `rpg-private#2 <comment id>`. A closed log keeps its form, `#1093 <comment id>`.
 - **What stays private.** The log is private and this repository is public. Files, commits, PRs and issues here give the
   citation and only what a reader needs to follow the change: not the owner's words, no costs, no quota figures.

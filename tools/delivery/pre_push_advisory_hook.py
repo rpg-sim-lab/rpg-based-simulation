@@ -9,14 +9,12 @@ Lives under `tools/delivery/`, not `tools/agent-monitoring/`, despite following 
 shape — the epic's own ordering constraint forbids touching `tools/agent-monitoring/` ahead of
 `TCK-20260924-DELIVERY-COST-MEASUREMENT`.
 
-**Matcher**: `git push` is measured (over `agent-working/agent-monitoring/data/2026-W*/tools.jsonl`, 322 real
-invocations) to appear overwhelmingly as the *whole* command (77.6%) or the *last* statement in a
-chain (newline 19.9%, `&&` 1.6%, `;` 0.9%) — the mirror image of the `cd`-prefix hook's own target
-shape, which is why the matcher fires on `git push` at a statement-start position (command start,
-or immediately after `&&`/`;`/a newline), not on the substring appearing anywhere. The one
-confirmed false-positive shape in the corpus (`git push` inside a `grep` pattern string, e.g. `grep
--n "git commit\\|git push\\|..."`) does not follow any of those three anchors and is excluded by
-construction, not by a special case.
+**Matcher and target** (TCK-20261116-PRE-PUSH-ADVISORY-CHECKS-THE-PUSH-TARGET): `tools/delivery/push_target.py` reads the
+command. It fires only on `git push` at a real command position (never in a heredoc body, a quoted string or a comment), and
+says which directory and which ref are pushed. Every check runs its git commands in that directory, and the branch checks (A,
+C, D, E, G, H) look at the pushed ref, not at the session's own directory. When the directory or ref cannot be told, one line
+says so and no check of the pushed branch or directory runs. When the pushed ref is not what the directory has checked out,
+the checks that can only read files on disk (D, H) are left out. A push that only deletes a remote branch runs no check.
 
 Checks A-G, each read-only against local refs (no network call — an offline-first design so this
 hook cannot itself become a source of the Fortiguard TLS-block failure mode this epic elsewhere
@@ -64,18 +62,21 @@ circumstance, and any network call.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
-from typing import List, NamedTuple
+from typing import List, NamedTuple, Optional
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
 from tools.agent_working_paths import AGENT_MONITORING, STORED_ARTIFACTS, TICKETS, posix  # noqa: E402
+from tools.delivery import push_target  # noqa: E402
 
-_GIT_PUSH_RE = re.compile(r"(?:^|&&|;)\s*git\s+push\b", re.MULTILINE)
 _TICKET_ID_RE = re.compile(r"TCK-[0-9]{8}-[A-Z0-9-]+")
 _DEFAULT_TICKETS_ROOT = TICKETS
 
@@ -86,32 +87,70 @@ class CommandResult(NamedTuple):
     stderr: str
 
 
-def default_run_command(cmd: list, timeout: int = 30) -> CommandResult:
+@dataclass(frozen=True)
+class PushTarget:
+    """What the checks look at: the pushed ref, and the top of the working tree it is pushed from."""
+
+    directory: Optional[Path] = None  # None: the process's own directory
+    ref: str = "HEAD"
+    checked_out: bool = True  # whether the directory's files are the pushed ref's
+
+    def path(self, relative) -> Path:
+        return Path(relative) if self.directory is None else self.directory / relative
+
+
+HERE = PushTarget()
+
+
+def default_run_command(cmd: list, timeout: int = 30, cwd: Optional[Path] = None) -> CommandResult:
     try:
-        completed = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        completed = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=cwd)
         return CommandResult(completed.returncode, completed.stdout, completed.stderr)
     except (subprocess.TimeoutExpired, OSError) as exc:
         return CommandResult(1, "", str(exc))
 
 
 def is_git_push_command(command: str) -> bool:
-    return bool(_GIT_PUSH_RE.search(command or ""))
+    return push_target.read_push(command, os.sep).kind != push_target.NONE
 
 
-def _find_ticket_file(ticket_id: str, tickets_root: Path) -> bool:
-    return next(tickets_root.rglob(f"{ticket_id}.md"), None) is not None
+def resolve_target(read: push_target.PushRead) -> Optional[PushTarget]:
+    """The target of a push whose command was readable; None when git cannot confirm the directory or the ref."""
+    top = default_run_command(["git", "rev-parse", "--show-toplevel"], cwd=Path(read.directory))
+    if top.returncode != 0 or not top.stdout.strip():
+        return None
+    directory = Path(top.stdout.strip())
+    if read.ref == "HEAD":
+        return PushTarget(directory)
+    commits = [default_run_command(["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], cwd=directory)
+               for ref in (read.ref, "HEAD")]
+    if commits[0].returncode != 0:
+        return None
+    return PushTarget(directory, read.ref, commits[0].stdout == commits[1].stdout)
+
+
+def _ticket_finder(run_command, tickets_root: Path, target: PushTarget):
+    """`ticket_id -> bool`: on disk when the pushed ref is checked out, else in the pushed ref's tree."""
+    if target.checked_out:
+        root = target.path(tickets_root)
+        return lambda ticket_id: next(root.rglob(f"{ticket_id}.md"), None) is not None
+    listed = run_command(["git", "ls-tree", "-r", "--name-only", target.ref, "--", posix(tickets_root)])
+    names = {line.rsplit("/", 1)[-1] for line in listed.stdout.splitlines()}
+    return lambda ticket_id: f"{ticket_id}.md" in names
 
 
 def check_commit_subjects(
     run_command=default_run_command,
     base_ref: str = "origin/main",
     tickets_root: Path = _DEFAULT_TICKETS_ROOT,
+    target: PushTarget = HERE,
 ) -> List[str]:
-    result = run_command(["git", "log", f"{base_ref}..HEAD", "--format=%h\t%s"])
+    result = run_command(["git", "log", f"{base_ref}..{target.ref}", "--format=%h\t%s"])
     if result.returncode != 0:
         return []
 
     findings = []
+    has_ticket = None
     for line in result.stdout.splitlines():
         if "\t" not in line:
             continue
@@ -121,7 +160,8 @@ def check_commit_subjects(
             findings.append(f"pre-push: commit {sha} subject names no ticket ID: {subject!r}")
             continue
         for ticket_id in ids:
-            if not _find_ticket_file(ticket_id, tickets_root):
+            has_ticket = has_ticket or _ticket_finder(run_command, tickets_root, target)
+            if not has_ticket(ticket_id):
                 findings.append(
                     f"pre-push: commit {sha} references {ticket_id}, but no ticket file exists "
                     f"anywhere under {tickets_root}/"
@@ -149,8 +189,10 @@ def check_monitoring_shard_staged(run_command=default_run_command) -> List[str]:
     ]
 
 
-def check_squash_merged_finished(run_command=default_run_command, base_ref: str = "origin/main") -> List[str]:
-    ahead = run_command(["git", "rev-list", "--count", f"{base_ref}..HEAD"])
+def check_squash_merged_finished(run_command=default_run_command, base_ref: str = "origin/main",
+                                 target: PushTarget = HERE) -> List[str]:
+    ref = target.ref
+    ahead = run_command(["git", "rev-list", "--count", f"{base_ref}..{ref}"])
     if ahead.returncode != 0:
         return []
     try:
@@ -160,15 +202,15 @@ def check_squash_merged_finished(run_command=default_run_command, base_ref: str 
     if ahead_count == 0:
         return []
 
-    is_ancestor = run_command(["git", "merge-base", "--is-ancestor", "HEAD", base_ref])
+    is_ancestor = run_command(["git", "merge-base", "--is-ancestor", ref, base_ref])
     if is_ancestor.returncode == 0:
-        return []  # HEAD is an ancestor of base_ref -- ordinary case, not the finished-branch shape
+        return []  # the ref is an ancestor of base_ref -- ordinary case, not the finished-branch shape
 
-    two_dot = run_command(["git", "diff", "--shortstat", base_ref, "HEAD"])
+    two_dot = run_command(["git", "diff", "--shortstat", base_ref, ref])
     if two_dot.returncode != 0 or two_dot.stdout.strip():
         return []  # fetch failed, or there IS real new content -- not the finished-branch shape
 
-    three_dot = run_command(["git", "diff", "--shortstat", f"{base_ref}...HEAD"])
+    three_dot = run_command(["git", "diff", "--shortstat", f"{base_ref}...{ref}"])
     if three_dot.returncode != 0 or not three_dot.stdout.strip():
         return []
 
@@ -180,9 +222,11 @@ def check_squash_merged_finished(run_command=default_run_command, base_ref: str 
     ]
 
 
-def check_ci_lanes(run_command=default_run_command, base_ref: str = "origin/main") -> List[str]:
+def check_ci_lanes(run_command=default_run_command, base_ref: str = "origin/main", target: PushTarget = HERE) -> List[str]:
+    if not target.checked_out:
+        return []  # test.yml is read from disk, which is not the pushed ref
     try:
-        diff = run_command(["git", "diff", "--name-only", f"{base_ref}...HEAD"])
+        diff = run_command(["git", "diff", "--name-only", f"{base_ref}...{target.ref}"])
         if diff.returncode != 0:
             return []
         changed = [p for p in diff.stdout.splitlines() if p.strip()]
@@ -190,7 +234,7 @@ def check_ci_lanes(run_command=default_run_command, base_ref: str = "origin/main
             return []
         from tools.delivery import ci_lanes
 
-        workflow = ci_lanes.load_workflow()
+        workflow = ci_lanes.load_workflow(*([] if target.directory is None else [target.path(".github/workflows/test.yml")]))
         names = [v.lane for v in ci_lanes.touched(workflow, ci_lanes.resolve(workflow, changed))]
     except Exception:
         return []  # an uncertain check says nothing
@@ -206,13 +250,14 @@ def check_ci_lanes(run_command=default_run_command, base_ref: str = "origin/main
 _LEDGER_SHARD = re.compile(r"^docs/parity_ledger/[^/]+\.yaml$")
 
 
-def check_parity_ledger_shards(run_command=default_run_command, base_ref: str = "origin/main") -> List[str]:
+def check_parity_ledger_shards(run_command=default_run_command, base_ref: str = "origin/main",
+                               target: PushTarget = HERE) -> List[str]:
     """Check G (TCK-20261113-PRE-PUSH-CHECKS-HAND-EDITED-PARITY-LEDGER-SHARDS): a hand-edited docs/parity_ledger/*.yaml that
     does not parse, or whose new or changed entries break the ledger rules, warns before CI does. Structural check on each
-    changed shard as pushed (HEAD), plus validate_entry on entries new or changed against `base_ref`; legacy entries are exempt.
+    changed shard as pushed, plus validate_entry on entries new or changed against `base_ref`; legacy entries are exempt.
     Warn-only; no ledger change, or any error, says nothing."""
     try:
-        diff = run_command(["git", "diff", "--name-only", f"{base_ref}...HEAD"])
+        diff = run_command(["git", "diff", "--name-only", f"{base_ref}...{target.ref}"])
         if diff.returncode != 0:
             return []
         shards = [p for p in diff.stdout.splitlines() if _LEDGER_SHARD.match(p)]
@@ -222,7 +267,7 @@ def check_parity_ledger_shards(run_command=default_run_command, base_ref: str = 
 
         problems: List[str] = []
         for path in shards:
-            head = run_command(["git", "show", f"HEAD:{path}"])
+            head = run_command(["git", "show", f"{target.ref}:{path}"])
             if head.returncode != 0:
                 continue  # deleted on the branch
             base = run_command(["git", "show", f"{base_ref}:{path}"])
@@ -239,14 +284,18 @@ def check_parity_ledger_shards(run_command=default_run_command, base_ref: str = 
 _OPEN_TICKET = re.compile(rf"^{re.escape(posix(TICKETS))}/(?:todos|inprogress)/(?:.*/)?TCK-[^/]+\.md$")
 
 
-def check_ticket_overlap(run_command=default_run_command, base_ref: str = "origin/main") -> List[str]:
+def check_ticket_overlap(run_command=default_run_command, base_ref: str = "origin/main",
+                         target: PushTarget = HERE) -> List[str]:
     """Check H: new or changed open-ticket files that overlap an open ticket they do not cite. Warn-only. A git failure or no ticket
     file says nothing; a scanner failure is named."""
+    if not target.checked_out:
+        return []  # the scanner reads the files on disk, which are not the pushed ref's
     try:  # the git side says nothing when uncertain, like every other check
-        diff = run_command(["git", "diff", "--name-only", f"{base_ref}...HEAD"])
+        diff = run_command(["git", "diff", "--name-only", f"{base_ref}...{target.ref}"])
         if diff.returncode != 0:
             return []
-        files = [p for p in diff.stdout.splitlines() if _OPEN_TICKET.match(p) and Path(p).is_file()]  # a file the branch deleted or moved has nothing to scan
+        files = [str(target.path(p)) for p in diff.stdout.splitlines()
+                 if _OPEN_TICKET.match(p) and target.path(p).is_file()]  # a file the branch deleted or moved has nothing to scan
         if not files:
             return []
     except Exception:
@@ -254,7 +303,9 @@ def check_ticket_overlap(run_command=default_run_command, base_ref: str = "origi
     try:  # the scanner side does not go quiet: a failed scan is a named warning, never a silent pass
         from tools.gate_checks import ticket_overlap_check
 
-        lines, _counts = ticket_overlap_check.check_files(files)
+        roots = {} if target.directory is None else {
+            f"{folder}_root": target.path(TICKETS / folder) for folder in ("todos", "inprogress")}
+        lines, _counts = ticket_overlap_check.check_files(files, **roots)
     except Exception as exc:
         return [f"pre-push: overlap scan: ERROR the scanner failed: {type(exc).__name__}: {exc}"]
     return [f"pre-push: {line}" for line in lines]
@@ -263,7 +314,7 @@ def check_ticket_overlap(run_command=default_run_command, base_ref: str = "origi
 _POST_COMMIT_SCRIPT = "tools/hooks/post-commit-reindex.sh"
 
 
-def check_installed_post_commit_current(run_command=default_run_command) -> List[str]:
+def check_installed_post_commit_current(run_command=default_run_command, target: PushTarget = HERE) -> List[str]:
     """Check F (TCK-20261112-REGISTRY-REGEN-SKIPPED-BY-A-STALE-HOOK-OR-AN-UNTRACKED-DOC): the shared post-commit hook is a copy
     that only `make install-hooks` refreshes, so a stale copy keeps running a hook step that has since changed
     (the retired registry regeneration was one). Warn-only; no installed hook, or any error, says nothing."""
@@ -271,7 +322,7 @@ def check_installed_post_commit_current(run_command=default_run_command) -> List
         common = run_command(["git", "rev-parse", "--git-common-dir"])
         if common.returncode != 0:
             return []
-        installed = Path(common.stdout.strip()) / "hooks" / "post-commit"
+        installed = target.path(common.stdout.strip()) / "hooks" / "post-commit"
         if not installed.is_file():
             return []
         script = run_command(["git", "show", f"HEAD:{_POST_COMMIT_SCRIPT}"])
@@ -288,28 +339,42 @@ def check_installed_post_commit_current(run_command=default_run_command) -> List
 
 
 def run_all_checks(
-    run_command=default_run_command,
+    run_command=None,
     base_ref: str = "origin/main",
     tickets_root: Path = _DEFAULT_TICKETS_ROOT,
+    target: PushTarget = HERE,
 ) -> List[str]:
+    run_command = run_command or partial(default_run_command, cwd=target.directory)
     findings = []
-    findings.extend(check_commit_subjects(run_command, base_ref, tickets_root))
+    findings.extend(check_commit_subjects(run_command, base_ref, tickets_root, target=target))
     findings.extend(check_monitoring_shard_staged(run_command))
-    findings.extend(check_squash_merged_finished(run_command, base_ref))
-    findings.extend(check_ci_lanes(run_command, base_ref))
-    findings.extend(check_installed_post_commit_current(run_command))
-    findings.extend(check_parity_ledger_shards(run_command, base_ref))
-    findings.extend(check_ticket_overlap(run_command, base_ref))
+    findings.extend(check_squash_merged_finished(run_command, base_ref, target=target))
+    findings.extend(check_ci_lanes(run_command, base_ref, target=target))
+    findings.extend(check_installed_post_commit_current(run_command, target=target))
+    findings.extend(check_parity_ledger_shards(run_command, base_ref, target=target))
+    findings.extend(check_ticket_overlap(run_command, base_ref, target=target))
     return findings
+
+
+_UNDETERMINED = ("pre-push: could not tell which directory and branch this push sends (variable, subshell, loop, `sh -c` or "
+                 "several targets), so the pushed branch was not checked.")
+
+
+def findings_for(command: str, cwd: str) -> List[str]:
+    read = push_target.read_push(command, cwd)
+    if read.kind in (push_target.NONE, push_target.DELETE):
+        return []
+    target = resolve_target(read) if read.kind == push_target.TARGET else None
+    if target is None:  # only the installed hook is the same whatever is pushed
+        return [_UNDETERMINED, *check_installed_post_commit_current()]
+    return run_all_checks(target=target)
 
 
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
         command = payload.get("tool_input", payload).get("command", "")
-        if not is_git_push_command(command):
-            return 0
-        findings = run_all_checks()
+        findings = findings_for(command, payload.get("cwd") or os.getcwd())
         if findings:
             print(json.dumps({
                 "hookSpecificOutput": {
