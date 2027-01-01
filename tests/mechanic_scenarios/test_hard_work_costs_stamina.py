@@ -117,19 +117,21 @@ def test_a_hard_hit_stops_the_work_and_only_the_ticks_done_are_paid(kind):
     def end(foe_atk: int) -> tuple:
         kernel = _kernel(gather._scene(kind, foe_atk=foe_atk, working=True))
         try:
-            for _ in range(2):  # the blow has landed by the second tick (as the gathering scene of the same staging reads it)
+            for ticks in (1, 2, 3):  # read on the tick the blow lands, as the gathering scene of the same staging does: a tick later the hit body has chosen again
                 kernel.tick_once()
-            body = kernel.state.entities[1]
-            return body.action, 100.0 - body.stamina.current
+                body = kernel.state.entities[1]
+                if body.combat.hp < 100:
+                    return body.action, 100.0 - body.stamina.current, ticks
+            raise AssertionError("no blow landed")
         finally:
             kernel.shutdown()
 
     with one_tick_swings():  # with a real swing the gatherer sees the blow coming and leaves before it lands
-        (hit_action, hit_paid), (left_action, left_paid) = end(40), end(2)
+        (hit_action, hit_paid, hit_ticks), (left_action, left_paid, left_ticks) = end(40), end(2)
     price = action_row("harvest_heavy").stamina_per_tick
 
-    assert left_action is not None and left_paid == pytest.approx(2 * price)  # control
-    assert hit_action is None and hit_paid <= 2 * price + 1e-9, "not the whole work, only what was done"
+    assert left_action is not None and left_paid == pytest.approx(left_ticks * price)  # control
+    assert hit_action is None and hit_paid <= hit_ticks * price + 1e-9, "not the whole work, only what was done"
 
 
 @pytest.mark.parametrize("species", shift.KINDS)
