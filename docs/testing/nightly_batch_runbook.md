@@ -264,6 +264,19 @@ Two tables, by kind and for all kinds together, for the creature milestone. The 
   kind without pairs or creatures there. It is never 0.
 - The five pairs of brothers come from a scene, not from the daily worlds, and are not in these numbers.
 
+### How strong are they?
+
+Three tables over all runs of today's batch: who begins a fight against whom, whether the stronger wins one against one, and how strong the bodies of
+one kind are at the end. Each run's numbers are made by `nightly_batch_power.py` and travel in the cell's `power` key; the limits are in `power` of
+`nightly_batch/daily_report_activity.yaml`, the score's weights in `tools/rpg_measure/power_score/first_test_result.yaml`. Never an alarm and no
+part of the stability score. A run with `not_read` is left out and counted.
+
+A fight is put together from the blows of one pair in the cause record, not from the start events (a struck body that hits back at an unhurt
+attacker writes a second one). It ends after more than `gap_ticks` ticks without a blow of the pair, or with the death of one of the two. It has
+helpers when a third body struck or was struck by either in that time; the winner is the one the death row names as the killer. A fight can be judged
+only with a `combat_engagement_started` event on its first tick, so only when it begins with a hit on an unhurt body. The record keeps one attacker
+per struck body and tick, so a helper whose every blow lands on the same tick as a partner's is not seen.
+
 ### The items
 
 **What becomes an item:** a failed hard check; a town that ends empty in every seed (shown in full once, then one "still so" line); a count that
