@@ -58,6 +58,7 @@ from tests.helpers.scenario import (
     run_with_control,
 )
 from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
+from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("scenario")]
 
@@ -640,7 +641,9 @@ def _held_by_the_foe(kind):
 
 @pytest.mark.parametrize("kind", EDGE_KINDS)
 def test_a_visit_under_way_stops_when_a_foe_hits_and_no_flight_is_possible(kind):
-    body_id, place, run = _held_by_the_foe(kind)
+    # Blows land at once: a foe that stands still for a swing lets the body walk away from it, and "no flight is possible" is then not staged.
+    with one_tick_swings():
+        body_id, place, run = _held_by_the_foe(kind)
     rows = run.trace
     assert all(alive for _, _, alive in rows), rows
     beside = [position for position, distance, _ in rows[SETTLE:] if distance is not None and distance <= 1]

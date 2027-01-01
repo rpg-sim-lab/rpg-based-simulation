@@ -53,7 +53,8 @@ def _restore_the_old_rule(monkeypatch: pytest.MonkeyPatch, arm: str) -> None:
 
 
 def _placed(body: EntityState, spot: tuple[float, float]) -> EntityState:
-    return replace(body, navigation=NavigationComponent(position=spot), strategic=StrategicComponent(), task=TaskComponent())
+    """``body`` at ``spot`` with nothing under way: no plan, no task and no swing kept from the run it comes from."""
+    return replace(body, navigation=NavigationComponent(position=spot), strategic=StrategicComponent(), task=TaskComponent(), action=None)
 
 
 def _fighting(body: EntityState, quarry: int) -> EntityState:

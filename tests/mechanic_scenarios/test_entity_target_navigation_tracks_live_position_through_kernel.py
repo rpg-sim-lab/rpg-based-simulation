@@ -56,6 +56,7 @@ from tests.helpers.chase import nobody_runs
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world, empty_inventories
+from tests.helpers.swing import one_tick_swings
 
 WORLD_ID = "frontier_extended"
 SEED = 42
@@ -248,7 +249,10 @@ def _off(target, tile):
 @pytest.mark.parametrize("pursuer", [FIRST, SECOND], ids=["the_human_chases", "the_undead_chases"])
 def test_navigation_target_tracks_a_fleeing_opponents_live_position(caplog, pursuer):
     injured = set()
-    (samples, *_), _, _ = _chase(pursuer, injured=injured)
+    # For the human chaser blows land at once: it stands still for a swing while its quarry runs on, so the body falls further behind than
+    # MAX_BODY_GAP for a reason that has nothing to do with which position it follows (5 tiles at tick 16 with a real swing).
+    with one_tick_swings() if pursuer == FIRST else nullcontext():
+        (samples, *_), _, _ = _chase(pursuer, injured=injured)
 
     if pursuer == SECOND:
         assert not [tick for tick, eid in injured if eid == FIRST], "the quarry became injured"

@@ -185,6 +185,18 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
     state, body_id, _spot = scene(HUNGRY)
     trace = walk(state, body_id)
     fed_at = next((i for i, (hunger, _) in enumerate(trace) if hunger < HUNGRY - 5.0), None)
+    if fed_at is None:  # TEMPORARY TRACE
+        _s, _b, _p = scene(HUNGRY)
+        _prey = [i for i in _s.entities if i != _b]
+        rows = []
+
+        def _see(s):
+            h, v = s.entities[_b], s.entities.get(_prey[0])
+            rows.append((s.tick, h.navigation.position, h.task.work_kind, h.task.payload.get("action") or h.task.payload.get("reason"), h.action and (h.action.action, h.action.until_tick),
+                         v and (v.navigation.position, v.combat.hp, v.combat.alive), [c.position for c in s.corpses.values()]))
+
+        run_scenario(_s, ticks=40, seed=SEED, observe=lambda s: None, trace=_see)
+        raise AssertionError("\n".join(str(r) for r in rows[:40]))
     assert fed_at is not None, "the hunt ended in a meal"
     assert GoalKind.OWN_LAND not in [kind for _, kind in trace[:fed_at]]
 
