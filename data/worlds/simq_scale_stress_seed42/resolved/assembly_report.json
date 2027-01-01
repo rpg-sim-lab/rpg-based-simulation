@@ -33,7 +33,7 @@
     "spirit_court",
     "wild_fauna"
   ],
-  "regions_count": 15,
+  "regions_count": 16,
   "entities_count": 23,
   "catalog_validation": [
     {
@@ -107,6 +107,12 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Attribute 'endurance' is active but never consumed by any downstream component",
       "target": "endurance"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Attribute 'vitality' is active but never consumed by any downstream component",
+      "target": "vitality"
     },
     {
       "severity": "WARNING",
@@ -1015,6 +1021,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Attribute 'vitality' is active but never consumed by any downstream component",
+      "target": "vitality"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Attribute 'intelligence' is active but never consumed by any downstream component",
       "target": "intelligence"
     },
@@ -1859,30 +1871,24 @@
       "severity": "WARNING",
       "path": "regions",
       "message": "Regions 'wolf_den' and 'sacred_grove' partially overlap (11 tiles) with no declared precedence; 'wolf_den' wins by resolved declaration order (LOC-08 3b)."
-    },
-    {
-      "rule_id": "LOC-08",
-      "severity": "WARNING",
-      "path": "regions",
-      "message": "Regions 'sacred_grove' and 'deep_forest' partially overlap (51 tiles) with no declared precedence; 'sacred_grove' wins by resolved declaration order (LOC-08 3b)."
     }
   ],
   "fingerprints": {
-    "catalog": "14c0b32c97c563771bfd4822fc47d8390284c3813b91e4d95b3995f3d023a5bc",
+    "catalog": "94c0ca016660ae0fd9dc3d2a3a43b7b537b46684b5db5c3c81665254fe8963f6",
     "modules": {
       "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
       "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
       "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
       "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
       "goblin_camp_forage": "d2d74ef3e6ebbfebdbfd2b7863a5f80cbc3a58c2851d312f721998b4e82b2338",
-      "moon_cult_ruins": "221540c964e3501b5484973b794233e06a5a3217fd9f6398a34c85b9ab9c11ac",
+      "moon_cult_ruins": "bf0bef80381a91c8e0e5bb0dbd99d698dc86a4e725801d40d5c9ab7a8602fd7b",
       "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2",
       "orc_clan_territory": "02abfce18452995800d8d465805467bd132999ce3253d01d389b1c34ca49fc54",
       "river_crossing": "31b408206c2116cc3c7162e49d97e4b690bbe3f3adf689f3d44aed6a2ab16e56",
       "sunken_swamp_border": "11e37d8a23ded39f278c7bcb0acedc5dcbe626076765d6caa18fcd4b4befb8fd",
       "undead_battlefield": "f6c0b36a0b8d6baa8314f5569b08d2d217e0a5c2d00439362e668dbdd9e71087",
       "wolf_den_near_forest": "705d6afb6e0b2992d1fde612cc46a9f55d6e9eddd4cda6c15e864b76f3e62d81",
-      "forest_warden_grove": "c41ff99559a8e7f6603051db5d5fff790fd4cbf4b35a3d50a5ff48eccc33c6ea"
+      "forest_warden_grove": "f24f7d5bd1154ca4721dda5a9e61095fe7600d9e4bd3e2c91282568bace72f4c"
     }
   }
 }

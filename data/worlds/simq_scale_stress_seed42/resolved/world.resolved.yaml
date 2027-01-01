@@ -51,6 +51,19 @@ regions:
   tags:
   - forest
   places: []
+- id: moon_cave_hollow
+  type: wilderness
+  bounds:
+  - 101
+  - 71
+  - 107
+  - 77
+  terrain: cave
+  hazard_level: 0.0
+  hazard_kind: ARCANE_CORRUPTION
+  tags:
+  - cave
+  places: []
 - id: moon_cave
   type: wilderness
   bounds:
@@ -59,7 +72,7 @@ regions:
   - 130
   - 110
   terrain: cave
-  hazard_level: 4.0
+  hazard_level: 1.0
   hazard_kind: ARCANE_CORRUPTION
   tags:
   - cave
@@ -220,12 +233,12 @@ regions:
 - id: sacred_grove
   type: wilderness
   bounds:
-  - 40
+  - 61
   - 70
   - 80
   - 120
   terrain: forest
-  hazard_level: 1.5
+  hazard_level: 0.0
   hazard_kind: NATURAL_TERRAIN
   tags:
   - forest
@@ -369,7 +382,7 @@ entities:
   count: 4
   role: mage
   faction: arcane_circle
-  spawn_region: moon_cave
+  spawn_region: moon_cave_hollow
   archetype_id: apprentice_mage
 - id: old_mine_spider_cluster_cave_spider
   count: 5
@@ -669,16 +682,6 @@ resources:
   region: sacred_grove
   regen_rate: 2
 - id: cover__sacred_grove__1
-  resource_type: cover_patch_medium
-  count: 12
-  region: sacred_grove
-  regen_rate: 2
-- id: cover__sacred_grove__2
-  resource_type: cover_patch_medium
-  count: 12
-  region: sacred_grove
-  regen_rate: 2
-- id: cover__sacred_grove__3
   resource_type: cover_patch_medium
   count: 12
   region: sacred_grove
