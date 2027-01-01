@@ -43,7 +43,7 @@ If the core does not hold after its first day, or the bundle passes about three 
 
 ## Lane and conflicts
 
-The swing edits the same blow and the same time between blows, so it is merged before part 2 starts. Nothing else touches the blow, reach, speed of blows or the making of bodies while the bundle is open.
+The swing edits the same blow and the same time between blows, so it is merged before part 2 starts, and the bundle takes main in before its full check. Nothing else touches the blow, reach, speed of blows or the making of bodies while the bundle is open.
 
 ## Worker runs, one step each
 
@@ -62,7 +62,7 @@ The swing edits the same blow and the same time between blows, so it is merged b
 ## The check of the whole
 
 - All game scenes, integration, units and types once on the finished head; one fresh review of the whole difference; the design check on the finished code.
-- **Worlds before and after.** The same daily worlds and seeds on the bundle's base and on its head, online. We look for behaviour that is broken, not for balance: casters who never cast or walk up to strike; bodies that strike at nothing; a kind that stops hunting or is never beaten; people attacking people who did not before; fights without an end; a fall in births or meals with no cause in a fight. Shifts in who survives are listed.
+- **Worlds before and after.** The same daily worlds and seeds on the bundle's base and on its head, online (the nightly batch or the paired runs); testing-planner hears of it the day they start. We look for behaviour that is broken, not for balance: casters who never cast or walk up to strike; bodies that strike at nothing; a kind that stops hunting or is never beaten; people attacking people who did not before; fights without an end; a fall in births or meals with no cause in a fight. Shifts in who survives are listed.
 - One merge ask, with the differences first.
 
 ## Risks
