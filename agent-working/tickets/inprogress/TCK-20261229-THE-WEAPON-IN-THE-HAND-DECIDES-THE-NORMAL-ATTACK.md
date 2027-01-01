@@ -45,12 +45,12 @@ Owner, #1093 8190377175: "normal attack is change based on currently equipped we
 Any special attack in the shipped data. Learning one from a teacher. The gear part's values per weapon type (G2).
 
 ## Acceptance Criteria
-- For every archetype, with its weapon and without: same reach, damage, time between blows and chosen weapon as before. State hashes of two daily worlds equal after one day.
-- In a test catalog, on the real kernel: a body whose special attack is for the staff casts with it, and one whose special attack is for sword and axe uses it with both; each gives the basic blow with any other weapon. Control: without a special attack only basic blows.
-- A mage whose special attack is the bolt does not swap his staff for a sword.
-- A weapon without a type, a type without exactly one basic row, an unknown attack, a strength or pace of 0 stop the load and name the row.
-- A checkpoint written before the change loads, its bodies with the right reach.
-- The PR body has the SimQ coverage line.
+- For every archetype, with its weapon and without: same reach, damage, time between blows and chosen weapon as before. State hashes of two daily worlds equal after one day. *Open: the first sentence holds (`unit/content/test_normal_attack_table.py`); the hashes are not measured, and a swing's record now names its row, so a hash taken during an ordinary swing differs by that id.*
+- In a test catalog, on the real kernel: a body whose special attack is for the staff casts with it, and one whose special attack is for sword and axe uses it with both; each gives the basic blow with any other weapon. Control: without a special attack only basic blows. *Test: `mechanic_scenarios/test_the_weapon_in_the_hand_decides_the_normal_attack_through_kernel.py` (not yet run).*
+- A mage whose special attack is the bolt does not swap his staff for a sword. *Holds for a bolt of strength 3 (`test_a_mage_whose_special_attack_is_the_bolt_keeps_its_staff` in `unit/content/test_normal_attack_gear_choice.py`); a bolt of strength 1 is not run.*
+- A weapon without a type, a type without exactly one basic row, an unknown attack, a strength or pace of 0 stop the load and name the row. *Holds: `unit/content/test_normal_attack_rows.py`.*
+- A checkpoint written before the change loads, its bodies with the right reach. *Holds: `unit/content/test_normal_attack_table.py`.*
+- The PR body has the SimQ coverage line. *Open: written with the PR.*
 
 ## Related Tickets
 - TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC (next)
@@ -109,7 +109,11 @@ Speed: `readiness_gain(attributes, pace)`; the engagement hold reckons with the 
 
 **Gear choice (run 4):** `weapon_terms` (`engine/blow_numbers.py`) gives a weapon's worth and reach from the row; `core/equipment.py` gets it through `WearRule`. `should_replace` and `auto_equip` (no caller in `src`) still weigh the item alone. A mage takes the ember axe because its Attack beats the staff's by more than the 12 it loses for reach (`wear_reach_loss` 6 x 2 tiles).
 
-**Not started:** the attack's id in the attack row of the records, docs (plan steps 5 and 6).
+**Records (run 5):** `FightBlow.normal_attack_id` carries the row a landed ordinary blow was struck by, taken from the swing. `struck_with` (`observability/tick_facts.py`) gives both records `normal_attacks` and `skills`, so the cause record's attack row now names skills too. Readers take the rows' keys by name (the daily report in `tools/test_architecture` among them).
+
+**Docs (run 5):** chapters 01 and 02, the two record pages, divergence 2.364. Chapter 02's sentence on which blows are physical changed with it.
+
+**Limits:** area blows strike with the plain physical attack and name no row. `should_replace` and `auto_equip` have no caller in `src` and weigh the item alone.
 
 ## Test Summary
 
@@ -123,6 +127,8 @@ Run 4: q1514 on 21a081e584: 145 passed, 6 failed, mypy clean. q1517 on d3dc23e51
 - Not in the known list, not run on the base: `test_combat_reward_via_intent` (the attack only starts a swing); the hunting grid's two wolf rows and the shopkeeper orc (they order a skill where the test expects `ATTACK`); the two fireball rows of the magic scene (a cast is told apart by its cooldown rising on the tick of the hit).
 
 ## Files Changed
+
+Run 5 adds: `core/update_models/combat.py`, `engine/combat.py`, `observability/{tick_facts, review_record, cause_record}.py`; docs `mechanics/{01_entity_anatomy, 02_combat_laws}.md`, `observability/{cause_record, review_record}.md`, `guidelines/intentional_divergences.md`; tests `mechanic_scenarios/test_the_weapon_in_the_hand_decides_the_normal_attack_through_kernel.py`, `unit/combat/test_ordinary_blow_row.py`, `unit/observability/test_cause_record.py`.
 
 Run 4 adds: `content/{blow_settings, schema, skills}.py`, `core/equipment.py`, `engine/{blow_choice, blow_numbers, combat, engagement_hold, gear_offer, swing, wear}.py`, `engine/domain/combat_actions.py`, `engine/pipeline_phases/actions.py`, `observability/shapers/combat.py`; tests `unit/combat/test_ordinary_blow_row.py`, `unit/content/test_normal_attack_gear_choice.py`.
 
