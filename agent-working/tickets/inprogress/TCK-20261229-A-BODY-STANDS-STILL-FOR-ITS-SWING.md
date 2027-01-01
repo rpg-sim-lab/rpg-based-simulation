@@ -125,6 +125,12 @@ Step 3, the seen swing (sign, list, wake; section 3 of plan.md):
 - `observed_acts.swinging_at` and `swings_begun_last_tick`; `hostile_acts_on` takes the swing; `interruption.swing_seen_wakes`; the scheduler collects the list once per tick; `busy_wakes.swing_seen`.
 - Open, with rpg-planner: the striker that was no enemy. A hit reaches permission (`hostility.recently_fought`, and `is_engaged`) and present threat (`danger_reading.read_danger`, `struck and in reach`) at separate places, and a hit by a non-hostile from beyond the victim's reach is no present threat at all. Nothing was written at those readers. The ruled kernel scene (an archer that was no enemy) waits with it.
 
+Step 3b (rpg-planner's rulings 8 to 10):
+- A seen swing counts as a hit would (`observed_acts.attacking_me`; `hostility.swing_seen_at_me` for the permission, which needs the perception gate and so the state). One way only.
+- `_stands_with` (combat.py) stays on the hit alone: its bodies are adjacent, not asked through the perception gate.
+- A landing asks only the target's state (`SwingEnd.NOT_ALLOWED` is gone); a stun or freeze breaks off no swing.
+- The left over of a landing is read at the current bar rate: if hunger or lost sleep changes the rate during a swing, the estimate is off by that difference times the ticks since the start (never below 0). Nothing new is saved.
+
 ## Test Summary
 Step 2, second half (head e06b3061d1):
 - q1436: 4918 passed, 3 skipped, 1 failed, mypy 0 (unit combat, engine, movement, actions; architecture; the swing's scene). The failure is the tuning-literal gate: `src/engine/graze.py:ORDER_PURPOSE` (1) has no allowlist row and waits for rpg-planner's ruling.

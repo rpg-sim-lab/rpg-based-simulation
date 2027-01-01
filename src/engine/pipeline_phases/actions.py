@@ -26,7 +26,6 @@ from src.engine.blow_time import bar_rate
 from src.engine.domain.combat_actions import land_swing
 from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.graze import ORDER_PURPOSE, PLAIN_BLOW, luck_draw
-from src.engine.pipeline_phases.actor_validity import acts_refused
 from src.engine.killed_this_tick import apply_mid_tick
 from src.engine.legality import LegalityServiceV2
 from src.engine.sleep_debt import SLEEP_ACTIONS, is_rested_enough, must_collapse
