@@ -417,10 +417,9 @@ def _parents_at_term(due_tick):
 
     from src.core.builder import V2EntityBuilder
     from src.core.pregnancy import PregnancyState
-    from src.systems.lifecycle_systems.genetics import GeneticProfile
 
     parents = {i: V2EntityBuilder(i).kind("human").location(50.0, 50.0).build() for i in (1, 2)}
-    pregnancy = PregnancyState(father_entity_id=2, conceived_tick=due_tick - 2400, due_tick=due_tick, litter_size=1, father_genetic_profile=GeneticProfile())
+    pregnancy = PregnancyState(father_entity_id=2, conceived_tick=due_tick - 2400, due_tick=due_tick, litter_size=1, father_gift=None)
     parents[1] = dataclasses.replace(parents[1], lifecycle=dataclasses.replace(parents[1].lifecycle, pregnancy=pregnancy))
     return parents
 

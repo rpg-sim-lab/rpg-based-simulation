@@ -106,7 +106,6 @@ class LifecyclePatch(ComponentPatch):
                      **u_life.reproduction_cooldowns_add}
                     if u_life.reproduction_cooldowns_add or u_life.reproduction_cooldowns_remove else new_lifecycle.reproduction_cooldowns
                 ),
-                genetic_profile=u_life.genetic_profile_set if u_life.genetic_profile_set is not None else new_lifecycle.genetic_profile,
                 pregnancy=None if u_life.pregnancy_clear else (u_life.pregnancy_set if u_life.pregnancy_set is not None else new_lifecycle.pregnancy),
             )
             # A passive cause is only meaningful while no other death is recorded: once a different

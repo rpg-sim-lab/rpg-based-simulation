@@ -8,14 +8,14 @@ last_verified: 2026-09-28
 
 # Lifecycle Systems Contract
 
-**Source:** `src/systems/lifecycle_systems/lifecycle.py`, `src/engine/apply.py` (`ApplyPath._compute_entity_changes`, passive branch), `src/systems/lifecycle_systems/genetics.py`
+**Source:** `src/systems/lifecycle_systems/lifecycle.py`, `src/engine/apply.py` (`ApplyPath._compute_entity_changes`, passive branch), `src/content_semantics/birth_talent.py`
 **Related docs:** [docs/mechanics/01_entity_anatomy.md](../mechanics/01_entity_anatomy.md) (P0 mechanics law parent), [docs/simulation/domains/adventure_contract.md](domains/adventure_contract.md) (biological pressure → routing)
 
 ---
 
 ## Purpose
 
-Lifecycle systems govern the biological layer of entity existence: aging and death transitions, ongoing biological pressure accumulation, and innate genetic traits that modify attribute scaling. This is distinct from the progression layer (`src/progression/`) which handles XP, leveling, and skill advancement.
+Lifecycle systems govern the biological layer of entity existence: aging and death transitions, ongoing biological pressure accumulation, and the talent a body is born with. This is distinct from the progression layer (`src/progression/`) which handles XP, leveling, and skill advancement.
 
 ---
 
@@ -158,66 +158,18 @@ High biological pressure → `src/cognition/need_interpretation.py` interprets t
 
 ---
 
-## Genetics — `genetics.py`
+## Birth talent
 
-Compliance IDs: LEG-RPG-144, LEG-RPG-145
+Compliance IDs: LEG-RPG-144
 
-### GeneticProfile data model
+Every body is born with a rank that adds points to each of its levels. The rule, the ranks and the odds are in [01 Entity Anatomy, "Birth talent"](../mechanics/01_entity_anatomy.md); the numbers are data.
 
-```python
-GeneticProfile:
-    strength_mult: float      # 0.8 to 1.3
-    agility_mult: float       # 0.8 to 1.3
-    intelligence_mult: float  # 0.8 to 1.3
-    wisdom_mult: float        # 0.8 to 1.3
-    constitution_mult: float  # 0.8 to 1.3
-    charisma_mult: float      # 0.8 to 1.3
-```
+- **The record:** one field on the lifecycle component holds the rank. It is written once, when the body is made, by every way a game world makes a body (a body a test or tool builds by hand has none and counts as common). A pregnancy carries the father's.
+- **Permanent:** it does not change during a run.
+- **Old saves:** a body or a pregnancy saved with the older genetic profile loads without a rank and counts as common. A saved rank that has no row in the data is refused at load.
+- **Effect:** the level-up adds the rank's extra points to the points the body places. No decision reads the rank.
 
-All multipliers range 0.8–1.3. A multiplier of 1.0 is neutral. 1.3 means the entity has a 30% genetic advantage in that attribute.
-
-### Assignment at spawn
-
-`GeneticsSystem.generate_profile_from_seed(seed: int) -> GeneticProfile`
-
-Seed is derived from the entity's spawn parameters. Uses MD5 hash of the seed string, extracting 6 two-byte hex offsets to generate 6 multipliers deterministically. Identical seeds produce identical profiles.
-
-Genetic profiles are **permanent** — they do not change during simulation (no evolution or mutation during a run).
-
-### Effect on attributes
-
-`GeneticsSystem.apply_genetic_profile(base_stats, profile) -> effective_stats`
-
-`effective_stat = base_stat × genetic_multiplier` per attribute. Effective stats (not base stats) are used in all downstream calculations: combat, skill scaling, progression.
-
-### Assignment via parent combination (inheritance)
-
-`GeneticsSystem.combine_profiles(parent_a: GeneticProfile, parent_b: GeneticProfile, *,
-combat_lean: bool, seed: int) -> GeneticProfile`
-
-A second, coexisting construction-time assignment mechanism (alongside `generate_profile_from_seed()`
-above), for human/humanoid reproduction (idea 32). Per attribute: convex-combine the two parents'
-multipliers (average), convex-blend that average with a `generate_profile_from_seed(seed)`
-perturbation draw (0.6/0.4 weighting), then — only when `combat_lean` is `True` and the attribute
-is `strength_mult`/`agility_mult`/`constitution_mult` — pull the blended value 35% of the remaining
-distance toward the 1.3 ceiling. Every step is a convex combination of values already in
-`[0.8, 1.3]`, or an explicit `min`/`max` clamp, so the result stays in range by construction —
-satisfying Extension rule #2 below without an `intentional_divergences.md` entry.
-
-`combat_lean` is `True` only when both parents' `IdentityComponent.role == EntityRole.HERO`; any
-other parent-role pairing (civilian `CITIZEN`/`SHOPKEEPER`, `WORKER`/`GUARD`, or a mismatch
-between them) falls through to the same neutral default — this is the general fallthrough, not a
-rule scoped to `CITIZEN`/`SHOPKEEPER` alone.
-
-`V2EntityBuilder.birth_record()` (`src/core/builder.py`) is this method's first real, live,
-non-test caller: passing `parent_a_genetic_profile`/`parent_b_genetic_profile`/`parent_a_role`/
-`parent_b_role` triggers `combine_profiles()` and writes the combined profile onto the new
-entity's `LifecycleComponent.genetic_profile` via `LifecycleUpdate.genetic_profile_set` →
-`LifecyclePatch.apply()` — the same authoritative write path as every other `LifecycleComponent`
-field, never a direct mutation. The natural-creature and magical/demonic parentless spawn paths
-never pass parent profiles, so `genetic_profile` stays `None` for those entities.
-
-### Skill scaling by genetics
+### Skill scaling
 
 `SkillScalingSystem.compute_skill_power()` applies effective stats to skill power formulas:
 
@@ -230,14 +182,14 @@ never pass parent profiles, so `genetic_profile` stays `None` for those entities
 
 ---
 
-## Genetics vs evolution boundary
+## Birth talent vs evolution boundary
 
-| Layer | File | Scope |
-|---|---|---|
-| **Genetics** | `src/systems/lifecycle_systems/genetics.py` | Innate talent multipliers assigned at spawn; permanent |
-| **Evolution** | `src/progression/evolution.py` | Permanent stat changes from milestone accomplishments (e.g., defeating 100 enemies unlocks an ATK bonus); applied via the progression system |
+| Layer | Scope |
+|---|---|
+| **Birth talent** | A rank given at birth; adds points to each level; permanent |
+| **Evolution** | Permanent stat changes from milestone accomplishments (e.g., defeating 100 enemies unlocks an ATK bonus); applied via the progression system |
 
-Genetics is a starting condition; evolution is earned progression. Both modify effective stats, but through different mechanisms and at different lifecycle points.
+The rank is a starting condition; evolution is earned progression.
 
 ---
 
@@ -245,13 +197,13 @@ Genetics is a starting condition; evolution is earned progression. Both modify e
 
 - `tests/integration/world/test_long_run_stability.py` — death detection, succession, permadeath flag, influence shift on death
 - `tests/integration/kernel/test_long_run_determinism.py` — hunger/sleep accumulation rates, HP damage at thresholds
-- `tests/unit/worldgeneration/test_generator.py` — deterministic profile generation, multiplier range 0.8–1.3, skill power formulas
+- `tests/mechanic_scenarios/test_a_child_takes_after_a_parent.py`, `tests/mechanic_scenarios/test_a_gifted_body_grows_faster_than_its_brother.py` — talent at birth, and the points it adds
 
 ---
 
 ## Extension rules
 
 1. To add a new biological pressure type (e.g., thirst): add a field to `BiologicalUpdate`, add accumulation logic in `BiologicalSystem.update()`, add a damage condition, add need interpretation handling in `src/cognition/need_interpretation.py`. Applies to HERO and VILLAGER kinds only unless explicitly extended.
-2. To add a new genetic trait: extend `GeneticProfile` with a new multiplier field (default 1.0), extend `generate_profile_from_seed()` to compute it from the hash, extend `apply_genetic_profile()` to apply it. Multiplier range must stay 0.8–1.3 unless the trait is intentionally extreme (document in intentional_divergences.md).
+2. To add a new birth rank: add one row to the progression settings, in its place in the order of the ranks. No code changes.
 3. To add a new death trigger: add detection logic in `LifecycleSystem.resolve_lifecycle()` with a new `death_reason` string. Always process succession and influence shifts on death regardless of reason.
 4. Biological pressure accumulation must remain deterministic — never introduce randomness into hunger/sleep rates.

@@ -983,17 +983,17 @@ mechanisms:
         test_natural_aging_death_is_recorded_as_old_age_and_dispatches_succession`.
   - id: genetics_aptitude
     layer: entity
-    summary: "Offspring inherit a blend of their parents' natural aptitudes."
+    summary: "A child is born with a talent rank and takes after one of its parents."
     systems: [progression]
     depends_on: []
-    state: partial
-    implemented_by: [src/systems/lifecycle_systems/genetics.py::GeneticsSystem]
+    state: done
+    implemented_by: [src/content_semantics/birth_talent.py::child_gift, src/content_semantics/birth_talent.py::own_gift, src/core/birth_gift.py::BirthGift]
     verified:
-      instrument: code_trace
+      instrument: scenario
       verdict: observed
-      date: "2026-11-18"
+      date: "2026-12-29"
       note: >-
-        TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND: no longer gated. Births (src/world/births.py::BirthService, unflagged) give a parent with no genetic profile a fallback from GeneticsSystem.generate_profile_from_seed keyed by (world seed, parent id), and combine the two profiles through V2EntityBuilder.birth_record (src/core/builder.py, GeneticsSystem.combine_profiles). Code trace only; the births own-job is the runtime evidence, so the state is `partial`, not `done`. Effect size on aptitudes is not measured.
+        TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND: births (src/world/births.py::BirthService, unflagged) give every newborn a rank through child_gift. The rank adds points to every level the body gains (src/engine/level_up_choice.py::choose_level_up_growth). Seen through the real kernel for a human and a wolf family (tests/mechanic_scenarios/test_a_child_takes_after_a_parent.py) and for the points of a level (tests/mechanic_scenarios/test_a_gifted_body_grows_faster_than_its_brother.py), each with a control.
         Superseded (2026-09-16, TCK-20260916-MECHANISM-ORPHAN-STATE-BATCH-VERIFICATION): `gated`, because the only caller then was src/world/reproduction_humanoid.py behind ENABLE_REPRODUCTION_HUMANOID_PATH (default OFF); before that it was mis-registered `orphan`.
   - id: evolution
     layer: entity
@@ -1001,7 +1001,7 @@ mechanisms:
     systems: [progression]
     depends_on: []
     state: partial
-    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/engine/level_up_choice.py::choose_level_up_growth, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
+    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/engine/level_up_choice.py::choose_level_up_growth, src/content_semantics/level_points.py::level_points, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
     verified:
       instrument: scenario
       verdict: observed
@@ -1051,31 +1051,25 @@ mechanisms:
         fixed): TCK-20260917-XP-LEVEL-UP-THRESHOLD-VS-CORPUS-COMBAT-VOLUME.
   - id: skill_unlocks
     layer: entity
-    summary: "Heroes learn new skills when they level up. This works, but level-ups are rare, so few skills are learned in practice."
+    summary: "A creature that meets what a skill requires learns it when it levels up. This works, but level-ups are rare, so few skills are learned in practice."
     systems: [combat]
     depends_on: []
     state: partial
     implemented_by:
-      - src/progression/leveling.py::LevelingService::get_unlocked_skills
+      - src/content/skills.py::level_offers
+      - src/content/skills.py::learnable
       - src/content/skills.py::skill_row
+      - src/content/requirements.py::meets
+      - src/content/requirements.py::body_facts
+      - src/content/skill_checks.py::check_skill_unlocks
     verified:
-      instrument: code_trace
+      instrument: scenario
       verdict: observed
-      date: "2026-09-20"
+      date: "2027-01-01"
       note: >-
-        TCK-20260920-MECHANISM-ENTITY-LAYER-UNBOUND-CLAIMS-RESOLUTION. Real, wired implementation:
-        `LevelingService.get_unlocked_skills()` (`src/progression/leveling.py`), called from
-        `EvolutionSystem.evaluate()` (`src/engine/evolution.py:119`,
-        `skills_to_learn.extend(LevelingService.get_unlocked_skills(lvl))`) for HERO-role entities
-        on level-up -- a real, non-test caller in the authoritative apply path, not merely defined.
-        Method-level binding used (not class- or file-level) because `LevelingService` also
-        implements unrelated leveling concerns via other methods (`get_xp_required`,
-        `process_progression`, `recalculate_combat_stats`, already bound to `readiness_speed_scaling`
-        below) -- previously left unbound for exactly this reason
-        (TCK-20260917-MECHANISM-IMPLEMENTED-BY-COVERAGE-EXTENSION) until method-level binding syntax
-        existed. State stays `partial`, not re-verified upward to `done` here (out of scope for a
-        binding-only pass) -- this confirms the code exists and is wired, not that its real-world
-        outcome is fully verified.
+        TCK-20261227-SKILLS-BY-NATURE-AND-NEED: `EvolutionSystem.evaluate()` asks `learnable(level_offers(...), ...)` at every level-up, for every role. Seen through
+        the real kernel (tests/mechanic_scenarios/test_any_body_that_meets_a_skill_learns_it.py): a goblin that reaches level 2 learns Power Strike, an equally strong
+        troll with small wits does not, and with no offer nobody learns. State stays `partial`: how often bodies reach the levels in long play is not measured here.
   - id: breakthrough_bonuses
     layer: entity
     summary: "Breakthroughs would give a creature lasting stat bonuses. The bonuses can be applied, but nothing in the world grants a breakthrough yet, so they do not show up in play."
@@ -1133,6 +1127,9 @@ mechanisms:
         own compiled role) takes the other real branch instead and grants no AP (negative control)
         -- confirms `role`'s own value, not merely that a level-up happened, selects the outcome.
         Same-tick, immediate (no §5.1 horizon concern).
+
+        Since TCK-20261227-SKILLS-BY-NATURE-AND-NEED the role gates no skill at a level-up, so the value-differential above no longer shows the role selecting an outcome: the
+        scenario file now holds that both roles learn the same skills.
 
         `open_job_of` bound 2026-12-22 (TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION, item 8 stage 8a, rpg-planner-ubuntu ruling): it decides which role and
         occupation a body has after a job change or on coming of age. It reads `open_job` and `legacy_engine_role` from the warmed role catalog, and has two callers:

@@ -12,7 +12,6 @@ from src.core.updates import StateUpdate
 from src.engine import risen
 from src.engine.cadence import SystemCadence
 from src.engine.risen import RisenService
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from src.systems.world_systems.generator import EntityGenerator
 from src.world import births
 from src.world.births import BirthService
@@ -48,8 +47,7 @@ def test_compiled_born_and_risen_bodies_all_start_from_their_species_declaration
 
     humans = [e for _, e in sorted(compiled.entities.items()) if e.kind == "human"]
     mother, father, dead = humans[0], humans[1], humans[2]
-    pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=30, due_tick=TICK, litter_size=1,
-                               father_genetic_profile=GeneticsSystem.generate_profile_from_seed(father.id))
+    pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=30, due_tick=TICK, litter_size=1, father_gift=None)
     mother = dataclasses.replace(mother, lifecycle=dataclasses.replace(mother.lifecycle, pregnancy=pregnancy))
     dead = dataclasses.replace(dead, combat=dataclasses.replace(dead.combat, alive=False))
     corpse = CorpseState(id=1000000 + dead.id, original_entity_id=dead.id, position=dead.navigation.position, items=[], decay_tick=TICK + 300, gold=0)

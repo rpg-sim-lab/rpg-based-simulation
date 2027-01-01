@@ -18,7 +18,7 @@ def test_system_public_facades():
     from src.systems.social_contract import SocialContractSystem
     from src.systems.social_memory import SocialMemoryService
     from src.systems.strategic_systems.belief import BeliefCycleSystem
-    from src.systems.genetics import GeneticsSystem
+    from src.systems.genetics import SkillScalingSystem
     from src.systems.narrative import NarrativeMemorySystem
     from src.systems.world_systems.groups import GroupSystem
     from src.systems.lifecycle import LifecycleSystem
@@ -28,7 +28,7 @@ def test_system_public_facades():
     assert SocialContractSystem is not None
     assert SocialMemoryService is not None
     assert BeliefCycleSystem is not None
-    assert GeneticsSystem is not None
+    assert SkillScalingSystem is not None
     assert NarrativeMemorySystem is not None
     assert GroupSystem is not None
     assert LifecycleSystem is not None

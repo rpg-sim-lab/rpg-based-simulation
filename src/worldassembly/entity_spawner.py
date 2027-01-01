@@ -9,6 +9,7 @@ from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.life_stages import start_of
 from src.content.progression_settings import largest_stamina
 from src.content.species_senses import require_species_sense_profile
+from src.content_semantics.birth_talent import own_gift, with_birth_gift
 from src.core.life_span import LifeOrigin
 from src.core.species import SpeciesNotDeclaredError
 from src.core.state import EntityState
@@ -181,4 +182,4 @@ class WorldEntitySpawner:
             .life(start_of(profile.species_id, LifeOrigin.FOUNDER, f"spawn of entity {entity_id}"))
         )
         entity: EntityState = with_profile_inventory(builder, profile).build()
-        return entity
+        return with_birth_gift(entity, own_gift(seed, entity_id))

@@ -9,9 +9,11 @@ in the progression settings.
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Dict, Mapping, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Dict, Mapping, Sequence, Tuple
 
 from src.content.settings_schema import APTITUDE_OF, ATTRIBUTE_NAMES, SIGNAL_REASONS
+from src.content_semantics.birth_talent import extra_points
+from src.content_semantics.level_points import level_points
 from src.core.enums import Domain, LevelUpReason
 from src.core.species import species_of
 from src.core.updates import GrowthReason, LevelGrowth
@@ -20,10 +22,9 @@ from src.platform.rng import DeterministicRNG
 
 if TYPE_CHECKING:
     from src.content.progression_settings import LevelUpChoice, ProgressionSettings
-    from src.content.schema import SpeciesDefinition
     from src.core.state import EntityState
 
-__all__ = ["choose_level_up_growth", "level_points"]
+__all__ = ["choose_level_up_growth"]
 
 #: The kind's wits band when its species declares none.
 _UNDECLARED_WITS = "small"
@@ -39,15 +40,8 @@ _FLIGHT_OUTCOME = "FLED"
 _Pushes = Mapping[LevelUpReason, Mapping[str, float]]
 
 
-def level_points(species: Optional["SpeciesDefinition"], settings: "ProgressionSettings") -> int:
-    """The points of ONE level for a body of ``species`` (None: a body of no known species): the kind's ``points_a_level``, else the sum of the gains."""
-    if species is not None and species.points_a_level is not None:
-        return species.points_a_level
-    return sum(settings.attribute_gain_per_level.values())
-
-
 def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings", world_seed: int, levels_gained: int) -> LevelGrowth:
-    """The points of ``levels_gained`` levels for ``entity``, totalled by attribute, before aptitude, with at most two reasons.
+    """The points of ``levels_gained`` levels for ``entity``, totalled by attribute, before aptitude, with at most two reasons; its birth rank adds points to each level.
 
     With no reason strong enough the one reason is "kind", unless the kind's push points away from where the extra points went: then none.
     None either when the rounding alone gave every extra point.
@@ -56,7 +50,7 @@ def choose_level_up_growth(entity: "EntityState", settings: "ProgressionSettings
     gain = settings.attribute_gain_per_level
     opened = rules.open_attributes
     species, _ = get_kind_properties(species_of(entity))
-    count = level_points(species, settings) - sum(g for a, g in gain.items() if a not in opened)  # what the fixed gains leave to place
+    count = level_points(species, settings) + extra_points(entity.lifecycle.birth_gift, settings) - sum(g for a, g in gain.items() if a not in opened)  # what the fixed gains leave to place
     wits = rules.wits[(species.wits if species is not None else None) or _UNDECLARED_WITS]
     tendencies: Mapping[str, str] = species.attribute_tendencies if species is not None else {}
     rng = DeterministicRNG(world_seed)

@@ -8,7 +8,6 @@ from src.core.approach_memory import ApproachMemory
 from src.core.death_cause import DeathRecord
 from src.core.held_intent import HeldIntent
 from src.core.pregnancy import PregnancyState
-from src.systems.lifecycle_systems.genetics import GeneticProfile
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,7 +116,7 @@ class AttributeUpdate:
 
 # The scalar fields a later update overwrites (a None leaves the earlier value); the list and dict fields accumulate.
 _LIFECYCLE_SET_FIELDS = ("is_permadeath_set", "death_tick_set", "death_reason_set", "death_record_set", "heir_entity_id_set", "parent_a_entity_id_set",
-                         "parent_b_entity_id_set", "birth_tick_set", "birth_city_id_set", "genetic_profile_set", "pregnancy_set")
+                         "parent_b_entity_id_set", "birth_tick_set", "birth_city_id_set", "pregnancy_set")
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,12 +136,11 @@ class LifecycleUpdate:
     birth_city_id_set: Optional[int] = None
     reproduction_cooldowns_add: Dict[int, int] = field(default_factory=dict)  # per-key upsert, NOT wholesale replace
     reproduction_cooldowns_remove: tuple[int, ...] = ()  # partner ids dropped before the adds apply; an absent id is a no-op
-    genetic_profile_set: Optional[GeneticProfile] = None
     pregnancy_set: Optional[PregnancyState] = None
     pregnancy_clear: bool = False  # the mother's death (or the birth at term) ends the pregnancy; a clear wins over a set in the same update
 
     def is_noop(self) -> bool:
-        """True when no age, death, heir, parent, birth, heirloom, dependent, cooldown or genetics change is staged."""
+        """True when no age, death, heir, parent, birth, heirloom, dependent or cooldown change is staged."""
         return (self.age_delta == 0 and
                 self.is_permadeath_set is None and self.death_tick_set is None and
                 self.death_reason_set is None and self.death_record_set is None and self.heir_entity_id_set is None and
@@ -150,7 +148,7 @@ class LifecycleUpdate:
                 self.parent_b_entity_id_set is None and not self.dependent_entity_ids_add and
                 self.birth_tick_set is None and
                 self.birth_city_id_set is None and not self.reproduction_cooldowns_add and not self.reproduction_cooldowns_remove and
-                self.genetic_profile_set is None and self.pregnancy_set is None and not self.pregnancy_clear)
+                self.pregnancy_set is None and not self.pregnancy_clear)
 
     def merge(self, other: LifecycleUpdate) -> LifecycleUpdate:
         """Fold `other` in: age adds, `*_add` lists concatenate, a staged `*_set` value from `other` wins."""

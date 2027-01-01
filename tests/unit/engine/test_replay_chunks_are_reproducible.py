@@ -28,7 +28,6 @@ from src.core.state import EntityState, LifeStage
 from src.core.updates import StateUpdate
 from src.domains.optimization.feature_flags import FeatureMode
 from src.engine.checkpoint import CanonicalStateHasher
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from tools.test_architecture.rpg_gate_run import build_kernel
 
 TICKS = 12
@@ -88,7 +87,7 @@ def _stage_a_birth_at_the_first_tick(kernel) -> None:
               if species_of(e) == "human" and e.identity.life_stage == LifeStage.ADULT and e.combat.alive]
     mother, father = adults[:2]
     pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=state.tick, due_tick=state.tick, litter_size=2,
-                               father_genetic_profile=father.lifecycle.genetic_profile or GeneticsSystem.generate_profile_from_seed(father.id))
+                               father_gift=father.lifecycle.birth_gift)
     carrying = replace(mother, lifecycle=replace(mother.lifecycle, pregnancy=pregnancy))
     object.__setattr__(state, "entities", {**state.entities, mother.id: carrying})
 

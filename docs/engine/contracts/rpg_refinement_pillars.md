@@ -27,11 +27,11 @@ Simulates "tunnel vision" and cognitive limits. Entities filter their viewport b
 
 ---
 
-## 🏛️ Pillar 2: The Body (Genetic Determinism)
+## 🏛️ Pillar 2: The Body (Born Different)
 *Ensuring every entity is a unique, persistent agent.*
 
-### 2.1 Genetic Aptitudes
-Every entity is seeded with unique **Aptitudes** (e.g., STR, INT, AGI) that act as multiplicative modifiers for growth. 
+### 2.1 Birth Talent
+Every entity is born with a **rank of talent**, its own roll or taken after a parent, that adds points to every level it gains (Mechanics Bible 01, Birth talent).
 - **Evolutionary Scaling**: At level milestones (50, 75, 100), entities unlock specialized **Pillar Traits** (Colossus, Archmage, Juggernaut) that fundamentally warp their stats.
 
 ### 2.2 Bounded Progression

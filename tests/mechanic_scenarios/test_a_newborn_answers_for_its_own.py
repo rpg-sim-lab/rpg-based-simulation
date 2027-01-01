@@ -26,7 +26,6 @@ from src.engine.power_judgement import judge_power
 from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnContext
 from src.entities.contract_builder import resolved_archetype_to_contract
 from src.progression.combat_xp import power_band
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
 from tests.mechanic_scenarios.test_town_answers_an_attack import _answering_target
@@ -66,7 +65,7 @@ def _born(who):
     """The first body the births check of a running kernel bears to a mother of `who` whose pregnancy is due."""
     kind, faction, archetype = KINDS[who]
     mother, father = (make_entity(i, kind=kind, pos=(float(i), 5.0), properties={"faction_id": faction, "archetype_id": archetype}) for i in (1, 2))
-    pregnancy = PregnancyState(father_entity_id=2, conceived_tick=1, due_tick=2, litter_size=1, father_genetic_profile=GeneticsSystem.generate_profile_from_seed(2))
+    pregnancy = PregnancyState(father_entity_id=2, conceived_tick=1, due_tick=2, litter_size=1, father_gift=None)
     mother = dataclasses.replace(mother, lifecycle=dataclasses.replace(mother.lifecycle, pregnancy=pregnancy))
 
     def born(state):
