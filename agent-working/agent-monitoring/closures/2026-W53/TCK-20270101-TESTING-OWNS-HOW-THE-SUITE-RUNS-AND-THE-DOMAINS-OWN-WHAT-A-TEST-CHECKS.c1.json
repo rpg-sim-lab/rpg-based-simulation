@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c0d2026c1656585da3567a9fe005da1454d2de9e",
+  "close_ts": "2027-01-01T12:19:03Z",
+  "closure_id": "TCK-20270101-TESTING-OWNS-HOW-THE-SUITE-RUNS-AND-THE-DOMAINS-OWN-WHAT-A-TEST-CHECKS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270101-TESTING-OWNS-HOW-THE-SUITE-RUNS-AND-THE-DOMAINS-OWN-WHAT-A-TEST-CHECKS",
+    "claude-TCK-20270101-TESTING-OWNS-HOW-THE-SUITE-RUNS-AND-THE-DOMAINS-OWN-WHAT-A-TEST-CHECKS-1798805941274"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270101-TESTING-OWNS-HOW-THE-SUITE-RUNS-AND-THE-DOMAINS-OWN-WHAT-A-TEST-CHECKS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

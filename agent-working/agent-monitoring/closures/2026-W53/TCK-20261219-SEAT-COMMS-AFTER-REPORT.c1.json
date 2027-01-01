@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "efd586906c4ff6be43fccccd4c5dad208e184b29",
+  "close_ts": "2027-01-01T15:31:21Z",
+  "closure_id": "TCK-20261219-SEAT-COMMS-AFTER-REPORT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261219-SEAT-COMMS-AFTER-REPORT",
+    "claude-TCK-20261219-SEAT-COMMS-AFTER-REPORT-1798817479448"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261219-SEAT-COMMS-AFTER-REPORT",
+  "tier": "hotfix",
+  "writer": "hand"
+}

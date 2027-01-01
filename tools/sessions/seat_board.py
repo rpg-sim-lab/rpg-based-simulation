@@ -34,7 +34,7 @@ MAX_ASKS = 10
 BLOCK_BYTES = 256 * 1024
 
 _FENCE = re.compile(r"^\s*(```|~~~)")
-_MERGE = re.compile(r"gh pr merge (\d+)[^`\n]*")
+_MERGE = re.compile(r"gh pr merge (\d+)")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s")
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _MARKS = re.compile(r"[*`]|~~|__|(?m:^\s*(?:#+|>|[-+]|\d+\.)\s+)")
@@ -54,8 +54,8 @@ def safe_text(text: str) -> str:
         return LEFT_OUT
 
 
-def _last_paragraph(text: str) -> str:
-    """The last paragraph outside code fences and blockquotes."""
+def _paragraphs(text: str) -> list[str]:
+    """The paragraphs outside code fences and blockquotes."""
     kept: list[str] = []
     fence = ""
     for row in text.splitlines():
@@ -71,8 +71,17 @@ def _last_paragraph(text: str) -> str:
             kept.append("")
         else:
             kept.append(row)
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", "\n".join(kept)) if p.strip()]
-    return paragraphs[-1] if paragraphs else ""
+    return [p.strip() for p in re.split(r"\n\s*\n", "\n".join(kept)) if p.strip()]
+
+
+def _is_question(paragraph: str) -> bool:
+    return paragraph.rstrip("*_) \t\n").endswith("?")
+
+
+def _merge_question(paragraphs: list[str], pr: int) -> str:
+    """The text of a merge ask whose message does not end with a question: the last question that names the PR."""
+    named = re.compile(rf"#{pr}\b")
+    return next((p for p in reversed(paragraphs) if _is_question(p) and named.search(p)), f"Merge PR #{pr}?")
 
 
 def _clip_tail(text: str) -> str:
@@ -82,11 +91,11 @@ def _clip_tail(text: str) -> str:
 
 def asks_in(text: str) -> list[dict]:
     """The owner asks of one closing text: one per merge command, else the closing question."""
-    tail = _last_paragraph(text or "")
-    question = tail if tail.rstrip("*_) \t\n").endswith("?") else ""
-    merges = {int(m.group(1)): m.group(0).strip() for m in _MERGE.finditer(text or "")}
+    paragraphs = _paragraphs(text or "")
+    question = paragraphs[-1] if paragraphs and _is_question(paragraphs[-1]) else ""
+    merges = dict.fromkeys(int(m.group(1)) for m in _MERGE.finditer(text or ""))
     if merges:
-        found = [(question or command, pr) for pr, command in merges.items()]
+        found = [(question or _merge_question(paragraphs, pr), pr) for pr in merges]
     else:
         found = [(question, None)] if question else []
     return [{"text": _clip_tail(safe_text(" ".join(ask.split()))), "pr": pr} for ask, pr in found]
@@ -345,14 +354,15 @@ def render(page: dict) -> str:
     """The comment: the sections and one JSON block. A page too long for one comment goes without the whole messages."""
     body = _render(page)
     if len(body) > PAGE_CHARS:
-        body = _render({**page, "seats": [{**row, "text": ""} for row in page["seats"]]})
+        body = _render({**page, **{part: [{**row, "text": ""} for row in page[part]] for part in ("seats", "workers")}})
     return body
 
 
 def _render(page: dict) -> str:
     needs = [f"- {n['domain']} {n['role']} ({n['host']}), since {_shown(n['at'])}: {_plain(n['text'])}"
              for n in page["needs"]]
-    work = [f"- Worker, {w['domain']} ({w['host']}), since {_shown(w['start'])}: {w['ticket']} {_plain(w['title'])}"
+    work = [f"- Worker, {w['domain']} ({w['host']}), {w['state'].replace('_', ' ')}, since {_shown(w['start'])}: "
+            f"{w['ticket']} {_plain(w['title'])}" + (f". Last: {_plain(w['last'])}" if w["last"] else "")
             for w in page["workers"]]
     work += [f"- Test run, {q['domain']} ({q['host']}): {q['status']}, asked {_shown(q['asked'])}"
              + (f", started {_shown(q['started'])}" if q["started"] else "") for q in page["queue"]]
