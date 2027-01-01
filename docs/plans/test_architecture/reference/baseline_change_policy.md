@@ -78,8 +78,8 @@ disagree, this page holds until the testing planner and that domain's planner ag
 10. **Drift guard.** A report compares a run with the latest version and also with a fixed earlier reference: the first version of the current
     milestone, or the version a milestone owner names. Successive small re-baselines cannot then hide a slow drift.
     The owner names a version by the `milestone_reference: true` field on a baseline of that milestone. Only `rebaseline --milestone-reference` writes it, and
-    only citing an owner-ruling comment on the owner approvals issue (#715 until 2026-12-01, #1045 after; `owner_ruling {ref: "#715 <comment id>", date}` or
-    `{ref: "#1045 <comment id>", date}`, and recorded #715 refs stay valid); a ref on any other issue is refused, and
+    only citing an owner-ruling comment on the owner log, as `owner_ruling {ref: "rpg-private#2 <comment id>", date}`. The log was #715, then #1045, then #1093;
+    refs to those (`"#1093 <comment id>"`) stay valid. A ref on any other issue is refused, and
     the field is never set by hand on an existing file. Where several baselines of the milestone carry it, the highest version is the reference; a marker on another
     milestone has no effect. Staleness is unchanged: a stale named reference still yields `stale`, never a pass. The report prints which baseline is the reference and why.
 11. **Evidence-only runs cannot record.** A run of a non-main ref, a dirty tree or a non-nominal runtime mode (a perf record that left `NORMAL`,
