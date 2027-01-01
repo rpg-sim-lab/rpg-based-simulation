@@ -67,7 +67,7 @@
         "frontier"
       ],
       "stat_profile_id": "commoner_base",
-      "combat_profile_id": "basic_melee",
+      "special_attack_id": null,
       "cognition_profile_id": "practical_humanoid",
       "drive_profile_id": "cautious_commoner",
       "need_profile_id": "humanoid_survival",
@@ -123,7 +123,7 @@
         "frontier"
       ],
       "stat_profile_id": "frontier_guard_base",
-      "combat_profile_id": "guard_disciplined",
+      "special_attack_id": null,
       "cognition_profile_id": "disciplined_guard",
       "drive_profile_id": "disciplined_protector",
       "need_profile_id": "humanoid_survival",
@@ -176,7 +176,7 @@
         "frontier"
       ],
       "stat_profile_id": "merchant_base",
-      "combat_profile_id": "basic_melee",
+      "special_attack_id": null,
       "cognition_profile_id": "trade_pragmatist",
       "drive_profile_id": "profit_seeker",
       "need_profile_id": "humanoid_survival",
@@ -230,7 +230,7 @@
         "frontier"
       ],
       "stat_profile_id": "artisan_base",
-      "combat_profile_id": "basic_melee",
+      "special_attack_id": null,
       "cognition_profile_id": "practical_humanoid",
       "drive_profile_id": "cautious_commoner",
       "need_profile_id": "humanoid_survival",
@@ -296,7 +296,7 @@
         "frontier"
       ],
       "stat_profile_id": "bandit_scout_base",
-      "combat_profile_id": "opportunist_raider",
+      "special_attack_id": null,
       "cognition_profile_id": "opportunistic_humanoid",
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "humanoid_survival",
@@ -352,7 +352,7 @@
         "frontier"
       ],
       "stat_profile_id": "merchant_base",
-      "combat_profile_id": "basic_melee",
+      "special_attack_id": null,
       "cognition_profile_id": "trade_pragmatist",
       "drive_profile_id": "profit_seeker",
       "need_profile_id": "humanoid_survival",
@@ -410,7 +410,7 @@
         "frontier"
       ],
       "stat_profile_id": "frontier_guard_base",
-      "combat_profile_id": "guard_disciplined",
+      "special_attack_id": null,
       "cognition_profile_id": "disciplined_guard",
       "drive_profile_id": "disciplined_protector",
       "need_profile_id": "humanoid_survival",
@@ -468,7 +468,7 @@
         "frontier"
       ],
       "stat_profile_id": "goblin_scout_base",
-      "combat_profile_id": "opportunist_raider",
+      "special_attack_id": null,
       "cognition_profile_id": "opportunistic_humanoid",
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "goblin_survival",
@@ -532,7 +532,7 @@
         "goblin"
       ],
       "stat_profile_id": "goblin_raider_base",
-      "combat_profile_id": "opportunist_raider",
+      "special_attack_id": null,
       "cognition_profile_id": "opportunistic_humanoid",
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "goblin_survival",
@@ -590,7 +590,7 @@
         "goblin"
       ],
       "stat_profile_id": "goblin_archer_base",
-      "combat_profile_id": "ranged_archer",
+      "special_attack_id": "ranged_archer",
       "cognition_profile_id": "opportunistic_humanoid",
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "goblin_survival",
@@ -643,7 +643,7 @@
         "goblin"
       ],
       "stat_profile_id": "warlord_base",
-      "combat_profile_id": "brute_crush",
+      "special_attack_id": null,
       "cognition_profile_id": "opportunistic_humanoid",
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "goblin_survival",
@@ -707,7 +707,7 @@
         "moon"
       ],
       "stat_profile_id": "apprentice_mage_base",
-      "combat_profile_id": "arcane_bolt",
+      "special_attack_id": "arcane_bolt",
       "cognition_profile_id": "arcane_scholar",
       "drive_profile_id": "ritual_fixated",
       "need_profile_id": "humanoid_survival",
@@ -772,7 +772,7 @@
         "swamp"
       ],
       "stat_profile_id": "cave_spider_base",
-      "combat_profile_id": "venom_bite",
+      "special_attack_id": null,
       "cognition_profile_id": "instinctive_animal",
       "drive_profile_id": "territorial_predator",
       "need_profile_id": "carnivore_survival",
@@ -834,7 +834,7 @@
         "orc"
       ],
       "stat_profile_id": "orc_brute_base",
-      "combat_profile_id": "brute_crush",
+      "special_attack_id": null,
       "cognition_profile_id": "opportunistic_humanoid",
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "humanoid_survival",
@@ -894,7 +894,7 @@
         "swamp"
       ],
       "stat_profile_id": "bandit_scout_base",
-      "combat_profile_id": "predator_melee",
+      "special_attack_id": null,
       "cognition_profile_id": "instinctive_animal",
       "drive_profile_id": "territorial_predator",
       "need_profile_id": "humanoid_survival",
@@ -942,7 +942,7 @@
         "swamp"
       ],
       "stat_profile_id": "apprentice_mage_base",
-      "combat_profile_id": "arcane_bolt",
+      "special_attack_id": "arcane_bolt",
       "cognition_profile_id": "practical_humanoid",
       "drive_profile_id": "ritual_fixated",
       "need_profile_id": "humanoid_survival",
@@ -1006,7 +1006,7 @@
         "swamp"
       ],
       "stat_profile_id": "bandit_scout_base",
-      "combat_profile_id": "predator_melee",
+      "special_attack_id": null,
       "cognition_profile_id": "instinctive_animal",
       "drive_profile_id": "territorial_predator",
       "need_profile_id": "humanoid_survival",
@@ -1069,7 +1069,7 @@
         "ruin"
       ],
       "stat_profile_id": "undead_sentinel_base",
-      "combat_profile_id": "undead_slam",
+      "special_attack_id": null,
       "cognition_profile_id": "undead_fixated",
       "drive_profile_id": "undead_purpose_bound",
       "need_profile_id": "undead_purpose",
@@ -1127,7 +1127,7 @@
         "wolf_den"
       ],
       "stat_profile_id": "wolf_predator_base",
-      "combat_profile_id": "predator_melee",
+      "special_attack_id": null,
       "cognition_profile_id": "instinctive_animal",
       "drive_profile_id": "territorial_predator",
       "need_profile_id": "carnivore_survival",
@@ -1174,7 +1174,7 @@
         "wolf_den"
       ],
       "stat_profile_id": "wolf_predator_base",
-      "combat_profile_id": "predator_melee",
+      "special_attack_id": null,
       "cognition_profile_id": "instinctive_animal",
       "drive_profile_id": "territorial_predator",
       "need_profile_id": "carnivore_survival",
@@ -1237,7 +1237,7 @@
         "forest"
       ],
       "stat_profile_id": "small_plant_eater_base",
-      "combat_profile_id": "glancing_melee",
+      "special_attack_id": null,
       "cognition_profile_id": "instinctive_animal",
       "drive_profile_id": "cautious_forager",
       "need_profile_id": "plant_eater_survival",
@@ -1295,7 +1295,7 @@
         "sacred"
       ],
       "stat_profile_id": "ranger_base",
-      "combat_profile_id": "ranged_archer",
+      "special_attack_id": "ranged_archer",
       "cognition_profile_id": "disciplined_guard",
       "drive_profile_id": "disciplined_protector",
       "need_profile_id": "humanoid_survival",
@@ -1348,7 +1348,7 @@
         "sacred"
       ],
       "stat_profile_id": "spirit_guardian_base",
-      "combat_profile_id": "arcane_bolt",
+      "special_attack_id": "spirit_touch",
       "cognition_profile_id": "arcane_scholar",
       "drive_profile_id": "ritual_fixated",
       "need_profile_id": "spirit_anchor",

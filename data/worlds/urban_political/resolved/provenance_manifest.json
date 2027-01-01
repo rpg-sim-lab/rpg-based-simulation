@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_890065a77c873b3c",
+  "manifest_id": "prov_8c190146e6ccbacd",
   "world_id": "urban_political",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "ce547a873b40612ab20e2064c13c02d0a8aa5a16d8671991ea6fe7e82d3636cf",
+  "catalog_fingerprint": "c3acfd1769233e737fe78808d449a585a12d5c8755921302ef6e6bd6b8b75335",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
@@ -11,8 +11,8 @@
   },
   "composition_fingerprint": "ced42d55377d4ee33e9cece157899dfd69c04756479299d419cd55b2c57a63b3",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "890065a77c873b3c3f2418d4b45203293e56bd99936958025d9c5cb017a3e303",
-  "created_at": "2026-12-28T09:11:12.208620Z",
+  "content_fingerprint": "8c190146e6ccbacd1f75cf8f0ad085d76aa6d49928e7a4e4581950e48d4b6630",
+  "created_at": "2027-01-01T11:16:56.086354Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",

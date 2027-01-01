@@ -55,7 +55,7 @@
         "ruin"
       ],
       "stat_profile_id": "undead_sentinel_base",
-      "combat_profile_id": "undead_slam",
+      "special_attack_id": null,
       "cognition_profile_id": "undead_fixated",
       "drive_profile_id": "undead_purpose_bound",
       "need_profile_id": "undead_purpose",
@@ -114,7 +114,7 @@
       "traits": [],
       "themes": [],
       "stat_profile_id": null,
-      "combat_profile_id": null,
+      "special_attack_id": null,
       "cognition_profile_id": null,
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "humanoid_survival",

@@ -41,7 +41,7 @@
         "frontier"
       ],
       "stat_profile_id": "goblin_scout_base",
-      "combat_profile_id": "opportunist_raider",
+      "special_attack_id": null,
       "cognition_profile_id": "opportunistic_humanoid",
       "drive_profile_id": "opportunistic_raider",
       "need_profile_id": "goblin_survival",
@@ -94,7 +94,7 @@
         "frontier"
       ],
       "stat_profile_id": "warlord_base",
-      "combat_profile_id": "brute_crush",
+      "special_attack_id": null,
       "cognition_profile_id": "opportunistic_humanoid",
       "drive_profile_id": "warband_leader",
       "need_profile_id": "humanoid_survival",

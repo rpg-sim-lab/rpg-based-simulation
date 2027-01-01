@@ -102,6 +102,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Attribute 'vitality' is active but never consumed by any downstream component",
+      "target": "vitality"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Attribute 'intelligence' is active but never consumed by any downstream component",
       "target": "intelligence"
     },
@@ -626,6 +632,42 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Stat_profile 'monster_base' is active but never consumed by any downstream component",
       "target": "monster_base"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'fists' is active but never consumed by any downstream component",
+      "target": "fists"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'sword_blow' is active but never consumed by any downstream component",
+      "target": "sword_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'dagger_blow' is active but never consumed by any downstream component",
+      "target": "dagger_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'axe_blow' is active but never consumed by any downstream component",
+      "target": "axe_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'bow_shot' is active but never consumed by any downstream component",
+      "target": "bow_shot"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'staff_blow' is active but never consumed by any downstream component",
+      "target": "staff_blow"
     },
     {
       "severity": "WARNING",
@@ -894,7 +936,7 @@
   "summary": {
     "status": "SUCCESS",
     "blocking_errors_count": 0,
-    "warnings_count": 141
+    "warnings_count": 148
   },
   "blocking_errors": [],
   "warnings": [
@@ -969,6 +1011,12 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Attribute 'endurance' is active but never consumed by any downstream component",
       "target": "endurance"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Attribute 'vitality' is active but never consumed by any downstream component",
+      "target": "vitality"
     },
     {
       "severity": "WARNING",
@@ -1501,6 +1549,42 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'fists' is active but never consumed by any downstream component",
+      "target": "fists"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'sword_blow' is active but never consumed by any downstream component",
+      "target": "sword_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'dagger_blow' is active but never consumed by any downstream component",
+      "target": "dagger_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'axe_blow' is active but never consumed by any downstream component",
+      "target": "axe_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'bow_shot' is active but never consumed by any downstream component",
+      "target": "bow_shot"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'staff_blow' is active but never consumed by any downstream component",
+      "target": "staff_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'town_healer' is active but never consumed by any downstream component",
       "target": "town_healer"
     },
@@ -1754,7 +1838,7 @@
     }
   ],
   "fingerprints": {
-    "catalog": "ce547a873b40612ab20e2064c13c02d0a8aa5a16d8671991ea6fe7e82d3636cf",
+    "catalog": "c3acfd1769233e737fe78808d449a585a12d5c8755921302ef6e6bd6b8b75335",
     "modules": {
       "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
       "mountain_pass": "25529e16619ae519dde6e77d9aade020940ab0b7e78e58b7755be29562d561e6",
