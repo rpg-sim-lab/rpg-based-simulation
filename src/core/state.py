@@ -71,8 +71,8 @@ class StaminaComponent:
     """Stamina resource for actions — drains on attack/move/harvest/skill use."""
     current: float = 100.0
     max_stamina: float = 100.0  # Derived from endurance
-    regen_rate: float = 2.0     # Per-tick passive regen
-    rest_regen_rate: float = 8.0  # Regen rate when resting
+    regen_rate: float = 2.0     # Saved, not read: the return a tick is `stamina_return_per_tick` of data/content/actions/action_settings.yaml
+    rest_regen_rate: float = 8.0  # Saved, not read: `stamina_return_at_rest_per_tick` there
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
@@ -89,8 +89,6 @@ class StaminaComponent:
 
 
     # Drain constants
-    ATTACK_COST: ClassVar[float] = 8.0
-    HARVEST_COST: ClassVar[float] = 5.0
     SKILL_COST_MULT: ClassVar[float] = 1.0  # Multiplied by skill.cost
 
 

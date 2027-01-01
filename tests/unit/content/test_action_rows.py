@@ -59,9 +59,23 @@ def test_a_wrong_row_stops_the_load_naming_the_file_and_the_row(tmp_path: Path, 
         _catalog(_tree(tmp_path, rows=[_row(**changes)]))
 
 
-@pytest.mark.parametrize("changes", [{"per_point": -0.01}, {"most": 1.5}, {"head_start": -1.0}])
+@pytest.mark.parametrize(("name", "price", "message"), [
+    ("paid_shift", 0.6, r"stamina_per_tick 0\.6 x 200 ticks .* 100"),
+    ("harvest_heavy", 60.0, r"stamina_per_tick 60\.0 x \d+ ticks .* 100"),  # the longest thing that names the row counts
+    ("paid_shift", 0.05, r"stamina_per_tick 0\.05 .* 0\.1"),  # the compactor would drop it
+])
+def test_a_price_no_body_could_pay_or_too_small_to_be_kept_stops_the_load(tmp_path: Path, name: str, price: float, message: str) -> None:
+    shipped = yaml.safe_load((REAL / ROWS).read_text(encoding="utf-8"))
+    rows = [{**row, "stamina_per_tick": price} if row["id"] == name else row for row in shipped]
+    with pytest.raises(ActionContentError, match=rf"actions/action_rows\.yaml: row '{name}': {message}"):
+        _catalog(_tree(tmp_path, rows=rows))
+
+
+@pytest.mark.parametrize("changes", [
+    {"per_point": -0.01}, {"most": 1.5}, {"head_start": -1.0}, {"stamina_return_per_tick": -1.0}, {"stamina_return_at_rest_per_tick": -1.0},
+])
 def test_a_wrong_shared_number_stops_the_load(tmp_path: Path, changes) -> None:
-    record = {"id": "action_settings", "per_point": 0.01, "most": 0.25, "head_start": 15.0, "counted_from": 5, "default_harvest_action": "harvest_light", **changes}
+    record = {**yaml.safe_load((REAL / SETTINGS).read_text(encoding="utf-8"))[0], **changes}
     with pytest.raises(ActionContentError, match=r"actions/action_settings\.yaml: row 'action_settings': "):
         _catalog(_tree(tmp_path, settings=[record]))
 

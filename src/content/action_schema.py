@@ -35,6 +35,8 @@ class ActionSettingsDefinition(CatalogBaseDefinition):
     head_start: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="how much better something else must be to stop a running action")
     counted_from: int = Field(..., ge=0, strict=True, description="the attribute value up to which a point shortens nothing")
     default_harvest_action: str = Field(..., description="the row for gathering a node whose kind names none")
+    stamina_return_per_tick: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="stamina that comes back a tick")
+    stamina_return_at_rest_per_tick: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="the same at rest or holding a tile")
 
 
 class ActionRowDefinition(CatalogBaseDefinition):
