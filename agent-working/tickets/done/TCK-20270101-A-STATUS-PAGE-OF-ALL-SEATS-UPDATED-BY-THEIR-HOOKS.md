@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20270101-A-STATUS-PAGE-OF-ALL-SEATS-UPDATED-BY-THEIR-HOOKS
-phase: open
+phase: done
 date: 2027-01-01
 tags: [ai, observability]
 ---
@@ -15,7 +15,7 @@ tags: [ai, observability]
 A status page of all seats, updated by their own hooks
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ feature
 P2
 
 ## Route
-R1
+R2
 
 ## Estimate
 files 9; src 0; layers 1
@@ -94,28 +94,33 @@ See plan.md.
 Remove the hook lines; nothing else depends on the page.
 
 ## Implementation Notes
-Built in plan steps 1, 2, 4, 3, 5, 6; the differences from the plan are in plan.md, "Changes made while building".
+Built by one worker run (r20270101105648-31e497) in plan steps 1, 2, 4, 3, 5, 6, then reviewed by the planner; the differences from the
+plan are in plan.md, "Changes made while building".
 
-Left for the install:
-- Hook lines for `UserPromptSubmit`, `Stop`, `StopFailure`, `Interrupt`, `Notification`, `PostToolUse`, `SessionEnd`,
-  all to `seat_hook.py`. Whether `Interrupt` is an event the installed Claude Code fires was not checked.
-  `tests/tools/test_settings_json_hooks_wiring.py` lists the wired events and was not changed.
-- `_seat_board/target.json`: `{"repo", "issue", "comment", "queue"}`.
-- Criterion 4's timing and criterion 8 are not checked yet. `PostToolUse` costs a Python start and one
-  `git rev-parse`.
+Found in the planner's trial with the real records of this host:
+- The queue part listed every job that was stopped or cancelled, which made the page longer than one GitHub comment can be. It now leaves
+  out every closed state the queue knows, and a page that would still be too long goes without the whole messages.
+- Each seat's data also holds its whole last message, up to 2,000 characters.
+
+Five hook entries in the project settings (owner: rpg-private#2 8279772456): `Stop`, `StopFailure`, `Interrupt` and `Notification` (only
+permission prompts) run async; `SessionEnd` is waited for, because the session may be gone before an async hook has run.
+`UserPromptSubmit` and `PostToolUse` ran `seat_hook.py` already.
 
 ## Test Summary
-`tests/tools/test_seat_board.py` (rules, hook) and `tests/tools/test_seat_board_post.py` (writer, fake `gh`, no
-network). The light runs of the touched and naming test files passed (292 for the hook step, 383 for the report step);
-after the last change the two new files with the context-size and daily-report tests passed (123). Ruff is clean on the
-new code, the code health check reports 0 new and 0 worse, the import contracts hold.
+- `tests/tools/test_seat_board.py`, `test_seat_board_post.py` and a wiring test for the five entries, plus every test file that names a
+  changed part. With the old queue rule the extended queue test fails.
+- Dry trial on real records: one page with the two questions then open, six seats, two workers and the waiting test runs, in under a
+  second; then one real write to the private page, read back with its data intact.
+- Hook time, median of eight, before and after: tool call 92 and 94 ms, turn start 136 and 169 ms. The turn end's 132 ms run async.
+  These calls did not come from a known seat; a seat's own record takes 3 to 26 ms more.
 
 ## Files Changed
 - New: `tools/sessions/seat_board.py`, `tools/sessions/seat_board_post.py`, their two test files.
-- Changed: `tools/sessions/seat_hook.py`, `resolve.py`, `seat_notes.py`, `tools/agent-monitoring/daily_agent_report.py`,
-  `daily_report_post.py`, `tests/tools/test_session_roster.py`, `test_daily_agent_report.py`,
-  `docs/guides/cross_session_messages.md`.
+- Changed: `.claude/settings.json`, `tools/sessions/seat_hook.py`, `resolve.py`, `seat_notes.py`,
+  `tools/agent-monitoring/daily_agent_report.py`, `daily_report_post.py`, `tests/tools/test_session_roster.py`,
+  `test_daily_agent_report.py`, `test_settings_json_hooks_wiring.py`, `docs/guides/cross_session_messages.md`.
 - Removed: `tools/sessions/stop_advisory.py`, `tests/tools/test_stop_advisory.py`.
 
 ## Completion Summary
-Code for criteria 1 to 7 is built and tested; criterion 4's "no measurable time" and criterion 8 wait for the install.
+Criteria 1 to 7 are met. Criterion 8 can only be seen after the merge, when the hooks run on the host: the planner checks it with the first
+real question then and records the result in its next PR. Known limit: a seat that crashes stays "working"; the line shows since when.
