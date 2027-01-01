@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import os
 import time
-import json
 import logging
 import shutil
 import uuid
@@ -286,118 +285,9 @@ class ScenarioSweeper:
 
             # 5. Build Run Index and Sweep Summary (Milestone 16)
             try:
-                from src.observability.reporting.run_set_repository import RunIndexRecord, SweepSummary, RunSetArtifactRepository
-                repo_inst = RunSetArtifactRepository(base_dir=config.output_dir)
-                records: List[RunIndexRecord] = []
-                
-                for spec in run_specs:
-                    run_dir = os.path.join(sweep_dir, "runs", spec.run_id)
-                    manifest_file = os.path.join(run_dir, "run_manifest.json")
-                    report_file = os.path.join(run_dir, "run_report.json")
-                    
-                    ticks_completed = spec.ticks
-                    r_status = "FAILED"
-                    health_score = 0.0
-                    critical_count = 0
-                    warning_count = 0
-                    hard_law_violation_count = 0
-                    
-                    if os.path.exists(manifest_file):
-                        try:
-                            with open(manifest_file, "r", encoding="utf-8") as f:
-                                m_data = json.load(f)
-                                ticks_completed = m_data.get("ticks_completed", spec.ticks)
-                                r_status = m_data.get("status", "FAILED")
-                        except Exception:
-                            pass
-                    
-                    if os.path.exists(report_file):
-                        try:
-                            with open(report_file, "r", encoding="utf-8") as f:
-                                r_data = json.load(f)
-                                health_score = r_data.get("health_score", 100.0)
-                                critical_count = r_data.get("critical_count", 0)
-                                warning_count = r_data.get("warning_count", 0)
-                                hard_law_violation_count = r_data.get("hard_law_violation_count", 0)
-                        except Exception:
-                            pass
-                    else:
-                        if r_status in ("COMPLETED", "ANALYZED"):
-                            health_score = 100.0
-
-                    records.append(RunIndexRecord(
-                        sweep_id=sweep_id,
-                        run_id=spec.run_id,
-                        seed=spec.seed,
-                        scenario_name=spec.scenario_name,
-                        scenario_type=spec.scenario_type,
-                        status=r_status,
-                        ticks_completed=ticks_completed,
-                        health_score=health_score,
-                        critical_count=critical_count,
-                        warning_count=warning_count,
-                        hard_law_violation_count=hard_law_violation_count,
-                        artifact_path=run_dir
-                    ))
-                
-                repo_inst.write_run_index(sweep_id, records)
-                
-                # Build Sweep Summary
-                total_runs = len(records)
-                completed_runs = sum(1 for r in records if r.status in ("COMPLETED", "ANALYZED"))
-                failed_runs = sum(1 for r in records if r.status == "FAILED")
-                avg_health = sum(r.health_score for r in records) / total_runs if total_runs > 0 else 0.0
-                
-                critical_run_count = sum(1 for r in records if r.health_score < 60.0 or r.status == "FAILED")
-                warning_run_count = sum(1 for r in records if 60.0 <= r.health_score < 90.0)
-                
-                best_run_id = None
-                worst_run_id = None
-                if records:
-                    sorted_best = sorted(
-                        records,
-                        key=lambda r: (r.status in ("COMPLETED", "ANALYZED"), r.health_score, r.ticks_completed),
-                        reverse=True
-                    )
-                    best_run_id = sorted_best[0].run_id
-                    
-                    sorted_worst = sorted(
-                        records,
-                        key=lambda r: (r.status in ("COMPLETED", "ANALYZED"), r.health_score, r.ticks_completed)
-                    )
-                    worst_run_id = sorted_worst[0].run_id
-
-                anomaly_counts: Dict[str, int] = {}
-                for spec in run_specs:
-                    run_dir = os.path.join(sweep_dir, "runs", spec.run_id)
-                    anomalies_file = os.path.join(run_dir, "anomalies.json")
-                    if os.path.exists(anomalies_file):
-                        try:
-                            with open(anomalies_file, "r", encoding="utf-8") as f:
-                                a_list = json.load(f)
-                                for a in a_list:
-                                    rule_id = a.get("rule_id")
-                                    if rule_id:
-                                        anomaly_counts[rule_id] = anomaly_counts.get(rule_id, 0) + 1
-                        except Exception:
-                            pass
-                            
-                summary = SweepSummary(
-                    sweep_id=sweep_id,
-                    scenario_name=config.scenario_name,
-                    scenario_type=config.scenario_type,
-                    total_runs=total_runs,
-                    completed_runs=completed_runs,
-                    failed_runs=failed_runs,
-                    average_health_score=avg_health,
-                    critical_run_count=critical_run_count,
-                    warning_run_count=warning_run_count,
-                    worst_run_id=worst_run_id,
-                    best_run_id=best_run_id,
-                    most_common_anomaly_rule_ids=anomaly_counts
-                )
-                repo_inst.write_sweep_summary(sweep_id, summary)
-
+                # Imported here: run_set_repository imports this module.
+                from src.observability.reporting.sweep_index import build_sweep_index
+                build_sweep_index(manifest, config.output_dir)
             except Exception as e:
                 logger.error(f"Failed to generate sweep index and summary: {e}", exc_info=True)
 

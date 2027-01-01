@@ -39,6 +39,14 @@ def get_event_stream_adapter() -> EventStreamAdapter:
         return _adapter
 
 
+def peek_event_stream_adapter() -> Optional[EventStreamAdapter]:
+    """
+    The current singleton, or None; never creates one. It takes no lock: creation holds the lock
+    through a connect of up to 1 s, and a metrics scrape must not wait for it.
+    """
+    return _adapter
+
+
 def reset_event_stream_adapter() -> None:
     """
     Closes the current active adapter and resets the singleton reference.
