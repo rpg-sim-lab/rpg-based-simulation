@@ -148,7 +148,9 @@ SELLS, EATS, HIRES = PlaceSign(serves=("SELL",)), PlaceSign(serves=("EAT",)), Pl
 @pytest.mark.parametrize("body,sign,expected", [
     (_at_home(gold=0, goods=3), SELLS, THERE),
     (_at_home(gold=0), SELLS, BEYOND),                          # nothing to spare
-    (_at_home(gold=5, goods=3), SELLS, BEYOND),                 # it can pay for a meal: a sale gives it nothing it lacks
+    (_at_home(gold=5, goods=3), SELLS, THERE),                  # it can pay for a meal: one look at the town through any place there
+    (_at_home(gold=5), SELLS, THERE),                           # with or without goods to sell
+    (_at_home(gold=5), PlaceSign(serves=("REST",)), THERE),
     (_at_home(gold=5), EATS, THERE),
     (_at_home(gold=0), EATS, BEYOND),                           # no coin for a meal
     (_at_home(gold=0), HIRES, THERE),

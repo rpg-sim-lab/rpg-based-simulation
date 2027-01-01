@@ -215,18 +215,17 @@ _FOOD_SERVICES = (RefusalPurpose.SELL, RefusalPurpose.WORK, RefusalPurpose.MEAL)
 
 
 def _can_help_now(state: AuthoritativeState, entity: EntityState, place: KnownPlace) -> bool:
-    """True unless the known place refused the body a sale, a shift or a meal inside the recheck time, the body keeps no coin (no building feeds it), or the place shows services of which none can help the body with what it lacks. A body that can already pay for a
-    meal lacks only the meal, so only a place that serves one helps; another is helped by a sale of goods it can spare or a shift it could finish. A sign that shows no service stays."""
+    """True when a look at the known place can help the body. Never when it refused the body a sale, a shift or a meal inside the recheck time, and never for a body that keeps no coin: no building feeds it. A body that
+    can already pay for a meal and knows no place that serves one takes a look at a town through any place it knows there, whatever its sign shows (the meal may be beside it). Another is helped by a sale of goods it
+    can spare or a shift it could finish; a sign that shows no service stays."""
     tick, settings = int(state.tick), perception_settings()
     if any(refused_for(place, purpose, tick, settings) for purpose in _FOOD_SERVICES):
         return False
     if not keeps_coin(entity):
         return False
     sign = place.seen_state
-    if not sign.serves:
+    if not sign.serves or _can_already_pay(entity):
         return True
-    if _can_already_pay(entity):
-        return "EAT" in sign.serves
     if "SELL" in sign.serves and any(spare_quantity(entity, item) > 0 for item in entity.inventory.items):
         return True
     return sign.work_offered and shift_takeable(entity, state, _xy(place))

@@ -357,6 +357,27 @@ def test_no_building_helps_a_body_that_keeps_no_coin_also_one_that_shows_no_serv
     assert looks or step.target_pos[0] <= 40.0
 
 
+def test_a_search_ends_when_its_last_cell_is_swept_and_is_open_again_when_a_mark_fades():
+    """Designer ruling 2027-01-02: a search also ends on the SEARCH step's own SEARCHED_OUT; a search closed for another reason is left."""
+    from src.ai.goals.live_record_route import hunger_way_closed
+    from src.ai.goals.opening_steps import SEARCHED_OUT
+    from src.core.strategic import ProjectEnd, ProjectStatus
+
+    project = _search_project()
+    wolf = _wolf(pos=(52.0, 52.0))
+    wolf = replace(wolf, strategic=replace(wolf.strategic, projects={project.id: project}, current_project_id=project.id))
+    assert hunger_way_closed(_state(wolf), wolf, project, 500) is None   # cells are left
+    every = {(cx, cy): 490 for cx in range(13) for cy in range(13)}
+    done = replace(wolf, cognition=replace(wolf.cognition, memory=replace(wolf.cognition.memory, spatial=replace(wolf.cognition.memory.spatial, swept_cells=every))))
+    assert _search(done, _state(done)).reason == SEARCHED_OUT
+    ended = hunger_way_closed(_state(done), done, project, 500)
+    assert ended is not None and (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE)
+    lodged = replace(done, navigation=replace(done.navigation, lodged_in=7))
+    assert hunger_way_closed(_state(lodged), lodged, project, 500) is None
+    later = _state(done, tick=490 + perception_settings().search_cell_forget_ticks)
+    assert _search(done, later).available and hunger_way_closed(later, done, project, later.tick) is None
+
+
 def test_search_closes_too_dark_at_night_for_a_body_without_night_vision_and_reopens_by_day():
     """Owner #1045 7539283229: searching needs sight. A plant eater (vision medium, no night vision) cannot see a node at the search distance at night: SEARCH is closed with the typed reason TOO_DARK, the goal says TOO_DARK and holds; the same body by day searches."""
     grazer = _grazer()

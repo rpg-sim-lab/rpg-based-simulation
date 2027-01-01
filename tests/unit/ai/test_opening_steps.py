@@ -58,13 +58,14 @@ def _knowing(entity, state, inn=False):
 
 
 
-@pytest.mark.parametrize(("gold", "helps"), [(284, False), (0, True)], ids=["can_pay", "broke"])
-def test_a_shop_that_buys_helps_only_a_body_that_lacks_the_price_of_a_meal(gold, helps):
-    """A place helps only with what the body lacks (designer rule 2027-01-01): with spare goods, a body that can already pay is not helped by a shop, a broke one is."""
-    shop = BuildingState(id=20004, kind="shop", position=(3.0, 0.0), functional=True)
-    state = AuthoritativeState(tick=500, seed=1, world_time=1000, buildings={shop.id: shop})
-    place = KnownPlace(f"building:{shop.id}", shop.kind, shop.position, 500, building_sign(state, shop, perception_settings()))
-    assert _can_help_now(state, _hero(gold=gold, items=[ItemStack("iron_ore", 3)]), place) is helps
+@pytest.mark.parametrize("items", [(), (ItemStack("iron_ore", 3),)], ids=["no_goods", "goods"])
+@pytest.mark.parametrize("building", ["shop", "town_hall"])
+def test_a_body_that_can_pay_takes_a_look_through_any_place_it_knows(building, items):
+    """Designer rule 2027-01-02: a body that can pay takes one look at a town it knows through any place there, with or without goods to sell."""
+    known = BuildingState(id=20004, kind=building, position=(3.0, 0.0), functional=True)
+    state = AuthoritativeState(tick=500, seed=1, world_time=1000, buildings={known.id: known})
+    place = KnownPlace(f"building:{known.id}", known.kind, known.position, 500, building_sign(state, known, perception_settings()))
+    assert _can_help_now(state, _hero(gold=284, items=items), place)
 
 
 def test_the_corpus_food_item_is_declared_edible_and_herb_is_not():
