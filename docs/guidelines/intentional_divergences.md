@@ -4724,6 +4724,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: fights with these kinds are harder, listed and not tuned. With a weapon in hand a physical strike uses the weapon's Attack and wears it.
 - **Verification**: `tests/mechanic_scenarios/test_a_wolf_and_an_orc_strike_in_their_own_way.py`, `tests/unit/combat/test_natural_strikes.py`, `tests/unit/entities/test_bodies_begin_with_their_kinds_skills.py`.
 
+### 2.366 Mages Cast And Guards Slash (ch02 "The ordinary blow", ch01 Derived Combat Stats and "Level Up Rewards", ch04 13.2; owner #1093 8190171697, 8190196270, 8190377175, 8190560943, 8190733119; TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC; amends 2.364)
+- **Legacy Behavior**: no mage, shaman, druid or spirit cast; every ordinary blow was physical, a staff reached 3 tiles in any hand, no body started with an archetype's skill, and the estimate of strength read physical attack only.
+- **New Behavior**: magic users have magical special attacks and guard and heroes a slash; a staff without a special attack for it is a club of reach 1; a body's own magic comes from its stat profile; four magic users start with Fireball (reach 4); the estimate of strength reads the normal attack a body really has.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: every pace is 1.0 until eating has left the readiness bar. Fights with and against these bodies shift, listed and not tuned.
+- **Verification**: `tests/mechanic_scenarios/test_an_apprentice_casts_before_the_wolf_reaches_it.py`, `tests/unit/content/test_special_attack_rows.py`, `tests/unit/engine/test_power_judgement_normal_attack.py`.
+
 ### 2.332 Each Kind Grows At Its Own Pace (ch01, Level Up Rewards; owner #1093 8138986648, 8142743587; TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE; amends 2.326, 2.351 and 2.352)
 - **Legacy Behavior**: every body got the same points a level, the sum of the gains (12).
 - **New Behavior**: a species row may say what a level is worth (`points_a_level`): goblin and wolf 11, elf and orc 13, troll 15, dragonkin 20; a row that says nothing has the general number. The body places all of them itself. A number that leaves nothing to place is refused at load. The level_up event names a reason against the usual share of the kind's own points, not of 12.

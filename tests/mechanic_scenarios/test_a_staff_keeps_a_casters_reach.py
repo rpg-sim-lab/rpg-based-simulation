@@ -36,6 +36,7 @@ def _alone(archetype: str) -> Stage:
     def apply(state: AuthoritativeState) -> AuthoritativeState:
         body = _caster(state, archetype)
         calm = {region_id: replace(region, hazard_level=0.0) for region_id, region in state.regions.items()}
+        body = replace(body, identity=replace(body.identity, learned_skills=frozenset()))  # about the ordinary attack: a spell would stand in for it
         return replace(state, entities={body.id: body}, ground_items={}, corpses={}, regions=calm)
     return apply
 

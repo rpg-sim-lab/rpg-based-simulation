@@ -37,6 +37,10 @@ The row gives the blow four things:
 *   **Reach**: the row's, if it names one, else the weapon's; a body's own reach is that of its row for the empty hand.
 *   **Pace**: the time between two blows is multiplied by it (the readiness gained a tick is divided by it). It holds for the body's skills too: one rhythm per body.
 
+**The special attacks.** Seven are magical: spark (apprentice mage), arcane bolt (arcane mage), moon ray (moon cult sorcerer), thorn shot (forest druid) and water jet (lizardfolk shaman) with a staff; cold touch (spirit) and dragon fire (dragonkin) with the own body. One is physical: slash (frontier guard and the two heroes) with a sword or an axe. A magical one starts from the body's own magic plus what intelligence adds (chapter 01); its row's strength holds only the character of the attack.
+
+**A staff is a club** for whoever has no special attack for it: the basic staff blow is physical and reaches 1 tile.
+
 A swing lands with the row it began with, whatever the body holds when it lands. A magical ordinary blow wears neither the weapon nor the armour. Every type is named and every weapon has one; the load stops, naming the row, at a weapon without a type, a type without exactly one basic attack, an unknown attack, or a strength, pace or reach of 0.
 
 ### Skill Blows
