@@ -1,7 +1,12 @@
 ---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+artifact_type: plan
 ticket_id: TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT
-phase: plan
-status: draft
+date: 2027-01-01
+tags: []
 ---
 # Plan: a creature knows what land costs it
 
