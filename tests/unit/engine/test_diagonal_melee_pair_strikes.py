@@ -27,20 +27,15 @@ from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.pipeline_phases import movement as movement_phase
 from src.platform.rng import DeterministicRNG
-from tests.helpers.swing import one_tick_swings
+
+# Blows land at once: these ask when the pursuer gets into reach and strikes, so the swing's own length is left out.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 CADENCE = 10
 BOUND = 2 * CADENCE
 
 if TYPE_CHECKING:
     from src.engine.judgement_context import JudgementContext
-
-
-@pytest.fixture(autouse=True)
-def _short_swings():
-    """These ask when the pursuer gets into reach and strikes, so the swing's own length is left out."""
-    with one_tick_swings():
-        yield
 
 
 def _fighter(eid, pos, faction, *, strong):

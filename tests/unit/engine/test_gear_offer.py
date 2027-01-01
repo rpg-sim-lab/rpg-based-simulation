@@ -78,7 +78,7 @@ def test_a_shop_that_refused_to_buy_is_still_a_place_to_buy_and_one_that_does_no
 
     assert _offer(body) is not None
 
-    monkeypatch.setattr(gear_offer_module, "serves", lambda state, entity, place: False)
+    monkeypatch.setattr(gear_offer_module, "sign_serves", lambda entity, sign: False)   # before setting out, the holder is the one last seen (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE)
     assert _offer(body) is None
 
 

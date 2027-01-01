@@ -5023,3 +5023,23 @@
   test_path: tests/unit/world/test_council_people_and_their_relations.py, tests/mechanic_scenarios/test_a_border_dispute_starts_no_fight_from_a_distance.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.293.
   support_boundary: 'Trespass is not detected, so an intruder label never starts a fight (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS).'
+- id: STRAT-382
+  text: 'A visit a place cannot serve ends with its reason and the body looks elsewhere (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE): one answer per service at the door, read by the arrival and by the memory of the place; a refusal bars only that service at that place for the recheck time; the choice of a sale, work, meal or gear place passes over refused places and hostile holders as last seen; a farther usable inn stands in for a nearer unusable one.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/door_answer.py (door_answer, visit_answers), src/engine/building_arrival.py, src/engine/known_places.py (arrival_refusals, known_sale_place, known_work_place), src/engine/work_shift.py (nearest_inn), src/ai/goals/opening_steps.py, docs/mechanics/04_strategic_cognition.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_door_answer.py, tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.354 to 2.357.
+  support_boundary: 'Unit rows and hand-built kernel scenes. No world-scale measurement.'
+- id: STRAT-383
+  text: 'A body other bodies keep from its place waits or goes to another known one, whichever is shorter (TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE): the wait is the larger of usual_wait_ticks (data, 30) and the time already waited; the walk is to the nearest other known place for the same service; equal means it waits. Leaving ends the project ABANDONED, CROWDED_OUT, counts no failure, and bars the crowded place for the recheck time.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/wait_or_go.py (leaves_crowd), src/engine/known_places.py (crowd_refusals), src/ai/goals/crowd_route.py (crowded_out_update), src/strategy/experience_due.py (waiting_since), src/engine/walking_clock.py (travel_ticks), docs/mechanics/04_strategic_cognition.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_wait_or_go.py, tests/mechanic_scenarios/test_a_body_kept_from_a_crowded_place_goes_to_another.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.358.
+  support_boundary: 'Unit rows and hand-built kernel scenes. No world-scale measurement.'

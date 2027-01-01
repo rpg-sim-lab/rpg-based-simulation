@@ -28,6 +28,7 @@ from src.entities.contract_builder import resolved_archetype_to_contract
 from src.progression.combat_xp import power_band
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
+from tests.helpers.swing import one_tick_swings
 from tests.mechanic_scenarios.test_town_answers_an_attack import _answering_target
 
 SEED = 42
@@ -205,7 +206,10 @@ def test_a_grown_pup_whose_round_brought_it_in_sight_of_the_attacker_weighs_its_
             seen.append((_sees_the_attacker(state), judge_power(body, state.entities[ATTACKER], state).can_overcome, _goes(body)))
 
     young = _young_wolf()
-    _, heard, stage = _run("wolf", _having_learned_orcs_are_weak(young) if believes_it_can_win else young, watch=watch)
+    # Blows land at once: with a real swing the pup does not yet see the attacker on the first tick it is grown (seen in the run), so the scene's
+    # own setup, a walk that ends in sight, no longer holds.
+    with one_tick_swings():
+        _, heard, stage = _run("wolf", _having_learned_orcs_are_weak(young) if believes_it_can_win else young, watch=watch)
     assert heard and stage == LifeStage.ADULT and seen and seen[0][0], "the walk must end in sight of the attacker"
     assert seen[0][1] is believes_it_can_win
     assert any(goes for _, _, goes in seen) is believes_it_can_win

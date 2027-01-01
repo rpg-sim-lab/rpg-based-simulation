@@ -15,16 +15,9 @@ from src.core.enums import ReasonCode
 from src.core.state import AuthoritativeState, EntityState, TaskComponent
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import Arm, ControlledRun, run_with_control
-from tests.helpers.swing import one_tick_swings
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _swings_land_at_once():
-    """The scene asks who takes a turn after a kill inside one pass, so the kill has to fall in that pass, not at the end of a swing."""
-    with one_tick_swings():
-        yield
+# Blows land at once: the scene asks who takes a turn after a kill inside one pass, so the kill has to fall in that pass, not at the end of a swing.
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 
 KILLER, VICTIM, LATE_ATTACKER = 1, 2, 3

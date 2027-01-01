@@ -1,5 +1,8 @@
 """TCK-20261007-COMPILED-ENTITIES-GET-DEFAULT-NEED-AND-DRIVE-PROFILES-WITH-VISIBLE-PROVENANCE, slice 1, in the real kernel: a placed body struck by an
-equal in a fight it chose leaves it sooner with its profile ids than the same body without them."""
+equal in a fight it chose leaves it sooner with its profile ids than the same body without them.
+
+Blows land at once. With a real swing both bodies stand for it and leave later: within 12 ticks the body with its ids has not left, and within 18 the one without them has
+left too, so "leaves" against "stands" would hang on a window of a few ticks."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -14,7 +17,7 @@ from tests.helpers.chosen_fight import choosing, struck_by
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import compile_world, run_scenario
 
-pytestmark = [pytest.mark.domain("strategic_cognition"), pytest.mark.level("mechanic_scenario")]
+pytestmark = [pytest.mark.domain("strategic_cognition"), pytest.mark.level("mechanic_scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 WORLD, SEED, TICKS, AT = "frontier_living_world", 42, 12, (90.0, 50.0)
 HERO_WORLD = "hero_guild_routing"  # it places a `town_hero`; WORLD places none

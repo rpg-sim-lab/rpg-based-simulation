@@ -20,6 +20,7 @@ equivalence) structurally prevent race conditions.
     - `subject`: The primary `EntityState` the worker is acting upon.
     - `neighbor_view`: A restricted `Dict[int, EntityState]` containing only the immediate context (neighbors) required for the action.
     - `meta`: (tick, world_time, seed).
+    - `global_resources`: the treasuries, the read-only state's own mapping (not copied per packet). The door reads them for whether a holder can top up a maintenance wage; no choice of a place reads them.
 - **Size Bound**: The `neighbor_view` size must be bounded by the profile or a hard system limit (default $N=10$ neighbors).
 
 ## 2. Result Semantics (Compact Results)

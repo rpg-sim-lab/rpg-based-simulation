@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "6055b3fdaf91dc7e6351f1c9c6c87d8224152b03",
+  "close_ts": "2027-01-01T13:14:43Z",
+  "closure_id": "TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT",
+    "claude-TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT-1798809281469"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81899860-f69c-4da0-a486-bce16580e8ee": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "81899860-f69c-4da0-a486-bce16580e8ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT",
+  "tier": "standard",
+  "writer": "hand"
+}

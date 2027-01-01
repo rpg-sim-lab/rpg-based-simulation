@@ -94,6 +94,12 @@ def own_pace(entity: EntityState) -> float:
     return step_ticks(entity, 1.0)
 
 
+def travel_ticks(body: EntityState, place: Tuple[float, float]) -> float:
+    """The ticks the body's own legs take for the straight way to ``place``: the tiles (Manhattan) times ``own_pace``; the estimate leaves out the ground."""
+    px, py = body.navigation.position
+    return (abs(px - place[0]) + abs(py - place[1])) * own_pace(body)
+
+
 def step_start(entity: EntityState, tick: int) -> float:
     """The clock value a step of this body begins at on ``tick``: the carried one while it lies within the last tick, else the tick itself."""
     ready = entity.navigation.step_ready_tick

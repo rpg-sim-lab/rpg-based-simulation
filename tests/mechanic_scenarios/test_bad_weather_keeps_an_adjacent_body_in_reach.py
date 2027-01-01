@@ -1,6 +1,7 @@
 """Weather shortens reach beyond adjacency only: in a storm two adjacent bodies still strike, a ranged body loses its far shot.
 
 Real kernel, default flags, one tick. Nothing writes region weather yet, so it is staged; the control is the same fight in clear weather.
+Blows land at once: over the ticks of a swing the bodies would walk toward each other, and the far shot would no longer be asked.
 """
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ import pytest
 from src.core.state import AuthoritativeState, TaskComponent
 from tests.helpers.scenario import Arm, Stage, compile_world, run_with_control
 
-pytestmark = [pytest.mark.domain("combat_movement"), pytest.mark.level("mechanic_scenario")]
+pytestmark = [pytest.mark.domain("combat_movement"), pytest.mark.level("mechanic_scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 REGION = "judgement_arena"

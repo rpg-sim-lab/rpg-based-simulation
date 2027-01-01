@@ -43,7 +43,6 @@ from dataclasses import replace
 
 import pytest
 
-from tests.helpers.swing import one_tick_swings
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 from src.engine.kernel import Kernel
@@ -59,11 +58,8 @@ SEED = 42
 ORC_STARTING_HP = 200.0
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _swings_land_at_once():
-    """The scene asks how much a blow deals, in one tick, not how long its swing takes."""
-    with one_tick_swings():
-        yield
+# Blows land at once: the scene asks how much a blow deals, in one tick, not how long its swing takes.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _compile_world():

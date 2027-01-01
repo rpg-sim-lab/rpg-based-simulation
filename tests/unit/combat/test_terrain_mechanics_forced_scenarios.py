@@ -24,18 +24,14 @@ from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
 from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world, empty_inventories
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.swing import one_tick_swings
 from tests.unit.combat.test_chokepoint_hold import assert_the_target_is_hostile_and_a_target, medium_body
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 F, H = 2, 1  # F is the one that acts (attacker, or the vanguard); H is the other body
 
 
-@pytest.fixture(autouse=True)
-def _short_swings():
-    """These ask what the ground does to a blow, not when it lands."""
-    with one_tick_swings():
-        yield
+# Blows land at once: these ask what the ground does to a blow, not when it lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _stage(f_pos: Tuple[float, float], h_pos: Tuple[float, float], *, f_task: Dict[str, Any], rng_range: int = 3,

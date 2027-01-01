@@ -14,15 +14,17 @@ from __future__ import annotations
 
 from dataclasses import replace
 from math import floor
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from src.content.actions import action_ticks, known_action
+from src.content.perception_settings import perception_settings
+from src.core.cognition import KnownPlace, RefusalPurpose
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus
 from src.core.treasury import can_pay
 from src.core.updates import ResourceTransferIntent, StrategicUpdate
 from src.engine.biological_needs import need_rates
 from src.engine.building_services import maintenance_open, offers_work
-from src.engine.known_places import known_place
+from src.engine.known_places import known_place, refused_for
 from src.engine.need_pull import step_travel_ticks
 from src.engine.place_tax import building_holder, tax_on
 from src.engine.serves import serves
@@ -56,8 +58,13 @@ def _can_pay_shift(state: Any, building: Any) -> bool:
     return holder is not None and can_pay(state.global_resources, holder, WAGE_GOLD - building.inventory.gold)
 
 
-def nearest_inn(state: Any, pos: Any, subject: Any) -> Optional[Any]:
-    """The inn the ``subject`` KNOWS that is nearest to ``pos``, or None. The ONE selection of "the inn": the wage's meal (`meal_position_after`) and "an inn in reach" (`inn_in_reach`, read by the way set, the hunger scorer, the
+def usable_for_meal(state: Any, subject: Any, place: KnownPlace) -> bool:
+    """True when the known inn ``place`` can be the subject's inn for a meal: not refused for a meal inside the recheck time, and inside the subject's range (owner decision D57). Read from the subject's own record."""
+    return not refused_for(place, RefusalPurpose.MEAL, int(state.tick), perception_settings()) and way_in_range(subject, place.position)
+
+
+def nearest_inn(state: Any, pos: Any, subject: Any, accept: Callable[[KnownPlace], bool]) -> Optional[Any]:
+    """The inn the ``subject`` KNOWS that passes ``accept`` and is nearest to ``pos``, or None; ``accept`` filters the candidates before the nearest is taken. The ONE selection of "the inn": the wage's meal (`meal_position_after`) and "an inn in reach" (`inn_in_reach`, read by the way set, the hunger scorer, the
     arrival and the re-point). M1 item 4 S2a (designer ruling, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the choice is among the inns in the subject's own ``SpatialMemory.known_places`` (an inn record whose last-seen sign is open),
     nearest to ``pos`` by Manhattan distance, a tie to the first in ``state.buildings`` order (the world index's own rule); a body that knows no inn gets None on every path, and there is NO whole-map selection (the subject is required). A known inn whose building no longer stands in the state
     is never reached: the walk is over ``state.buildings`` (which a worker packet carries), and the position and the sign come from the record; the number of times it filters out a known inn is a measured count
@@ -69,7 +76,7 @@ def nearest_inn(state: Any, pos: Any, subject: Any) -> Optional[Any]:
         if building.kind != "inn":
             continue
         place = known_place(subject, f"building:{building.id}")
-        if place is None or place.place_kind != "inn" or not place.seen_state.open:
+        if place is None or place.place_kind != "inn" or not place.seen_state.open or not accept(place):
             continue
         dist = abs(place.position[0] - pos[0]) + abs(place.position[1] - pos[1])
         if dist < best:
@@ -78,9 +85,8 @@ def nearest_inn(state: Any, pos: Any, subject: Any) -> Optional[Any]:
 
 
 def inn_in_reach(state: Any, entity: Any) -> Optional[Any]:
-    """The nearest inn when it lies inside the subject's range (owner decision D57), else None: a farther inn in range does not stand in for a nearer one out of it."""
-    inn = nearest_inn(state, entity.navigation.position, entity)
-    return inn if inn is not None and way_in_range(entity, inn.position) else None
+    """The nearest known inn usable for a meal (:func:`usable_for_meal`), or None: a farther inn stands in for a nearer one that is out of range or refused the body a meal."""
+    return nearest_inn(state, entity.navigation.position, entity, lambda place: usable_for_meal(state, entity, place))
 
 
 def meal_in_reach(state: Any, entity: Any) -> bool:
@@ -107,8 +113,8 @@ def shift_held(entity: Any) -> bool:
 
 
 def meal_position_after(state: Any, work_pos: Any, subject: Any) -> Optional[tuple]:
-    """Where the wage is spent: the inn nearest to the place of work among the inns the ``subject`` knows (S2a), or None when it knows none."""
-    inn = nearest_inn(state, work_pos, subject)
+    """Where the wage is spent: the inn nearest to the place of work among the known inns usable for a meal (:func:`usable_for_meal`), or None when there is none."""
+    inn = nearest_inn(state, work_pos, subject, lambda place: usable_for_meal(state, subject, place))
     return None if inn is None else (inn.position[0], inn.position[1])
 
 

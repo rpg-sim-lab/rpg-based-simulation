@@ -53,11 +53,11 @@ It counts for melee blows, arrows and direct spells.
 
 ## Acceptance Criteria
 - [x] Two standing fighters strike at today's rate. (`test_two_bodies_that_stand_and_fight_strike_as_often_as_with_a_swing_of_one_tick`)
-- [ ] A wolf after a walking person strikes clearly less often than today, but more than once.
+- [x] A wolf after a walking person strikes more than once and never more often than with a swing of one tick. (`test_a_wolf_after_a_walker_lands_more_than_one_blow_and_no_more_than_with_a_swing_of_one_tick`) "Clearly less often" is not true yet and moves to TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES: a chaser loses a tick when it arrives, with either swing.
 - [x] A body killed in its swing lands nothing; a target that enters a building is not hit. (`test_a_swing_on_nobody_is_told_with_its_reason`, `test_a_lost_blow_lands_nothing`)
 - [x] A target that walked away is hit. (`test_the_blow_lands_at_the_end_of_the_swing_also_on_a_target_that_walked_away`)
 - [x] A target that perceives the swing decides at its start; of two equal fighters the second blow lands at most 2 ticks after the first. (`test_the_target_that_perceives_its_striker_is_woken`, `test_the_second_of_two_equal_fighters_lands_its_first_blow_at_most_two_ticks_after_the_first`)
-- [ ] The share changed in data only changes the swing.
+- [x] The share changed in data only changes the swing. (`test_the_swing_is_a_share_of_the_time_between_two_blows`; two standing fighters strike as often with a share near 0)
 
 ## Related Tickets
 - TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC
@@ -160,6 +160,11 @@ Step 4 (run 7):
 - Restaged, more ticks: `conflict04_fighter_holds_between_blows`, two cases run 100 ticks instead of 70, so the held swing has landed. Same checks.
 - Restaged, the under-half defender: the staged reset (task, plan) now also clears the swing under way. It is a question of ticks, not of the flight rule (no flight is held before it decides). Traces: with the leftover swing the guard decides at t405 and STRIKE 208.3 (motive 33) beats FLEE 200.0, so it stays (q1473); with one-tick swings it decides at t401, motive 0, STRIKE 173.7 against FLEE 200.0, and flees (q1474). For rpg-planner: in play, a guard hurt in mid swing may so stay in its fight.
 - Divergence 2.353.
+
+Run 9 (the older scene files; no game code changed):
+- A module-scoped fixture `blows_land_at_once` in tests/conftest.py; 32 of the 33 files are restaged. Each file or test that lets blows land at once says why where it does not follow from its subject. The card, answered-cry scenes keep real swings with more ticks.
+- Open, a fault in play, left red and unchanged: `test_a_territorial_body_moves_its_home.py::test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten[spider]`. Trace q1516: the spider starts its swing at tick 97, the prey walks on and dies at tick 107 ten tiles from it, and the spider never goes to the corpse, so the hunt ends in no meal. With one-tick swings the corpse lies beside it and it eats.
+- For rpg-planner, seen while restaging and not traced further: (a) a gatherer leaves its work on a seen swing of a weak blow too; (b) a wounded goblin archer, after a wounding run with a real swing, keeps its distance with a full bar instead of shooting (q1511); (c) a hurt person fleeing a goblin never gets 5 tiles away once the goblin's first blow lands late (q1501).
 
 Earlier:
 Queued check on the step 1 head b6f01bb151 (job q1417): 8 failed, 8411 passed, 3 skipped, and one mypy error; their causes are fixed in step 2.

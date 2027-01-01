@@ -46,7 +46,7 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 | 18 | `interaction_routing` | The action step: stops, ends and starts the actions of all bodies from their records and requests (`TOWN-165`). |
 | 19 | — | Removed (`TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING`): gathering, looting and paid work stop, end and start in the action step of row 18. |
 | 20 | `building_sabotage` | Resolves damage to buildings and town structures (`LEG-RPG-006`). |
-| 21 | `town_resolution` | Town-territory pass: regional influence and the town-tile heal (`TOWN-147`). |
+| 21 | `town_resolution` | Town pass: counts the production roles vacated in each region. Town ground heals nobody (divergence 2.360). |
 | 22 | `town_upkeep` | A town's debts, maintenance-shift count and treasury top-ups, every `period_ticks` of game time (`world/upkeep_settings.yaml`), whatever the run profile (`TOWN-207`, `TOWN-208`, `TOWN-210`). |
 | 23 | `gold_sink` | Injects fee/tax intents on `INFLATION_SPIRAL` windows (`E33C`). |
 | 24 | `world_dynamics` | Resolves world-wide generation, respawns, and weather effects (`INFRA-001`). |

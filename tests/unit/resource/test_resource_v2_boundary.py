@@ -9,6 +9,7 @@ from src.engine.domain_logic import SimulationDomainLogic
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.strategic import ContractKind, ContractStatus
+from tests.helpers.swing import landed
 
 def make_actor(
     entity_id,
@@ -193,11 +194,11 @@ def test_combat_reward_via_intent(base_state):
     attacker = base_state.entities[1]
     target = base_state.entities[2]
 
-    updates = SimulationDomainLogic.execute_action(
+    updates = landed(SimulationDomainLogic.execute_action(
         attacker,
         payload={"action": "ATTACK", "target_id": target.id},
         context=base_state,
-    )
+    ), base_state)
 
     attacker_up = updates[attacker.id]
 

@@ -23,6 +23,7 @@ from src.core.state import (
     AuthoritativeState,
     BuildingState,
     InventoryComponent,
+    ItemStack,
     RegionState,
 )
 from src.core.strategic import (
@@ -69,6 +70,16 @@ def walking_to(entity, building_id):
     objective = ObjectiveState(id="hunger_1", kind=ObjectiveKind.REACH_LOCATION, target=str(building_id), status=ObjectiveStatus.ACTIVE)
     project = ProjectState(id="proj_hunger_1", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, score=100.0, objectives=[objective], active_objective_id=objective.id)
     return replace(entity, strategic=replace(entity.strategic, projects={project.id: project}, current_project_id=project.id))
+
+
+# TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE: the door answers one service at a time and the body's own matter (nothing to sell, not hungry) writes nothing, so a
+# body that is to be judged for work is hungry and one that is to be judged for a sale carries goods.
+def _hungry(entity):
+    return replace(entity, biological=replace(entity.biological, hunger=60.0))
+
+
+def _carrying(entity):
+    return replace(entity, inventory=replace(entity.inventory, items=[ItemStack("wood", 3)]))
 
 
 def _sign(**kw):
@@ -142,20 +153,21 @@ def test_a_refusal_survives_a_re_sight_and_only_an_arrival_clears_it():
 # --- the door: purse and pay are read on ARRIVAL -----------------------------------------------------------------------------------
 
 def test_arriving_at_a_shop_with_nothing_to_sell_or_an_employer_that_cannot_pay_is_a_refusal_with_the_tick():
-    body = _body(1, "human", 5, 5)
+    body = _hungry(_body(1, "human", 5, 5))
     poor_employer = _building(7, "inn", 6, 5, hires_for_pay=True)
     shop = _building(9, "shop", 4, 5)
     state = _state([walking_to(body, 7)], [poor_employer, shop], tick=700)
-    assert arrival_refusals(state, walking_to(body, 7)) == {("building:7", RefusalPurpose.TRADE_OR_WORK): 700}   # the door of the errand's building only
-    assert arrival_refusals(_state([walking_to(body, 9)], [poor_employer, shop], tick=700), walking_to(body, 9)) == {("building:9", RefusalPurpose.TRADE_OR_WORK): 700}   # a shop with an empty purse buys nothing
+    assert arrival_refusals(state, walking_to(body, 7)) == {("building:7", RefusalPurpose.WORK): 700}   # the door of the errand's building only
+    seller = walking_to(_carrying(body), 9)
+    assert arrival_refusals(_state([seller], [poor_employer, shop], tick=700), seller) == {("building:9", RefusalPurpose.SELL): 700}   # a shop with an empty purse buys nothing
 
 
 def test_an_employer_with_a_purse_that_covers_the_wage_is_not_a_refusal_and_clears_an_old_one():
     rich = replace(_building(7, "inn", 6, 5, hires_for_pay=True), inventory=replace(_building(7, "inn", 6, 5).inventory, gold=100))
-    body = _body(1, "human", 5, 5)
+    body = _hungry(_body(1, "human", 5, 5))
     body = walking_to(body, 7)
     state = _state([body], [rich], tick=900)
-    assert arrival_refusals(state, body) == {("building:7", RefusalPurpose.TRADE_OR_WORK): None}
+    assert arrival_refusals(state, body) == {("building:7", RefusalPurpose.WORK): None}
 
 
 def test_a_building_that_is_neither_an_employer_nor_a_shop_gets_no_verdict():
@@ -291,16 +303,16 @@ def test_the_checkpoint_refusal_row_reaches_a_known_place_of_every_class():
 def test_a_body_with_no_goods_at_a_hiring_shop_that_can_pay_is_not_refused_and_one_that_cannot_pay_is():
     """The door judges a hiring shop on BOTH ways (found by test_hunger_arrival_at_a_shop[100-True]): with nothing to sell it is refused only when it also cannot pay a wage."""
     from src.core.state import InventoryComponent
-    body = _body(1, "human", 5, 5)
+    body = _hungry(_body(1, "human", 5, 5))
     pays = _building(9, "shop", 4, 5, hires_for_pay=True, inventory=InventoryComponent(gold=100))
     body = walking_to(body, 9)
-    assert arrival_refusals(_state([body], [pays], tick=700), body) == {("building:9", RefusalPurpose.TRADE_OR_WORK): None}
+    assert arrival_refusals(_state([body], [pays], tick=700), body) == {("building:9", RefusalPurpose.WORK): None}
     broke = _building(9, "shop", 4, 5, hires_for_pay=True, inventory=InventoryComponent(gold=0))
-    assert arrival_refusals(_state([body], [broke], tick=700), body) == {("building:9", RefusalPurpose.TRADE_OR_WORK): 700}
+    assert arrival_refusals(_state([body], [broke], tick=700), body) == {("building:9", RefusalPurpose.WORK): 700}
     buys_only = _building(9, "shop", 4, 5, hires_for_pay=False, inventory=InventoryComponent(gold=100))
-    assert arrival_refusals(_state([body], [buys_only], tick=700), body) == {("building:9", RefusalPurpose.TRADE_OR_WORK): None}   # S2b-i review fix 1: a shop that buys is not refused for the body's empty hands
+    assert arrival_refusals(_state([body], [buys_only], tick=700), body) == {}   # empty hands are the body's own matter: nothing is written against the shop
     nothing_to_offer = _building(9, "shop", 4, 5, hires_for_pay=False, inventory=InventoryComponent(gold=0))
-    assert arrival_refusals(_state([body], [nothing_to_offer], tick=700), body) == {("building:9", RefusalPurpose.TRADE_OR_WORK): 700}   # no purse to buy with and no wage to pay: refused
+    assert arrival_refusals(_state([body], [nothing_to_offer], tick=700), body) == {}   # the same, whatever its purse holds
 
 
 def test_a_known_workplace_blocks_search_only_when_the_earn_step_would_open_without_the_threat(monkeypatch):
@@ -357,10 +369,10 @@ def test_a_shop_is_judged_on_the_building_not_on_the_goods_the_body_holds_right_
     assert not seller.inventory.items                                    # it sold everything
     state = _state([seller], [shop], tick=700)
     verdicts = arrival_refusals(state, seller)
-    assert verdicts == {("building:9", RefusalPurpose.TRADE_OR_WORK): None}
+    assert verdicts == {}   # nothing to sell is the body's own matter: no verdict
     known = with_known_places(seller, [_place(9, 4, 5, kind="shop", serves=("SELL",))], 8)
     known = replace(known, cognition=replace(known.cognition, memory=replace(known.cognition.memory, spatial=with_refusals(known.cognition.memory.spatial, verdicts))))
-    assert known.cognition.memory.spatial.known_places["building:9"].refusal_tick(RefusalPurpose.TRADE_OR_WORK) is None
+    assert known.cognition.memory.spatial.known_places["building:9"].refusal_tick(RefusalPurpose.SELL) is None
     assert known_sale_place(_state([known], [shop], tick=701), known).place_id == "building:9"
 
 
@@ -370,7 +382,7 @@ def test_arrived_and_judged_are_one_predicate_with_fractional_and_diagonal_posit
     from src.core.arrival import has_arrived
     from src.core.state import InventoryComponent
     shop = _building(9, "shop", 6, 6, inventory=InventoryComponent(gold=100))
-    body = walking_to(_body(1, "human", x, y), 9)
+    body = walking_to(_carrying(_body(1, "human", x, y)), 9)
     judged = bool(arrival_refusals(_state([body], [shop], tick=700), body))
     assert judged is has_arrived((x, y), tuple(shop.position))
 

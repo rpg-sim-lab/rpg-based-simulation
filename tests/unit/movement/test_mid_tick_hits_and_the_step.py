@@ -12,17 +12,12 @@ from src.core.update_models.body import TaskUpdate
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.pipeline import AuthoritativeApplyPipeline
-from tests.helpers.swing import one_tick_swings
+
+# Blows land at once: these ask what a hit of this tick does to the step, not when a swing lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 V, X, G, Y = 1, 2, 3, 4
 TARGET = (10.0, 20.0)
-
-
-@pytest.fixture(autouse=True)
-def _short_swings():
-    """These ask what a hit of this tick does to the step, not when a swing lands."""
-    with one_tick_swings():
-        yield
 
 
 def body(eid, pos, faction, hp, moving=False, style=None, evolution_points=None, attack_range=1, readiness=100.0):
