@@ -37,7 +37,8 @@ first sentence of the last closing text, its time, open asks (text, time, PR num
    `PostToolUse` runs on every tool call: it reads the one small file and returns at once unless the status is the permission prompt. Skipped:
    a payload with `agent_id`, a session that is not a roster seat, a headless worker (find the marker that `headless_runs.py` sets).
    When the record changed, start the writer detached (new session, no inherited pipes) and return.
-   `stop_advisory.py`, its test, its branch in `seat_hook.py` and the texts that name it go.
+   `stop_advisory.py`, its test, its branch in `seat_hook.py` and the texts that name it go. Its `role_of` is used by `seat_notes.py`: move it to
+   `roster.py` or another fitting module first, and keep the roster test that covers the per-ticket rule if the rule still has a user.
 3. **Writer.** One at a time per host (file lock, not waiting: a second writer leaves a mark and ends; the holder looks at the mark before it ends, so no change is
    lost). Wait 3 seconds, read all records, runs and the queue, look up the PRs of the open asks, render. If everything but the update time equals
    the last page, stop. Otherwise replace the issue body with one call. A failed call is written to a local file with its time; the next
@@ -46,6 +47,11 @@ first sentence of the last closing text, its time, open asks (text, time, PR num
    The check's answer may be kept for a day.
 4. **Page.** Sections in this order: Needs you, Seats, Workers and test queue, Could not be read, Updated. Then one fenced `json` block with the
    same data and a `schema` number. Times with the host's offset. Plain words, no session ids, no file paths.
+   Seats are grouped by domain and then role (Planner, Designer, Lead), both from the roster, not by ticket; implementer seats are left out,
+   workers stand under Workers. Fields of the JSON, as the trial page reads them: `at`, `seats` (`domain`, `role`, `busy`, `since`, `last` and
+   `ask` as [time, text] or null), `workers` (`domain`, `ticket`, `title`, `start`), `queue` (`domain`, `status`, `asked`, `started`), `prs`
+   (`n`, `title`, `domain`; open ones, without those of bots). Added here: `schema`, `host`, per seat `state` (working, idle, needs_you, closed)
+   and `reason`, and `unread` (what could not be read).
 5. **Daily report:** one line when the last write failed or is older than the newest record by more than an hour. Nothing otherwise.
 6. **Guide:** a short paragraph in `cross_session_messages.md`: what the page is, that no seat writes it by hand, and how a question is recognised
    (end the message with it).
