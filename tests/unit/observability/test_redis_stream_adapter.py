@@ -443,3 +443,24 @@ def test_a_connected_flag_cleared_from_outside_does_not_lose_the_event_in_silenc
     assert client.xadd.call_count == 1
     assert adapter.published_count == 1
     assert adapter.dropped_count == 0
+
+
+def test_an_unexpected_serialisation_error_does_not_end_the_publisher_thread(monkeypatch):
+    def explode(self, *args, **kwargs):
+        raise RuntimeError("serialiser broke")
+
+    module, client = _mock_redis()
+    with patch.dict("sys.modules", {"redis": module}):
+        adapter = RedisStreamAdapter(max_queue_size=10)
+        with monkeypatch.context() as broken:
+            broken.setattr(SimulationEvent, "model_dump_json", explode)
+            adapter.publish(make_mock_event())
+            adapter.flush()
+        adapter.publish(make_mock_event())
+        adapter.flush()
+        alive = adapter._worker_thread.is_alive()
+        adapter.close()
+
+    assert alive
+    assert (adapter.dropped_count, adapter.published_count) == (1, 1)
+    assert client.xadd.call_count == 1

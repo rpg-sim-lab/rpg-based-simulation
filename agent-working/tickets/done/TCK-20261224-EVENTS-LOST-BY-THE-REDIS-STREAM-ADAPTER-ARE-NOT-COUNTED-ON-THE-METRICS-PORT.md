@@ -83,7 +83,7 @@ Revert the PR.
 - The finished-code design-fit check is the planner's, before the merge ask.
 
 ## Test Summary
-The test plan's scoped run: 81 passed, 1 skipped. Tests 5, 7 and 8 were red against the old adapter first. `python3 -m codebase.health check` (ruff 0.17.8, complexipy 8.3.0, ast-grep 0.51.4): no new or worse blocking violation. Nothing was run against a live Redis.
+The test plan's scoped run: 81 passed, 1 skipped. Tests 5, 7 and 8 were red against the old adapter first. A later test (an unexpected serialisation error leaves the publisher thread running) was added after the planner's check, red first; 15 passed in the adapter file. `python3 -m codebase.health check` (ruff 0.17.8, complexipy 8.3.0, ast-grep 0.51.4): no new or worse blocking violation. Nothing was run against a live Redis.
 
 ## Files Changed
 - src/observability/stream/adapters.py, factory.py, publish_metrics.py (new)

@@ -240,7 +240,8 @@ class RedisStreamAdapter(EventStreamAdapter):
                 "message": event.message,
                 "payload": event.model_dump_json()
             }
-        except (AttributeError, RecursionError, TypeError, ValueError) as e:  # pydantic's serialisation error is a ValueError
+        except (ArithmeticError, AttributeError, LookupError, RuntimeError, TypeError, ValueError) as e:
+            # pydantic's serialisation error is a ValueError, RecursionError a RuntimeError. The worker has no handler of its own.
             # A broken event is not an outage.
             self._count_dropped()
             self.last_error = f"Publish failed: {e}"
