@@ -33,10 +33,10 @@ The plans of the four tickets stay the design. This page says only what they sha
 **Settled for all parts**
 - The special attack and the first skills follow the archetype a body names, also for a body whose numbers come from elsewhere (the heroes placed in towns). The comment in the world models that says otherwise is corrected.
 - A body without an archetype gets the basic rows and nothing is stored about it. A population without an archetype whose role gives a reach above 1 is refused at load.
-- The archetype's offer is asked again at a level-up, as the kind's is.
+- The archetype's offer is asked again at a level-up, as the kind's is; the skill's own requirements still hold.
 - A body keeps its archetype's own magic when its class changes, until a class row can name that too.
 - The weight a hero's class puts on a weapon's Attack in the gear choice stays as it is. Removing it is a change of its own.
-- If the weapon breaks during a swing, the blow lands with the row it began with.
+- If the weapon breaks during a swing, the blow lands with the row it began with. Run 3 puts the row's id into the swing's record; the rule is in the swing's plan.
 
 **Called from outside their module:** `normal_attack_of(entity, weapon_type=None)`, `starting_skills(offers, facts)`, `natural_offers(kind)`, and the archetype's offers.
 
