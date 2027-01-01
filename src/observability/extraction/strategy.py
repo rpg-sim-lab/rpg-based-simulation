@@ -7,7 +7,13 @@ from typing import Any, Optional
 
 from src.content.perception_settings import perception_settings
 from src.core.cognition import PLACE_ID_PREFIX, known_place, known_places_of
-from src.core.strategic import ErrandAct, GoalKind, ProjectEnd, is_live_project
+from src.core.strategic import (
+    ErrandAct,
+    GoalKind,
+    ProjectEnd,
+    ProjectStatus,
+    is_live_project,
+)
 from src.observability.events import SimulationEvent
 from src.observability.extraction.context import ExtractContext
 
@@ -142,7 +148,23 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = No
     events.extend(_strength_errand_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
     events.extend(_fact_events(eid, prior_ent, getattr(e_upd, "cognition_bundle_set", None), tick))
     events.extend(_unserved_visit_events(eid, prior_ent, e_upd, prior_state, tick))
+    events.extend(_left_land_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
     return events
+
+
+def _left_land_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
+    """left_harmful_land, once, when a walk off harmful land is completed: the land under the body takes nothing. A walk that is superseded, given up or removed says
+    nothing. Compared from the records; nothing is stored."""
+    return [
+        SimulationEvent(
+            event_type="left_harmful_land", event_category="strategy",
+            tick=tick, entity_id=eid, severity="INFO",
+            source_system="event_shapers", message="",
+            payload={"entity_id": eid, "project_id": pid, "tick": tick},
+        )
+        for pid, project, now, _prior in _errand_turns(prior_ent, strategic_upd, GoalKind.LEAVE_LAND)
+        if not now and project is not None and project.status == ProjectStatus.COMPLETED
+    ]
 
 
 #: The typed ends of a visit that the place could not serve.
@@ -242,7 +264,7 @@ def _errand_act(project: Any) -> Optional[str]:
 
 
 def _errand_turns(prior_ent: Any, strategic_upd: Any, goal: GoalKind) -> list[tuple[str, Any, bool, Any]]:
-    """(project id, record after or None, now live, record before) for each errand of ``goal`` that becomes live or stops being live. Compared from the records; nothing is stored."""
+    """(project id, record after or None, now live, record before) for each project of ``goal`` that becomes live or stops being live. Compared from the records; nothing is stored."""
     prior_projects = getattr(getattr(prior_ent, "strategic", None), "projects", None) or {}
     after = {p.id: p for p in (getattr(strategic_upd, "projects_add_or_update", None) or [])}
     after.update(dict.fromkeys(getattr(strategic_upd, "projects_remove", None) or ()))
