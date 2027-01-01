@@ -278,7 +278,6 @@ class ConcurrentExecutionAdapter:
         from src.core.protocol_validator import ProtocolValidator
         from src.core.concurrency_law import ConcurrencyLaw
         from src.core.updates import EMPTY_ENTITY_UPDATE
-        from dataclasses import replace
 
         packets: List[WorkerPacket] = []
         source_meta: Dict[str, Tuple[WorkItem, WorkerPacket]] = {}
@@ -331,6 +330,7 @@ class ConcurrentExecutionAdapter:
                         town_center=state.town_center,
                         clans=state.clans,
                         guilds=state.guilds,
+                        global_resources=state.global_resources,
                     )
                     packets.append(packet)
                     source_meta[packet_id] = (item, packet)
