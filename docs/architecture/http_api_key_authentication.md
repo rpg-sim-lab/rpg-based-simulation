@@ -135,6 +135,9 @@ walks `app.routes[i].path` / `.dependant` therefore sees none of the included ro
 without their auth dependencies. `tests/helpers/api_routes.py` is the one walker for both starlette lines, and
 `tests/api/test_all_routes_require_auth.py` calls every registered HTTP and WS route without a key and fails if
 any is reachable (it also fails if its walk misses a route the OpenAPI document lists).
+The walker uses the public `fastapi.routing.iter_route_contexts`, not a private method of the router node. From
+fastapi 0.170 a GET route also answers HEAD, behind the same auth and admission dependencies as GET (401 without a
+key; older versions answer 405); the same test file checks this for every protected GET route.
 
 `require_api_key_ws` shares `_resolve_client_id`'s lookup logic and accepts
 the same header-or-query channel as the dashboard dependency (Section 3) — a

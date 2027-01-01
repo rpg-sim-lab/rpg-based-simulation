@@ -92,3 +92,20 @@ def test_every_registered_route_rejects_an_unauthenticated_caller():
         if status != 401:
             reachable.append((method, path, status))
     assert not reachable, f"reachable without a valid API key: {reachable}"
+
+
+def test_head_on_a_protected_get_route_is_refused_without_a_key() -> None:
+    """From fastapi 0.170 a GET route also answers HEAD; before that it answers 405. Neither may skip the key."""
+    app = _app()
+    client = TestClient(app, raise_server_exceptions=False)
+    protected = sorted(
+        path for kind, method, path in _registered_routes(app)
+        if kind == "http" and method == "GET" and (method, path) not in _PUBLIC_HTTP
+    )
+    assert protected, "the walk found no protected GET route"
+    answered = []
+    for path in protected:
+        status = client.head(_concrete(path)).status_code
+        if status not in (401, 405):
+            answered.append((path, status))
+    assert not answered, f"HEAD is answered without a valid API key: {answered}"

@@ -4464,12 +4464,12 @@
      "src.api.dependencies.get_engine_manager"
     ],
     "endpoint": "stream_ws",
-    "include_in_schema": true,
+    "include_in_schema": null,
     "kind": "ws",
     "methods": [],
     "name": "stream_ws",
     "path": "/api/v1/ws",
-    "response_class": "starlette.responses.JSONResponse",
+    "response_class": null,
     "response_model": null
    },
    {
@@ -4480,12 +4480,12 @@
      "src.api.dependencies.get_engine_manager"
     ],
     "endpoint": "stream_observe_ws",
-    "include_in_schema": true,
+    "include_in_schema": null,
     "kind": "ws",
     "methods": [],
     "name": "stream_observe_ws",
     "path": "/api/v1/ws/observe",
-    "response_class": "starlette.responses.JSONResponse",
+    "response_class": null,
     "response_model": null
    },
    {
@@ -4496,12 +4496,12 @@
      "src.api.dependencies.get_engine_manager"
     ],
     "endpoint": "stream_live_events_ws",
-    "include_in_schema": true,
+    "include_in_schema": null,
     "kind": "ws",
     "methods": [],
     "name": "stream_live_events_ws",
     "path": "/api/v1/ws/observability/events",
-    "response_class": "starlette.responses.JSONResponse",
+    "response_class": null,
     "response_model": null
    },
    {
@@ -11273,12 +11273,12 @@
      "src.api.dependencies.get_engine_manager"
     ],
     "endpoint": "stream_ws",
-    "include_in_schema": true,
+    "include_in_schema": null,
     "kind": "ws",
     "methods": [],
     "name": "stream_ws",
     "path": "/api/v1/ws",
-    "response_class": "starlette.responses.JSONResponse",
+    "response_class": null,
     "response_model": null
    },
    {
@@ -11289,12 +11289,12 @@
      "src.api.dependencies.get_engine_manager"
     ],
     "endpoint": "stream_observe_ws",
-    "include_in_schema": true,
+    "include_in_schema": null,
     "kind": "ws",
     "methods": [],
     "name": "stream_observe_ws",
     "path": "/api/v1/ws/observe",
-    "response_class": "starlette.responses.JSONResponse",
+    "response_class": null,
     "response_model": null
    },
    {
@@ -11305,12 +11305,12 @@
      "src.api.dependencies.get_engine_manager"
     ],
     "endpoint": "stream_live_events_ws",
-    "include_in_schema": true,
+    "include_in_schema": null,
     "kind": "ws",
     "methods": [],
     "name": "stream_live_events_ws",
     "path": "/api/v1/ws/observability/events",
-    "response_class": "starlette.responses.JSONResponse",
+    "response_class": null,
     "response_model": null
    },
    {
