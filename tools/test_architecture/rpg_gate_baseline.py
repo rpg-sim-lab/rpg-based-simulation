@@ -276,8 +276,8 @@ def lint_baseline(doc: Any, filename: Optional[str] = None) -> List[str]:
     if not doc.get("milestone"):
         problems.append("missing milestone")
     problems.extend(_lint_provenance(doc.get("provenance"), version))
-    if "owner_ruling" in doc and _ruling_problem(doc["owner_ruling"]):
-        problems.append(_ruling_problem(doc["owner_ruling"]))
+    if "owner_ruling" in doc and (why := _ruling_problem(doc["owner_ruling"])):
+        problems.append(why)
     problems.extend(_lint_metrics(doc.get("metrics")))
     problems.extend(_lint_omitted_validity(doc.get("omitted_validity"), doc.get("metrics")))
     problems.extend(_lint_undefined_rows(doc.get("undefined_rows"), doc.get("metrics")))
@@ -382,7 +382,9 @@ def _lint_relative_floor(label: str, row: Mapping[str, Any], scope: Any) -> List
         if name in row and not _is_number(row[name]):
             out.append(f"{label}: {name} must be a number")
     if "floor_rel" in row:
-        rel, base, floor = row["floor_rel"], row.get("floor_base"), row.get("floor")
+        rel = row["floor_rel"]
+        base: Any = row.get("floor_base")
+        floor: Any = row.get("floor")
         if _is_number(rel) and not 0 < rel <= 1:
             out.append(f"{label}: floor_rel {rel} is not in (0, 1]")
         if "floor_base" not in row:
@@ -586,6 +588,7 @@ def staleness(baseline: Mapping[str, Any], now: dt.datetime, current_harness_has
         reasons.append("the current harness hash is unknown, so the baseline's cannot be verified")
     elif prov["harness_hash"] != current_harness_hash:
         reasons.append(f"harness hash differs (baseline {prov['harness_hash']}, current {current_harness_hash})")
+    wanted: Any  # a list for worlds and seeds, a number for ticks
     for name, wanted in (("worlds", list(config.worlds)), ("seeds", list(config.seeds)), ("ticks", config.ticks)):
         have = prov[name]
         if (set(have) != set(wanted)) if name != "ticks" else (have != wanted):

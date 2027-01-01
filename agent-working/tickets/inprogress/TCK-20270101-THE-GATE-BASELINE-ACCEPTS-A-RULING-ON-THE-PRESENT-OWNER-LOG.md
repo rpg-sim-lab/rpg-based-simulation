@@ -77,6 +77,7 @@ Revert the commit.
 
 ## Implementation Notes
 `APPROVAL_ISSUES` is now `APPROVAL_LOGS`, because the newest log is in another repository and has no bare number.
+- Three older type errors in the same file are mended without a change in what it does.
 
 ## Test Summary
 Not run yet.
