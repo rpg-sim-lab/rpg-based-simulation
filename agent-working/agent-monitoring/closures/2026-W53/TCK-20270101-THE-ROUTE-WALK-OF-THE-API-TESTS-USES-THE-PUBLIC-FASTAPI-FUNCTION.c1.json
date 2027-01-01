@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e05455a2b79844e90760348c1bcf64129756b183",
+  "close_ts": "2027-01-01T09:59:45Z",
+  "closure_id": "TCK-20270101-THE-ROUTE-WALK-OF-THE-API-TESTS-USES-THE-PUBLIC-FASTAPI-FUNCTION#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270101-THE-ROUTE-WALK-OF-THE-API-TESTS-USES-THE-PUBLIC-FASTAPI-FUNCTION",
+    "claude-TCK-20270101-THE-ROUTE-WALK-OF-THE-API-TESTS-USES-THE-PUBLIC-FASTAPI-FUNCTION-1798797582529"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "059eb5b1-8229-4ff5-b291-75cc2c356f99": "lead-planner"
+  },
+  "session_ids": [
+    "059eb5b1-8229-4ff5-b291-75cc2c356f99"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270101-THE-ROUTE-WALK-OF-THE-API-TESTS-USES-THE-PUBLIC-FASTAPI-FUNCTION",
+  "tier": "hotfix",
+  "writer": "hand"
+}

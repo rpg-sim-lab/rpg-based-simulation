@@ -25,6 +25,7 @@ class CreatureCardSettings:
     protected_max: int
     fresh_ticks: int
     grudge_max: float
+    heir_feeling_min: float
 
 
 _BOUND: Optional[Tuple[object, CreatureCardSettings]] = None
@@ -42,5 +43,6 @@ def creature_card_settings(catalog: Optional[Any] = None) -> CreatureCardSetting
             )
         _BOUND = (cat, CreatureCardSettings(
             cards_max=record.cards_max, protected_max=record.protected_max, fresh_ticks=record.fresh_ticks, grudge_max=record.grudge_max,
+            heir_feeling_min=record.heir_feeling_min,
         ))
     return _BOUND[1]

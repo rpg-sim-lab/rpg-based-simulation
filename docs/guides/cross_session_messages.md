@@ -69,8 +69,7 @@ the ledger. Lines live under the session state root, never in the repo.
 - **Kinds:** `status`, `question` (needs `--requires-action`), `finding`, `owner_flag`. The legal states per kind
   are in `tools/sessions/status_schema.py`.
 - **Owner flags:** `owner_flag` goes to a lead seat only, which turns it into an owner ask. Who may ask the owner
-  without one: "Who asks the owner" below. A Stop-time advisory (`tools/sessions/stop_advisory.py`) sends every seat
-  but the lead to an `owner_flag`; it does not run, and must learn the u24desktop rule before it is switched on.
+  without one: "Who asks the owner" below.
 - **Urgent:** `--urgent` needs `--urgency` (blocked_work, new_defect, data_loss_or_security, broken_shared_infra
   or real_deadline), `--severity`, `--expected-response` and `--fallback <seat>`. Nothing wakes the recipient by
   itself: `post` prints `WAKE <seat> now: <id>` and the **posting** seat sends that line with `SendMessage`. With
@@ -79,8 +78,8 @@ the ledger. Lines live under the session state root, never in the repo.
 
 ## Who asks the owner
 
-- **Host ubuntu:** the lead only. Another long-lived seat raises an `owner_flag` for it.
-- **Host u24desktop** (owner, #1093 8177211410): the domain seats ask the owner themselves, each in its own terminal.
+- **Both hosts** (owner, #1093 8177211410; ubuntu since 2027-01-01, rpg-private#2 8277887841): the domain seats ask the owner
+  themselves, each in its own terminal. "The lead" here is the lead of the seat's own host.
   - A designer asks about its domain's logic. A planner asks for its own merges, and stands in for the designer while its
     domain has none.
   - The ask is in plain words: the point first, what it changes for the owner, one question. A merge ask also says what is
@@ -94,6 +93,14 @@ the ledger. Lines live under the session state root, never in the repo.
   - The lead keeps priorities, matters between domains, hosts, cost and the working process. A seat goes to the lead first
     when a decision changes the order of work, touches another domain or contradicts an earlier decision.
   - An implementer or a worker asks its planner, not the owner.
+
+## The status page
+
+One private page shows what needs the owner, what each seat does and what waits. The seats' own hooks keep it up to
+date (`tools/sessions/seat_board.py`, writer `seat_board_post.py`); no seat writes it by hand and no seat sends a
+message for it. A question reaches the page when the turn's closing message **ends with it** (the last paragraph ends
+with `?`) or holds a `gh pr merge <n>` command. It leaves the page when the owner answers in that terminal, or when
+the PR is merged or closed; a peer message or a task notice does not close it.
 
 ## Who handles each state
 
@@ -307,7 +314,7 @@ be durable and both hosts must see it: a Remote Control message to the other lea
 over Remote Control") carries no read receipt and may not survive a `/clear`.
 
 - **Covers:** owner decisions (gameplay and design direction) and rule changes. A merge is the owner's own act, from
-  a pinned command that the host lead hands over, on u24desktop the domain planner ("Who asks the owner").
+  a pinned command that the domain planner hands over ("Who asks the owner").
 - **Citation:** `rpg-private#2 <comment id>`. A closed log keeps its form, `#1093 <comment id>`.
 - **What stays private.** The log is private and this repository is public. Files, commits, PRs and issues here give the
   citation and only what a reader needs to follow the change: not the owner's words, no costs, no quota figures.

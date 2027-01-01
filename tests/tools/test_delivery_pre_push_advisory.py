@@ -7,7 +7,6 @@ faked-output fixture cannot prove the ancestor-vs-content distinction is real.
 import io
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -20,6 +19,115 @@ def _write_ticket(root: Path, ticket_id: str) -> Path:
     path = root / f"{ticket_id}.md"
     path.write_text(f"---\nticket_id: {ticket_id}\n---\n# {ticket_id}\n", encoding="utf-8")
     return path
+
+
+# ---------------------------------------------------------------------------
+# Controls (TCK-20261116-PRE-PUSH-ADVISORY-CHECKS-THE-PUSH-TARGET): the checks look at what is pushed.
+# One repository, two worktrees: `a` holds a squash-merged branch `finished`, `b` a new branch `fresh`.
+# ---------------------------------------------------------------------------
+
+_FINISHED = "squash-merged and finished"
+_UNSURE_NOTICE = "could not tell which directory and branch"
+
+
+@pytest.fixture
+def two_worktrees(tmp_path):
+    repo, a, b = tmp_path / "repo", tmp_path / "a", tmp_path / "b"
+    _init_repo(repo)
+    _git(repo, "worktree", "add", "-q", "-b", "finished", str(a))
+    (a / "f.txt").write_text("a\nb\n")
+    _git(a, "commit", "-q", "-am", "work on the finished branch")
+    (repo / "f.txt").write_text("a\nb\n")
+    _git(repo, "commit", "-q", "-am", "squashed (#1)")
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "worktree", "add", "-q", "-b", "fresh", str(b))
+    (b / "n.txt").write_text("n\n")
+    _git(b, "add", "n.txt")
+    _git(b, "commit", "-q", "-m", "TCK-20260924-NOWHERE: new work")
+    return a, b
+
+
+def _advise(monkeypatch, capsys, cwd, command):
+    """The hook's advisory text for `command` run by a session whose own directory is `cwd`."""
+    monkeypatch.chdir(cwd)
+    payload = {"tool_input": {"command": command}, "cwd": str(cwd)}
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
+    assert hook.main() == 0
+    out = capsys.readouterr().out
+    return json.loads(out)["hookSpecificOutput"]["additionalContext"] if out else ""
+
+
+@pytest.mark.parametrize("command", [
+    "cd {b} && git push -u origin fresh",
+    "cd {b}\ngit push",
+    "git -C {b} push origin fresh",
+    "cd {b} && H=$(git rev-parse HEAD); git push origin $H:refs/heads/fresh",
+    "cd {b} && git commit --allow-empty -q -m \"$(cat <<'EOF'\nTCK-20260924-NOWHERE: it's (quoted)\nEOF\n)\" && git push 2>&1 | tail -3",
+])
+def test_control_the_incident_push_of_another_worktree_is_not_called_finished(two_worktrees, monkeypatch, capsys, command):
+    a, b = two_worktrees
+    text = _advise(monkeypatch, capsys, a, command.format(b=b))
+    assert _FINISHED not in text and _UNSURE_NOTICE not in text
+    assert "TCK-20260924-NOWHERE" in text  # the pushed worktree's own commit was checked
+
+
+@pytest.mark.parametrize("command", [
+    "cd {a} && git push",
+    "git -C {a} push origin finished",
+    "git push origin finished:refs/heads/other",
+])
+def test_control_pushing_the_finished_branch_from_elsewhere_is_reported(two_worktrees, monkeypatch, capsys, command):
+    a, b = two_worktrees
+    assert _FINISHED in _advise(monkeypatch, capsys, b, command.format(a=a))
+
+
+def test_control_a_same_directory_push_behaves_as_before(two_worktrees, monkeypatch, capsys):
+    a, b = two_worktrees
+    assert _FINISHED in _advise(monkeypatch, capsys, a, "git push")
+    assert _FINISHED not in _advise(monkeypatch, capsys, b, "git push")
+
+
+@pytest.mark.parametrize("command", [
+    'cd "$WT" && git push',
+    "git -C $WT push",
+    "bash -c 'git push'",
+    "(cd {b} && git push)",
+    "for d in x y; do git push; done",
+    "git push origin fresh finished",
+    "git push origin $H:refs/heads/x",
+    "H=abc1234; git push origin $H:refs/heads/x",
+    "git push && git -C {b} push",
+    "cd /no/such/directory && git push",
+])
+def test_control_an_undeterminable_push_says_so_once_and_guesses_nothing(two_worktrees, monkeypatch, capsys, command):
+    a, b = two_worktrees
+    text = _advise(monkeypatch, capsys, a, command.format(b=b))
+    assert text.count(_UNSURE_NOTICE) == 1 and len(text.splitlines()) == 1
+
+
+@pytest.mark.parametrize("command", [
+    "cat > note.md <<'E'\ncd /x && git push\nE",
+    'echo "cd /x && git push"',
+    "echo 'git push'",
+    "ls  # then; git push",
+    'grep -n "git commit\\|git push" file.py',
+    "git stash push -m x",
+    "git push origin --delete finished",
+    "git push origin :finished",
+    "echo 'unbalanced && git push",
+])
+def test_control_a_mention_or_a_delete_only_push_fires_nothing(two_worktrees, monkeypatch, capsys, command):
+    a, _ = two_worktrees
+    assert _advise(monkeypatch, capsys, a, command) == ""
+
+
+def test_control_a_ticket_committed_on_the_pushed_ref_is_found_when_it_is_not_checked_out(two_worktrees, monkeypatch, capsys):
+    a, b = two_worktrees
+    (b / TICKETS).mkdir(parents=True)
+    _write_ticket(b / TICKETS, "TCK-20260924-NOWHERE")
+    _git(b, "add", str(TICKETS))
+    _git(b, "commit", "-q", "-m", "TCK-20260924-NOWHERE: the ticket")
+    assert "no ticket file exists" not in _advise(monkeypatch, capsys, a, "git push origin fresh:refs/heads/fresh")
 
 
 class FakeRunner:

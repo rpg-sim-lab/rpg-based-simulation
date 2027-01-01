@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from tools.sessions.roster import Roster
+from tools.sessions.roster import Role, Roster
 
 AGENT_PREFIX = "session-"
 RESOLVED, UNRESOLVED, DISAGREE = "resolved", "unresolved", "disagree"
@@ -51,6 +51,14 @@ class Resolution:
 
 def instance_ids(role_id: str, max_sessions: int) -> tuple[str, ...]:
     return (role_id,) + tuple(f"{role_id}-{n}" for n in range(2, max_sessions + 1))
+
+
+def role_of(instance: str, roster: Roster) -> Role | None:
+    """The roster role an instance id belongs to."""
+    for role in roster.roles:
+        if instance in instance_ids(role.role, role.max_sessions):
+            return role
+    return None
 
 
 def _names(roster: Roster) -> dict[str, tuple[str, str] | None]:

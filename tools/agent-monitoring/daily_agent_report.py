@@ -45,6 +45,17 @@ def _report(record: dict, rules: numbers.Rules, with_text: bool) -> str:
     return daily_report_render.render(record, record["usual"], rules, text)
 
 
+def _with_page_line(report: str, state_root: Path) -> str:
+    """The report, with one line when the status page could not be written."""
+    try:
+        from tools.sessions import seat_board_post  # noqa: PLC0415 - the report goes out without it
+
+        line = seat_board_post.health_line(state_root)
+    except Exception as exc:  # noqa: BLE001
+        line = f"Status page: its state could not be read ({type(exc).__name__})."
+    return f"{report.rstrip()}\n\n{line}\n" if line else report
+
+
 def _post(day: dt.date, rules: numbers.Rules, state_root: Path, with_text: bool) -> None:
     """Checks the target and the day's marker first, so that nothing is counted or written in vain."""
     repo, issue = posting.checked_target(state_root, rules, numbers.run_gh)
@@ -53,7 +64,7 @@ def _post(day: dt.date, rules: numbers.Rules, state_root: Path, with_text: bool)
         return
     record = numbers.build_day(day, rules, _sources(rules, state_root))
     report = daily_report_render.fit(_report(record, rules, with_text), _COMMENT_LIMIT)
-    posting.post(repo, issue, report, numbers.gh_once)
+    posting.post(repo, issue, _with_page_line(report, state_root), numbers.gh_once)
     print(f"posted: {day.isoformat()}")
 
 
@@ -96,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.numbers:
         print(json.dumps(record, indent=2))
     else:
-        print(_report(record, rules, not args.no_text), end="")
+        print(_with_page_line(_report(record, rules, not args.no_text), state_root), end="")
     return 0
 
 

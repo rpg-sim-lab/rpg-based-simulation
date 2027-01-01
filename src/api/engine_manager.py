@@ -16,6 +16,8 @@ from src.api.death_tally import DeathTally
 from src.api.read_model_cache import ReadModelCache
 from src.observability.live.chronicle_store import ChronicleDayStore, DeathLookup
 from src.observability.lifecycle_payloads import death_cause_name
+from src.observability.stream.factory import peek_event_stream_adapter
+from src.observability.stream.publish_metrics import StreamPublishCollector
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 
@@ -63,6 +65,7 @@ class V2EngineManager:
         self._metrics_registry = CollectorRegistry()
         self._metrics_collector = PrometheusMetricsCollector(self)
         self._metrics_registry.register(self._metrics_collector)
+        self._metrics_registry.register(StreamPublishCollector(peek_event_stream_adapter))
         self._metrics_port: Optional[MetricsPort] = None
         self._http_metrics = HttpRequestMetrics(self._metrics_registry)
         self._errors_total = 0

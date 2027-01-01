@@ -6,7 +6,9 @@ The registry the manager holds is served on the internal port without auth, whil
 from __future__ import annotations
 
 import hashlib
+import sys
 import urllib.request
+from unittest.mock import MagicMock
 
 from fastapi.testclient import TestClient
 
@@ -14,6 +16,9 @@ from src.api.dependencies import get_engine_manager
 from src.api.metrics_port import METRICS_PORT_ENV
 from src.api.server import create_v2_app
 from src.config.profiles import PROD_SMALL
+from src.observability.events import SimulationEvent
+from src.observability.stream import factory
+from src.observability.stream.adapters import RedisStreamAdapter
 
 KEY = "metrics-port-probe"
 
@@ -50,3 +55,28 @@ def test_the_api_app_mounts_no_route_for_the_internal_port_and_it_is_released_at
     else:
         released = False
     assert released, "the internal metrics port is still serving after the app shut down"
+
+
+def test_events_the_stream_adapter_loses_are_counted_on_the_engine_registry(monkeypatch):
+    redis_client = MagicMock()
+    redis_client.ping.side_effect = Exception("Redis unreachable")
+    redis_module = MagicMock()
+    redis_module.from_url.return_value = redis_client
+    monkeypatch.setitem(sys.modules, "redis", redis_module)
+    monkeypatch.setenv(METRICS_PORT_ENV, "0")
+    app = _app()
+    with TestClient(app):
+        manager = get_engine_manager()
+        adapter = RedisStreamAdapter(max_queue_size=100)
+        monkeypatch.setattr(factory, "_adapter", adapter)  # monkeypatch restores the singleton
+        for _ in range(5):
+            adapter.publish(SimulationEvent(event_type="test", event_category="movement", severity="INFO",
+                                            source_system="test_system", message="m", tick=1))
+        adapter.flush()
+        with urllib.request.urlopen(f"http://127.0.0.1:{manager.metrics_port.port}/metrics", timeout=5) as response:
+            internal = response.read().decode()
+        adapter.close()
+
+    assert "sim_stream_events_published_total 0.0" in internal
+    assert manager.metrics_registry.get_sample_value("sim_stream_events_dropped_total") >= 5
+    assert "sim_stream_events_dropped_total" in internal

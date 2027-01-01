@@ -2,8 +2,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Dict, List, Optional
 from dataclasses import replace
 from src.ai.job_eligibility import may_take_open_job
+from src.content.creature_card_settings import creature_card_settings
 from src.content.open_job import open_job_of
-from src.core.creature_cards import cards_of
+from src.core.creature_cards import card_of, cards_of
 from src.core.updates import StateUpdate, EntityUpdate, LifecycleUpdate, InventoryUpdate, IdentityUpdate
 from src.core.update_models.combat import CombatUpdate
 from src.core.update_models.strategic import StrategicUpdate
@@ -189,11 +190,17 @@ class LifecycleSystem:
         return DeathRecord(cause=cause, tick=state.tick, last_attacker_id=attacker, hazard_kind=hazard_kind)
 
     @staticmethod
+    def _on_bad_terms(deceased: EntityState, creature_id: int) -> bool:
+        """Whether the dead body held a feeling below `heir_feeling_min` about the creature, which then never inherits (divergence 2.359). No card, or no feeling, is not bad terms."""
+        feeling = card_of(deceased.social, creature_id).feeling
+        return feeling is not None and feeling < creature_card_settings().heir_feeling_min
+
+    @staticmethod
     def _select_default_heir(state: AuthoritativeState, deceased: EntityState) -> Optional[int]:
         candidates = []
         for card in cards_of(deceased.social):
             target_id = card.subject_id
-            if card.feeling is None or target_id == deceased.id:
+            if card.feeling is None or target_id == deceased.id or LifecycleSystem._on_bad_terms(deceased, target_id):
                 continue
             candidate = state.entities.get(target_id)
             if candidate is None or not candidate.lifecycle.active:
@@ -242,7 +249,7 @@ class LifecycleSystem:
         
         # Process Succession / Heirlooms
         heir_id = entity.lifecycle.heir_entity_id
-        if heir_id is None:
+        if heir_id is None or LifecycleSystem._on_bad_terms(entity, heir_id):  # a named heir on bad terms counts as not named
             heir_id = LifecycleSystem._select_default_heir(state, entity)
             if heir_id is not None:
                 life_upd2 = refined_entity_updates[entity.id].lifecycle or LifecycleUpdate()

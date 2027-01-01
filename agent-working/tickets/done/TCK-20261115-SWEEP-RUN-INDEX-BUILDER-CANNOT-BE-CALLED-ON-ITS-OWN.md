@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P2
 audience: agent
 ticket_id: TCK-20261115-SWEEP-RUN-INDEX-BUILDER-CANNOT-BE-CALLED-ON-ITS-OWN
-phase: open
+phase: done
 date: 2026-11-15
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The sweep's run-index builder is inline in ScenarioSweeper.run_sweep, so "the index survives a freshly corrupted run" can no longer be tested
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ refactor
 
 ## Priority
 P3
+
+## Route
+R1
+
+## Estimate
+files 3; src under 250 lines (a move); layers 1
 
 ## Request Summary
 Found by platform-implementer during the world farm (TCK-20261115-WORLD-FARM-RUNS-WORLDS-SIDE-BY-SIDE-WITHOUT-CLASHING, follow-up 13590ffe0); handed to rpg by platform-planner, 2026-11-15. The index builder is inline in `ScenarioSweeper.run_sweep` (src/observability/sweeper.py, about l.281-335). tests/unit/observability/test_run_index_builder.py's second step re-ran the same sweep id to regenerate the index after corrupting one run. The world farm now refuses a reused id, so that step asserts the refusal instead, and the check that the index builder survives a freshly corrupted run is lost. The farm ticket carries it as a limits line.
@@ -48,22 +54,36 @@ TCK-20261115-WORLD-FARM-RUNS-WORLDS-SIDE-BY-SIDE-WITHOUT-CLASHING (limits line).
 docs/simulation/lab_contract.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261115-SWEEP-RUN-INDEX-BUILDER-CANNOT-BE-CALLED-ON-ITS-OWN/ (plan.md, test_plan.md)
 
 ## Related Code Areas
 src/observability/sweeper.py; tests/unit/observability/test_run_index_builder.py
 
 ## Assumptions / Open Questions
-Lands after the world farm merges.
+- The world farm is on main (#926, checked 2027-01-01). rpg-planner: free for platform (2027-01-01).
+
+## Durable state, lifecycle and clocks
+None. The same two files are written at the same point of a sweep.
+
+## Problem
+The index builder was inline in run_sweep. Since a used sweep id is refused, no test could check that the index survives a freshly corrupted run.
+
+## Approach
+Move the block into a function that needs only the sweep's manifest; run_sweep calls it.
+
+## Revert Path
+Revert the commit.
 
 ## Implementation Notes
-Small: one extraction plus one test. Unscheduled; dispatch needs a go.
+`build_sweep_index(manifest, base_dir)` in `src/observability/reporting/sweep_index.py`; `run_sweep` calls it. A file that cannot be read is now logged with a warning; the old code skipped it in silence. Dispatched by platform-planner on 2027-01-01.
 
 ## Test Summary
-(not started)
+The test plan's scoped run and the inventory check: 27 passed. Before and after: one sweep of 3 seeds run with the old `sweeper.py` (from git), then the new builder on the same folder; `run_index.jsonl` and `sweep_summary.json` are byte-identical. The first saved copies were lost because a later pytest `--basetemp` was their parent folder, so the comparison was redone from the old code in git.
+After the PR review: a run id named twice gets two records again, and a file nested too deeply to parse is skipped again (both tests red first). test_run_index_builder.py and test_scenario_sweeper.py: 13 passed. Code-health check OK (report-only rows only); wall-clock inventory matches.
 
 ## Files Changed
-(not started)
+- src/observability/reporting/sweep_index.py (new), src/observability/sweeper.py
+- tests/unit/observability/test_run_index_builder.py
 
 ## Completion Summary
-(not started)
+The sweep's run index can be built on an existing sweep folder, and the check that it survives a freshly corrupted run is back.

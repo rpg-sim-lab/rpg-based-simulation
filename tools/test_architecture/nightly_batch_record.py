@@ -9,7 +9,7 @@ from __future__ import annotations
 import gzip
 import json
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional
 
 from tools.test_architecture import nightly_batch_activity as activity
 
@@ -86,7 +86,13 @@ def _new_sum() -> Optional[activity.Activity]:
     except Exception:  # noqa: BLE001 - without the price the rest of the block is still kept
         bed_price = None
     try:
-        return activity.Activity(activity.load_settings(), bed_price)
+        from src.core.calendar import is_night as game_is_night  # noqa: PLC0415 - as the price above
+
+        is_night: Optional[Callable[[int], bool]] = game_is_night
+    except Exception:  # noqa: BLE001 - without the calendar the rest of the block is still kept
+        is_night = None
+    try:
+        return activity.Activity(activity.load_settings(), bed_price, is_night)
     except Exception:  # noqa: BLE001 - a bad settings file must not lose the record
         return None
 
