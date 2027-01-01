@@ -112,6 +112,9 @@ Revert the PR that lands it.
 - `search_docs` failed in this run (its lock file is on a read-only file system), so the context scan used file reads and grep.
 
 ## Test Summary
+- Queued check q1448 on 2e5f74b0d9: tests 338 passed, mypy passed. Paths: the new scene, `test_a_child_takes_after_a_parent.py`, the corpus test file, `test_slow_regression_report.py` and `tests/static`.
+- The first run (q1447, on 348e953aa2) passed the same 338 tests and failed mypy on four typing errors in the new file; they are fixed.
+- ruff passed on the changed test files.
 ## Files Changed
 - `tests/mechanic_scenarios/test_a_staged_pair_conceives_and_bears_young.py` (new)
 - `tests/simulation_quality/test_reproduction_cohort_seeding_corpus.py` (old birth test removed)
