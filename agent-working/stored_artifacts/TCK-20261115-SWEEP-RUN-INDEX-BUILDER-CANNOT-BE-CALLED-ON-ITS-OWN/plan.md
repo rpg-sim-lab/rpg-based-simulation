@@ -18,8 +18,11 @@ Source read at 14ed16c06. The world farm this waited for is on main (#926).
 
 ## Same behaviour
 - Index format, field values, run order, and the best and worst run tie-breaks are unchanged. `artifact_path` stays absolute.
-- A missing or unreadable file falls back exactly as now, including that a broken `anomalies.json` keeps the counts read before the bad element.
-- Catch the narrow errors a bad file gives (`OSError`, `ValueError`, and the wrong-shape case), not `Exception: pass`: a new file gets no code-health exceptions. If a narrow catch would change a result, keep the result and say so.
+- Missing and unreadable are not the same, so no shared "load or None" helper. For a COMPLETED or ANALYZED run a missing report gives health 100.0 and an unreadable one gives 0.0.
+- A broken `anomalies.json` keeps the counts read before the bad element and ignores the rest.
+- Around the file reads only, catch `OSError`, `ValueError`, `AttributeError` (a list where a dict is expected) and `TypeError` (`null`, a number, an unhashable `rule_id`), not `Exception: pass`: a new file gets no code-health exceptions.
+- An explicit `null` for `ticks_completed` or `health_score` fails `RunIndexRecord` validation, and the sweep then writes no index and logs the error. Keep that.
+- The in-function import stays inside the `try`, so an import failure is still logged and not raised.
 - The world farm's refusal and the index format are not touched.
 
 ## Key, lifecycle and seams
@@ -30,3 +33,6 @@ AC 1: change 1 and test 2. AC 2: test 1. AC 3: the scoped run.
 
 ## Revert
 Revert the commit.
+
+## Review (2027-01-01)
+Rule review: APPROVED_WITH_NOTES; its five notes are in the text above and in test_plan.md. No design-fit review: no new record, mechanism or domain seam.

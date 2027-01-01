@@ -31,11 +31,17 @@ Source read at 14ed16c06; nothing was run except the import check in "Facts".
 4. `src/observability/stream/adapters.py`:
    - Every `dropped_count += 1` happens under `_queue_lock`. `publish` already holds it in its full-queue branch; the lock is not reentrant, so take it only at the sites that do not.
    - New constructor parameter `offline_warning_interval_s: float = 60.0`.
-   - Outage log state, touched only by `__init__` and the worker thread: outage start (monotonic, None when healthy), time of the last line, dropped count at the last line, dropped count at the last successful send.
-   - A failed connect, a missing redis library and a failed `xadd` all go through one helper. First failure: one WARNING with the cause. Later failures: one WARNING per interval with the number lost since the last line and in the outage. Nothing else is logged per attempt; this replaces the three log calls of today.
-   - Recovery is the first successful `xadd`, not a successful ping. Redis can answer a ping and refuse the write (out of memory, read-only), and then a line per event would come back. One WARNING: the outage length and the total lost = `dropped_count` now minus `dropped_count` at the last successful send.
+   - Outage log state, touched only by `__init__` and the worker thread. Order at every failure: count the event first (under `_queue_lock`), release the lock, then call the log helper. The connect in `__init__` counts nothing.
+   - A failed connect, a missing redis library and a failed `xadd` are outage failures and go through the one helper. Nothing else is logged per attempt; this replaces the three log calls of today.
+   - At most one "offline" WARNING per interval, whether it opens an outage or repeats: the cause, the number lost since the last line, and the number lost in the outage.
+   - Recovery is the first successful `xadd`, not a successful ping. Redis can answer a ping and refuse the write (out of memory, read-only), and then a line per event would come back. One WARNING with the outage length and the total lost, only if this outage had an "offline" line. That bounds a connection that flaps: an outage that opens and closes inside the interval logs nothing, and its losses are carried into the next line.
+   - Total lost: at each successful send, if an outage was open, add `dropped_count` minus its value at the previous successful send to the carried number; then store the new value. So full-queue drops during the first blocked send count, and full-queue drops made while Redis was healthy do not.
+   - The worker acts on the result of `_connect()` and a local reference to the client. Today it reads `_connected` again after connecting, and `health()` on another thread can set it False in between: the event is then lost with no line.
+   - Build the payload before the `xadd`. An event that cannot be serialised is counted and logged on its own, at most once per interval, and is not an outage.
    - `health()` keeps its keys and values.
 5. Docs: `docs/observability/prometheus_metrics.md` gets the two rows and says that they are read from the adapter at scrape time, not from the tick snapshot. `docs/runbooks/redis-down.md`: check 3 and "What is lost" name `increase(sim_stream_events_dropped_total[15m])` and the recovery line.
+
+6. `docs/performance/wall_clock_inventory.{md,json}`: regenerate with their tool, never by hand; the new clock reads make them stale and `tests/tools/test_perf_inventories_committed_in_sync.py` fails otherwise.
 
 ## Scope guards
 - No alert rule, no dashboard, no replay, no change to the eviction policy.
@@ -48,7 +54,10 @@ Source read at 14ed16c06; nothing was run except the import check in "Facts".
 - Seams called from outside their module: `peek_event_stream_adapter() -> Optional[EventStreamAdapter]`; `StreamPublishCollector(adapter_source)` with `collect() -> Iterator[Metric]`.
 
 ## Acceptance criteria map
-AC 1: changes 1 to 3, tests 1 to 4. AC 2: change 4, tests 5 to 8. AC 3: change 2, test 9.
+AC 1: changes 1 to 3, tests 1 to 4. AC 2: change 4, tests 5 to 8 and 11 to 13. AC 3: change 2, test 9.
 
 ## Revert
 Revert the commit. No stored data.
+
+## Reviews (2027-01-01)
+Design-fit: FIT. Rule review: APPROVED_WITH_NOTES; its seven notes are in the text above and in test_plan.md.
