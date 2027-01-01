@@ -6,6 +6,7 @@ import time
 from src.perf.scenarios import build_metropolis_state
 from src.perf.governance_scenarios import build_governance_state
 from src.engine.kernel import Kernel
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from src.config.profiles import PROD_DEFAULT
 from src.platform.rng import DeterministicRNG
 from src.engine.cadence import SystemCadence
@@ -24,7 +25,8 @@ def profile_governance():
         profile,
         state,
         DeterministicRNG(42),
-        flags={"audit_mode": False, "no_frame_pacing": True, "no_replay": True, "force_full_scan": True}
+        flags={"audit_mode": False, "no_frame_pacing": True, "no_replay": True, "force_full_scan": True},
+        run_observers=STANDARD_RUN_OBSERVERS,
     )
     
     print("Starting profile...")

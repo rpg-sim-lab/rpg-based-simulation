@@ -23,7 +23,7 @@ def _ev(tick: int, severity: str, event_type: str = "test_event") -> SimulationE
 
 
 def _recorder(run_dir: str, max_events: int, quality=None) -> EventRecorder:
-    recorder = EventRecorder(run_dir=run_dir, max_events=max_events, enabled=True, quality_fn=quality)
+    recorder = EventRecorder(run_dir=run_dir, max_events=max_events, enabled=True, envelope_fns=(quality,) if quality else ())
     recorder.queue.max_size = 100_000  # the queue is not under test here: only the in-memory buffer is small
     return recorder
 

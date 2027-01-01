@@ -21,6 +21,7 @@ from src.platform.rng import DeterministicRNG
 from src.perf.scenarios import SCENARIO_BUILDERS
 from src.api.read_model_cache import ReadModelCache
 from src.engine.checkpoint import PROOF_DIGEST_SCHEME
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from src.perf.benchmark_record import (
     BenchmarkRecord,
     GateTier,
@@ -216,7 +217,7 @@ class LongRunStabilityHarness:
             effective_flags.update(flags)
             
         rng = DeterministicRNG(seed)
-        kernel = Kernel(self._profile, initial_state, rng, flags=effective_flags)
+        kernel = Kernel(self._profile, initial_state, rng, flags=effective_flags, run_observers=STANDARD_RUN_OBSERVERS)
         read_cache = ReadModelCache()
         
         with _shut_down_on_raise(kernel):
@@ -424,7 +425,7 @@ class LongRunStabilityHarness:
         
         # Run 1
         state1 = builder(entity_count=entity_count, seed=seed)
-        kernel1 = Kernel(self._profile, state1, DeterministicRNG(seed), flags=effective_flags)
+        kernel1 = Kernel(self._profile, state1, DeterministicRNG(seed), flags=effective_flags, run_observers=STANDARD_RUN_OBSERVERS)
         with _shut_down_on_raise(kernel1):
             for _ in range(total_ticks):
                 kernel1.tick_once()
@@ -432,7 +433,7 @@ class LongRunStabilityHarness:
         
         # Run 2
         state2 = builder(entity_count=entity_count, seed=seed)
-        kernel2 = Kernel(self._profile, state2, DeterministicRNG(seed), flags=effective_flags)
+        kernel2 = Kernel(self._profile, state2, DeterministicRNG(seed), flags=effective_flags, run_observers=STANDARD_RUN_OBSERVERS)
         with _shut_down_on_raise(kernel2):
             for _ in range(total_ticks):
                 kernel2.tick_once()
