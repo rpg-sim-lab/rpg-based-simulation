@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20270101-THE-CHECK-KIT-RUNS-ITS-TESTS-IN-TWO-PROCESSES
-phase: open
+phase: done
 date: 2027-01-01
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Test checks on the shared machine run in two processes and take about half the time
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -46,10 +46,10 @@ testing-planner, 2027-01-01, from a measurement of the host queue: one job runs 
 - Installing the kit on the host: agent-working-planner-u24 does it after the merge.
 
 ## Acceptance Criteria
-- [ ] The kit's tests run in two processes, a measurement in one.
-- [ ] A step stopped for memory gives a failed job whose last line says `OUT OF MEMORY`.
-- [ ] `MEM_WANT` takes only `3G`, and a planner other than rpg-planner is refused.
-- [ ] One queue job with this kit ends with the counts of the same tests on one process.
+- [x] The kit's tests run in two processes, a measurement in one.
+- [x] A step stopped for memory gives a failed job whose last line says `OUT OF MEMORY`.
+- [x] `MEM_WANT` takes only `3G`, and a planner other than rpg-planner is refused.
+- [x] One queue job with this kit ends with the counts of the same tests on one process.
 
 ## Related Tickets
 TCK-20261226-WORKER-CHECKS-IN-ANY-FOLDER-AND-A-FIX-RUN-ON-A-CLOSED-TICKET (the kit).
@@ -83,6 +83,8 @@ Revert the commit and install the kit again.
 - The reader of kits (`classify.py`) refused every variable memory limit. It now reads one, `${MEM_WANT:-2G}`, as its default, because `approve.py` sends every job asked with a `MEM_WANT` value to rpg-planner.
 
 ## Test Summary
+Host queue job q1522 on 3ddf300204, run with the new kit itself: 480 passed, mypy passed on `approve.py` and `classify.py`. The tests of the kit, the approval and the reader: 208 passed.
+Trials: q1460 (one process) and q1479 (two), same commit and paths: 1,259 s and 701 s, both 8,984 passed and 4 skipped; peak memory 2,256 MB for both processes together. Running out of memory was tried by hand at 60 MB and with a stand-in for `systemd-run`, not in a real queue job.
 
 ## Files Changed
 - `tools/sessions/host_queue/worker_check_kit.sh`
@@ -93,3 +95,4 @@ Revert the commit and install the kit again.
 - `docs/guides/host_queue.md`
 
 ## Completion Summary
+Test checks in the host queue run in two processes. The live copy on the host changes only after the merge.
