@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: [determinism]
 ---
@@ -15,7 +15,7 @@ tags: [determinism]
 Ground in a town no longer heals whoever stands on it
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -62,7 +62,7 @@ Found while reading TCK-20261225-A-SINGLE-ENEMY-KILLS-A-WHOLE-TOWN-ONE-PERSON-AT
 - docs/world_rules/life-body/survival-needs.md (discloses the town tile for milestone 3)
 
 ## Related Stored Artifacts
-None yet.
+- agent-working/stored_artifacts/TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT/
 
 ## Related Code Areas
 - src/engine/town_resolution.py, src/core/dirty.py, src/engine/natural_healing.py
@@ -98,8 +98,20 @@ Seen on 889ede1ff before the deletion (`tests/mechanic_scenarios/test_town_groun
 | at 75 HP, awake | +25 (to full) | +12 | +2 |
 | at 40 HP, resting | +60 (to full; rests 58 ticks) | +14 (rests 182 ticks) | +4 (rests 182 ticks) |
 
+Decided: the town part of `src/core/dirty.py` served only this heal and is gone; the town phase keeps its count of vacated production roles and changes no body. No pin moved.
+Changed old tests, all by divergence 2.360: the file of the starving line on a town tile is deleted with the heal it tested; the town row leaves `test_losses_settle_before_heals.py`, with its writer in the closed list; one docstring. The hunger step that file also covered has its own test in `test_biological_needs.py`.
+The build run ended at its time limit while it waited for the integration tests; its code was finished and committed. The planner added the hunger step test and merged main.
+
 ## Test Summary
+- The new scene: 16 rows, all red before the deletion, all green after it.
+- All of tests/unit: 8935 passed, 1 skipped (on 9384bf726). tests/architecture, tests/unit/docs and the hunger step test after the merge of main: 438 passed, 2 skipped.
+- Integration, certification and the other long groups: by the CI of the PR, not here. No whole world was run.
 
 ## Files Changed
+- src/engine/town_resolution.py, src/core/dirty.py (the heal and its candidate list go); src/engine/phase_graph.py, src/engine/access_audit/declarations.py (what the phase writes); src/engine/biological_needs.py, src/engine/pipeline_phases/hardening.py (wording)
+- tests/mechanic_scenarios/test_town_ground_heals_nobody.py (new), tests/unit/engine/test_biological_needs.py, tests/unit/engine/test_losses_settle_before_heals.py, tests/integration/world/test_town_upkeep_speed.py, tests/architecture/tuning_literal_allowlist.yaml; tests/unit/engine/test_town_heal_starvation_line.py (deleted)
+- tests/mechanic_scenarios/test_a_heal_does_not_save_a_body_the_tick_kills.py: its heal was the town's; it is now a paid inn bed, and the second kind is a goblin because a wolf uses no inn. tests/unit/engine/test_near_death_hardening_hit_gate.py: names only
+- Mechanics Bible 01 and 04 (04 still said that wounds heal only in a town, at an inn or by a level-up), the pipeline page, world rules, roadmap, divergence 2.360, parity PROG-131, PROG-138, COMB-364
 
 ## Completion Summary
+A hurt body gains on town ground exactly what it gains outside: natural healing, twice as fast at rest. Friend or enemy makes no difference, nor does the run profile. Fights in towns end sooner and hurt townspeople stay hurt longer; the effect on deaths is unknown.

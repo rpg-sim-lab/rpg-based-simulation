@@ -83,7 +83,7 @@ def test_apply_path_accumulates_per_kind(catalog):
 
 
 @pytest.mark.parametrize("hunger, cadence, after", [(0.0, 1, 0.05), (50.0, 4, 50.2), (99.99, 1, 100.0), (100.0, 4, 100.0)])
-def test_one_accrual_step_adds_the_kinds_rate_for_each_tick_and_stops_at_100(catalog, hunger: float, cadence: int, after: float) -> None:
+def test_one_accrual_step_adds_the_kinds_rate_for_each_tick_and_stops_at_100(catalog: object, hunger: float, cadence: int, after: float) -> None:
     """A person's 0.05 per tick, over as many ticks as one step covers."""
     body = _entity(species_id="human")
     hungry = replace(body, biological=replace(body.biological, hunger=hunger))
