@@ -286,7 +286,7 @@ def _schema_error_text(family: str, item: dict, err: Exception) -> str:
         raise WalkTicksError(f"species {item.get('id')!r} declares no usable walk_ticks (ticks it takes to walk one plain tile, above 0): {item.get('walk_ticks')!r}") from err
     if family == "entities.entity_archetypes" and item.get("defend_weight") is None:
         raise DefendWeightError(f"entity archetype {item.get('id')!r} declares no defend_weight (write 0.0 for one that never answers)") from err
-    return str(err)
+    return f"row {item.get('id')!r}: {err}"
 
 
 from src.content.sense_resolution import species_sense_profile
