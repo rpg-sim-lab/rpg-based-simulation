@@ -191,8 +191,8 @@ Catalog has found.
   - The inn keeps its worth: a paid rest heals at once. These rates are placeholders (decision
     33); rates per kind come with milestone 1's body properties.
   - It lands before the milestone 0 gate's baseline, because wounded subjects that never heal
-    distort its deaths. **Disclosed for milestone 3:** healing by standing on a town tile (1 HP a
-    tick, unpaid) is healing given free by place, against "nothing free".
+    distort its deaths. Healing by standing on a town tile (unpaid, given free by
+    place, against "nothing free") was disclosed here; it is gone (divergence 2.360).
   - **SUPPORTED since #536 (2.116, healing; 2.118, the health cap):** an awake body gains 1 HP
     per period and a resting one twice as fast; nothing heals at or past the starving line; a
     weakened body heals at half speed, the worse stage deciding; bodies of different size are

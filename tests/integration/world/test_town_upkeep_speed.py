@@ -1,4 +1,4 @@
-"""Debts and upkeep run on the same ticks whatever the profile's town cadence; the heal stays on the town passes."""
+"""Debts and upkeep run on the same ticks whatever the profile's town cadence."""
 from dataclasses import replace
 
 import pytest
