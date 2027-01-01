@@ -15,7 +15,7 @@ tags: []
 The daily world report shows the power score
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -63,14 +63,14 @@ Pass or fail, an alarm, a share of the stability score, a change of stats or dec
 None.
 
 ## Related Stored Artifacts
-None yet.
+- agent-working/stored_artifacts/TCK-20261231-THE-DAILY-REPORT-SHOWS-THE-POWER-SCORE/
 
 ## Related Code Areas
 `tools/test_architecture/daily_report_*.py` (testing), `tools/rpg_measure/power_score` (rpg)
 
 ## Assumptions / Open Questions
 - The report belongs to testing-planner, who decides who builds it and when.
-- Open for its plan: where the end stats for table 3 come from, and whether a fight's end and its helpers can be read from the present events.
+- Settled in the plan: the end stats come from the run's final state; a fight's end and its helpers are read from the cause record's blows and deaths.
 - The start event exists only for a first hit on a body at full health.
 
 ## Problem
