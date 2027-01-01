@@ -91,6 +91,31 @@ Revert the PR.
 ## Implementation Notes
 The paths of the bodies are kept on the ubuntu host with rpg-planner-ubuntu.
 
+### Step 2, first half: every goal pays for the land it needs (2027-01-01)
+Decided:
+- `engine/land_cost.py` (`land_cost`, the rows), `ai/goals/land_price.py` (`price_land`), one call in `_rank_tier5_candidates`. Rows per goal kind in `hazard_settings.yaml`.
+- "Sees" = within 10 tiles on each axis (`DEFAULT_RADIUS`), the same by day and night.
+- Ticks left of a running act: the current project's kind is the goal's and the goal's target id is the action record's target number.
+- The part of a score a pressing need added (`escalation`) is cut only once the rest is gone.
+- A new node is timed by its own `required_ticks`; a held one by the content row of the kind the body remembers, so no new true-map lookup is needed.
+- A route that names a node is priced where the body remembers it (`GoalScore.land_pos`; nothing walks to it).
+- The trace has `land_price`, keeps a goal priced to 0 listed, and keeps schema version 1.
+
+Tried and failed: reading the node from the true map (the allowlist guard refused it, rightly).
+
+Left: `leave_land` and its rows; docs (ch04, ch05, trace contract) and closing.
+
+Open:
+- `better_gear` by buying ends on arrival but pays the row's 300 ticks (the plan's table says way and stay).
+- A hunt step pays the hunger row's 10 ticks; an ask pays no stay; a look pays its whole ticks while it runs.
+- Finding, not fixed: `test_near_wild_is_survivable_deep_wild_is_not.py::test_control_arm_the_worker_that_stays_in_the_deep_forest_dies_of_it_within_the_computed_time`
+  fails (the worker is alive at tick 1000 with 37 health). By arithmetic it is the tolerance of TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE: the test
+  computes 640 ticks at a share of 1; at 0.5 the human needs about 1370, over the window of 1000. Not confirmed by a run without the price.
+
+Moved world pins: none seen; world runs and measurements were not run.
+
+Changed old tests: `test_mechanism_registry_completeness_check.py`, unbound files 298 -> 300 (the two new src files; rpg-planner binds).
+
 ## Test Summary
 
 ## Files Changed
