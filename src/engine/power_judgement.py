@@ -5,7 +5,7 @@ Both sides count company by the same data numbers and the same nearness (``_near
 This module imports neither ``appraisal``, ``tactical_threat`` nor ``hostility``: they call it.
 
 The band of the other body is its own true band only when the observer is clever enough (kind wits medium or large) and either has a recorded fight
-outcome against that body (FOUGHT) or perceives it now and already holds a memory entry for it (OBSERVED). Otherwise it is what the observer believes
+outcome against that body (FOUGHT), or already holds a memory entry for it and perceives it now or was just hit by it (OBSERVED). Otherwise it is what the observer believes
 about the other's kind (KIND_BELIEF). Limit: OBSERVED does not require the entry to be older than this tick; a typed first-seen record is later work.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ from src.engine.body_verdicts import (
     relation_context,
     source_identity,
 )
-from src.engine.observed_acts import drew_away
+from src.engine.observed_acts import attacked_me_recently, drew_away
 from src.engine.perceived_neighbours import UncappedPerceived, uncapped_perceived
 from src.engine.tile_distance import manhattan_tile_distance
 
@@ -59,7 +59,7 @@ def judge_power(
     night, tick = is_night(state.world_time), state.tick
     seen = _gated(observer, other, night, tick, perceived)
 
-    basis = _basis(observer, other, seen)
+    basis = _basis(observer, other, known_now=seen or attacked_me_recently(other, observer, tick))
     base = believed_danger_rank(observer, other) if basis is PowerBasis.KIND_BELIEF else band_of(true_power(other), rules.band_cuts)
     # What is not perceived is not read: neither the other's hp nor who stands near it. No company of the observer's own counts against it either.
     condition = -1 if seen and _is_worn(other, rules) else 0
@@ -96,7 +96,8 @@ def _is_worn(body: "EntityState", rules: PowerSettings) -> bool:
     return body.combat.hp < body.combat.max_hp * rules.condition_fraction
 
 
-def _basis(observer: "EntityState", other: "EntityState", seen: bool) -> PowerBasis:
+def _basis(observer: "EntityState", other: "EntityState", *, known_now: bool) -> PowerBasis:
+    """``known_now``: the observer perceives ``other``, or carries a fresh hit of it, so one that runs with its back turned does not forget who strikes it."""
     species, _ = get_kind_properties(species_of(observer))
     if species is None or species.wits is None or PROPERTY_BANDS.index(species.wits) < _LEAST_WITS:
         return PowerBasis.KIND_BELIEF
@@ -105,7 +106,7 @@ def _basis(observer: "EntityState", other: "EntityState", seen: bool) -> PowerBa
         return PowerBasis.KIND_BELIEF
     if model.outcomes:
         return PowerBasis.FOUGHT
-    return PowerBasis.OBSERVED if seen else PowerBasis.KIND_BELIEF
+    return PowerBasis.OBSERVED if known_now else PowerBasis.KIND_BELIEF
 
 
 def _near_enough(body: "EntityState", friend: "EntityState", enemy: "EntityState", rules: PowerSettings) -> bool:
