@@ -126,6 +126,22 @@ Changed old tests, each with its rule:
 - `nearest_inn` takes the test for a candidate (step 2 item 1): the two building-order rows of the same file.
 - the holder as last seen bars the walk (step 2 item 2): `test_gear_offer` patches `sign_serves`.
 
+**Run 3 (plan.md step 3, tests only).**
+
+Decided:
+- Scene 4 is staged at the later visit: the known place carries a refusal older (control: younger) than the recheck time. Run on from scene 1 instead, the body holds coin and a hostile holder on the sign, so the age would not be the one difference.
+- The two kinds are a human and an orc, each with its own hostile holder. Both keep coin; a body that does not never sells, so no wolf.
+
+Tried and failed: nothing; all ten scene rows passed on their first run.
+
+What each control showed: 1, served, it sells at the near shop; 2, with coin at the near shop it sells there; 3, with room on the shelves it sells and starts no shift first; 4, inside the recheck time it is never at the shop's door, never targets it, and goes to the inn; 5, served, it sells.
+
+Left: step 4. The whole of `tests/mechanic_scenarios` was not run in this run.
+
+Moved pins: none seen in what ran.
+
+Changed old tests, each with its rule: the threat question moved into `door_answer` (step 1): `test_a_broke_hungry_worker_earns_and_then_eats` patches it there; assertions unchanged.
+
 ## Test Summary
 
 ## Files Changed
