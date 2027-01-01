@@ -65,7 +65,10 @@ def _reason(state, **entity_update):
 
 
 def test_a_running_action_is_left_alone_until_its_last_tick():
-    assert _turn(_state()) is None
+    turn = _turn(_state())
+
+    assert turn.action is None and turn.task is None and not turn.resource_transfers
+    assert turn.stamina_update.current_delta == -0.2, "the tick's price is all that is staged"
 
 
 def test_a_request_starts_the_record_and_empties_the_task():

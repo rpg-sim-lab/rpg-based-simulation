@@ -79,13 +79,21 @@ Values in rows that exist, and one condition where stamina is counted.
 Revert the PR.
 
 ## Implementation Notes
-Not started.
+Step 1 (work has a price) is done. Step 2 (no return while the bar is not full) is not started: it waits for rpg-planner (ruling 10, below). Step 3 is not done.
+
+- Heavy harvest and paid shift 0.2 a tick. The return of 2 and 8 a tick is in `actions/action_settings.yaml`. The saved fields `regen_rate` and `rest_regen_rate` of the stamina component stay and are no longer read.
+- Load checks in the new `src/content/action_checks.py` (the action-row checks moved out of `repository.py`, which passed 1,000 lines). The compactor's limit has one home, `SMALLEST_KEPT_STAMINA_DELTA`; its tuning-literal row moved with `renamed_from`.
+- `ATTACK_COST`, `HARVEST_COST`, `drain_attack` and `drain_harvest` are removed; a search found no caller outside their own tests.
+- Older tests whose number or expectation moved: `test_body_actions` (a running heavy harvest now stages its price each tick); `test_rpg_depth` (the two removed constants are replaced by the content values); `test_the_game_follows_a_changed_action_row` (its price-free control sets the price to 0 itself); the unbound-file pin 303 to 304 (the new file).
+- Open for step 2: every row but the blow is `bar: waits`, so the readiness bar does not fill during a price-0 row. A body that starts light harvest with a half-full bar would get no stamina for the whole row and the fill time after it.
+- Watch / Wrong if: after a day of work bodies rest a little more. Wrong if towns stop working, bodies starve beside paid work, or a body that never fought does not get its breath back.
+- SimQ coverage: no claim yet; an anchor sample is still to be measured.
 
 ## Test Summary
-Not started.
+See the worker report of run 1.
 
 ## Files Changed
-None yet.
+`data/content/actions/`, `src/content/` (action_checks, action_schema, repository), `src/core/` (state, update_models/combat), `src/engine/` (compactor, rpg_depth), `docs/mechanics/01_entity_anatomy.md`, tests.
 
 ## Completion Summary
 Not started.

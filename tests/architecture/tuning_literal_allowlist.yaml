@@ -68,6 +68,7 @@ rows:
 - {file: src/core/strategic.py, symbol: BLOCKER_BACKOFF_CAP_TICKS, value: 800, count: 1, class: unruled}
 - {file: src/core/strategic.py, symbol: BLOCKER_QUIET_SPELL_TICKS, value: 200, count: 1, class: unruled}
 - {file: src/core/strategic.py, symbol: SUSPENSION_TTL_TICKS, value: 200, count: 1, class: unruled}
+- {file: src/core/update_models/combat.py, symbol: SMALLEST_KEPT_STAMINA_DELTA, value: 0.1, count: 1, class: unruled, renamed_from: {file: src/engine/compactor.py, symbol: StateUpdateCompactor.compact_with_metrics}}
 - {file: src/core/update_models/world.py, symbol: NO_OWNER_SENTINEL, value: -1, count: 1, class: unruled}
 - {file: src/domains/adventure/generator.py, symbol: AdventureRouteGenerator.generate, value: 0.2, count: 1, class: unruled}
 - {file: src/domains/belief_institution/deriver.py, symbol: OUT_GROUP_DAMPENING, value: 0.4, count: 1, class: unruled}
