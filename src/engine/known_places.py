@@ -784,6 +784,11 @@ def known_building_of_kind(state: Any, subject: Any, kind: str, purpose: Optiona
     return _nearest_known_building(state, subject, purpose, lambda sign: True, lambda p: p.place_kind == kind and (reachable is None or reachable(p)))
 
 
+def known_rest_place(state: Any, subject: Any, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
+    """The nearest building the subject knows that showed it serves REST, an inn or a home alike, not refused for a bed. By the sign only; whether a bed is free is read at the door."""
+    return _nearest_known_building(state, subject, RefusalPurpose.BED, lambda sign: "REST" in sign.serves, reachable)
+
+
 def known_work_place(state: Any, subject: Any, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
     """The nearest building the subject knows that showed it offers a shift (M1 item 4 S2b-i, KNOW-05) under a holder that would hire it, as last seen: by the sign only, never the purse. None when it knows none, or each was refused within the recheck window or fails ``reachable``."""
     return _nearest_known_building(state, subject, RefusalPurpose.WORK, lambda sign: sign.work_offered and sign_serves(subject, sign), reachable)

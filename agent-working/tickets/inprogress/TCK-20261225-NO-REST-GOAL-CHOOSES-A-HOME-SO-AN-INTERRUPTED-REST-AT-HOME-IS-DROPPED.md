@@ -73,6 +73,11 @@ Decide whether the rest goals offer any building that admits the body, or a live
 Revert the commit.
 
 ## Implementation Notes
+- Decided: `known_bed` takes the nearest known place whose sign shows REST (`known_places.known_rest_place`); a lodger's own building no longer has to be an inn. `BED_KINDS` is gone: `rest_in_place_update` reads `SERVICE_KINDS["REST"]`, the table the sign is written from.
+- Tried and failed: nothing.
+- Left: homes have no owner, so any person with coin for a bed is admitted and pays; no shipped world has a home. The kernel scenes with a home bed are in `tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py` (later commits).
+- Moved pins: none seen.
+- Changed old test: `test_a_home_is_not_an_inn_and_a_body...` is now `test_a_home_is_a_bed_by_its_sign...` (plan rule 4: a home is a bed).
 ## Test Summary
 ## Files Changed
 ## Completion Summary
