@@ -88,7 +88,7 @@ def test_prey_that_dies_out_of_sight_of_a_wound_teaches_the_hunter_nothing(kind)
     state, hunter_id, prey_id = _hunt(kind, 1)
     hunter, prey = state.entities[hunter_id], state.entities[prey_id]
     x, y = hunter.navigation.position
-    prey = replace(prey, navigation=replace(prey.navigation, position=(x + 60.0, y)), biological=replace(prey.biological, hunger=100.0),
+    prey = replace(prey, navigation=replace(prey.navigation, position=(x - 60.0, y)), biological=replace(prey.biological, hunger=100.0),
                    combat=replace(prey.combat, hp=1, last_attacker_id=hunter_id))   # wounded by it, then starving far off
     hunter = replace(hunter, biological=replace(hunter.biological, hunger=0.0))
     state = replace(state, entities={hunter_id: hunter, prey_id: prey})
