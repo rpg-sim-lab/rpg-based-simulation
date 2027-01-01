@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A blow takes a swing: the body stands still, and the hit lands at its end
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -132,49 +132,148 @@ Step 3b (rpg-planner's rulings 8 to 10):
 - The left over of a landing is read at the current bar rate: if hunger or lost sleep changes the rate during a swing, the estimate is off by that difference times the ticks since the start (never below 0). Nothing new is saved.
 
 ## Test Summary
-Step 4 (head 6fcfa5a959, q1476): mypy passed; 4523 passed, 3 skipped, 1 xfailed, 1 failed (unit engine and combat; the swing and stranger scenes; the restaged scenes; the flight, leaving-a-fight and cornered scenes). The failure is the engage scene above.
+Last checks, on the finished code (d72f0a86a5; after them only one test file, a merge of main without game code, and ticket text changed):
+- q1529, every game scene: 1,145 passed, 3 expected failures, 1 passed although marked as an expected failure.
+- q1531, integration, simulation quality and refactor: 1,639 passed, one failed: `test_bravery_quartile_combat_rate_2x`, a known red of main.
+- q1530, units (progression, combat, engine and the second half of the folders), architecture and static tests, the power score arena: 11,888 passed, five failed: all in `test_world_chronicle_route`, whose staged kills are read in the first ticks; its blows now land at once.
+- q1542 on 8c11a140ab: that file and the tests that came with main, the bravery scene among them: 32 passed.
+- The first half of the unit folders runs in CI.
 
-Step 2, second half (head e06b3061d1):
-- q1436: 4918 passed, 3 skipped, 1 failed, mypy 0 (unit combat, engine, movement, actions; architecture; the swing's scene). The failure is the tuning-literal gate: `src/engine/graze.py:ORDER_PURPOSE` (1) has no allowlist row and waits for rpg-planner's ruling.
-- q1432 (bb80e28a84): unit observability, kernel, tools and tests/simulation_quality had no failure.
-- The one-tick swing helper had no effect on tests that start a kernel (the kernel loads the catalog anew); it now replaces the swing's length, so those controls are real.
-
-Scene files that count blow ticks (of 31 run; they pass with a swing of one tick, q1435, and are left for step 4):
-- `test_a_hunter_whose_quarry_walks_off_goes_on.py`: 2 cases.
-- `test_conflict04_fighter_holds_between_blows.py`: 2 cases.
-- `test_a_body_picks_its_blow_before_every_blow.py`: 4 cases.
-- `test_a_body_killed_earlier_in_the_pass_takes_no_turn.py`: 4 cases.
-- `test_same_tick_kill_survives_victim_action.py`: 4 cases; `..._victim_also_has_an_attack_queued_...` also fails with one tick, see below.
-- `test_a_skill_blow_counts_like_a_plain_blow_through_the_real_tick.py`: 30 cases.
-- `test_combat_attributes_real_fight_outcome_value_differential.py`: 1 case.
-- `test_a_defender_that_keeps_hitting_keeps_its_report.py`: 3 cases.
-
-Step 3b, open for rpg-planner: `test_combat_engage_objective_kind_through_kernel.py::test_control_a_timid_body_that_breaks_off_leaves_the_foe_alone` fails with `[(19, 2)]`, also on 58a1d42f52, and passes with swings of one tick (q1458). It counts no blow ticks. Trace (q1459): body 1 starts a swing at tick 13 on body 2 beside it; body 2 flees at tick 15, is hit at tick 18 from 4 tiles off, and holds STRIKE on body 1 again at tick 20. Scene and code unchanged. The other red scenes of that run are the tick-counting ones listed above (2 cases of `conflict04_fighter_holds_between_blows`, 3 of `a_defender_that_keeps_hitting`).
-
-One case is about order, not time: in the queued-attack case of the same-tick kill, both bars are full and the draw now lets the victim (the higher id) strike first. Its expectation is not changed; it needs a ruling.
-
-Step 4 (run 7):
-- Flight (rpg-planner's ruling 12): a flight holds while the pursuer is attacking the runner (`attacking_me`, 10-tick window), at any perceived distance; `_flight_holds`, chapter 04 one sentence. Red first on 12e83e5739 (q1463: 2 failed as expected).
-- Engage scene, still red and unchanged. Trace (q1473) of the runner: t14, foe ENGAGED at 1 tile, band gap 0: FLEE 180.0 (weight 0.8, chance 0.77) against STRIKE 84.1 (weight 0.37, win 0.55). t19, after the hit, foe ENGAGED at 5 tiles (the flight holds now) but band gap +2 (judged two bands weaker): FLEE 131.4 + 15 head start (weight 1.04, chance 1.0) against STRIKE 180.0 (weight 1.42, win 2.2). Strike wins on the judged band, not on the flight hold.
-- Restaged, one-tick swings (the question does not depend on a swing's length): `a_body_picks_its_blow` (which blow, when a skill has rested), `a_body_killed_earlier_in_the_pass` (who takes a turn after a kill in one pass), `a_skill_blow_counts_like_a_plain_blow` (what a landed blow counts for), `a_hunter_whose_quarry_walks_off` (what wakes the hunter), `combat_attributes_..._value_differential` (damage of one blow), `same_tick_kill_survives_victim_action` (what survives a kill in one pass; in its two queued-attack cases the killer also starts with more left over), `a_defender_that_keeps_hitting`, the two "comes back" rows (whether the report permits blows again; a swing under way when the attacker is placed away still lands on it).
-- Restaged, more ticks: `conflict04_fighter_holds_between_blows`, two cases run 100 ticks instead of 70, so the held swing has landed. Same checks.
-- Restaged, the under-half defender: the staged reset (task, plan) now also clears the swing under way. It is a question of ticks, not of the flight rule (no flight is held before it decides). Traces: with the leftover swing the guard decides at t405 and STRIKE 208.3 (motive 33) beats FLEE 200.0, so it stays (q1473); with one-tick swings it decides at t401, motive 0, STRIKE 173.7 against FLEE 200.0, and flees (q1474). For rpg-planner: in play, a guard hurt in mid swing may so stay in its fight.
-- Divergence 2.353.
-
-Run 9 (the older scene files; no game code changed):
-- A module-scoped fixture `blows_land_at_once` in tests/conftest.py; 32 of the 33 files are restaged. Each file or test that lets blows land at once says why where it does not follow from its subject. The card, answered-cry scenes keep real swings with more ticks.
-- Open, a fault in play, left red and unchanged: `test_a_territorial_body_moves_its_home.py::test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten[spider]`. Trace q1516: the spider starts its swing at tick 97, the prey walks on and dies at tick 107 ten tiles from it, and the spider never goes to the corpse, so the hunt ends in no meal. With one-tick swings the corpse lies beside it and it eats.
-- For rpg-planner, seen while restaging and not traced further: (a) a gatherer leaves its work on a seen swing of a weak blow too; (b) a wounded goblin archer, after a wounding run with a real swing, keeps its distance with a full bar instead of shooting (q1511); (c) a hurt person fleeing a goblin never gets 5 tiles away once the goblin's first blow lands late (q1501).
-
-Earlier:
-Queued check on the step 1 head b6f01bb151 (job q1417): 8 failed, 8411 passed, 3 skipped, and one mypy error; their causes are fixed in step 2.
+Earlier rounds: the first full check (q1488 to q1490) found 98 scenes, 2 unit rows and 7 integration rows that expected a hit in the tick of the blow. Each was read: where the test asks about something else, its blows now land at once; where it asks about the blow, it lands a real swing. One of them (a spider and its prey) showed a real gap, filed as its own ticket.
 
 ## Files Changed
-src/content/{action_schema,actions,settings_schema,skills}.py; src/core/busy.py; src/engine/{blow_time,blow_choice,engagement_hold,combat,legality,body_verdicts,positioning,tactical,danger_reports}.py; src/systems/world_systems/groups.py; data/content/actions/action_rows.yaml; data/content/progression/skills.yaml (comment); tests/unit/combat/test_swing_pieces.py
-Step 2, first half: src/engine/swing.py (new); src/core/busy.py; src/content/action_schema.py; src/engine/{action_wake,interruption,legality,movement,tactical_hold,perceived_neighbours,phase_graph}.py; src/engine/domain/{combat_actions,skill_actions}.py; src/engine/pipeline_phases/{actions,body_actions,interactions,movement}.py; src/engine/access_audit/declarations.py; data/content/actions/action_rows.yaml (comment); tests/unit/combat/test_swing_start_and_landing.py and tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py (new); tests/unit/tools/test_mechanism_registry_completeness_check.py (count 300); tests/architecture/tuning_literal_allowlist.yaml (one row follows a moved line)
-Step 2, second half: src/core/action_record.py; src/engine/domain/combat_actions.py; src/engine/pipeline_phases/actions.py; src/engine/engagement_hold.py; src/engine/graze.py; src/observability/shapers/combat.py; config/simulation_quality/scoring_weights.yaml; docs/event_ledger/entity.yaml; docs/mechanics/02_combat_laws.md; tests/unit/combat/test_swing_end_and_order.py (new); tests/unit/engine/test_blow_order_in_one_tick.py; tests/helpers/swing.py; tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py
-Step 4: src/engine/decision/danger_reading.py; docs/mechanics/04_strategic_cognition.md; docs/guidelines/intentional_divergences.md; tests/unit/engine/decision/test_flight_hold.py; the eight restaged scene files in tests/mechanic_scenarios
-
-**The engage scene (planner, after run 7).** Trace q1480: the runner looks ahead, so at 3 tiles it no longer perceives its pursuer and judges it by its kind (band 0 for a human) instead of the band it had seen (2). Its blow then lands, the runner finds itself two bands stronger and turns. Repair: a fresh hit (the 10 ticks of `attacked_me_recently`) counts like sight for the band of a foe it has met; wounds and company stay unread. A foe that has not hit it is still judged by its kind once out of sight; that belongs to TCK-20261228-A-BODY-JUDGES-A-FIGHT-WITH-THE-SKILL-IT-WOULD-USE.
+- config/simulation_quality/scoring_weights.yaml
+- data/content/actions/action_rows.yaml
+- data/content/progression/skills.yaml
+- data/content/strategy/interruption_settings.yaml
+- docs/event_ledger/entity.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/04_strategic_cognition.md
+- registries/mechanisms.yaml
+- src/content/action_schema.py
+- src/content/actions.py
+- src/content/interruption_schema.py
+- src/content/settings_schema.py
+- src/content/skills.py
+- src/core/action_record.py
+- src/core/busy.py
+- src/engine/access_audit/declarations.py
+- src/engine/action_wake.py
+- src/engine/blow_choice.py
+- src/engine/blow_time.py
+- src/engine/body_verdicts.py
+- src/engine/combat.py
+- src/engine/danger_reports.py
+- src/engine/decision/danger_reading.py
+- src/engine/domain/combat_actions.py
+- src/engine/domain/skill_actions.py
+- src/engine/engagement_candidates.py
+- src/engine/engagement_hold.py
+- src/engine/graze.py
+- src/engine/hostility.py
+- src/engine/interruption.py
+- src/engine/legality.py
+- src/engine/movement.py
+- src/engine/observed_acts.py
+- src/engine/perceived_neighbours.py
+- src/engine/pipeline_phases/actions.py
+- src/engine/pipeline_phases/body_actions.py
+- src/engine/pipeline_phases/interactions.py
+- src/engine/pipeline_phases/movement.py
+- src/engine/positioning.py
+- src/engine/power_judgement.py
+- src/engine/scheduler.py
+- src/engine/swing.py
+- src/engine/tactical.py
+- src/engine/tactical_hold.py
+- src/engine/tactical_threat.py
+- src/observability/shapers/combat.py
+- src/systems/world_systems/groups.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/conftest.py
+- tests/helpers/swing.py
+- tests/integration/observability/test_the_records_show_level_and_xp_through_the_real_kernel.py
+- tests/integration/pipeline/test_combat_legality_matrix.py
+- tests/integration/strategic/test_a_harvester_answers_a_foe_that_has_struck.py
+- tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py
+- tests/mechanic_scenarios/test_a_body_at_its_region_edge_flees_past_it.py
+- tests/mechanic_scenarios/test_a_body_keeps_one_card_per_creature.py
+- tests/mechanic_scenarios/test_a_body_killed_earlier_in_the_pass_takes_no_turn.py
+- tests/mechanic_scenarios/test_a_body_picks_its_blow_before_every_blow.py
+- tests/mechanic_scenarios/test_a_body_places_its_level_up_points_by_its_life.py
+- tests/mechanic_scenarios/test_a_body_sets_out_for_a_place_it_knows.py
+- tests/mechanic_scenarios/test_a_body_that_grew_spirit_takes_less_from_a_fireball.py
+- tests/mechanic_scenarios/test_a_defender_that_keeps_hitting_keeps_its_report.py
+- tests/mechanic_scenarios/test_a_gifted_body_grows_faster_than_its_brother.py
+- tests/mechanic_scenarios/test_a_hero_and_a_raider_wear_the_gear_of_their_role.py
+- tests/mechanic_scenarios/test_a_hunter_whose_quarry_walks_off_goes_on.py
+- tests/mechanic_scenarios/test_a_level_up_keeps_the_wounds.py
+- tests/mechanic_scenarios/test_a_newborn_answers_for_its_own.py
+- tests/mechanic_scenarios/test_a_placed_body_is_as_cautious_as_its_profile.py
+- tests/mechanic_scenarios/test_a_skill_blow_counts_like_a_plain_blow_through_the_real_tick.py
+- tests/mechanic_scenarios/test_a_skill_blow_takes_armour_through_the_real_tick.py
+- tests/mechanic_scenarios/test_a_stranger_that_swings_is_answered_through_kernel.py
+- tests/mechanic_scenarios/test_a_territorial_body_moves_its_home.py
+- tests/mechanic_scenarios/test_a_wounded_archer_keeps_its_reach.py
+- tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py
+- tests/mechanic_scenarios/test_act_proposal_interaction_once_through_the_real_tick.py
+- tests/mechanic_scenarios/test_act_proposal_invalid_actor_row_e.py
+- tests/mechanic_scenarios/test_an_answered_cry_is_kept_when_the_report_list_is_full.py
+- tests/mechanic_scenarios/test_any_body_that_meets_a_skill_learns_it.py
+- tests/mechanic_scenarios/test_bad_weather_keeps_an_adjacent_body_in_reach.py
+- tests/mechanic_scenarios/test_bodies_of_one_kind_round_their_points_apart.py
+- tests/mechanic_scenarios/test_combat_attributes_real_fight_outcome_value_differential.py
+- tests/mechanic_scenarios/test_combat_death_trace_encounterability.py
+- tests/mechanic_scenarios/test_combat_resolution_damage_value_differential.py
+- tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
+- tests/mechanic_scenarios/test_each_kind_grows_at_its_own_pace.py
+- tests/mechanic_scenarios/test_emotion_near_death_hardening.py
+- tests/mechanic_scenarios/test_entity_death_authority_boundary.py
+- tests/mechanic_scenarios/test_entity_role_level_up_branch_value_differential.py
+- tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py
+- tests/mechanic_scenarios/test_evolution_xp_reward_value_differential.py
+- tests/mechanic_scenarios/test_gathering_takes_the_rows_ticks.py
+- tests/mechanic_scenarios/test_level_up_split_follows_bravery_through_the_real_tick.py
+- tests/mechanic_scenarios/test_magic_meets_spirit_not_armour_through_the_real_tick.py
+- tests/mechanic_scenarios/test_same_tick_kill_survives_victim_action.py
+- tests/mechanic_scenarios/test_the_event_file_names_the_attacker.py
+- tests/mechanic_scenarios/test_the_event_stream_shows_a_hit_that_a_heal_or_the_land_shares_its_tick_with.py
+- tests/mechanic_scenarios/test_xp_without_a_level_does_not_refill_through_the_real_tick.py
+- tests/unit/actions/test_action_routing_combat_loss_world_event.py
+- tests/unit/actions/test_action_routing_withheld_action.py
+- tests/unit/actions/test_held_attack_out_of_range.py
+- tests/unit/actions/test_readiness_wait_writes_no_blocker.py
+- tests/unit/api/test_world_chronicle_route.py
+- tests/unit/combat/test_blow_choice.py
+- tests/unit/combat/test_combat_reward_hardening.py
+- tests/unit/combat/test_magic_attack_and_defence.py
+- tests/unit/combat/test_rpg_core_recovery.py
+- tests/unit/combat/test_skill_blow_shares_the_plain_blows_steps.py
+- tests/unit/combat/test_swing_end_and_order.py
+- tests/unit/combat/test_swing_lands.py
+- tests/unit/combat/test_swing_leftover.py
+- tests/unit/combat/test_swing_pieces.py
+- tests/unit/combat/test_swing_seen.py
+- tests/unit/combat/test_swing_start_and_landing.py
+- tests/unit/combat/test_swing_stranger.py
+- tests/unit/combat/test_terrain_mechanics_forced_scenarios.py
+- tests/unit/engine/decision/test_flight_hold.py
+- tests/unit/engine/test_a_heal_earlier_in_the_tick_does_not_hide_a_killing_hit.py
+- tests/unit/engine/test_action_wake.py
+- tests/unit/engine/test_blow_order_in_one_tick.py
+- tests/unit/engine/test_closing_bodies_meet.py
+- tests/unit/engine/test_combat_actions_learning_wiring.py
+- tests/unit/engine/test_diagonal_melee_pair_strikes.py
+- tests/unit/engine/test_power_judgement.py
+- tests/unit/movement/test_mid_tick_hits_and_the_step.py
+- tests/unit/movement/test_move_carries_clear_not_code.py
+- tests/unit/progression/test_lifecycle.py
+- tests/unit/progression/test_rpg_advancement.py
+- tests/unit/resource/test_resource_v2_boundary.py
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
 
 ## Completion Summary
+A blow takes time: the striker stands still for half of the time between two blows, and the hit lands at the end, also on a target that has walked away. Only the striker's death or collapse ends it early; it is lost on a target that is dead or safe inside a building. A creature that sees a swing aimed at it may answer at once. Two blows in one tick go by what is left over in the bar, and a tie is drawn from the seed. A decided flight holds while the pursuer swings at the runner or has just hit it.
+
+Left for later, each with its own ticket: a chaser loses a tick when it reaches its quarry (TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES); a hunter does not go to prey that dies some tiles away (TCK-20270101-A-HUNTER-DOES-NOT-GO-TO-THE-PREY-ITS-BLOW-KILLED). Area spells stay instant until they get their own cast time.
