@@ -84,12 +84,14 @@ def test_flags_mutable_container_mutation_by_known_field_name():
         "\n"
         "def leak_dict(state):\n"
         '    state.global_resources["gold"] = 5\n'
+        '    entity.social.cards[3] = card\n'
     )
     status, evidence = check_durable_state_mutation("src/systems/leaky.py", source)
     assert status == "FAIL"
     assert "name-heuristic" in evidence
     assert "items" in evidence
     assert "global_resources" in evidence
+    assert "cards" in evidence
 
 
 def test_does_not_crash_on_unrelated_attribute_with_same_name():
