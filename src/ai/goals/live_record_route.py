@@ -12,6 +12,7 @@ from typing import Any, Callable, Mapping, Optional, Sequence
 
 from src.ai.goals.base import OpeningStepKind
 from src.ai.goals.escalation import escalated_need_wins
+from src.ai.goals.opening_steps import food_search_probe
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 from src.core.agreed_task import is_agreed_task_objective
 from src.core.danger_report_objective import is_report_objective
@@ -47,7 +48,7 @@ from src.core.updates import StrategicUpdate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.errand_ways import way_has_offer
 from src.engine.ground_walk import ground_remains
-from src.engine.known_places import known_place
+from src.engine.known_places import PROBE_TOO_DARK, known_place
 from src.engine.lesson import stands_by_teacher
 from src.engine.news import can_ask, nothing_to_tell
 from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held
@@ -73,18 +74,21 @@ def errand_record_closed(state: Any, body: EntityState, project: ProjectState) -
     return errand_closed(state, body, project, world=_ERRAND_WORLD)
 
 
-def hunger_way_closed(body: EntityState, project: ProjectState, current_tick: int) -> Optional[ProjectState]:
-    """A hunger project whose own way closed, ended ``ABANDONED`` / ``PLACE_GONE``, or None: its target is a plant or other node the body itself remembers as not open. A body does not know how long
-    a bare plant stays bare, so it does not wait; its memory of the plant keeps it from choosing it again. A node it no longer remembers, a building, a carcass and a living target are left as they are."""
+def hunger_way_closed(state: Any, body: EntityState, project: ProjectState, current_tick: int) -> Optional[ProjectState]:
+    """A hunger project whose own way closed, ended ``ABANDONED`` / ``PLACE_GONE``, or None. Two ways close. A search the body cannot see to go on with (``PROBE_TOO_DARK``): it does what else it would do at that
+    hour, and searches on when it can see; a walk to a place it remembers is no search and goes on in the dark. And a plant or other node the body itself remembers as not open: it does not know how long a bare
+    plant stays bare, so it does not wait, and its memory of the plant keeps it from choosing it again. A node it no longer remembers, a building, a carcass and a living target are left as they are."""
     if str(getattr(project.kind, "value", project.kind)) != "hunger":
         return None
     active = next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    if active is None or active.target_entity_id is not None or active.target_position is None:
+    if active is None or active.target_entity_id is not None:
         return None
-    node = known_place(body, f"node:{active.target}")  # a building's id can equal a node's: the place says which the step is for
-    if node is None or node.seen_state.open or tuple(node.position) != tuple(active.target_position):
-        return None
-    return end_record(project, ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE, current_tick)
+    if active.target == SEARCH_TARGET_ID:
+        closed = food_search_probe(body, state) == PROBE_TOO_DARK
+    else:
+        node = known_place(body, f"node:{active.target}")  # a building's id can equal a node's: the place says which the step is for
+        closed = node is not None and not node.seen_state.open and active.target_position is not None and tuple(node.position) == tuple(active.target_position)
+    return end_record(project, ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE, current_tick) if closed else None
 
 
 def _earn_objective(state: Any, objective: Any, candidate_target_id: Any) -> bool:

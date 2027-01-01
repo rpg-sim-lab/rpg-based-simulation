@@ -367,9 +367,11 @@ def test_a_body_with_no_searchable_food_class_has_search_closed_with_the_named_r
     assert EatScorer().score(stray, _state(stray)).need_access is NeedAccess.NO_SEARCHABLE_FOOD
 
 
-def test_at_dawn_the_probe_passes_and_search_reopens_on_the_same_project_from_where_it_held():
-    """Designer ruling 2026-12-09 (b): a plant eater with an ACTIVE hunger project (objective SEARCH) holds at midnight (SEARCH closed TOO_DARK, nothing about the project or its position changes: the step is a read), and at dawn the same body, on the same
-    project and the same tile, has SEARCH open with the cell target its position gives."""
+def test_a_search_closed_for_darkness_ends_its_project_and_is_open_again_at_dawn():
+    """Designer rule 2027-01-01 (replaces ruling 2026-12-09 (b), hold on the project): a plant eater searching at midnight cannot see to go on (SEARCH closed TOO_DARK), so the hunger project ends and holds nothing; at dawn, by the same test, SEARCH is open
+    again with the cell target its position gives."""
+    from src.ai.goals.live_record_route import hunger_way_closed
+    from src.core.strategic import ProjectEnd
     from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
     from src.engine import search_cells as sc
     from tests.helpers.clock import DAWN_WORLD_TIME
@@ -381,8 +383,10 @@ def test_at_dawn_the_probe_passes_and_search_reopens_on_the_same_project_from_wh
     midnight = replace(_state(grazer), world_time=0)
     held = _search(grazer, midnight)
     assert not held.available and held.reason == TOO_DARK
-    assert grazer.strategic.current_project_id == "proj_1" and grazer.navigation.position == (50.0, 50.0)   # held where it stood, on its project
+    ended = hunger_way_closed(midnight, grazer, project, midnight.tick)
+    assert ended is not None and (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE)
     dawn = replace(midnight, world_time=DAWN_WORLD_TIME)
+    assert hunger_way_closed(dawn, grazer, project, dawn.tick) is None   # by day the search goes on
     reopened = _search(grazer, dawn)
     expected = sc.next_search_target(dawn, grazer, perception_settings())
     assert reopened.available and expected is not None and reopened.target_pos == expected[0]

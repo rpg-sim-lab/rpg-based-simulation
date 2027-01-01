@@ -8,7 +8,7 @@ import pytest
 
 from src.ai.goals.base import NeedAccess, OpeningStepKind
 from src.engine.need_pull import HUNGER_LINE
-from src.ai.goals.opening_steps import first_open_step, opening_steps
+from src.ai.goals.opening_steps import _can_help_now, first_open_step, opening_steps
 from src.ai.goals.scorers import EatScorer
 from src.core.builder import V2EntityBuilder
 from src.content.perception_settings import perception_settings
@@ -56,6 +56,15 @@ def _knowing(entity, state, inn=False):
         places += [KnownPlace(f"building:{b.id}", b.kind, b.position, int(state.tick), building_sign(state, b, settings)) for b in state.buildings.values()]
     return with_known_places(entity, places, 8)
 
+
+
+@pytest.mark.parametrize(("gold", "helps"), [(284, False), (0, True)], ids=["can_pay", "broke"])
+def test_a_shop_that_buys_helps_only_a_body_that_lacks_the_price_of_a_meal(gold, helps):
+    """A place helps only with what the body lacks (designer rule 2027-01-01): with spare goods, a body that can already pay is not helped by a shop, a broke one is."""
+    shop = BuildingState(id=20004, kind="shop", position=(3.0, 0.0), functional=True)
+    state = AuthoritativeState(tick=500, seed=1, world_time=1000, buildings={shop.id: shop})
+    place = KnownPlace(f"building:{shop.id}", shop.kind, shop.position, 500, building_sign(state, shop, perception_settings()))
+    assert _can_help_now(state, _hero(gold=gold, items=[ItemStack("iron_ore", 3)]), place) is helps
 
 
 def test_the_corpus_food_item_is_declared_edible_and_herb_is_not():

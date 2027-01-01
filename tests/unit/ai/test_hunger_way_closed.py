@@ -5,7 +5,14 @@ import pytest
 
 from src.ai.goals.live_record_route import hunger_way_closed
 from src.core.cognition import KnownPlace, PlaceSign
-from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus
+from src.core.strategic import (
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectEnd,
+    ProjectState,
+    ProjectStatus,
+)
 from src.engine.known_places import with_known_places
 from tests.helpers.entities import make_entity
 
@@ -25,7 +32,7 @@ def _project(kind="hunger", at=AT, entity_id=None):
 
 
 def test_a_node_remembered_as_bare_ends_the_hunger_project():
-    ended = hunger_way_closed(_body(False), _project(), 40)
+    ended = hunger_way_closed(None, _body(False), _project(), 40)  # a node step reads the body's memory only, no world
     assert ended is not None and (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE)
 
 
@@ -37,4 +44,4 @@ def test_a_node_remembered_as_bare_ends_the_hunger_project():
     (_body(False), replace(_project(), kind="harvesting")),
 ], ids=["open", "forgotten", "same_number_elsewhere", "living_target", "another_goal"])
 def test_anything_else_is_left_as_it_is(body, project):
-    assert hunger_way_closed(body, project, 40) is None
+    assert hunger_way_closed(None, body, project, 40) is None

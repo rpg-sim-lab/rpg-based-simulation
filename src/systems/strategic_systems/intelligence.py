@@ -1143,7 +1143,7 @@ class StrategicIntelligenceSystem:
                         pass
                 
                 # An errand that ends (`strategy.errand`), else a purpose read as met: a fed or rested body, a job taken, a point of the rounds reached; else a hunger whose own way closed
-                ended = errand_record_closed(state, entity, project) or (_completed(project, current_tick) if _purpose_is_met(entity, project, state) else hunger_way_closed(entity, project, current_tick))
+                ended = errand_record_closed(state, entity, project) or (_completed(project, current_tick) if _purpose_is_met(entity, project, state) else hunger_way_closed(state, entity, project, current_tick))
                 if ended is not None:
                     return StrategicUpdate(
                         projects_add_or_update=[ended],

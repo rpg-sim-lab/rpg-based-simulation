@@ -86,8 +86,18 @@ Revert the pull request.
 
 ## Implementation Notes
 
+- Decided: the dark end is the second way of `hunger_way_closed` (the search target, `search_probe` asked as the search step asks, now one function `food_search_probe`), ended `ABANDONED` / `PLACE_GONE`. `_can_help_now`: a body that can pay is helped only by a place that serves a meal, or whose sign it has not read.
+- Checked: a walk to a remembered inn goes on in the dark and the body eats in the night (scene row).
+- Seen failing before the change: human and orc stood 975 ticks. With it, longest stand for hunger 20 (human) and 16 (orc), rest away from the shop at (14,7), 2 wakings each in the night, health 88 by morning, meal at world time 3399. Without it: health 88 by morning, meal at about 4000 with health 71. Hunger is 100 at morning in the new run.
+- Tried: counting every awake stand. The body sleeps (40 debt is soon slept off), wakes in the night with no goal at all and stands 324 ticks until sleep bids again: the gap rpg-designer named on 2027-01-02. The scene counts stands under a hunger goal, as the acceptance says. Also seen: at dusk, after the search ended, the gear goal walked the body to the shop before it rested.
+- Changed old tests: `test_at_dawn_the_probe_passes_...` is now `test_a_search_closed_for_darkness_ends_its_project_and_is_open_again_at_dawn` (rule of 2027-01-01, replaces "held on its project", 2026-12-09 (b)); `test_a_place_that_refused_the_body_is_no_first_step` uses a broke body (rule 4: a sale helps only a body that lacks the price of a meal).
+- Left: Bible ch04, divergences and parity (plan step 3); the daily world report watch; wide tests and world pins (none measured here).
+
 ## Test Summary
+`tests/mechanic_scenarios/test_a_search_in_the_dark_ends_and_the_body_sleeps.py` (human, orc; controls: morning start, goblin, known inn), unit rows in `test_opening_steps.py`, `test_search_step.py`, `test_the_choice_of_a_place.py`: green.
 
 ## Files Changed
+- `src/ai/goals/live_record_route.py`, `src/ai/goals/opening_steps.py`, `src/systems/strategic_systems/intelligence.py`
+- the test files above, `tests/unit/ai/test_hunger_way_closed.py`
 
 ## Completion Summary

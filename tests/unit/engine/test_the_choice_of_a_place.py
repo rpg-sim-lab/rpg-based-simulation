@@ -148,6 +148,7 @@ SELLS, EATS, HIRES = PlaceSign(serves=("SELL",)), PlaceSign(serves=("EAT",)), Pl
 @pytest.mark.parametrize("body,sign,expected", [
     (_at_home(gold=0, goods=3), SELLS, THERE),
     (_at_home(gold=0), SELLS, BEYOND),                          # nothing to spare
+    (_at_home(gold=5, goods=3), SELLS, BEYOND),                 # it can pay for a meal: a sale gives it nothing it lacks
     (_at_home(gold=5), EATS, THERE),
     (_at_home(gold=0), EATS, BEYOND),                           # no coin for a meal
     (_at_home(gold=0), HIRES, THERE),
@@ -172,6 +173,6 @@ def test_a_place_whose_shown_services_cannot_help_is_no_first_step(body: Any, si
 def test_a_place_that_refused_the_body_is_no_first_step(refusal: PlaceRefusal, expected: tuple) -> None:
     """Refused to sell, work or a meal inside the recheck time; the services it shows would help, and a sign with none changes nothing."""
     assert perception_settings().place_recheck_ticks < 100_000
-    body = _at_home(gold=5, goods=3)
+    body = _at_home(gold=0, goods=3)  # broke: a sale helps only a body that lacks the price of a meal
     assert _first_place(body, SELLS, refusal) == expected
     assert _first_place(body, PlaceSign(), refusal) == expected
