@@ -16,6 +16,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -37,6 +38,8 @@ from tests.mechanic_scenarios.test_combat_death_trace_encounterability import _c
 from tests.mechanic_scenarios.test_hazard_same_tick_death_attribution import DRAIN, _state
 from tests.unit.engine.test_replay_chunks_are_reproducible import WORLD, _stage_a_birth_at_the_first_tick
 from tests.unit.world.test_sell_is_a_chosen_act import _world
+
+pytestmark = pytest.mark.usefixtures("blows_land_at_once")  # the staged kills are read in the first ticks
 
 SEED = 42
 RUNS = Path("data") / "runs"
