@@ -30,12 +30,14 @@ tags: []
 - An old save: the single tick, and a tuple holding the joint value. Each bars selling and working until the recheck time, then neither.
 - The inn: the near one out of range or refused, the farther one is taken; the same inn for `inn_in_reach` and `meal_position_after`; the same on a worker packet.
 - Rule 8, both parts; a building whose services were not seen stays.
-- Sale, work and gear choice: the holder as last seen; the present holder at the door.
+- Sale, work and gear choice: the holder as last seen; the present holder at the door; after the body sees the place again under another holder, the choice changes with it.
 - The event: once per ended visit, with place, need, reason and the refusals in force; empty list for a place not remembered; none for a served visit and none for an ended project without a building; `latest_intent_results` unchanged.
 - Ticket 20261214: two inns, sleep and recover; near one refused, closed, out of range; control.
 
 ## Existing tests that will change on purpose
 Those that assert the joint refusal is written (`test_hiring_and_shop_places_are_known_places.py`, `test_sell_is_a_chosen_act.py`, `test_work_shift_pays_a_wage_from_the_inns_purse.py`, `test_hunger_arrival_at_a_shop.py`, `test_a_full_shop_buys_only_what_fits.py`, `test_building_services_land_with_their_action.py`), and `test_a_shop_arrival_gives_the_shift_when_the_nearest_inn_is_out_of_range_even_if_a_farther_one_is_in_it`, which fixes the wording this plan corrects. Each change names the rule it follows. A test that fails for another reason is a finding, not an edit.
+
+Step 2 also runs `tests/simulation_quality` and `tests/unit/observability`.
 
 ## Not run
 No full-world comparison. The daily run after the merge shows the watch line: nobody at a door that refused it for more than 50 ticks; meals, sales and sleep per day do not fall; tiles walked do not jump.

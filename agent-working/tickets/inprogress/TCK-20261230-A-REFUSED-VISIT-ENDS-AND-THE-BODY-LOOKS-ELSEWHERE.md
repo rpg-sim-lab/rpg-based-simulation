@@ -52,12 +52,14 @@ Whom a shop serves. The memory of a purchase refused for coin or stock (TCK-2026
 
 ## Related Tickets
 - TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP (same family)
+- TCK-20261123-A-NEED-PROJECT-ENDED-AT-A-BUILDING-THAT-CANNOT-SERVE-IT-IS-RECORDED-AS-COMPLETED (same lines; stays open, see plan.md)
+- overlap scan: 2 hits, none duplicate (one is about wild bodies with two needs, one is a count of hungry bodies)
 
 ## Related Docs
 docs/mechanics/04_strategic_cognition.md (needs and visits)
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE/
 
 ## Related Code Areas
 The arrival at a building, the building services, the sale plan, the choice of a known place

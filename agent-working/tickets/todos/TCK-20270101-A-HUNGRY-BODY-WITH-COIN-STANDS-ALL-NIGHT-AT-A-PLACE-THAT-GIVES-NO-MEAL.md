@@ -50,6 +50,7 @@ A visit that the place refuses (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-L
 ## Related Tickets
 - TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE (found on the way; changes the first step of the same search)
 - TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT (a starving body may search at night; check why it did not help here)
+- overlap scan: 2 hits, none duplicate (one is about wild bodies with two needs, one about selling goods)
 
 ## Related Docs
 docs/mechanics/04_strategic_cognition.md (known places, the food search)
