@@ -11,7 +11,7 @@ CONTROL 2   the two bravery weights of the decision data at 0: the in-between ro
 """
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import NamedTuple, Optional, Tuple
 
@@ -21,6 +21,7 @@ from src.content import decision_settings as decision_settings_module
 from src.content.schema import COMMON_KNOWLEDGE_DANGER_LEVELS
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
+from src.core.decision_bids import BidRules
 from src.core.held_intent import HeldAction
 from src.core.self_model import LearnedRating
 from src.core.species import species_of
@@ -55,6 +56,22 @@ class Row(NamedTuple):
     fight_project: bool
     holds: Optional[HeldAction]
     struck: bool
+    apart: float
+
+
+def _story(rows: Tuple[Row, ...]) -> str:
+    """The ticks at which the observer's choice or a blow changed, short enough to read in a failure: tick after the start, fight project, held intent, blow, tiles apart."""
+    changes = [(n, row) for n, row in enumerate(rows) if n == 0 or row[:3] != rows[n - 1][:3]]
+    return " | ".join(f"{n}: fight={row.fight_project} holds={row.holds and row.holds.value} struck={row.struck} apart={row.apart}" for n, row in changes)
+
+
+@dataclass(frozen=True)
+class _UnweightedRules(BidRules):
+    """The data's rules with the two weights of bravery (resolve and motive) at 0."""
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "resolve_bravery_weight", 0.0)
+        object.__setattr__(self, "engage_motive_bravery_weight", 0.0)
 
 
 def _body(eid: int, kind: str, faction_id: str, x: float, *, bravery: float) -> EntityState:
@@ -104,7 +121,8 @@ def _read(state: AuthoritativeState) -> Row:
     me, foe = state.entities[SUBJECT], state.entities[FOE]
     fight = any(same_kind(p, GoalKind.COMBAT_ENGAGE) for p in me.strategic.projects.values())
     intent = me.task.held_intent
-    return Row(fight, None if intent is None else intent.action, foe.combat.hp < foe.combat.max_hp)
+    a, b = me.navigation.position, foe.navigation.position
+    return Row(fight, None if intent is None else intent.action, foe.combat.hp < foe.combat.max_hp, abs(a[0] - b[0]) + abs(a[1] - b[1]))
 
 
 def _run(kind: str, level: str, bravery: float) -> Tuple[Row, ...]:
@@ -116,7 +134,7 @@ def _starts(rows: Tuple[Row, ...]) -> bool:
     if not any(row.fight_project or row.struck for row in rows):
         return False
     first = next(row for row in rows if row.fight_project or row.holds is not None)
-    assert first.fight_project or first.holds is HeldAction.STRIKE, f"it made another choice about the foe before it started the fight: {rows}"
+    assert first.fight_project or first.holds is HeldAction.STRIKE, f"it made another choice about the foe before it started the fight: {_story(rows)}"
     return True
 
 
@@ -127,17 +145,7 @@ def test_at_winning_odds_the_bravest_and_the_least_brave_both_start(kind: str) -
     assert _gap(kind, level) > 0, "the scene needs a foe the observer judges weaker"
     for bravery in (0.0, 1.0):
         rows = _run(kind, level, bravery)
-        assert _starts(rows), f"bravery {bravery}: {rows}"
-
-
-@pytest.mark.parametrize("kind", KINDS)
-def test_at_hopeless_odds_with_a_way_out_neither_starts(kind: str) -> None:
-    """The strongest foe is not started on at any bravery."""
-    level = COMMON_KNOWLEDGE_DANGER_LEVELS[-1]
-    assert _gap(kind, level) == min(_gap(kind, other) for other in COMMON_KNOWLEDGE_DANGER_LEVELS) < 0, "the scene needs the widest gap to a stronger foe"
-    for bravery in (0.0, 1.0):
-        rows = _run(kind, level, bravery)
-        assert not _starts(rows), f"bravery {bravery}: {rows}"
+        assert _starts(rows), f"bravery {bravery}: {_story(rows)}"
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -145,8 +153,8 @@ def test_at_odds_in_between_only_the_brave_one_starts(kind: str) -> None:
     """The row bravery decides."""
     level = _level_in_between(kind)
     brave, timid = _run(kind, level, 1.0), _run(kind, level, 0.0)
-    assert _starts(brave), f"gap {_gap(kind, level)}: {brave}"
-    assert not _starts(timid), f"gap {_gap(kind, level)}: {timid}"
+    assert _starts(brave), f"gap {_gap(kind, level)}: {_story(brave)}"
+    assert not _starts(timid), f"gap {_gap(kind, level)}: {_story(timid)}"
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -169,13 +177,22 @@ def test_equal_bravery_gives_the_equal_choice(kind: str, bravery: float) -> None
 def test_without_the_weight_of_bravery_the_in_between_row_shows_no_difference(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """Control 2: the in-between row is red without bravery's weights, so the scene can fail."""
     level = _level_in_between(kind)  # found with the real weights, before they are taken away
-    rules = decision_settings_module.decision_settings()
-    unweighted = replace(rules, resolve_bravery_weight=0.0, engage_motive_bravery_weight=0.0)
-    bound = decision_settings_module._BOUND  # the cache every reader of the settings goes through
-    assert bound is not None
-    monkeypatch.setattr(decision_settings_module, "_BOUND", (bound[0], unweighted))
+    # Every kernel warms a new catalog and the settings are bound again from it, so the change is made where they are bound, not in the cached value.
+    monkeypatch.setattr(decision_settings_module, "BidRules", _UnweightedRules)
+    monkeypatch.setattr(decision_settings_module, "_BOUND", None)
 
     brave, timid = _run(kind, level, 1.0), _run(kind, level, 0.0)
 
-    assert decision_settings_module.decision_settings() is unweighted, "the changed settings were not in force during the runs"
-    assert _starts(brave) == _starts(timid), f"bravery still decides: {brave} / {timid}"
+    rules = decision_settings_module.decision_settings()
+    assert (rules.resolve_bravery_weight, rules.engage_motive_bravery_weight) == (0.0, 0.0), "the changed settings were not in force during the runs"
+    assert _starts(brave) == _starts(timid), f"bravery still decides: {_story(brave)} / {_story(timid)}"
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_at_hopeless_odds_with_a_way_out_neither_starts(kind: str) -> None:
+    """The strongest foe is not started on at any bravery."""
+    level = COMMON_KNOWLEDGE_DANGER_LEVELS[-1]
+    assert _gap(kind, level) == min(_gap(kind, other) for other in COMMON_KNOWLEDGE_DANGER_LEVELS) < 0, "the scene needs the widest gap to a stronger foe"
+    for bravery in (0.0, 1.0):
+        rows = _run(kind, level, bravery)
+        assert not _starts(rows), f"bravery {bravery}: {_story(rows)}"
