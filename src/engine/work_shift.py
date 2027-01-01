@@ -64,7 +64,7 @@ def usable_for_meal(state: Any, subject: Any, place: KnownPlace) -> bool:
 
 
 def nearest_inn(state: Any, pos: Any, subject: Any, accept: Callable[[KnownPlace], bool]) -> Optional[Any]:
-    """The inn the ``subject`` KNOWS that passes ``accept`` and is nearest to ``pos``, or None; ``accept`` filters the candidates before the nearest is taken. The ONE selection of "the inn":the wage's meal (`meal_position_after`) and "an inn in reach" (`inn_in_reach`, read by the way set, the hunger scorer, the
+    """The inn the ``subject`` KNOWS that passes ``accept`` and is nearest to ``pos``, or None; ``accept`` filters the candidates before the nearest is taken. The ONE selection of "the inn": the wage's meal (`meal_position_after`) and "an inn in reach" (`inn_in_reach`, read by the way set, the hunger scorer, the
     arrival and the re-point). M1 item 4 S2a (designer ruling, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the choice is among the inns in the subject's own ``SpatialMemory.known_places`` (an inn record whose last-seen sign is open),
     nearest to ``pos`` by Manhattan distance, a tie to the first in ``state.buildings`` order (the world index's own rule); a body that knows no inn gets None on every path, and there is NO whole-map selection (the subject is required). A known inn whose building no longer stands in the state
     is never reached: the walk is over ``state.buildings`` (which a worker packet carries), and the position and the sign come from the record; the number of times it filters out a known inn is a measured count

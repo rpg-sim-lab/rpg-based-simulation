@@ -110,7 +110,7 @@ def test_a_meal_in_reach_is_one_definition_for_the_way_set_and_the_arrival(inns,
     buildings = [_inn(pos=p, bid=20 + i) for i, p in enumerate(inns)]
     ent = _knows_inns(ent, _state(ent, *buildings), hand=True)   # the body knows every inn of the row: with none known the row could not tell the inns apart
     state = _state(ent, *buildings)
-    assert _meal_in_reach(state, ent) ==(inn_in_reach(ent, state) is not None and admits(ent, "EAT"))
+    assert _meal_in_reach(state, ent) == (inn_in_reach(ent, state) is not None and admits(ent, "EAT"))
     if leashed and gold >= 5 and inns[:1] == [(25.0, 10.0)]:
         # the nearest inn is out of range: a farther in-range inn stands in for it (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE), none stands in when there is no other
         assert _meal_in_reach(state, ent) is (len(inns) > 1)
@@ -179,4 +179,4 @@ def test_a_nearer_inn_wins_whatever_the_building_order_and_matches_the_index():
     ent = _worker(hunger=60.0, gold=5, pos=(20.0, 10.0))
     state = _state(ent, _inn(pos=(20.0, 16.0), bid=30), _inn(pos=(20.0, 12.0), bid=40), _inn(pos=(20.0, 6.0), bid=20))
     ent = _knows_inns(ent, state)   # 2026-12-07, owner yes #1045 7487662155: the inns are 6, 2 and 4 tiles away, sighted [W]; the seeded inns are exactly the map's inns, so the index cross-check still holds
-    assert nearest_inn(state, ent.navigation.position, ent, _any_place).id == 40 ==SpatialQueryService.nearest_building(state, ent.navigation.position, "inn").id
+    assert nearest_inn(state, ent.navigation.position, ent, _any_place).id == 40 == SpatialQueryService.nearest_building(state, ent.navigation.position, "inn").id
