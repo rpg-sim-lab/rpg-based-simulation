@@ -64,6 +64,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
 - **Subsystem**: Grid / Interaction
 - **Old Behavior**: Legacy engine allowed "instant-harvest" bugs under specific tick conditions or race timings where the channeled duration was not strictly enforced before update application.
 - **New Behavior**: `InteractionSystem.enforce` strictly verifies that `progress >= duration` before adding items to inventory. Aborts occur if the entity moves or interacts with another target.
+- **Note**: that step is gone; the same law is now held by the action record, see 2.349.
 - **Rationale**: **Bug Fix**. Prevents exploitation of timing bugs and ensures the "Channeling Law" is absolute.
 - **Verification**: `tests/parity/test_resource_interaction_parity.py`
 
@@ -4668,6 +4669,25 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: levels now raise perception, so a body that grows it is also surer about an opponent's strength (that rule is unchanged). Perception does not change how many leads a body holds: the code that would derive that limit has no caller. At medium wits one push of 0.3 alone (fights, or wounds) no longer moves a point between strength and vitality over a level. All numbers are first values.
 - **Verification**: `tests/mechanic_scenarios/test_a_keen_body_notices_an_enemy_at_night_through_kernel.py`, `tests/unit/world/test_perception_reach.py`.
 
+### 2.349 A Body Has One Record Of What It Is Doing, And A Taking Or A Shift Takes Its Time (ch03 sections 3 and 4; ch04, "Standing Needs Escalate"; owner #1093 8171370268, 8171585807; TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING; supersedes the enforce step of 2.1)
+
+- **Legacy Behavior**: a harvest was a counter on a part of the body, a shift a start tick hidden in the task, and looting followed from walking onto a thing, also from a distance. A shift stopped before its end paid nothing.
+- **New Behavior**: one record per body (what, with what, since, until) and one data row per action; the effect comes at the end. What a player sees differently:
+  - a body takes things only where it walked for a goal; passing over a thing takes nothing;
+  - gathering starts at the body's next decision after it arrives;
+  - a hungry body at its carcass eats first;
+  - a shift stopped early pays the part done;
+  - of two bodies at one thing, the earlier starter gets it;
+  - an exhausted body sleeps before a shift it cannot finish;
+  - a body that carries food it can eat sets out for no step that earns money for a meal (no sale, no shift), so it also sells no surplus while it carries food; one that gets food on its way there still finishes that visit;
+  - a save made in the middle of a harvest or a shift loads with an idle body;
+  - a body at work does not reconsider its plan at its usual turns: only on a new danger report, on a need come to press, and when its action ends or stops; a changed plan that is done elsewhere stops the work, and it starts looking for no fight while it works;
+  - an action starts only when the time of the last step is over.
+- **Engine**: the tick has one phase fewer, `interaction_enforcement`; the recorded live signals differ in that count only.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171370268).
+- **Limits**: eating, gear, trade and the other actions still take no time of their own. Nothing chooses to loot. All numbers are first values.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_at_work_through_the_kernel.py`, `tests/mechanic_scenarios/test_the_game_follows_a_changed_action_row.py`, `tests/mechanic_scenarios/test_gathering_takes_the_rows_ticks.py`, `tests/mechanic_scenarios/test_a_shift_stopped_halfway_pays_its_part.py`, `tests/mechanic_scenarios/test_a_gatherer_that_grows_hungry_goes_to_eat.py`, `tests/unit/strategic/test_a_new_plan_stops_the_work.py`.
+
 ### 2.351 Spirit Takes Level-Up Points (ch01 Level Up Rewards; owner #1093 8171585807; TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS; amends 2.350)
 - **Legacy Behavior**: spirit, the defence against magic, did not grow by levels.
 - **New Behavior**: spirit is open to level-up points: base weights strength 3, vitality 3, endurance 2, agility 2, perception 1, spirit 1. No signal reason pushes it; kind, taste and chance do. A species row names the kind's word `willpower`, and the settings say which name is read.
@@ -4681,3 +4701,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change** (rpg-designer's ruling, 2026-12-31; owner, #1093 8243248614).
 - **Limits**: a level still places the same number of points, so a point gained by one attribute is lost by another in that level. Points already placed are not moved. All numbers are first values.
 - **Verification**: `tests/unit/progression/test_level_up_rounding.py`, `tests/mechanic_scenarios/test_bodies_of_one_kind_round_their_points_apart.py`.
+
+### 2.332 Each Kind Grows At Its Own Pace (ch01, Level Up Rewards; owner #1093 8138986648, 8142743587; TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE; amends 2.326, 2.351 and 2.352)
+- **Legacy Behavior**: every body got the same points a level, the sum of the gains (12).
+- **New Behavior**: a species row may say what a level is worth (`points_a_level`): goblin and wolf 11, elf and orc 13, troll 15, dragonkin 20; a row that says nothing has the general number. The body places all of them itself. A number that leaves nothing to place is refused at load. The level_up event names a reason against the usual share of the kind's own points, not of 12.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: fights between kinds shift with level, listed and not tuned. Points already placed are not redone. For a kind with fewer than 12 points the usual share of an attribute is a fraction, so a reason may name an attribute that got only its usual whole point.
+- **Verification**: `tests/mechanic_scenarios/test_each_kind_grows_at_its_own_pace.py`, `tests/unit/progression/test_points_a_level.py`.

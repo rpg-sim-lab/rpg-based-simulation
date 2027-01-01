@@ -38,7 +38,7 @@ from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical_reflex import note_comparison, note_reflex
-from src.engine.work_shift import shift_held
+from src.core.busy import ENDED_ACTION_KEY, gathering
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
@@ -131,7 +131,7 @@ def _suspension_for(entity: "EntityState", struck: Optional[int], hostiles: List
 def _is_decided_task(task: "TaskComponent") -> bool:
     """True for a held task the brain's comparison issued: a swing, a meal, a move at or away from a body, or the walk that won over them."""
     payload = task.payload
-    if payload.get("action") in ("ATTACK", "SKILL", "EAT"):
+    if payload.get("action") in ("ATTACK", "SKILL", "EAT") or ENDED_ACTION_KEY in payload:  # an ended action's mark is emptied by the next decision
         return True
     reason = payload.get("reason")
     return task.work_kind == "ENTITY_MOVE" and (payload.get("target_id") is not None or reason in ("KEEP_DISTANCE", CARRY_ON_DECIDED) or reason in MovementCandidateSelector.FLIGHT_REASONS)
@@ -165,9 +165,9 @@ def _act_at_hand(state: "AuthoritativeState", entity: "EntityState", meal: Optio
     return _leave(entity, note_reflex(state, entity, ReflexId.EQUIP_CARRIED, (), wear), state.tick)
 
 
-def _holds_act_task(entity: "EntityState", state: "AuthoritativeState") -> bool:
-    """A shift still running, or a gathering: carry on leaves it as it is."""
-    return entity.task.work_kind == "ENTITY_ACT" and (entity.task.payload.get("action") == "INTERACT" or shift_held(entity, state))
+def _holds_act_task(entity: "EntityState") -> bool:
+    """A running action (gathering, a shift), or a request for one: carry on leaves it as it is."""
+    return entity.action is not None or (entity.task.work_kind == "ENTITY_ACT" and entity.task.payload.get("action") in ("INTERACT", "WORK"))
 
 
 def _carried_on(entity: "EntityState", update: EntityUpdate, under_danger: bool, tick: int) -> EntityUpdate:
@@ -255,8 +255,9 @@ class TacticalDecisionSystem:
         if leash is not None and not under_danger:  # at no danger the leash stays ahead of a meal and of a chosen fight
             return _leave(entity, note_reflex(state, entity, ReflexId.LEASH_RETURN, (), leash), state.tick)
         due = comparison_due(entity, reading)
+        compare = due or entity.action is not None  # a woken busy body weighs going on against the rest, danger or not
         at_hand = food_at_hand(state, entity)
-        if not due and (done := _act_at_hand(state, entity, at_hand)) is not None:
+        if not compare and (done := _act_at_hand(state, entity, at_hand)) is not None:
             return done
 
         _src_identity_source = source_identity(entity)[1]
@@ -289,7 +290,7 @@ class TacticalDecisionSystem:
 
         # 2. The comparison: flight or keeping away, the strike, eating here and carrying on, chosen once.
         target, strike_bid = None, 0.0
-        if due:
+        if compare:
             others, meal = _ready_proposals(entity, reading, at_hand, arrived_meal(state, entity, TacticalDecisionSystem._resolve_target_position))
             decision = decide(entity, state, reading, others, target_score)
             note_comparison(lambda: comparison_row(entity.id, state.tick, decision))
@@ -306,7 +307,7 @@ class TacticalDecisionSystem:
                 return _leave(entity, note_reflex(state, entity, reflex, (ReflexInput("danger", decision.reading.total, None, None),), move), state.tick, action, winner.proposal.subject)
             if winner is not None and action is HeldAction.STRIKE:
                 target, strike_bid = decision.target, winner.proposal.bid
-            elif _holds_act_task(entity, state) and (winner is not None or may_carry_on(entity, reading)):
+            elif _holds_act_task(entity) and (winner is not None or may_carry_on(entity, reading)):
                 return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)  # carrying on is going on with the act in hand
             elif winner is None and not may_carry_on(entity, reading):
                 return _leave(entity, EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True)), state.tick)
@@ -331,7 +332,7 @@ class TacticalDecisionSystem:
                 if leader and leader.combat.alive:
                     role = group.roles.get(entity.id)
                     # If leader is interacting with something, hirelings should guard/support
-                    if leader.task.work_kind == "ENTITY_ACT" and leader.task.payload.get("action") == "INTERACT":
+                    if gathering(leader) or (leader.task.work_kind == "ENTITY_ACT" and leader.task.payload.get("action") == "INTERACT"):
                         if role in ("VANGUARD", "PROTECTOR"):
                             # Guard position near leader
                             guard_pos = PositioningService.find_guard_position(entity, leader, None, state)
@@ -474,7 +475,7 @@ class TacticalDecisionSystem:
                   hp_ratio = leader.combat.hp / max(1, leader.combat.max_hp)
                   leader_distress = _combined_wound_scar_distress(leader.combat.wounds, leader.combat.scars)
                   if (
-                      leader.interaction.target_node_id is not None
+                      leader.action is not None  # the leader stands and works
                       or hp_ratio < 0.8
                       or leader_distress >= PROTECTOR_GUARD_DISTRESS_THRESHOLD
                   ):

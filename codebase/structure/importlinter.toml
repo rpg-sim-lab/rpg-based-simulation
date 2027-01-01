@@ -14,7 +14,6 @@
 [tool.importlinter]
 root_packages = [
     "src",
-    "src.actions",
     "src.ai",
     "src.api",
     "src.certification",
@@ -47,7 +46,7 @@ type = "layers"
 unmatched_ignored_imports_alerting = "warn"
 layers = [
     "src.api : src.certification : src.cli : src.lab : src.observability : src.perf : src.rendering : src.simulation_quality : src.testing : src.views",  # consumer
-    "src.actions : src.ai : src.systems : src.town : src.world",  # simulation-systems
+    "src.ai : src.systems : src.town : src.world",  # simulation-systems
     "src.engine : src.replay : src.runtime : src.scenarios",  # engine
     "src.cognition : src.domains : src.economy : src.entities : src.progression : src.quests : src.strategy",  # domain
     "src.content : src.content_semantics : src.worldassembly : src.worldbuilding : src.worldgeneration : src.worldmodules",  # content-pipeline

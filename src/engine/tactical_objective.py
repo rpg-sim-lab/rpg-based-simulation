@@ -58,6 +58,7 @@ from src.engine.rest_tile import on_a_door, tile_off_the_doors
 from src.engine.sleep_debt import is_asleep
 from src.engine.tactical_avoid import eat_at_hunger_corpse
 from src.engine.tactical_rest import Meal, in_danger, recover_rest_update
+from src.engine.tile_offer import first_takeable
 from src.strategy.destination_suppression import (
     ObjectiveDestinationSuppressed,
     propose_target,
@@ -81,7 +82,7 @@ def step_aside_update(state: "AuthoritativeState", entity: "EntityState", ends_t
     here = entity.navigation.position
     if not on_a_door(state, (int(here[0]), int(here[1]))) or is_asleep(entity) or is_lodged(entity):
         return None
-    if not ends_task and entity.task.work_kind == "ENTITY_ACT" and entity.task.payload:
+    if not ends_task and (entity.action is not None or (entity.task.work_kind == "ENTITY_ACT" and entity.task.payload)):
         return None
     walk, walked_for = entity.navigation.target, stored_purpose(entity)
     if walk is not None and walk != here and walked_for is not None and walked_for.project_kind != NO_PROJECT_KIND and not walk_is_orphaned(entity):
@@ -136,7 +137,7 @@ def _errand_door_step(entity: "EntityState", payload: Optional[dict]) -> EntityU
 
 def _node_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", node_id: int) -> EntityUpdate:
     """At a resource node: gather it, or end the project when it cannot be gathered."""
-    return _way_closed(entity, project, state.tick) if _cannot_gather(state, entity, node_id) else _hold_gathering(entity, node_id)
+    return _way_closed(entity, project, state.tick) if _cannot_gather(state, entity, node_id) else _hold_taking(entity, node_id)
 
 
 def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
@@ -153,12 +154,18 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
     if building_id is not None:
         return building_arrival_update(state, entity, project, building_id)
     seeking_work = obj.target == SEEK_WORK_TARGET_ID and str(getattr(project.kind, "value", project.kind)).lower() == "hunger"
+    # Arrived at a carcass the hunger goal pointed at (decision 44): eat where it lies. Else ask for the first thing lying here that the body can take.
+    meal = eat_at_hunger_corpse(entity, state, project, obj)
+    if meal is not None:
+        return meal
+    offered = first_takeable(state, entity, target_pos)
+    if offered is not None:
+        return _hold_taking(entity, offered)
     if seeking_work or _place_is_gone(state, entity, obj):
         # Arrived, and the way is closed: at the SEEK_WORK target, the town centre (decision 73, divergence 2.218: the next tick re-decides, so `earn_then_buy` can open here), or at the remembered
         # spot of a place that no longer stands. The project ends with the typed way-closed end, as a fatigue project that finds no bed does (`building_arrival`).
         return _way_closed(entity, project, state.tick)
-    # Arrived at a carcass the hunger goal pointed at (decision 44): eat where it lies.
-    return eat_at_hunger_corpse(entity, state, project, obj) or EntityUpdate(entity_id=entity.id)
+    return EntityUpdate(entity_id=entity.id)
 
 
 def _closed_node_end(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
@@ -186,9 +193,9 @@ def _walk_or_use(state: "AuthoritativeState", entity: "EntityState", project: "P
     return _errand_door_step(entity, reached if way.from_reach else way.door_task(state, entity, project, obj))
 
 
-def _hold_gathering(entity: "EntityState", node_id: int) -> EntityUpdate:
-    """Arrived at a resource node: hold the work. The held act starts it and pays; the interaction phase advances it."""
-    return EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "INTERACT", "target_id": node_id}))
+def _hold_taking(entity: "EntityState", target_id: int) -> EntityUpdate:
+    """Arrived at a resource node or a thing to take: ask for it. The action step starts it, ends it and gives the goods."""
+    return EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "INTERACT", "target_id": target_id}))
 
 
 def _other_objective_step(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState", neighbors: Optional[List["EntityState"]], resolve: Resolver) -> EntityUpdate:
@@ -203,7 +210,7 @@ def _other_objective_step(state: "AuthoritativeState", entity: "EntityState", ob
                 return ObjectiveDestinationSuppressed(entity_id=entity.id)
             return _walk_to(entity, target_pos, purpose)
         if obj.kind == ObjectiveKind.REACH_RESOURCE and node_id is not None:
-            return _hold_gathering(entity, node_id)
+            return _hold_taking(entity, node_id)
     intent = ObjectiveIntentResolver.resolve(entity.id, obj, payload={"position": target_pos} if target_pos else {})
     updates = ActionIntentAdapter.execute(entity, intent, current_tick=state.tick, neighbor_view=neighbors, context=state)
     return updates.get(entity.id, EntityUpdate(entity_id=entity.id))

@@ -8,7 +8,7 @@ from src.core.conservation import PayeeMissingCounts, ResourceTransactionResolve
 from src.core.enums import ReasonCode
 from src.core.resource_regrowth import REGROW_MODE
 from src.core.state import CorpseState, IntentResult, ItemStack
-from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, InteractionUpdate, XpCredit, PurchaseNote
+from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, XpCredit, PurchaseNote
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
 from src.engine.carcass import RAW_MEAT_ITEM
@@ -179,9 +179,6 @@ class ResourceTransactionSystem:
                                 transaction_id=intent.transaction_id, accepted=False, reason=result.reason,
                                 source_kind=intent.source_kind, source_id=intent.source_id
                             ))
-                            # Reset interaction on failure (e.g. inventory full / depleted)
-                            ent_upd = replace(ent_upd, interaction=InteractionUpdate(reset=True))
-                            
                             # Audit Log (RPG-INFRA-200)
                             new_rejection_events.append(RejectionEvent(
                                 tick=state.tick,

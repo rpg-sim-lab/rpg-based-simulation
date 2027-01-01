@@ -57,7 +57,7 @@ def _git(cwd: str, *args: str) -> str:
     return out.stdout.strip() if out.returncode == 0 else ""
 
 
-def _manifest_worktree(role, cwd: str) -> str | None:
+def _manifest_worktree(role: "Role", cwd: str) -> str | None:
     """Realpath of the role's manifest worktree, `<main checkout>/.claude/worktrees/<placement>` (the path `launch.py`
     defaults to); None when the main checkout cannot be determined, so a git failure keeps the old behaviour (fail open)."""
     common = _git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
@@ -301,13 +301,13 @@ def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path =
     from tools.sessions.resolve import RESOLVED, Signals, resolve
     from tools.sessions.roster import load_authority, load_roster
 
-    source = payload.get("source")
+    source = str(payload.get("source"))
     roster, authority = load_roster(root), load_authority(root)
     res = resolve(Signals(source=source, agent_type=payload.get("agent_type"),
                           session_title=payload.get("session_title"), env_role=environ.get("SESSION_ROLE")), roster)
-    if res.status != RESOLVED:
+    role = roster.role(res.role) if res.role else None
+    if res.status != RESOLVED or role is None:
         return ""  # the caller adds the fallback listing and the launch hint
-    role = roster.role(res.role)
     instance_id = res.instance or role.role
     cwd = payload.get("cwd") or os.getcwd()
     worktree = str(Path(_git(cwd, "rev-parse", "--show-toplevel") or cwd).resolve())
@@ -332,7 +332,7 @@ def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path =
     prior_instance = st.read_instance(state_root, instance_id)
 
     binding = st.Binding(
-        session_id=str(payload.get("session_id", "")), role=instance_id, source=str(source), worktree=worktree,
+        session_id=str(payload.get("session_id", "")), role=instance_id, source=source, worktree=worktree,
         branch=_git(cwd, "rev-parse", "--abbrev-ref", "HEAD"), transcript_path=str(payload.get("transcript_path", "")),
         process=proc, manifest_digest=digest, ts=st._now(),
     )

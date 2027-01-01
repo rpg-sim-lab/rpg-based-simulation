@@ -426,7 +426,7 @@ class GameplayInjector:
     @staticmethod
     def build_harvest_test(state: AuthoritativeState, required_ticks: int = 3) -> AuthoritativeState:
         """Setup an entity harvesting a resource node."""
-        from src.core.state import EntityState, ResourceNodeState, InteractionComponent, InventoryComponent
+        from src.core.state import EntityState, ResourceNodeState, InventoryComponent
         from dataclasses import replace
         
         node = ResourceNodeState(
@@ -439,7 +439,6 @@ class GameplayInjector:
             .kind("human")
             .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, occupation="actor")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(0.0, 1.0)
-            .interaction(target_node_id=100, progress=0)
             .inventory(max_slots=10)
             .combat(readiness=100.0)
             .build())
@@ -462,7 +461,7 @@ class GameplayInjector:
         4. Entity moves to (1,0), harvests, and returns.
         """
         from src.core.state import (
-            EntityState, ResourceNodeState, InteractionComponent, 
+            EntityState, ResourceNodeState,
             InventoryComponent, IdentityComponent, NavigationComponent
         )
         from src.core.strategic import StrategicComponent, BlockerState, LeadState, LeadCertainty

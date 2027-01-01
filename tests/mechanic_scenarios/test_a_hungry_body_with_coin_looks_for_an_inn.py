@@ -44,7 +44,8 @@ def _world(species: str, gold: int) -> AuthoritativeState:
 
 def _row(state):
     body = state.entities[1]
-    return (body.biological.hunger, body.inventory.gold, body.task.payload.get("action"), f"building:{INN_ID}" in body.cognition.memory.spatial.known_places)
+    action = "WORK" if body.action is not None and body.action.action == "paid_shift" else body.task.payload.get("action")
+    return (body.biological.hunger, body.inventory.gold, action,f"building:{INN_ID}" in body.cognition.memory.spatial.known_places)
 
 
 def _first_meal(trace):

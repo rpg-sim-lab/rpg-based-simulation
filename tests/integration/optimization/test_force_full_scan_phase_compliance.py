@@ -1,7 +1,7 @@
 import pytest
 from dataclasses import replace
 from src.core.state import AuthoritativeState, BuildingState, ItemStack, GroupRecord
-from src.core.updates import StateUpdate, EntityUpdate, NavigationUpdate, InteractionUpdate, StrategicUpdate
+from src.core.updates import StateUpdate, EntityUpdate, NavigationUpdate, StrategicUpdate
 from src.core.dirty import DirtySet
 from src.core.builder import V2EntityBuilder
 from src.core.strategic import (
@@ -9,7 +9,7 @@ from src.core.strategic import (
     ProjectKind, ObjectiveKind, ProjectStatus, ObjectiveStatus, BlockerState, BlockerKind,
     LeadCertainty
 )
-from src.engine.pipeline_phases.interactions import InteractionPhase
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.pipeline_phases.movement import MovementPhase
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 from src.engine.shop import ShopSystem
@@ -20,34 +20,32 @@ from src.core.models.world_records import GroundItemState
 from src.engine.cadence import SystemCadence
 
 
-def test_interaction_phase_force_full_scan_processes_entity_with_empty_dirty_set():
+def test_action_step_force_full_scan_processes_entity_with_empty_dirty_set():
     """
     Given:
-        entity has navigation.target pointing to a ground item (a node is never taken by the walk target)
+        entity stands on a ground item and its task asks for it
         update.force_full_scan=True
         update.dirty_set is empty
 
     Expect:
-        InteractionPhase still evaluates the entity.
+        the action step still evaluates the entity.
     """
     state = AuthoritativeState(tick=1, seed=42)
     entity = (V2EntityBuilder(1)
-              .location(0.0, 0.0)
-              .navigation(target=(5.0, 5.0))
+              .location(5.0, 5.0)
               .lifecycle(active=True)
               .combat(alive=True)
               .build())
+    entity = replace(entity, task=replace(entity.task, work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": 10}))
     state = replace(state, entities={1: entity})
-    
+
     state = replace(state, ground_items={10: GroundItemState(id=10, item_id="wood", quantity=1, position=(5.0, 5.0))})
-    
+
     update = StateUpdate(force_full_scan=True, dirty_set=DirtySet(), entity_updates={})
-    
-    refined = InteractionPhase.route_interaction_intent(state, update)
-    
-    assert 1 in refined.entity_updates
-    assert refined.entity_updates[1].interaction is not None
-    assert refined.entity_updates[1].interaction.target_node_id == 10
+
+    refined = BodyActionPhase.run(state, update)
+
+    assert refined.entity_updates[1].action.set_record.target.number == 10
 
 
 def test_movement_phase_force_full_scan_processes_entity_with_target_and_empty_dirty_set():

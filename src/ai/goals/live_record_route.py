@@ -107,7 +107,7 @@ def repoint_earn_to_consume(entity: EntityState, state: Any, existing: ProjectSt
     active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
     if active is None or not _earn_objective(state, active, best_candidate.target_id) or not _consume_way_open(entity, state, best_candidate):
         return None
-    if shift_held(entity, state):
+    if shift_held(entity):
         return None  # a shift held in progress runs to its end (the wage law is unchanged); the next decision after it re-points
     kind_str = getattr(best_candidate.kind, "value", best_candidate.kind)
     return repoint_to_consume(existing, kind_str, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)  # the one re-point, shared with the arrival

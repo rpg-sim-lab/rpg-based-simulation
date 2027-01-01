@@ -36,20 +36,17 @@ def _refined_nav(objective, tick=5):
     state = AuthoritativeState(tick=tick, seed=1, entities={1: _pursuer(objective), 2: target}, town_center=TOWN)
     raw = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1)}, force_full_scan=True)
     upd = AuthoritativeApplyPipeline.refine(state, raw, cadence=OFF_CADENCE).entity_updates.get(1)
-    nav = None if upd is None else upd.navigation
-    reset = bool(upd is not None and upd.interaction is not None and upd.interaction.reset)
-    return nav, reset
+    return None if upd is None else upd.navigation
 
 
 def test_a_loaded_entity_pursuing_an_entity_objective_is_not_sent_home_off_cadence():
     objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_entity_id=2)
-    nav, reset = _refined_nav(objective)
+    nav = _refined_nav(objective)
     assert nav is None or (nav.target_set is None and nav.movement_mode_set is None), nav     # no REGROUP, no home target
-    assert not reset                                                                              # and its interaction is not reset
 
 
 def test_control_the_same_loaded_entity_with_a_point_objective_is_written_its_walk_off_cadence():
     """Control: this setup does reach the fast path's walk writer. With a point objective the walk is written, so the test above passes because an entity objective names no point, not because the setup is inert."""
     objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_position=(20.0, 20.0))
-    nav, _reset = _refined_nav(objective)
+    nav = _refined_nav(objective)
     assert nav is not None and nav.target_set == (20.0, 20.0)

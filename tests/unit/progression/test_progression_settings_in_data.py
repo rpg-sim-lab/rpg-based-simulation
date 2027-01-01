@@ -240,8 +240,8 @@ def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
     assert progression_settings(b).xp_curve_base == 150
 
 
-def _body(entity_id, *, role, faction, level=1, points=0, hp=100, x=0.0):
-    return (V2EntityBuilder(entity_id).kind("goblin").location(x, 0.0)
+def _body(entity_id, *, role, faction, level=1, points=0, hp=100, x=0.0, kind="goblin"):
+    return (V2EntityBuilder(entity_id).kind(kind).location(x, 0.0)
             .identity(role=role, faction=faction, evolution_level=level, evolution_points=points)
             .aptitude(vit_apt=1.0, str_apt=1.0, end_apt=1.0)
             .combat(hp=hp, max_hp=100, atk=20, def_stat=5, attack_range=1, alive=True, readiness=100.0)
@@ -264,14 +264,14 @@ def _evaluate(entity, xp):
 def test_evolution_follows_the_record(changed):
     # Two levels (1 -> 3): the changed curve needs 200 then int(200 * 2 ** 1.5) = 565.
     xp = 200 + int(200 * (2 ** 1.5))
-    hero = _evaluate(_body(1, role=EntityRole.HERO, faction=Faction.HERO_GUILD), xp)
+    hero = _evaluate(_body(1, role=EntityRole.HERO, faction=Faction.HERO_GUILD, kind="human"), xp)
     assert hero.identity.evolution_level_set == 3
     assert hero.identity.unspent_ap_delta == 0
-    # the body is a goblin (medium wits) of bravery 0: of 6 + 4 = 10 points, weights 4 x (1 - 0.2) and 6 x (1 + 0.2) give strength 3 and vitality 7
+    # a human (medium wits, the general number of points) of bravery 0: of 6 + 4 = 10 points, weights 4 x (1 - 0.2) and 6 x (1 + 0.2) give strength 3 and vitality 7
     assert (hero.attributes.vitality_delta, hero.attributes.strength_delta, hero.attributes.endurance_delta) == (2 * 7, 2 * 3, 2 * 9)
     assert list(hero.identity.learned_skills) == ["changed_skill"]
     assert hero.combat.hp_delta == 0   # a level writes no health of its own (divergence 2.323)
-    monster = _evaluate(_body(2, role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE), xp)
+    monster = _evaluate(_body(2, role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, kind="human"), xp)
     attrs = monster.attributes
     assert (attrs.vitality_delta, attrs.strength_delta, attrs.endurance_delta) == (2 * 7, 2 * 3, 2 * 9)
     assert monster.combat.hp_delta == 0

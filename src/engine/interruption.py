@@ -8,13 +8,17 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Callable, Dict
 
+from src.content.actions import action_row
 from src.content.interruption_settings import interruption_settings
+from src.core.danger_report_objective import has_new_report
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction
 from src.core.strategic import GoalKind, ProjectStatus, same_kind
 from src.engine.biological_needs import need_rates
 from src.engine.cadence import should_run
-from src.engine.sleep_debt import is_asleep
+from src.engine.need_pull import need_is_pressing
+from src.engine.sleep_debt import debt_change_per_tick, is_asleep
+from src.engine.work_shift import shift_held
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -62,7 +66,7 @@ def swing_is_over(ent: "EntityState") -> bool:
 def fight_was_started(ent: "EntityState", tick: int) -> bool:
     """True on the one tick after the strategic pass started the body's current engagement (``created_tick``), so a fight chosen just after the body's
     turn does not wait a whole cadence. Not for a sleeper, nor for a held shift: ``is_interrupted`` and ``held_work_is_threatened`` govern those."""
-    if is_asleep(ent) or ent.task.payload.get("action") == "WORK":
+    if is_asleep(ent) or shift_held(ent):
         return False
     project = ent.strategic.projects.get(ent.strategic.current_project_id or "")
     return (project is not None and project.status == ProjectStatus.ACTIVE and same_kind(project, GoalKind.COMBAT_ENGAGE)
@@ -74,9 +78,30 @@ def wakes_now(ent: "EntityState", tick: int) -> bool:
     return is_asleep(ent) and is_interrupted(ent, tick, "sleep")
 
 
+def busy_need_wakes(ent: "EntityState", tick: int) -> bool:
+    """A need of a body with a running action came to press: true on the tick it crosses its line and the next (the plan, then the choice). Never the need
+    the row serves, nor one that pressed when the action began. Worked out from the level now and the accrual of the steps before it; nothing is stored."""
+    record = ent.action
+    if record is None or not interruption_settings().busy_wakes["need"]:
+        return False
+    serves = action_row(record.action).serves_need
+    steps = min(2, tick - record.since_tick)
+    hunger_rate, rest_rate = need_rates(ent)
+    hunger = 0.0 if serves == "hunger" else ent.biological.hunger
+    debt = 0.0 if serves == "fatigue" else ent.biological.sleep_debt
+    debt_step = debt_change_per_tick(rest_rate, asleep=False)
+    return ((need_is_pressing(hunger, 0.0) and not need_is_pressing(hunger - steps * hunger_rate, 0.0))
+            or (need_is_pressing(0.0, debt) and not need_is_pressing(0.0, debt - steps * debt_step)))
+
+
+def busy_cry_wakes(ent: "EntityState", tick: int) -> bool:
+    """A body with a running action has a new danger report, and the list says a cry wakes it."""
+    return ent.action is not None and interruption_settings().busy_wakes["cry"] and has_new_report(ent, tick)
+
+
 def woken_ids(state: "AuthoritativeState") -> frozenset[int]:
-    """The bodies `wakes_now` holds for on this tick, for the strategic pass, which may not ask the engine itself."""
-    return frozenset(e_id for e_id, ent in state.entities.items() if wakes_now(ent, state.tick))
+    """The bodies `wakes_now`, `busy_need_wakes` or `busy_cry_wakes` holds for on this tick, for the strategic pass, which may not ask the engine itself."""
+    return frozenset(e_id for e_id, ent in state.entities.items() if wakes_now(ent, state.tick) or busy_need_wakes(ent, state.tick) or busy_cry_wakes(ent, state.tick))
 
 
 def woke_last_tick(ent: "EntityState", tick: int) -> bool:

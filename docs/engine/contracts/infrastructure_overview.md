@@ -67,7 +67,7 @@ src/
 *   **Role**: House the pure definitions of what the world contains.
 *   **Key Modules**:
     *   `state.py`: Holds `EntityState` and its constituent Aspect components (`CombatComponent`, `InventoryComponent`, etc.).
-    *   `updates.py`: Implements typed update records (e.g., `InteractionUpdate`, `StaminaUpdate`) representing proposed changes.
+    *   `updates.py`: Implements typed update records (e.g., `TaskUpdate`, `StaminaUpdate`) representing proposed changes.
 *   **Deep-Dive Reference**: See [docs/engine/architecture_reference.md](file:///home/vboxuser/Work/rpg-based-simulation/docs/engine/architecture_reference.md) for immutable conventions, and [docs/engine/authoritative_pipeline.md](file:///home/vboxuser/Work/rpg-based-simulation/docs/engine/authoritative_pipeline.md) for generation-based allocations.
 
 #### 2. Deterministic Kernel Layer (`src/engine/`)

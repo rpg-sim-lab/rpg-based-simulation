@@ -252,6 +252,7 @@ mechanisms:
       - src/core/reflex_id.py::ReflexId
       - src/observability/cognition/reflex_trace.py::build_reflex_record
       - src/engine/interruption.py::is_interrupted
+      - src/engine/action_wake.py::action_woken
     verified:
       instrument: corpus_run
       verdict: contradicted
@@ -514,12 +515,14 @@ mechanisms:
         the reachability reason already recorded.
   - id: interaction_channeling
     layer: entity
-    summary: "Lets a creature spend several ticks on one job, such as harvesting, opening a chest, joining a guild or using a town service, and finishes the job when its progress is complete."
+    summary: "Picking up, looting and opening a chest are actions with their own length: a creature asks for the thing, is busy with it, and gets the goods at the end unless a hard hit, a step or another choice stops it."
     systems: [social]
     depends_on: []
     state: done
     implemented_by:
-      - src/engine/interaction.py::InteractionSystem
+      # TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING: the action step does the work; can_take only judges what may be taken.
+      - src/engine/interaction.py::can_take
+      - src/engine/pipeline_phases/body_actions.py::BodyActionPhase
       # 2026-12-25, TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE: which thing on a tile the channel takes.
       - src/engine/tile_offer.py::first_takeable
     verified:
@@ -533,9 +536,10 @@ mechanisms:
         file's only class) is called from `src/engine/pipeline.py:333`
         (`run_phase("interaction_enforcement", ..., InteractionSystem.enforce)`), a real per-tick
         pipeline phase. Five real progress-advancing call sites confirm active use:
-        `systems/social_systems/guilds.py`, `systems/world_systems/harvesting.py`,
+        `systems/social_systems/guilds.py`, a harvest module (deleted since),
         `systems/economy_systems/{chests,town_service}.py`, `systems/economy_systems/loot.py`.
         **Corrected 2026-10-27 (TCK-20261027-FIVE-DEAD-SYSTEMS-CLASSES-STILL-CITED-AS-PROOF):** `guilds.py`, `town_service.py` and `loot.py` were dead classes with no caller and are deleted; the loot, inn and town-service channeling steps now run through `InteractionSystem.enforce()` itself, covered by `tests/unit/resource/test_loot_live_path.py`. Re-traced 2026-10-27 on the tree merged with origin/main 4a12f08f6: `chests.py` is also deleted (#757) and `harvesting.py`'s `HarvestSystem` has no caller in `src/` (the `resource_harvesting` entry is `orphan`), so none of the five named files is a live call site. What advances progress live: `CoreActions.execute_interact` (`src/engine/domain/core_actions.py`, `InteractionUpdate(progress_delta=1)`), reached by `action_router.py` for the `INTERACT` action that `src/engine/tactical.py` and `ActionIntentAdapter` (`src/engine/intent/action_intent.py`) emit, and `InteractionPhase` (`src/engine/pipeline_phases/interactions.py`, run from `src/engine/pipeline.py`), which fills the target and a positive delta before `InteractionSystem.enforce()`.
+        **Changed 2026-12-31 (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING):** the routing step above and `InteractionSystem.enforce()` are gone, with the old interaction part; a request starts an `ActionRecord` and `BodyActionPhase.run` ends it with the goods.
   - id: conversation
     layer: entity
     summary: "Creatures talking with one another is not yet in the game."
@@ -1552,6 +1556,7 @@ mechanisms:
       - src/ai/goals/escalation.py::escalated_need_wins
       - src/systems/strategic_systems/project_switch_rules.py::escalated_need_takes_switch
       - src/systems/strategic_systems/goal_end.py::choose_after_end
+      - src/systems/strategic_systems/work_and_plan.py::stop_work_for_a_new_plan
       - src/systems/strategic_systems/detour.py::interrupted_by_a_done_detour
       - src/engine/need_pull.py::step_travel_ticks
       - src/ai/goals/live_record_route.py::route_live_record
@@ -2917,7 +2922,7 @@ mechanisms:
       - src/engine/shop_sale.py::plan_sale
       - src/engine/shop_purchase.py::plan_purchase
       - src/engine/gear_offer.py::gear_offer
-      - src/engine/work_shift.py::work_update
+      - src/engine/work_shift.py::shift_wage
       - src/engine/work_shift.py::shift_takeable
       - src/engine/work_wake.py::held_work_is_threatened
       - src/engine/serves.py::serves
@@ -2947,7 +2952,7 @@ mechanisms:
         at a building dispatches through `building_arrival.building_arrival_update` (tactical.py; a
         meal is taken only for a hunger), SELL is a chosen act priced by MarketSystem
         (`shop_sale.plan_sale`), WORK pays a wage from the employer's own purse
-        (`work_shift.work_update`, routed by actions.py and action_router), and `serves.serves` is
+        (`work_shift.shift_wage`, given by `body_actions` at the end or stop of the action record's `paid_shift`), and `serves.serves` is
         the people-only trait plus non-hostile-controller gate (decision 43). Decision 34 removed
         ShopSystem's auto-sell; `ShopSystem.enforce` stays bound because it still sanitises SHOP_BUY
         intents. `src/town/inn.py`/`home.py` remain dead (deleted in this PR).
@@ -3197,16 +3202,18 @@ mechanisms:
         scarce even once this gate opens, on top of the flag being off today.
   - id: resource_harvesting
     layer: world
-    summary: "Creatures gather wild food and materials from the land, which grows back. The gathering itself runs through the general interact action; the older dedicated harvest routine is unused."
+    summary: "Creatures gather wild food and materials from the land, which grows back. Gathering is an action with its own length: it is stopped by a hard hit, a step or another choice, and gives its goods at the end."
     systems: [economy]
     depends_on: []
-    state: orphan
-    implemented_by: [src/systems/world_systems/harvesting.py::HarvestSystem]
-    # src/systems/world_systems/harvesting.py: HarvestSystem ("Processes harvesting progress,
-    # yields, and node depletion", Compliance ID TOWN-073) -- checked directly, zero real callers
-    # found anywhere in src/ outside its own defining file and the src/systems/harvest_system.py
-    # backward-compat re-export shim. Reads/writes InventoryUpdate/ResourceNodeUpdate directly, so
-    # depends_on inventory_trade_conservation is real even though the system itself never runs.
+    state: done
+    implemented_by:
+      - src/engine/pipeline_phases/body_actions.py::BodyActionPhase
+      - src/engine/action_apply.py
+      - src/core/action_record.py
+      - src/core/busy.py
+      - src/content/actions.py
+      - src/content/action_schema.py
+    # TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING: the older harvest routine, which had no caller, is deleted.
     verified:
       instrument: code_trace
       verdict: observed

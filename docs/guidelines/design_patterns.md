@@ -260,11 +260,9 @@ content/packs/<name>/manifest.yaml   ← declares route type or domain hook
 
 ## Pattern 5 — Combat Extension (Strategy Pattern, Partially Live)
 
-**Location:** src/actions/damage.py (V1 — file removed)
-
-The `DamageCalculator` strategy pattern is partially live — combat uses it via the actions layer
-for physical and magical damage resolution. It is not a primary V2 extension point for new domain
-logic (use Domain Phase for that), but it is documented here to avoid confusion.
+**Removed.** The old actions folder is gone and `DamageCalculator` is no longer in the code. What a
+body does over time is one data row and one record per action; use a Domain Phase for new domain logic.
+The table below is history.
 
 | Class | Purpose |
 |---|---|

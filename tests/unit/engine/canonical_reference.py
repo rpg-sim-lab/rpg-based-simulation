@@ -22,7 +22,7 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
         "position": self.navigation.position,
         "readiness": self.combat.readiness,
         "active": self.lifecycle.active,
-        "interaction": self.interaction.to_canonical_dict(),
+        "action": None if self.action is None else self.action.to_canonical_dict(),
         "identity": self.identity.to_canonical_dict(),
         "attributes": self.attributes.to_canonical_dict(),
         "aptitude": self.aptitude.to_canonical_dict(),
@@ -92,6 +92,10 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
         "self_model": self.self_model.to_canonical_dict(),
         "cognition": self.cognition.to_canonical_dict(),
     }
+    # what the body is doing (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING), present only while set, written out here as the other parts are
+    if self.action is not None:
+        res["action"] = {"action": self.action.action, "target": {"sort": self.action.target.sort.value, "number": self.action.target.number},
+                         "what": self.action.what, "since_tick": self.action.since_tick, "until_tick": self.action.until_tick}
     return res
 
 

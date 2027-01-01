@@ -1,6 +1,6 @@
 """TCK-20261029-A-BROKE-HUNGRY-SUBJECT-NEVER-EARNS-SO-THE-FREE-MEAL-CANNOT-GO (designer ruling 2026-10-29): the earn step is taken only if its shift can
 finish before the starvation line, the pull escalates over the whole step, the arrival action is derived from what the building can do for the subject, and
-a held shift is woken by a present threat to life only (the wage is forfeited), never by hunger."""
+a present threat to life wakes a held shift (a stopped shift pays the part done)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -9,30 +9,44 @@ import pytest
 
 import src.core.registries  # noqa: F401
 from src.ai.goals.base import OpeningStepKind
-from src.ai.goals.opening_steps import CAN_ALREADY_PAY, opening_steps, work_in_reach
+from src.ai.goals.opening_steps import (
+    CAN_ALREADY_PAY,
+    CARRIES_FOOD_NO_EARN,
+    carries_food,
+    opening_steps,
+    work_in_reach,
+)
 from src.ai.goals.scorers import EatScorer
 from src.ai.goals.ways import WayKind, ways_in_reach
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.core.strategic import ObjectiveState, ProjectState
 from src.engine import service_admission
+from src.engine.action_wake import action_woken
 from src.engine.biological_needs import need_rates
 from src.engine.building_arrival import building_arrival_update
 from src.engine.need_pull import hunger_pull
 from src.engine.scheduler import DeterministicScheduler
 from src.engine.service_admission import PaymentLaw
+from src.engine.sleep_debt import COLLAPSE_LINE
 from src.engine.starvation import STARVING_LINE, hp_loss_period
-from src.engine.work_shift import SHIFT_START, SHIFT_TICKS, shift_takeable
+from src.engine.work_shift import shift_takeable
 from src.engine.work_wake import held_work_is_threatened
 from tests.helpers.chosen_fight import struck_by
+
+SHIFT_TICKS = 200  # the row's length (data/content/actions/action_rows.yaml)
 
 
 @pytest.fixture(scope="module", autouse=True)
 def _consumers():
     from src.content.repository import CatalogRepository
-    from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
+    from src.engine.behavior_consumers import (
+        configure_behavior_consumers,
+        reset_behavior_consumers,
+    )
 
     repo = CatalogRepository("data/content")
     repo.load_all()
@@ -64,7 +78,12 @@ def _state(entity, *buildings, tick=500):
 # (the worker is a human of faction town_council: keeps_coin_and_trades, S1's _person_places gate property; the scene builds no region, so the helper itself cannot run). Nothing else about a scene or any assertion changes.
 def _knows_inns(entity, state, hand=False):
     from src.content.perception_settings import perception_settings
-    from src.engine.known_places import _building_place, arrival_places, perceive_places, with_known_places
+    from src.engine.known_places import (
+        _building_place,
+        arrival_places,
+        perceive_places,
+        with_known_places,
+    )
     if hand:
         places = [_building_place(state, b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind == "inn"]
     else:
@@ -126,6 +145,18 @@ def test_boundary_projected_health_of_exactly_zero_is_not_takeable():
     assert shift_takeable(_hp(ent, int(exact) + 1), state, work_pos)        # projected 1: alive
 
 
+@pytest.mark.parametrize("under_the_line,takeable", [(0.5, True), (-0.5, False)])
+def test_a_shift_is_takeable_only_when_the_body_stays_awake_to_its_end(under_the_line, takeable):
+    """A shift stops at a collapse, so a body too tired for the walk and the whole shift does not start one: it sleeps first."""
+    walk = 16.0                                     # a human takes 1.25 ticks a tile
+    ent = _worker()
+    awake = walk * 1.25 + SHIFT_TICKS
+    debt = COLLAPSE_LINE - awake * need_rates(ent)[1] - under_the_line
+    ent = replace(ent, biological=replace(ent.biological, sleep_debt=debt))
+    work_pos = (ent.navigation.position[0] + walk, ent.navigation.position[1])
+    assert shift_takeable(ent, _at(ent, work_pos, 1.0), work_pos) is takeable
+
+
 def test_the_line_used_is_the_one_the_starvation_code_names():
     from src.engine import starvation, work_shift
     assert work_shift.STARVING_LINE is starvation.STARVING_LINE
@@ -172,6 +203,32 @@ def test_earning_is_a_way_to_food_only_for_a_body_that_cannot_pay_and_the_step_a
     assert (WayKind.WORK_SHIFT in ways) is (gold == 0 and known == "hall")
 
 
+@pytest.mark.parametrize("carried", [True, False])
+@pytest.mark.parametrize("species", ["human", "orc"])
+def test_a_body_that_carries_food_it_can_eat_has_no_step_that_earns(species, carried):
+    """It eats what it carries once hungry enough, so earning is no way to food; the same body without the food has the step."""
+    hall = _hall()
+    ent = V2EntityBuilder(1).kind(species).properties({"species_id": species, "faction_id": "town_council"}).location(10.0, 10.0).inventory(gold=0).build()
+    ent = replace(ent, biological=replace(ent.biological, hunger=40.0))
+    if carried:
+        ent = replace(ent, inventory=replace(ent.inventory, items=[ItemStack(item_id="wild_berries", quantity=1)]))
+    ent = _knows_work(ent, _state(ent, hall))
+    state = _state(ent, hall)
+    step = next(s for s in opening_steps(ent, state) if s.kind is OpeningStepKind.EARN_THEN_BUY)
+    assert step.available is not carried
+    assert (step.reason == CARRIES_FOOD_NO_EARN) is carried
+    assert (work_in_reach(ent, state) is None) is carried
+    assert (WayKind.WORK_SHIFT in ways_in_reach(ent, state)) is not carried
+
+
+@pytest.mark.parametrize("species, item, counts", [("human", "raw_meat", True), ("wolf", "raw_meat", True), ("wolf", "wild_berries", False), ("human", "iron_ore", False)])
+def test_only_food_its_body_can_eat_counts_as_carried_food(species, item, counts):
+    """A body with nothing but food outside its diet still has to find or earn a meal."""
+    ent = V2EntityBuilder(1).kind(species).properties({"species_id": species}).build()
+    ent = replace(ent, inventory=replace(ent.inventory, items=[ItemStack(item_id=item, quantity=1)]))
+    assert carries_food(ent) is counts
+
+
 def test_the_pull_of_the_earn_step_escalates_over_the_whole_step(monkeypatch):
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", PaymentLaw.ATOMIC)
     ent = _worker(hunger=60.0, pos=(10.0, 10.0))
@@ -210,7 +267,7 @@ def test_an_inn_that_also_hires_gives_the_meal_or_the_shift_by_what_the_law_admi
     update = _arrive(ent, inn, _state(ent, inn))
     assert _action(update) == expected
     if expected == "WORK":
-        assert update.task.payload_set[SHIFT_START] == 500 and update.task.payload_set["target_id"] == inn.id
+        assert update.task.payload_set == {"action": "WORK", "target_id": inn.id}  # a request: the action step records the start
 
 
 @pytest.mark.parametrize("law,expected", [
@@ -248,7 +305,14 @@ def test_other_arrival_purposes_are_unchanged(monkeypatch):
 
 def _holder(action, hunger=96.0):
     ent = _worker(hunger=hunger)
-    return replace(ent, task=replace(ent.task, work_kind="ENTITY_ACT", payload={"action": action, "target_id": 10, SHIFT_START: 1}))
+    if action == "WORK":  # at work: the record says so, the task is empty
+        return _at_work(ent)
+    return replace(ent, task=replace(ent.task, work_kind="ENTITY_ACT", payload={"action": action, "target_id": 10}))
+
+
+def _at_work(ent):
+    record = ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, 10), 1, SHIFT_TICKS)
+    return replace(ent, action=record, task=replace(ent.task, work_kind="ENTITY_ACT", payload={}))
 
 
 def _wolf_beside(ent, eid=2):
@@ -261,7 +325,7 @@ def _wolf_beside(ent, eid=2):
 def test_hunger_does_not_wake_a_held_shift():
     ent = _holder("WORK", hunger=94.0)
     state = _state(ent, _hall())
-    assert DeterministicScheduler._is_need_woken(ent, state, "ENTITY_ACT") is False
+    assert action_woken(ent, state, threat_every=2) is False  # it pressed when the shift began, so it never comes to press during it
 
 
 def test_a_present_threat_wakes_a_held_shift_and_only_a_held_shift():
@@ -270,7 +334,8 @@ def test_a_present_threat_wakes_a_held_shift_and_only_a_held_shift():
     work = struck_by(work, wolf.id, tick=500)  # a wolf standing by is no present threat: it has struck the worker
     state = replace(_state(work, _hall()), entities={work.id: work, wolf.id: wolf})
     assert held_work_is_threatened(work, state), "setup: the wolf is engaged"
-    assert DeterministicScheduler._is_need_woken(work, state, "ENTITY_ACT") is True  # the brain re-decides; the shift ends and its wage is forfeited
+    # the brain re-decides; the shift stops and the part done is paid. A threat that stays is read every second tick.
+    assert any(action_woken(work, replace(state, tick=state.tick + step), threat_every=2) for step in (0, 1))
     rest = _holder("EAT", hunger=50.0)
     state2 = replace(state, entities={rest.id: rest, wolf.id: wolf})
     assert DeterministicScheduler._is_need_woken(rest, state2, "ENTITY_ACT") is False  # any other held action is not interrupted
@@ -291,8 +356,8 @@ def test_a_shift_is_not_takeable_while_a_present_threat_holds_and_is_once_it_is_
     threatened = _with_wolf(replace(calm, entities={hit.id: hit}), hit)
     assert held_work_is_threatened(hit, threatened), "setup: the wolf is engaged"
     assert not shift_takeable(hit, threatened, inn.position)
-    assert DeterministicScheduler._is_need_woken(replace(hit, task=replace(ent.task, work_kind="ENTITY_ACT", payload={"action": "WORK", SHIFT_START: 1})),
-                                                 threatened, "ENTITY_ACT") is True  # the wake and the start read the same test
+    # the wake and the start read the same test; a threat that stays is read every second tick
+    assert any(action_woken(_at_work(hit), replace(threatened, tick=threatened.tick + step), threat_every=2) for step in (0, 1))
 
 
 def test_a_threat_at_the_hiring_inn_gives_no_work_and_does_not_end_the_hunger_project(monkeypatch):

@@ -32,11 +32,11 @@
   notes: "Extensively covered — this session's own COMBAT investigations (TCK-20260806/07) confirm real, live coverage."
 
 - id: ENTITY-004
-  mutation_source: "EntityUpdate.interaction (InteractionUpdate)"
+  mutation_source: "EntityUpdate.action (ActionUpdate)"
   status: partial
   evidence: "docs/simulation_quality/event_type_coverage.md §1.1 (resource_harvested)"
   event_types: ["resource_harvested"]
-  notes: "Harvest completion observed. The multi-tick progress_delta itself (per-tick harvest progress) has no per-tick event."
+  notes: "Harvest completion observed, and a stopped action is recorded as action_stopped. The ticks of a running action have no event."
 
 - id: ENTITY-005
   mutation_source: "EntityUpdate.inventory (InventoryUpdate, result type)"

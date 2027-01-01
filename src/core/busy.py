@@ -1,0 +1,59 @@
+"""What the decision side and the engine both ask about a body at work, and how long an action takes (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING).
+
+Whether a body is busy, and until when, is its action record itself (``entity.action``); sleep and rest have no record and keep their own questions. Pure functions: ``core``
+reads no content, so the numbers of a row are passed in (``src.content.actions.action_ticks``)."""
+from __future__ import annotations
+
+from dataclasses import replace
+from math import floor
+from typing import TYPE_CHECKING, Any, Optional
+
+from src.core.action_record import TargetSort
+from src.core.updates import TaskUpdate
+
+if TYPE_CHECKING:
+    from src.core.updates import EntityUpdate
+
+#: The key of a task payload that asks for a running action to stop (a new long-term plan asks; only the action step clears the record).
+STOP_ACTION_KEY = "stop_action"
+
+#: The key of a task payload the action step leaves when an action ends or its target goes: the event's name in the data. The body's next decision empties it.
+ENDED_ACTION_KEY = "ended_action"
+
+
+#: The task actions that ask for an action record.
+ACTION_REQUESTS = ("INTERACT", "WORK")
+
+#: What a ``take`` action takes from.
+_TAKEN_FROM = (TargetSort.NODE, TargetSort.GROUND_ITEM, TargetSort.CORPSE, TargetSort.CHEST)
+
+
+def gathering(entity: Any) -> bool:
+    """True when the body's action record is taking from a resource node, a ground item, a corpse or a chest."""
+    record = entity.action
+    return record is not None and record.target.sort in _TAKEN_FROM
+
+
+def ask_stop(entity: Any, ent_upd: "EntityUpdate") -> "EntityUpdate":
+    """``ent_upd`` asking a running action, one that starts this tick, or a request that still waits to start, to stop, unless something else was chosen for the body this
+    tick. The stop stands in its task until the next action step, which alone clears the record."""
+    change = ent_upd.action
+    starting = change is not None and change.set_record is not None
+    running = entity.action is not None and not (change is not None and change.clear)
+    staged = None if ent_upd.task is None else ent_upd.task.payload_set
+    waiting = (entity.task.payload if staged is None else staged).get("action") in ACTION_REQUESTS
+    chosen = bool(staged) and not waiting   # an emptied task (a request taken up) is no choice
+    if not (starting or running or waiting) or chosen:
+        return ent_upd
+    return replace(ent_upd, task=replace(ent_upd.task or TaskUpdate(), work_kind_set="ENTITY_ACT", payload_set={STOP_ACTION_KEY: True}))
+
+
+def action_length(base_ticks: int, attribute_value: Optional[int] = None, per_point: float = 0.0, most: float = 0.0, *, counted_from: int) -> int:
+    """Ticks an action of ``base_ticks`` takes: each point of the attribute above ``counted_from`` saves ``per_point`` of it, ``most`` at most; nearest whole tick, at least 1."""
+    saved = 0.0 if attribute_value is None else min(most, per_point * max(0, attribute_value - counted_from))
+    return max(1, floor(round(base_ticks * (1.0 - saved), 6) + 0.5))
+
+
+def last_working_tick(since_tick: int, length: int) -> int:
+    """The last tick the action works, ``since_tick`` being its first."""
+    return since_tick + length - 1

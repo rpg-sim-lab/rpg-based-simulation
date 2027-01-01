@@ -285,10 +285,10 @@ def _replace_inventory(entity: EntityState, inv: InventoryComponent) -> EntitySt
     return EntityState(
         id=entity.id,
         kind=entity.kind,
-        interaction=entity.interaction,
         identity=entity.identity,
         attributes=entity.attributes,
         inventory=inv,
+        action=entity.action,
         strategic=entity.strategic,
         social=entity.social,
         biological=entity.biological,
@@ -311,7 +311,6 @@ def _replace_lifecycle(entity: EntityState, *, active: bool) -> EntityState:
     return EntityState(
         id=entity.id,
         kind=entity.kind,
-        interaction=entity.interaction,
         identity=entity.identity,
         attributes=entity.attributes,
         inventory=entity.inventory,
@@ -319,6 +318,7 @@ def _replace_lifecycle(entity: EntityState, *, active: bool) -> EntityState:
         social=entity.social,
         biological=entity.biological,
         lifecycle=lc,
+        action=entity.action,
         aptitude=entity.aptitude,
         combat=entity.combat,
         equipment=entity.equipment,

@@ -15,7 +15,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.state import (
     AuthoritativeState, EntityState, InventoryComponent, ItemStack,
     ResourceNodeState, GroundItemState, CorpseState, IntentResult,
-    IdentityComponent, InteractionComponent
+    IdentityComponent
 )
 from src.core.updates import (
     StateUpdate, EntityUpdate, ResourceTransferIntent, InventoryUpdate,

@@ -131,7 +131,7 @@ def corpse_meal_refusal(entity: EntityState, corpse: Any, state: AuthoritativeSt
 
 def loot_refusal(entity: EntityState, update: Any, state: AuthoritativeState) -> Optional[Tuple[Any, int]]:
     """``(corpse, items left)`` for the corpse at the tile the body is headed for, when the taboo leaves meat on it; else None. The count is every item the take leaves, not only meat.
-    Asks the router's own picker what comes first (tests/unit/ai/test_food_observation.py holds it to ``InteractionPhase._target_at``)."""
+    Asks the offer rule a body's own request is made by (``src.engine.tile_offer.first_takeable``) what comes first."""
     upd = update.entity_updates.get(entity.id)
     target = entity.navigation.target
     if upd is not None and upd.navigation is not None and upd.navigation.target_set:

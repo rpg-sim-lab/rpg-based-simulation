@@ -23,7 +23,7 @@ def _goal(body: Any) -> tuple:
 
 
 def _task(body: Any) -> tuple:
-    return (body.interaction.kind, body.interaction.target_node_id)
+    return (None, None) if body.action is None else (body.action.action, body.action.target)
 
 
 def _carried(body: Any) -> tuple:

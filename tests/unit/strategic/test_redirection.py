@@ -25,4 +25,4 @@ def test_redirection_enforce_sends_no_loaded_body_to_town():
 
     update = StrategicRedirectionSystem.enforce(state, StateUpdate()).entity_updates.get(1)
 
-    assert update is None or (update.navigation is None and update.interaction is None), update
+    assert update is None or (update.navigation is None and update.task is None), update

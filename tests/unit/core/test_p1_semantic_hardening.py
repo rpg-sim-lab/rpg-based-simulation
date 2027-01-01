@@ -18,7 +18,7 @@ P1 Semantic Hardening Tests.
 """
 import pytest
 from dataclasses import replace
-from src.core.state import AuthoritativeState, RegionState, GroupRecord, EntityState, IdentityComponent, CombatComponent, StrategicComponent, InventoryComponent, SocialComponent, TaskComponent, InteractionComponent, IntentResult
+from src.core.state import AuthoritativeState, RegionState, GroupRecord, EntityState, IdentityComponent, CombatComponent, StrategicComponent, InventoryComponent, SocialComponent, TaskComponent, IntentResult
 from src.core.enums import EntityRole, ActionStyle
 from src.core.strategic import ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus, BlockerState, LeadState, LeadCertainty, DirectiveKind
 from src.engine.tactical import TacticalDecisionSystem

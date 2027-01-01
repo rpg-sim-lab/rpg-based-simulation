@@ -265,6 +265,7 @@ class SpeciesDefinition(CatalogBaseDefinition):
     camp_spawn_kind: Optional[str] = Field(None, min_length=1, description="The spawn kind a camp or nest of this species spawns; absent means the species itself (checked against the spawn catalogue by a test)")
     power: Optional[str] = Field(None, description="Coarse power band of the kind: small, medium or large (absent = undeclared)")
     wits: Optional[str] = Field(None, description="Coarse wits band of the kind: small, medium or large (absent = undeclared)")
+    points_a_level: Optional[int] = Field(None, strict=True, description="How many attribute points one level is worth to a body of this kind, the fixed ones included; absent means the sum of the progression settings' attribute_gain_per_level. Must be above the fixed part (checked at load)")
     common_knowledge: Optional[CommonKnowledgeDefinition] = Field(
         None, description="KNOW-04: declared folk belief about this kind; absent means nothing is commonly believed")
     food_taboos: List[str] = Field(default_factory=lambda: ["own_species"], description="Item 6 stage R2: the body relations this kind will not eat, from the closed vocabulary in src/core/food_taboos.py (own_species: a body of the same species; own_faction: a body of the same faction; any_people: a body whose kind is a person, a people culture declares it). The default is own_species; an empty list means the kind may eat its own. A body's list is this list plus its culture's list (today the faction's food_taboos, a STAND-IN for a culture list). A taboo turns the diet gate off for that body, so it also silences same-species PREDATION, WARY and THREATENING and changes attack_allowed and is_feeding_kill (engine/hostility.py). Body relations only: item-class food taboos, burial, looting and combat targeting are other lists")
@@ -469,6 +470,7 @@ class ResourceDefinition(CatalogBaseDefinition):
     runtime_kind: Optional[str] = Field(None, description="Explicit runtime resource type")
     legacy_id: Optional[str] = Field(None, description="Explicit legacy ID mapping")
     required_tool: Optional[str] = Field(None, description="Explicit required tool")
+    harvest_action: Optional[str] = Field(None, description="The action row gathering this kind runs on (data/content/actions); None: the shared default")
     regrowth_mode: Literal["none", "regrow"] = Field(
         "none",
         description=(
@@ -580,26 +582,6 @@ class EngagementSettingsDefinition(CatalogBaseDefinition):
     The values are range-checked here (integers >= 1); the hold is checked against the attack-interval constants at load by `src.engine.engagement_hold` (the schema layer cannot import the engine)."""
     engagement_hold_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a hit between two bodies that the pair still counts as engaged (the held stored step beside an adjacent hostile); an integer >= 1, at least the longest default attack interval")
     closing_recent_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a body's last move that its closing step still counts as an act (a hostile that closed and then stands still or sleeps stops acting on the subject); an integer >= 1")
-
-
-class StimulusSpec(BaseModel):
-    """One stimulus of the interruption rule."""
-    model_config = ConfigDict(extra="forbid")
-    check_every_ticks: int = Field(..., ge=1, strict=True, description="ticks between checks, staggered by entity id")
-    strength: Optional[float] = Field(None, ge=0.0, description="the stimulus's strength, for one that is not read as a value off the body")
-
-
-class InterruptionSettingsDefinition(CatalogBaseDefinition):
-    """Schema for the interruption rule's numbers: a one-record family, so they are part of the catalog fingerprint."""
-    holds: Dict[str, float] = Field(..., description="held action -> the strength a stimulus needs to interrupt it")
-    stimuli: Dict[str, StimulusSpec] = Field(..., description="stimulus name -> how it is checked")
-
-    @model_validator(mode="after")
-    def a_hit_has_a_strength(self) -> "InterruptionSettingsDefinition":
-        """A hit stimulus must carry its own strength."""
-        if "hit" in self.stimuli and self.stimuli["hit"].strength is None:
-            raise ValueError("the hit stimulus needs a strength: it is not a value read off the body")
-        return self
 
 
 class GoalRhythm(BaseModel):

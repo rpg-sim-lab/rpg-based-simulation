@@ -90,7 +90,7 @@ def test_beside_the_same_wood_node_the_human_gathers_and_the_wolf_does_not():
         wolf = state.entities[wolf_id]
         project = wolf.strategic.projects.get(wolf.strategic.current_project_id or "")
         kind = None if project is None else str(getattr(project.kind, "value", project.kind)).lower()
-        return (kind, wolf.task.payload.get("action"), wolf.interaction.target_node_id, wolf.navigation.position, _wood(state, wolf_id), _wood(state, human_id))
+        return (kind, wolf.task.payload.get("action"), None if wolf.action is None else wolf.action.target.number, wolf.navigation.position, _wood(state, wolf_id), _wood(state, human_id))
 
     result = run_with_control(lambda: compile_world(WORLD), ticks=WINDOW, observe=lambda s: None, trace=watch,
                               stage_treatment=_scene(wolf_id, human_id), control_rule_off=_wolves_use_tools, check_setup=check_setup)

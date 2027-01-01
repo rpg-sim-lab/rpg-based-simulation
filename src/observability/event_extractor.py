@@ -38,6 +38,7 @@ from src.observability.extraction.progression import (
     XP_PLATEAU_TICKS as _XP_PLATEAU_TICKS,
 )
 from src.observability.extraction.resources import (
+    action_stopped_events,
     conservation_events,
     ecology_events,
     resource_node_events,
@@ -360,6 +361,7 @@ class EventExtractor:
         events.extend(body_events(ctx))
         events.extend(rejection_cascade_events(ctx))
         events.extend(resource_node_events(ctx))
+        events.extend(action_stopped_events(ctx))
         events.extend(ecology_events(ctx))
         events.extend(spawn_cadence_events(ctx))
         events.extend(conservation_events(ctx, events))

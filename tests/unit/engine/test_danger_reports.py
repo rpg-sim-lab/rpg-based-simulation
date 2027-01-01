@@ -11,6 +11,7 @@ from src.ai.goals.live_record_route import repoint_report_to_seen
 from src.ai.goals.report_answer import report_outcome
 from src.ai.goals.scorers import CombatEngageScorer
 from src.content.danger_settings import danger_settings
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.danger_report_objective import has_new_report
 from src.core.movement_modes import MovementMode
@@ -469,6 +470,15 @@ def test_a_new_report_is_weighed_on_the_next_tick_only():
     guard = _with(_guard(3, 15), _report(tick=99))
     assert has_new_report(guard, 100)
     assert not has_new_report(guard, 101)
+
+
+def test_a_body_at_work_is_woken_and_asked_to_stop():
+    guard, project, step = _answering(_guard(3, 15), _report())
+    record = ActionRecord("paid_shift", ActionTarget(TargetSort.BUILDING, 1), 1, 200)
+    guard = dataclasses.replace(guard, action=record, task=dataclasses.replace(guard.task, work_kind="ENTITY_ACT", payload={}))
+    assert dr.report_wants_brain(guard) is True
+    released = dr.release_held_task(guard, project, step, EntityUpdate(entity_id=guard.id))
+    assert released.task.payload_set == {"stop_action": True}
 
 
 @pytest.mark.parametrize("action,wanted", [("WORK", True), ("INTERACT", True), ("SLEEP", False), ("ATTACK", False)])

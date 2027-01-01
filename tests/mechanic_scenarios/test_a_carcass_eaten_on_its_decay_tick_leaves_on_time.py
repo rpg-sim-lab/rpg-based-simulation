@@ -12,7 +12,8 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.state import CorpseState, InteractionComponent, InventoryComponent
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.core.state import CorpseState, InventoryComponent
 from tests.helpers.act_proposal_scenes import tuples, with_task
 from tests.helpers.entities import stack
 from tests.helpers.scenario import Arm, compile_world, run_with_control
@@ -36,8 +37,7 @@ def _scene():
             goods = [stack("raw_meat", MEAT)]
         else:
             body = replace(body, inventory=InventoryComponent(items=[stack("iron_ore", 1)], max_slots=2),
-                           interaction=InteractionComponent(target_node_id=corpse_id, progress=9, start_tick=0, kind="corpse"))
-            body = with_task(body, {"action": "INTERACT", "target_id": corpse_id})
+                           action=ActionRecord("loot", ActionTarget(TargetSort.CORPSE, corpse_id), since_tick=state.tick, until_tick=state.tick))
             goods = [stack("raw_meat", MEAT), stack("wood", 20)]
         bodies[body.id] = body
         corpses[corpse_id] = CorpseState(id=corpse_id, original_entity_id=corpse_id - 1000000, position=tile, items=goods, decay_tick=state.tick + 1)

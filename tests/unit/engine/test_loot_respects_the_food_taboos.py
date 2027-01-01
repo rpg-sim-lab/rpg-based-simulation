@@ -11,26 +11,22 @@ import pytest
 
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.content.repository import CatalogRepository
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace
 from src.core.enums import EntityRole, Faction, ReasonCode
 from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, CorpseState, EntityState
-from src.core.updates import (
-    EntityUpdate,
-    InteractionUpdate,
-    NavigationUpdate,
-    StateUpdate,
-)
+from src.core.updates import StateUpdate
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine import behavior_consumers, known_places
 from src.engine.apply import ApplyPath
 from src.engine.carcass import RAW_MEAT_ITEM, lootable_corpse
 from src.engine.domain.core_actions import eat_at_corpse_update
 from src.engine.economy import ResourceTransactionSystem
-from src.engine.interaction import InteractionSystem
-from src.engine.pipeline_phases.interactions import InteractionPhase
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.tactical_rest import food_at_hand
+from src.engine.tile_offer import first_takeable
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.systems.world_systems.generator import EntityGenerator
 
@@ -68,11 +64,18 @@ def _state(taker: EntityState, dead: List[EntityState], corpses: List[CorpseStat
 
 
 def _loot(state: AuthoritativeState, update: Optional[StateUpdate] = None) -> StateUpdate:
-    """The finished ten-tick interaction of body 1 on the corpse, then the transfer phase."""
-    base = update or StateUpdate()
-    looting = EntityUpdate(entity_id=1, interaction=InteractionUpdate(target_node_id=CORPSE_ID, progress_delta=10))
-    enforced = InteractionSystem.enforce(state, replace(base, entity_updates={1: looting}))
-    return ResourceTransactionSystem.resolve_all(state, enforced)
+    """The last tick of body 1's loot action on the corpse, then the transfer phase."""
+    record = ActionRecord("loot", ActionTarget(TargetSort.CORPSE, CORPSE_ID), since_tick=0, until_tick=state.tick)
+    looting = replace(state, entities={**state.entities, 1: replace(state.entities[1], action=record)})
+    return ResourceTransactionSystem.resolve_all(state, BodyActionPhase.run(looting, update or StateUpdate()))
+
+
+def _requesting(state: AuthoritativeState) -> Optional[ActionRecord]:
+    """The record the action step starts when body 1 asks for the corpse."""
+    body = state.entities[1]
+    body = replace(body, task=replace(body.task, work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": CORPSE_ID}))
+    staged = BodyActionPhase.run(replace(state, entities={**state.entities, 1: body}), StateUpdate()).entity_updates.get(1)
+    return None if staged is None or staged.action is None else staged.action.set_record
 
 
 def _after(state: AuthoritativeState, resolved: StateUpdate) -> AuthoritativeState:
@@ -100,13 +103,13 @@ def test_a_declaring_looter_leaves_a_persons_meat_and_takes_the_rest() -> None:
 
 
 def test_a_corpse_with_only_refused_meat_and_no_coin_gives_no_transfer() -> None:
-    """Nothing to take: the interaction resets and the body is unchanged."""
+    """Nothing to take: the action stops and the body is unchanged."""
     dead = _dead(2, "orc", "orc_clan")
     state = _state(_body(1, "human", "town_council"), [dead], [_corpse(dead)])
 
     resolved = _loot(state)
 
-    assert not resolved.entity_updates[1].resource_transfers and resolved.entity_updates[1].interaction.reset
+    assert not resolved.entity_updates[1].resource_transfers and resolved.entity_updates[1].action.clear
     after = _after(state, resolved)
     assert after.corpses[CORPSE_ID] == state.corpses[CORPSE_ID] and RAW_MEAT_ITEM not in _held(after.entities[1])
 
@@ -132,31 +135,25 @@ def test_an_own_faction_non_people_corpse_keeps_its_meat() -> None:
     assert RAW_MEAT_ITEM not in _held(after.entities[1]) and CORPSE_ID in after.corpses
 
 
-def _walking_onto_the_tile() -> StateUpdate:
-    return StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=TILE))})
-
-
-def test_the_router_starts_no_interaction_on_a_corpse_the_body_would_refuse() -> None:
-    """No stuck loop: nothing is started over many ticks, and the food goal does not offer the carcass."""
+def test_nothing_is_offered_or_started_on_a_corpse_the_body_would_refuse() -> None:
+    """No stuck loop: the corpse is never offered, a request starts nothing, and the food goal does not offer the carcass."""
     dead = _dead(2, "orc", "orc_clan")
     state = _state(_body(1, "human", "town_council"), [dead], [_corpse(dead)])
 
-    for tick in range(5, 20):
-        routed = InteractionPhase.route_interaction_intent(replace(state, tick=tick), _walking_onto_the_tile())
-        assert routed.entity_updates[1] == _walking_onto_the_tile().entity_updates[1]
+    assert first_takeable(state, state.entities[1], TILE) is None
+    assert _requesting(state) is None
 
     place = KnownPlace(f"carcass:{CORPSE_ID}", "carcass:orc", TILE, 5, replace(known_places.carcass_sign(known_places.perception_settings(), state.corpses[CORPSE_ID]), food_visible=True))
     assert known_places._usable_carcass(state.entities[1], place) is False
 
 
-def test_the_router_still_starts_an_interaction_for_a_body_that_may_loot() -> None:
-    """The control for the router test."""
+def test_a_body_that_may_loot_is_offered_the_corpse_and_starts() -> None:
+    """The control for the refusal test."""
     dead = _dead(2, "orc", "orc_clan")
     state = _state(_body(1, "human", "neutral"), [dead], [_corpse(dead)])
 
-    routed = InteractionPhase.route_interaction_intent(state, _walking_onto_the_tile())
-
-    assert routed.entity_updates[1].interaction.target_node_id == CORPSE_ID
+    assert first_takeable(state, state.entities[1], TILE) == CORPSE_ID
+    assert _requesting(state).target.number == CORPSE_ID
 
 
 def test_a_refused_corpse_does_not_hide_another_on_the_same_tile() -> None:

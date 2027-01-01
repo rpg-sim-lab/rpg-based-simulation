@@ -2,7 +2,8 @@
 
 TCK-20261226-A-MATERIAL-BLOCKER-NAMES-AN-ITEM-THE-BODY-REALLY-NEEDS. A goblin on its way to its second node sees prey that does nothing, and
 takes up the hunt within one strategic cadence. Control: the same walk with no deer goes on to the end of the harvest. A human hurt on the same
-walk breaks off to recover."""
+walk breaks off to recover. STAGED: every step takes STEP_TICKS, so the body is still walking when it is asked again: a body at work looks for no fight, and a
+node is chosen only from some two tiles away."""
 from dataclasses import replace
 
 import pytest
@@ -12,14 +13,21 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, ResourceNodeState
 from src.core.strategic import GoalKind
+from src.engine import movement
 from src.engine.kernel import Kernel
 from src.engine.policy import GovernorPolicy, RuntimeMode
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
 
 SEED = 42
-LONG_GATHER = 40  # the second node takes several strategic cadences, so the body is still on its way when it is asked again
+LONG_GATHER = 40  # the second node takes several strategic cadences
+STEP_TICKS = 30.0  # longer than SETTLED and one strategic cadence together
 SETTLED = 12  # ticks into the second walk: past the new project's lock
+
+
+@pytest.fixture(autouse=True)
+def _slow_steps(monkeypatch):
+    monkeypatch.setattr(movement, "step_ticks", lambda *args, **kwargs: STEP_TICKS)
 
 
 def _node(node_id, x, required_ticks=2):
@@ -47,6 +55,12 @@ def _project(kernel):
     return body.strategic.projects.get(body.strategic.current_project_id or "")
 
 
+def _walks(kernel):
+    """On its way: it has a target and no action runs."""
+    body = kernel._state.entities[1]
+    return body.navigation.target is not None and body.action is None
+
+
 def _stone(kernel):
     return sum(item.quantity for item in kernel._state.entities[1].inventory.items if item.item_id == "stone")
 
@@ -58,7 +72,7 @@ def test_a_goblin_on_its_way_to_a_node_takes_up_a_hunt_it_sees(offset, prey_in_s
     try:
         for _ in range(SETTLED):
             kernel.tick_once()
-        assert _project(kernel).kind == GoalKind.HARVESTING and kernel._state.entities[1].navigation.target
+        assert _project(kernel).kind == GoalKind.HARVESTING and _walks(kernel)
         x, y = kernel._state.entities[1].navigation.position
         deer = (V2EntityBuilder(2).kind("deer").location(x + offset[0], y + offset[1]).combat(hp=15, max_hp=15, atk=1)
                 .identity(faction=Faction.HERO_GUILD).lifecycle(active=True).build())
@@ -71,7 +85,8 @@ def test_a_goblin_on_its_way_to_a_node_takes_up_a_hunt_it_sees(offset, prey_in_s
             kinds.add(getattr(_project(kernel), "kind", None))
         assert (GoalKind.COMBAT_ENGAGE in kinds) == prey_in_sight
         if not prey_in_sight:
-            for _ in range(2 * LONG_GATHER):
+            assert _walks(kernel)
+            for _ in range(3 * LONG_GATHER):
                 kernel.tick_once()
             assert _stone(kernel) == 2
     finally:
@@ -84,6 +99,7 @@ def test_a_human_hurt_on_its_way_breaks_off_the_harvest_to_recover():
     try:
         for _ in range(SETTLED):
             kernel.tick_once()
+        assert _walks(kernel)
         body = kernel._state.entities[1]
         object.__setattr__(kernel._state, "entities", {1: replace(body, combat=replace(body.combat, hp=20))})
         cadence = GovernorPolicy.from_mode(RuntimeMode.NORMAL).system_cadence.strategic_intelligence
