@@ -36,7 +36,7 @@ def _foe(pos=(1.0, 0.0), **changes):
 
 
 def _strike_row(**changes):
-    row = {"id": "chop", "sort": "strike", "ticks": "from_bar", "share": 0.5, "stamina_per_tick": 0.0, "bar": "fills", "when_stopped": "lost", **changes}
+    row = {"id": "chop", "sort": "strike", "ticks": "from_bar", "share": 0.5, "stamina_per_tick": 0.0, "bar": "fills", "when_stopped": "lost", "paid": "at_start", **changes}
     return {k: v for k, v in row.items() if v is not None}
 
 
@@ -50,7 +50,7 @@ def test_the_blow_row_and_the_defaults_of_the_other_rows() -> None:
 
 @pytest.mark.parametrize("changes", [
     {"share": 0.0}, {"share": 1.0}, {"share": None}, {"ticks": 5}, {"sort": "take"}, {"quicker_with": "agility"}, {"stopped_by": ["a_hit"]},
-    {"paid": "later"},
+    {"paid": "later"}, {"paid": "at_end"},
 ])
 def test_a_wrong_strike_row_is_refused(changes) -> None:
     ActionRowDefinition(**_strike_row())
@@ -106,7 +106,7 @@ def test_whom_a_body_fights_is_the_record_first_then_the_task() -> None:
 
 def test_a_blow_lands_out_of_reach_with_an_empty_bar_where_none_may_start() -> None:
     me, foe = _me(readiness=0.0), _foe(pos=(9.0, 0.0))
-    state = make_state([me, foe])
+    state = make_state(entities=[me, foe])
     assert not LegalityServiceV2.verify_attack_legality(me, foe, state)[0]
     assert LegalityServiceV2.verify_blow_landing(me, foe, state)[0]
     hit = CombatResolutionSystem.land_blow(me, foe, state)
@@ -115,7 +115,7 @@ def test_a_blow_lands_out_of_reach_with_an_empty_bar_where_none_may_start() -> N
 
 def test_a_landing_blow_in_reach_is_the_blow_of_today() -> None:
     me, foe = _me(), _foe()
-    state = make_state([me, foe])
+    state = make_state(entities=[me, foe])
     assert CombatResolutionSystem.land_blow(me, foe, state) == CombatResolutionSystem.resolve_attack(me, foe, state)
     assert CombatResolutionSystem.land_blow(me, foe, state, skill_atk=30.0) == CombatResolutionSystem.resolve_skill_usage(me, foe, state, 30.0)
 
@@ -136,5 +136,5 @@ def _own_side(body):
                          ids=["dead", "inside", "no_longer_allowed"])
 def test_a_blow_on_a_target_that_may_not_be_hit_lands_on_nobody(change, reason: str) -> None:
     me, foe = _me(), change(_foe())
-    hit = CombatResolutionSystem.land_blow(me, foe, make_state([me, foe]))
+    hit = CombatResolutionSystem.land_blow(me, foe, make_state(entities=[me, foe]))
     assert (hit.outcome_kind, hit.damage_taken, hit.failure_reason.value) == ("REJECTED", 0, reason)

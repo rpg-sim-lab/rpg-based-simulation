@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Mapping, cast
+from contextlib import suppress
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any, Callable, Mapping, cast
 
 from src.content.blow_settings import full_readiness
 from src.content.recover_settings import is_recovered
+from src.core.busy import landing_due, swinging
 from src.core.combat_constants import SINGLE_TARGET_BLOWS
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import REST_AWAKE, active_recover_project, is_resting_awake, projects_after
@@ -19,10 +21,13 @@ from src.core.updates import (
     TaskUpdate,
 )
 from src.core.state import EntityState, _readonly_mapping
+from src.engine.blow_time import bar_rate
+from src.engine.domain.combat_actions import land_swing
 from src.engine.domain_logic import SimulationDomainLogic
+from src.engine.pipeline_phases.actor_validity import acts_refused
 from src.engine.killed_this_tick import apply_mid_tick
 from src.engine.legality import LegalityServiceV2
-from src.engine.sleep_debt import SLEEP_ACTIONS, is_rested_enough
+from src.engine.sleep_debt import SLEEP_ACTIONS, is_rested_enough, must_collapse
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
@@ -218,19 +223,67 @@ def _with_refusal(update: StateUpdate, event: RejectionEvent) -> StateUpdate:
 _BLOW_ACTIONS = (*SINGLE_TARGET_BLOWS, "AOE_ATTACK")
 
 
-def blows_by_readiness(actors: list, entities: Mapping[int, EntityState], full_bar: float) -> list:
+def blows_by_readiness(actors: list, entities: Mapping[int, EntityState], full_bar: float, tick: int = 0) -> list:
     """``actors`` (``(id, update)`` with a task, in id order) as they act in one tick: only the blows change places, among the places blows already hold, the one with more left over
-    above ``full_bar`` in ``entities`` first, then the lower id. Every other act keeps its place, so eating, resting, selling and working stay in id order."""
-    places = [place for place, (_, upd) in enumerate(actors) if (upd.task.payload_set or {}).get("action") in _BLOW_ACTIONS]
+    above ``full_bar`` in ``entities`` first, then the lower id. Every other act keeps its place, so eating, resting, selling and working stay in id order.
+    A swing that lands now has ``None`` for its update and takes part with what was left over when it started (``tick`` is then needed)."""
+    places = [place for place, (_, upd) in enumerate(actors) if upd is None or (upd.task.payload_set or {}).get("action") in _BLOW_ACTIONS]
 
     def rank(actor: tuple) -> tuple:
         entity = entities.get(actor[0])
-        return (-max(0.0, entity.combat.readiness - full_bar) if entity else 0.0, actor[0])
+        if entity is None:
+            return (0.0, actor[0])
+        over = entity.combat.readiness - full_bar
+        if actor[1] is None:  # the bar was paid at the start and has filled since
+            over = round(entity.combat.readiness - bar_rate(entity) * (tick - entity.action.since_tick), 6)
+        return (-max(0.0, over), actor[0])
 
     ordered = list(actors)
     for place, actor in zip(places, sorted((actors[place] for place in places), key=rank)):
         ordered[place] = actor
     return ordered
+
+
+@dataclass(frozen=True, slots=True)
+class _Sliding:
+    """What this pass has staged so far, and the state later actors see."""
+
+    refined: dict
+    working: dict
+    state: Any
+
+    def stage(self, actor_id: int, action_updates: dict, finish: Callable[[EntityUpdate], EntityUpdate]) -> None:
+        """Merges one act's updates, ``finish`` shaping the actor's own, and shows them to later actors."""
+        for action_eid, action_upd in action_updates.items():
+            existing_upd = self.refined.get(action_eid, EntityUpdate(entity_id=action_eid))
+            merged = existing_upd.merge(action_upd)
+            if action_eid == actor_id:
+                merged = finish(merged)
+            self.refined[action_eid] = merged
+            # Update sliding entities for later actors
+            if action_eid in self.working:
+                self.working[action_eid] = apply_mid_tick(self.working[action_eid], action_upd)
+                with suppress(AttributeError):
+                    object.__setattr__(self.state, "entities", _readonly_mapping(self.working))
+                    object.__setattr__(self.state, "_spatial_grid_cache", None)
+                    object.__setattr__(self.state, "_occupancy_map_cache", None)
+                    object.__setattr__(self.state, "_has_hostiles_or_dead_cache", None)
+                    object.__setattr__(self.state, "_readonly_entities_cache", None)
+
+
+def _swing_turn(state: AuthoritativeState, sliding: _Sliding, entity: EntityState, ent_upd: Any, world_events: list) -> None:
+    """The turn of a swinging body: at its last tick the blow lands, before that any task it was given is emptied. A striker killed or collapsed first lands nothing."""
+    if ent_upd is not None:
+        if (ent_upd.task.payload_set or {}).get("action"):
+            sliding.refined[entity.id] = replace(sliding.refined.get(entity.id, ent_upd), task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
+        return
+    striker, record = sliding.working[entity.id], entity.action
+    if not (striker.combat.alive and striker.lifecycle.active) or acts_refused(striker) or must_collapse(striker.biological.sleep_debt):
+        return
+    landed = land_swing(striker, sliding.working.get(record.target.number), record.what, sliding.state)
+    world_events.extend(_combat_loss_events(state, entity.id, landed))
+    kill = _killing_blow("SKILL" if record.what else "ATTACK", "SUCCESS", entity.id, landed)
+    sliding.stage(entity.id, landed, _hold_in_place if kill else lambda merged: merged)
 
 
 class ActionRoutingPhase:
@@ -305,8 +358,12 @@ class ActionRoutingPhase:
             if upd.task and upd.task.work_kind_set == "ENTITY_ACT"
         ]
         
-        if not actors_with_tasks:
+        # A swing in its last tick has no task (a busy body has none): it is taken from the stored record.
+        landers = [(eid, None) for eid, e in state.entities.items() if landing_due(e, state.tick)]
+        if not (actors_with_tasks or landers):
             return update
+        landing_ids = {eid for eid, _ in landers}
+        actors = sorted([actor for actor in actors_with_tasks if actor[0] not in landing_ids] + landers, key=lambda actor: actor[0])
 
         # Optimization: Use the original state as the base for action routing.
         # Passive logic is handled by the final Fused Apply pass.
@@ -319,9 +376,16 @@ class ActionRoutingPhase:
         # Create a sliding state proxy that updates its entity map.
         sliding_state = replace(state, entities=working_entities)
 
-        for eid, ent_upd in blows_by_readiness(sorted(actors_with_tasks), state.entities, full_readiness()):
+        sliding = _Sliding(refined_entity_updates, working_entities, sliding_state)
+
+        for eid, ent_upd in blows_by_readiness(actors, state.entities, full_readiness(), state.tick):
             entity = state.entities.get(eid)
             if not entity or not entity.lifecycle.active:
+                continue
+
+            if ent_upd is None or swinging(entity):  # a swing's last tick, or no other action during a swing
+                _swing_turn(state, sliding, entity, ent_upd, new_world_events_add)
+                update = replace(update, entity_updates=refined_entity_updates, world_events_add=new_world_events_add)
                 continue
 
             task_upd = cast(TaskUpdate, ent_upd.task)  # actors_with_tasks holds only bodies with a task
@@ -416,7 +480,9 @@ class ActionRoutingPhase:
             # (decision 44: a kill must lead to the meal, not a held swing at a dead target for several ticks).
             killing = _killing_blow(action, outcome, eid, action_updates)
             # A HOLD success ends its task like a survival action (mode HOLD keeps the tile; a kept payload keeps the brain off for good).
-            if _survival_action_ends(action, is_survival, outcome, (payload, working_entity)) or (action == "HOLD" and outcome == "SUCCESS") or is_unrecoverable_attack_failure or killing:
+            # A swing begun: the record, not the task, says what the body does.
+            started = actor_action_upd is not None and actor_action_upd.action is not None and actor_action_upd.action.set_record is not None
+            if _survival_action_ends(action, is_survival, outcome, (payload, working_entity)) or (action == "HOLD" and outcome == "SUCCESS") or is_unrecoverable_attack_failure or killing or started:
                 # Wholesale-empty payload_set is required, not merely clearing action/target_id:
                 # scheduler.py's own is_idle_act check (`work_kind=="ENTITY_ACT" and not
                 # ent.task.payload`) needs a genuinely falsy payload to reclassify this entity
@@ -432,24 +498,11 @@ class ActionRoutingPhase:
                 base_payload = _annotation_base_payload(payload)
                 annotated_task = replace(task_upd, payload_set={**base_payload, "outcome": outcome, **({"reason": reason_value} if reason_value else {})})
 
-            for action_eid, action_upd in action_updates.items():
-                existing_upd = refined_entity_updates.get(action_eid, EntityUpdate(entity_id=action_eid))
-                merged = existing_upd.merge(action_upd)
-                if action_eid == eid:
-                    merged = replace(merged, task=annotated_task)
-                    merged = _hold_in_place(merged) if killing else _held_rest_or_sleep_ends(merged, entity, working_entity, action, outcome)  # a kill's task ends in the kill tick itself
-                refined_entity_updates[action_eid] = merged
-                # Update sliding entities for later actors
-                if action_eid in working_entities:
-                    working_entities[action_eid] = apply_mid_tick(working_entities[action_eid], action_upd)
-                    try:
-                        object.__setattr__(sliding_state, "entities", _readonly_mapping(working_entities))
-                        object.__setattr__(sliding_state, "_spatial_grid_cache", None)
-                        object.__setattr__(sliding_state, "_occupancy_map_cache", None)
-                        object.__setattr__(sliding_state, "_has_hostiles_or_dead_cache", None)
-                        object.__setattr__(sliding_state, "_readonly_entities_cache", None)
-                    except AttributeError:
-                        pass
+            def finish(merged: EntityUpdate) -> EntityUpdate:
+                merged = replace(merged, task=annotated_task)
+                return _hold_in_place(merged) if killing else _held_rest_or_sleep_ends(merged, entity, working_entity, action, outcome)  # a kill's task ends in the kill tick itself
+
+            sliding.stage(eid, action_updates, finish)
 
             if eid not in action_updates:
                 refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=annotated_task)  # same rule: keep what earlier actors merged for this body

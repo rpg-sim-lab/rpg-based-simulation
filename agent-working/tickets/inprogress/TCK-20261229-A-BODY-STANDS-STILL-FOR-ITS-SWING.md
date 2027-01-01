@@ -96,9 +96,21 @@ Step 1 of plan.md section 6 (nothing changes in play; no blow uses the row yet):
 - `ticks_between_blows` (src/engine/blow_time.py), `foe_of` (the six places), `verify_blow_landing` and `land_blow`.
 - For step 2: `stopped_by` and `paid` have no reader yet; `leash_return_update`, `swing_target_left` and the saliency of perceived neighbours still read the task's target only (not among the six places).
 
+Step 2, first half (a blow starts a swing and lands at its end; the body stands still):
+- `src/engine/swing.py` builds the record (action `blow`, the skill id in `what`). A swing of one tick lands at once.
+- The action phase starts blows and lands swings in one order by body number; a swing due this tick has its own trigger. A landing's rank for a contested tile is what is left of the striker's bar.
+- A swinging body takes no step, no other action, no push-aside, no swap and is not woken. Death or collapse clears the record.
+- `paid` is read by the row schema: a strike is paid `at_start`, every other sort `at_end`; the code takes no other price time. `stopped_by` is read by the action step and the wake.
+- A landing asks only the target's state and the permission (`ignore_readiness="landing"` of `verify_attack_legality`).
+- No area blow with a chosen place or a cast time exists in the game today, so none was built; the blow around a body stays instant.
+- Not in this half: the seeded draw for two landings with exactly equal leftover (the lower number goes first, as before); the decision at once after a swing; the event of a swing landing on nobody; the hold's spread of shares; the seen swing; the sweep of old scenes.
+- `swing_target_left` still reads the task's target: it is about a held swing waiting on readiness.
+
 ## Test Summary
+Queued check on the step 1 head b6f01bb151 (job q1417): 8 failed, 8411 passed, 3 skipped, and one mypy error; their causes are fixed in step 2.
 
 ## Files Changed
 src/content/{action_schema,actions,settings_schema,skills}.py; src/core/busy.py; src/engine/{blow_time,blow_choice,engagement_hold,combat,legality,body_verdicts,positioning,tactical,danger_reports}.py; src/systems/world_systems/groups.py; data/content/actions/action_rows.yaml; data/content/progression/skills.yaml (comment); tests/unit/combat/test_swing_pieces.py
+Step 2, first half: src/engine/swing.py (new); src/core/busy.py; src/content/action_schema.py; src/engine/{action_wake,interruption,legality,movement,tactical_hold,perceived_neighbours,phase_graph}.py; src/engine/domain/{combat_actions,skill_actions}.py; src/engine/pipeline_phases/{actions,body_actions,interactions,movement}.py; src/engine/access_audit/declarations.py; data/content/actions/action_rows.yaml (comment); tests/unit/combat/test_swing_start_and_landing.py and tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py (new); tests/unit/tools/test_mechanism_registry_completeness_check.py (count 300); tests/architecture/tuning_literal_allowlist.yaml (one row follows a moved line)
 
 ## Completion Summary

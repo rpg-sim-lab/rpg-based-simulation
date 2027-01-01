@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict
 
 from src.content.actions import action_row
 from src.content.interruption_settings import interruption_settings
+from src.core.busy import swinging
 from src.core.danger_report_objective import has_new_report
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction
@@ -82,7 +83,7 @@ def busy_need_wakes(ent: "EntityState", tick: int) -> bool:
     """A need of a body with a running action came to press: true on the tick it crosses its line and the next (the plan, then the choice). Never the need
     the row serves, nor one that pressed when the action began. Worked out from the level now and the accrual of the steps before it; nothing is stored."""
     record = ent.action
-    if record is None or not interruption_settings().busy_wakes["need"]:
+    if record is None or swinging(ent) or not interruption_settings().busy_wakes["need"]:
         return False
     serves = action_row(record.action).serves_need
     steps = min(2, tick - record.since_tick)
@@ -96,7 +97,7 @@ def busy_need_wakes(ent: "EntityState", tick: int) -> bool:
 
 def busy_cry_wakes(ent: "EntityState", tick: int) -> bool:
     """A body with a running action has a new danger report, and the list says a cry wakes it."""
-    return ent.action is not None and interruption_settings().busy_wakes["cry"] and has_new_report(ent, tick)
+    return ent.action is not None and not swinging(ent) and interruption_settings().busy_wakes["cry"] and has_new_report(ent, tick)
 
 
 def woken_ids(state: "AuthoritativeState") -> frozenset[int]:

@@ -67,6 +67,18 @@ def foe_of(entity: Any) -> Any:
     return entity.task.payload.get("target_id")
 
 
+def swinging(entity: Any, ent_upd: Optional["EntityUpdate"] = None) -> bool:
+    """True while a blow of ``entity`` is under way, also one ``ent_upd`` starts this tick: only a strike's record names a body. Its body stands still."""
+    change = None if ent_upd is None else ent_upd.action
+    record = entity.action if change is None or change.set_record is None else change.set_record
+    return record is not None and record.target.sort is TargetSort.BODY
+
+
+def landing_due(entity: Any, tick: int) -> bool:
+    """True on the last tick of a swing."""
+    return swinging(entity) and tick >= entity.action.until_tick
+
+
 def last_working_tick(since_tick: int, length: int) -> int:
     """The last tick the action works, ``since_tick`` being its first."""
     return since_tick + length - 1

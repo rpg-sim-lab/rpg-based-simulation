@@ -4,6 +4,8 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from src.content.blow_settings import blow_settings, full_readiness
+from src.content.skills import skill_row
+from src.core.action_record import ActionUpdate
 from src.core.updates import (
     EntityUpdate, NavigationUpdate, CombatUpdate,
     LifecycleUpdate, QuestUpdate, SocialUpdate, StaminaUpdate
@@ -14,6 +16,8 @@ from src.core.updates import (
 # src.engine.domain.combat_actions -- no circular-import risk, confirmed directly, unlike this
 # file's own src.engine.* imports which stay lazy for that real reason.
 from src.domains.combat_engagement.learning_outcome import with_fight_learning
+from src.engine.blow_numbers import attack_of
+from src.engine.swing import swing_of
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -45,6 +49,35 @@ def defender_update(attacker: EntityState, target: EntityState, combat_up: Comba
         group_dissolve_upd = -1  # None/Reset
     return EntityUpdate(entity_id=target.id, combat=combat_up, wound_update=combat_up.wound_update, social=social_up,
                         strategic=strat_up, group_id_set=group_dissolve_upd)
+
+
+def landed_blow(attacker: EntityState, target: EntityState, combat_up: CombatUpdate, context: Any, price: EntityUpdate) -> Dict[int, EntityUpdate]:
+    """The updates of a blow that reached its target. ``price`` is the attacker's update so far: what it pays now, nothing when it paid at the start.
+    The victim's armour is not set: a skill blow wears it (``wearing_armour``), a plain one does not (TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR)."""
+    attacker_up = replace(price, equipment=combat_up.attacker_equipment_upd, resource_transfers=combat_up.resource_transfers,
+                          quest=hunt_step(attacker, target, combat_up))
+    defender_up = defender_update(attacker, target, combat_up, context.tick)
+    return with_fight_learning(attacker, target, {attacker.id: attacker_up, target.id: defender_up}, context.tick, context)
+
+
+def wearing_armour(updates: Dict[int, EntityUpdate], target_id: int, combat_up: CombatUpdate) -> Dict[int, EntityUpdate]:
+    """``updates`` with the wear of the victim's armour."""
+    return {**updates, target_id: replace(updates[target_id], equipment=combat_up.equipment_upd)}
+
+
+def land_swing(attacker: EntityState, target: Optional[EntityState], skill_id: str, context: Any) -> Dict[int, EntityUpdate]:
+    """The end of a swing, with both bodies as they are now; {} when it is lost (the price stays paid). ``skill_id`` is empty for the normal attack."""
+    if target is None:
+        return {}
+    from src.engine.combat import CombatResolutionSystem
+
+    skill = skill_row(skill_id) if skill_id else None
+    skill_atk = None if skill is None else attack_of(attacker, skill.category) * skill.power
+    combat_up = CombatResolutionSystem.land_blow(attacker, target, context, skill_atk, skill_id=None if skill is None else skill.id)
+    if combat_up.outcome_kind == "REJECTED":
+        return {}
+    updates = landed_blow(attacker, target, combat_up, context, EntityUpdate(entity_id=attacker.id))
+    return updates if skill is None else wearing_armour(updates, target.id, combat_up)
 
 
 class CombatActions:
@@ -91,22 +124,15 @@ class CombatActions:
                 )}
             
             from src.engine.combat import CombatResolutionSystem
+
+            # Paid at the start of the swing; the stamina drain on attack is Checklist Part 6 Section E
+            price = EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(),
+                                 stamina_update=StaminaUpdate(current_delta=-blow_settings().blow_stamina_cost))
+            record = swing_of(entity, target.id, current_tick)
+            if record is not None:
+                return {entity.id: replace(price, action=ActionUpdate(set_record=record))}
+
             combat_up = CombatResolutionSystem.resolve_attack(entity, target, context)
-            
-            # Attacker Update: Cost + Rewards
-            attacker_up = EntityUpdate(
-                entity_id=entity.id,
-                readiness_delta=-full_readiness(),
-                equipment=combat_up.attacker_equipment_upd,
-                resource_transfers=combat_up.resource_transfers,
-                quest=hunt_step(entity, target, combat_up),
-            )
-            defender_up = defender_update(entity, target, combat_up, current_tick)
-
-            # Stamina drain on attack (Checklist Part 6 Section E)
-            stamina_cost = blow_settings().blow_stamina_cost
-            attacker_up = replace(attacker_up, stamina_update=StaminaUpdate(current_delta=-stamina_cost))
-
-            return with_fight_learning(entity, target, {entity.id: attacker_up, target.id: defender_up}, current_tick, context)
+            return landed_blow(entity, target, combat_up, context, price)
             
         return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}

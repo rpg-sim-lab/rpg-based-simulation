@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from src.content.action_schema import OWN_CHOICE
+from src.content.actions import action_row
 from src.content.interruption_settings import interruption_settings
 from src.core.busy import ENDED_ACTION_KEY
 from src.core.danger_report_objective import has_new_report
@@ -18,6 +20,11 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
 
+def _held_to_its_end(ent: "EntityState") -> bool:
+    """A body that cannot break off its action itself is not woken: it weighs what happened when the action is over."""
+    return ent.action is not None and OWN_CHOICE not in action_row(ent.action.action).stopped_by
+
+
 def action_woken(ent: "EntityState", state: "AuthoritativeState", *, threat_every: int) -> bool:
     """True when an event of the list wakes this body now: it has a running action, or one of its ended or lost its target on the tick just resolved.
     The cheapest event is asked first. A threat is read every ``threat_every`` ticks (the scheduler's adjacency cooldown), so one that stays does not wake
@@ -25,7 +32,7 @@ def action_woken(ent: "EntityState", state: "AuthoritativeState", *, threat_ever
     ended = ent.task.payload.get(ENDED_ACTION_KEY) if ent.action is None else None
     if ent.action is None and ended is None:
         return False
-    if not (ent.combat.alive and ent.lifecycle.active) or must_collapse(ent.biological.sleep_debt):
+    if not (ent.combat.alive and ent.lifecycle.active) or must_collapse(ent.biological.sleep_debt) or _held_to_its_end(ent):
         return False
     wakes = interruption_settings().busy_wakes
     if ended is not None:
