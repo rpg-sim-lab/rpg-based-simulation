@@ -91,13 +91,12 @@ Order: #1394, then TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES in its o
 Revert the PR; no stored state changes.
 
 ## Implementation Notes
-Executed by rpg-implementer-ubuntu-3 on 1937b1fd5 (real kernel, PROD_SMALL with only the town cadence changed, sandbox_world, one still body alone at half health, 200 ticks):
+Seen on 889ede1ff before the deletion (`tests/mechanic_scenarios/test_town_ground_heals_nobody.py`, real kernel, one still body of 100 max HP alone, 200 ticks; a person and a wolf, friend and enemy of the town, gave the same numbers). All 16 rows failed; after the deletion all 16 pass.
 
-| body | on a town tile, pass every tick | on a town tile, every 10 ticks | outside, both |
+| body starts | on a town tile, pass every tick | on a town tile, every 10 ticks | outside, both |
 |---|---|---|---|
-| 1 | 50 to 100 | 50 to 62 | +2 |
-| 12 | 40 to 80 | 40 to 52 | +1 |
-| 14 | 22 to 45 | 22 to 33 | +1 |
+| at 75 HP, awake | +25 (to full) | +12 | +2 |
+| at 40 HP, resting | +60 (to full; rests 58 ticks) | +14 (rests 182 ticks) | +4 (rests 182 ticks) |
 
 ## Test Summary
 
