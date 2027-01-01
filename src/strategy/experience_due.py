@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from src.content.navigation_experience_settings import NavigationExperienceSettings
+from src.content.wayround_settings import WayroundSettings
 from src.core.navigation_experience import (
     NavCause,
     NavigationExperience,
@@ -29,6 +30,16 @@ def next_review_tick_of(cause: NavCause, evidence: tuple, observed_tick: int, se
         if tuple(evidence) == (RingEvidence.STATIC,):
             return None
     return observed_tick + settings.oscillation_review_delay
+
+
+def waiting_since(stored: Optional[NavigationExperience], record: Any, project_id: str, tick: int, settings: WayroundSettings) -> int:
+    """The tick a give-up record filed at ``tick`` is dated from. ``stored`` is the remembered record of the same place and purpose. A wait goes on (the stored tick is kept) while both are OCCUPIED, in the same
+    project, and this filing comes no later than one pursuit's quiet gap (``settings.quiet_ticks``) after the stored record was due: a slow body needs longer than the review delay for the steps of one give-up.
+    Anything else is a new observation, dated ``tick``."""
+    if (stored is not None and record.cause == NavCause.OCCUPIED and stored.cause == NavCause.OCCUPIED and stored.project_id == project_id
+            and stored.next_review_tick is not None and tick <= stored.next_review_tick + settings.quiet_ticks):
+        return stored.observed_tick
+    return tick
 
 
 def due_reason(record: NavigationExperience, entity: Any, tick: int, settings: NavigationExperienceSettings) -> Optional[ReviewReason]:
