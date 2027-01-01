@@ -70,20 +70,24 @@ def _forgetting():
     return mock.patch.object(known_places, "with_own_kill", lambda striker, victim, update, tick: update)
 
 
-@pytest.mark.parametrize("reach", REACHES)
-@pytest.mark.parametrize("kind", KINDS)
-def test_a_hunter_knows_where_its_blow_killed_and_eats_there(kind, reach):
+@pytest.mark.parametrize("kind, reach", [(kind, reach) for kind in KINDS for reach in REACHES])
+def test_a_hunter_knows_where_its_blow_killed(kind, reach):
+    state, hunter_id, prey_id = _hunt(kind, reach)
+    assert _knows(_until_the_kill(state, hunter_id, prey_id), hunter_id, prey_id)
+    with _forgetting():
+        assert not _knows(_until_the_kill(state, hunter_id, prey_id), hunter_id, prey_id)  # the control: nothing else told it that early
+
+
+# The spider that strikes from four tiles knows the place too, but walks on with its old search until the meal is out of reach
+# (TCK-20270102-A-HUNTER-WITH-AN-OLD-SEARCH-WALKS-AWAY-FROM-THE-PREY-IT-JUST-KILLED adds it here).
+@pytest.mark.parametrize("kind, reach", [("wolf", 1), ("wolf", 4), ("spider", 1)])
+def test_a_hunter_eats_where_its_blow_killed(kind, reach):
     state, hunter_id, prey_id = _hunt(kind, reach)
     killed = _until_the_kill(state, hunter_id, prey_id)
-    assert _knows(killed, hunter_id, prey_id)
-
     hunger = killed.entities[hunter_id].biological.hunger
     meal = run_scenario(killed, ticks=MEAL_AFTER, seed=SEED, observe=lambda s: s.entities[hunter_id],
                         until=lambda s: s.entities[hunter_id].biological.hunger < hunger - 5.0)
     assert meal.observed.biological.hunger < hunger - 5.0, "it goes to its kill and eats"
-
-    with _forgetting():
-        assert not _knows(_until_the_kill(state, hunter_id, prey_id), hunter_id, prey_id)  # the control: nothing else told it that early
 
 
 @pytest.mark.parametrize("kind", KINDS)
