@@ -17,7 +17,11 @@ from src.core.navigation_purpose import (
     objective_walk_purpose,
     stored_purpose,
 )
-from src.core.strategic import REST_SPOT_TARGET_ID, ObjectiveStatus
+from src.core.strategic import (
+    LEAVE_SPOT_TARGET_ID,
+    REST_SPOT_TARGET_ID,
+    ObjectiveStatus,
+)
 from src.engine.building_services import no_bed_in_reach
 from src.engine.legality import static_obstruction
 from src.engine.lodging import nearest_tile
@@ -32,6 +36,7 @@ Tile = Tuple[int, int]
 Position = Tuple[float, float]
 
 HARD_CLEARANCE = 1  # "not a door tile": the part of the rule that is never given up
+_LEAVE_WALK = "leave_land"  # the project kind of the walk off harmful land, as its purpose and record name it
 
 
 def _distance(a: Tile, b: Tile) -> int:
@@ -116,13 +121,13 @@ def tile_off_the_doors(state: Any, entity: Any, purpose: TargetPurpose) -> Optio
     return None if found is None else (float(found[0]), float(found[1]))
 
 
-def _walked_to(entity: Any, kind: Any) -> Optional[Tile]:
-    """The tile the subject's current ``kind`` project already walks to as its rest spot, or None."""
+def _walked_to(entity: Any, kind: Any, target_id: str = REST_SPOT_TARGET_ID) -> Optional[Tile]:
+    """The tile the subject's current ``kind`` project already walks to as its ``target_id``, or None."""
     project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
     if project is None or project.kind != kind:
         return None
     for objective in project.objectives:
-        if objective.id == project.active_objective_id and objective.status == ObjectiveStatus.ACTIVE and objective.target == REST_SPOT_TARGET_ID and objective.target_position:
+        if objective.id == project.active_objective_id and objective.status == ObjectiveStatus.ACTIVE and objective.target == target_id and objective.target_position:
             return (int(objective.target_position[0]), int(objective.target_position[1]))
     return None
 
@@ -144,6 +149,26 @@ def _known_harmless_place(search: _Elsewhere, here: Tile) -> Optional[Position]:
     return (float(x), float(y))
 
 
+def _walked_or_nearest(search: _Elsewhere, here: Tile, walked: Optional[Tile], clearance: int) -> Optional[Tile]:
+    """The tile already walked to while it is still allowed, else the nearest allowed one of the search."""
+    return walked if walked is not None and search.allows(walked, clearance) else search.nearest(here, clearance)
+
+
+def harmless_tile_near(state: Any, entity: Any) -> Optional[Position]:
+    """The tile a body walks to off land that harms it: the one it already walks to for that, else the nearest of the rest tile search (never a door tile), else the nearest harmless place it
+    knows of. None on harmless land, and when there is nothing."""
+    here = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
+    search = _Elsewhere(state, entity, here, _LEAVE_WALK)
+    if _harmless(state, entity, here, search.land):
+        return None
+    walked = _walked_to(entity, _LEAVE_WALK, LEAVE_SPOT_TARGET_ID)
+    for clearance in (SLEEP_DEBT.door_clearance, HARD_CLEARANCE):
+        found = _walked_or_nearest(search, here, walked, clearance)
+        if found is not None:
+            return (float(found[0]), float(found[1]))
+    return _known_harmless_place(search, here)
+
+
 def rest_tile_for(state: Any, entity: Any, kind: Any) -> Optional[Position]:
     """The tile a subject with no usable bed rests on for a ``kind`` goal: its own, else the one it already walks to, else the nearest allowed; a body on land that harms it with none of these gets the
     nearest harmless place it knows of. None when there is nothing, so the goal is not offered.
@@ -158,11 +183,7 @@ def rest_tile_for(state: Any, entity: Any, kind: Any) -> Optional[Position]:
         if may_rest_at(state, entity, here, clearance):
             return own
         elsewhere = elsewhere or _Elsewhere(state, entity, here, kind)
-        walked = _walked_to(entity, kind)
-        if walked is not None and elsewhere.allows(walked, clearance):
-            found: Optional[Tile] = walked
-        else:
-            found = elsewhere.nearest(here, clearance)
+        found = _walked_or_nearest(elsewhere, here, _walked_to(entity, kind), clearance)
         if found is not None:
             return (float(found[0]), float(found[1]))
     return None if elsewhere is None else _known_harmless_place(elsewhere, here)

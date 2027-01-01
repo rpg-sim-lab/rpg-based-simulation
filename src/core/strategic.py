@@ -37,6 +37,7 @@ SEARCH_TARGET_ID = "search"  # the SEARCH opening step's objective target (S2a, 
 REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open, and each to the other on the same project.
 REST_SPOT_TARGET_ID = "rest_spot"  # the walk of those goals to the tile the body will rest on when its own is not allowed (`rest_tile`): `target_position` IS the destination, unlike rest_here
 RESTING_TARGET_IDS = frozenset({REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID})
+LEAVE_SPOT_TARGET_ID = "leave_spot"  # the walk off land that harms the body (`rest_tile.harmless_tile_near`): `target_position` IS the destination, and no rest is meant by it
 UNEXPLORED_TARGET_ID = "unexplored"  # the ground errand's objective target: no known place, its position is the current leg of the walk over unseen cells
 OWN_LAND_TARGET_ID = "own_land"  # the own-land goal's objective target; its position is the current point of the rounds
 
