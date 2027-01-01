@@ -83,17 +83,20 @@ A design answer first, then one rule for every kind.
 Revert the PR.
 
 ## Implementation Notes
-No code landed. Both forms tried on a520bef76's parent (8911eb54d), in `src/engine/search_cells.py`, and both reverted; the row keeps its marker.
-- Tried 1, the plan as written (rings unchanged; for a body that does not keep coin, a cell whose centre a settlement region holds comes after the others of its tier): the cover is not taken by tick 900. The first tier of an unhomed body is built from the one region that holds it, here trading_hometown, so its cells are town cells and the order inside it barely moves.
-- Tried 2, tried 1 plus: for a body with no coin, the tiers start from a wild region that holds its tile (smallest id) in place of the town: the cover is taken before tick 600, so the row's night assertion (all night charges 2) fails. The investigation measured tick 468 for this form.
-- Open question for rpg-designer through rpg-planner: does the start region change for a body with no coin (the plan says the rings do not change, and then acceptance 1 is not met); and if it does, what should the row assert about ticks before 600.
-- Left: the whole of item 4 and its rows (wolf, human with coin, coinless body in a town-only region). Wiring that worked for the order: wrap the sort key of `next_search_target` (a caller's `rank` inside the town flag), with `keeps_coin` from `src.engine.serves` and `settings.settlement_region_types`.
+- Decided (rpg-planner, 2027-01-02): for a body that does not keep coin, the rings start from ALL wild regions that hold its tile (homed: its home's tile), else the one `_start_region` gives, and inside a tier the town cells come last. Both in `src/engine/search_cells.py` (`_search_start`, `_town_cells_last`). The tiers and `_area_regions` use the same start. A caller's `rank` (curious walks) stays inside the town flag. `look_open` compares whole tiers, so the order inside a tier does not reach it. A look in a told region (`next_cell_in_region`) is unchanged.
+- Tried and failed: town cells last with the rings unchanged (cover never taken by tick 900); tiers from only one wild region (rejected by the ruling).
+- Acceptance 1 under a new name: `test_night_graze_a_grazer_with_cover_fifteen_tiles_off_leaves_it_until_starving_and_then_finds_it`, marker removed. Changed old row, rule: the night rule (a starving body searches at the short night reach), so "not taken before hunger reached `search_night_hunger_line`" replaces "not taken before dawn".
+- Seen failing before the change: the scene row, the wolf row (both wild regions, town cells last) and the homed row. The human-with-coin row and the town-only row are guards and pass before and after.
+- Moved pins: none measured (no world report or measurement run on this host).
+- Finding, not changed: `test_a_finished_goal_is_followed_in_the_kernel.py`, the two `small_plant_eater-43` rows, fail on this branch with and without item 4. They pass when `_uses_town` is set back to not asking `keeps_coin` (87b6cd616, TCK-20261225-A-WILD-BODY-PLACED-ON-TOWN-GROUND-IS-TREATED-AS-A-TOWN-RESIDENT): the setup expects the hurt plant eater's twin to hold a goal.
+- Left: that finding; Bible ch04, divergences and parity (plan step 3); acceptance 4 (daily world report).
 
 ## Test Summary
-
+`tests/unit/strategic` and `tests/unit/ai`: 1633 passed. `test_search_cells.py` and `test_grazing_on_plant_cover.py`: 68 passed. Search, curious-walk and errand scene and unit files by name: 349 passed, 2 failed (the finding above).
 
 ## Files Changed
-
+- `src/engine/search_cells.py`
+- `tests/unit/engine/test_search_cells.py`, `tests/mechanic_scenarios/test_grazing_on_plant_cover.py`
 
 ## Completion Summary
 
