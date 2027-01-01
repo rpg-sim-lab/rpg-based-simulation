@@ -71,7 +71,8 @@ def test_dry_run_writes_nothing(tmp_path):
 
 # ---- --state-root: a scratch root for a dry run that must not touch live records
 def _snapshot(root):
-    return sorted((str(p.relative_to(root)), p.stat().st_mtime_ns) for p in root.rglob("*")) if root.is_dir() else None
+    """Links are read as links: a finished worker's temporary folder holds one that points at nothing."""
+    return sorted((str(p.relative_to(root)), p.lstat().st_mtime_ns) for p in root.rglob("*")) if root.is_dir() else None
 
 
 def test_state_root_flag_writes_only_under_the_given_root_and_leaves_the_real_root_untouched(tmp_path, monkeypatch):

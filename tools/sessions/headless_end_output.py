@@ -21,7 +21,8 @@ TEST_OUTPUT = (
     "reports/arena_tactics/", "reports/arena_test/", "reports/certification/", "reports/code_health/",
     "reports/test_watchdog/", "data/runs/fieldparity_0/", "data/runs/fieldparity_150/", "data/runs/fieldparity_600/",
     "tmp/cert_test/", "tmp/reports/phase1/", "tmp/test_harness_contract/",
-    "tmp/test_harness_resilience/", "tmp/test_recorder/", "tmp/test_run/")
+    "tmp/test_harness_resilience/", "tmp/test_recorder/", "tmp/test_run/",
+    "tests/scratch/campaign_reports/", "tests/scratch/certification_report_test.json")
 HOOK_LOG = "tmp/config_change.log"  # written here by `config_change_warning.py` until 2027-01; nothing reads it
 LOCK_FILE = "visual_assets/catalog/.store.lock"  # names its last holder only; the next store command makes it again
 RUNS = "data/runs/"

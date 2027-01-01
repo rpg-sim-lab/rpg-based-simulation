@@ -79,12 +79,18 @@ Revert the commit; such worktrees are kept again.
 The lines already in a merged worktree go with it. They say when a settings or skill file changed under a session; no tool reads them, and a
 committed change is in git.
 
+Added the same evening, found by rpg-planner-ubuntu:
+- two outputs of our own tests, `tests/scratch/campaign_reports/` and `tests/scratch/certification_report_test.json`, kept merged worktrees too and
+  are on the list now; any other file under `tests/scratch/` still keeps one;
+- two tests in `test_session_record_seat.py` failed on both computers because a finished worker's folder holds a link that points at nothing;
+  they read links as links now. 118 tests passed.
+
 ## Test Summary
 The test files of both removal checks, of the hook and of the settings baseline: 119 passed, 1 skipped. One run of the hook wrote to the shared file.
 
 ## Files Changed
 tools/sessions/headless_end_output.py, tools/sessions/config_change_warning.py, tests/tools/test_config_change_warning.py,
-tests/tools/test_prune_merged_worktrees.py, tests/tools/test_session_headless_end.py
+tests/tools/test_prune_merged_worktrees.py, tests/tools/test_session_headless_end.py, tests/tools/test_session_record_seat.py
 
 ## Completion Summary
 A merged, clean worktree is no longer kept by our own log file, and the log is in one place.
