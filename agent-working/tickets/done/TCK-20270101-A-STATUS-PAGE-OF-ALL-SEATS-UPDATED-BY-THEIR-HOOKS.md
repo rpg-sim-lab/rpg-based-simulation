@@ -123,4 +123,9 @@ permission prompts) run async; `SessionEnd` is waited for, because the session m
 
 ## Completion Summary
 Criteria 1 to 7 are met. Criterion 8 can only be seen after the merge, when the hooks run on the host: the planner checks it with the first
-real question then and records the result in its next PR. Known limit: a seat that crashes stays "working"; the line shows since when.
+real question then and records the result in its next PR.
+
+Added after the close, seen on 2027-01-01 once the hooks ran: criterion 8 is met. A merge question was on the page about 15 seconds after the
+seat's message, and gone 39 seconds after the merge.
+
+Known limit: a seat that crashes stays "working"; the line shows since when.

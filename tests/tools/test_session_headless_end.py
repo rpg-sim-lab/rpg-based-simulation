@@ -130,6 +130,7 @@ def test_all_checks_passing_removes_only_the_ticket_worktree_and_keeps_the_branc
     world = make()
     world.run()
     _write(world.wt, "src/__pycache__/x.pyc", "c")
+    _write(world.wt, "tmp/config_change.log", "{}")
     done = world.end()
     assert (done.pr, done.saved_rows, done.saved_to) == (7, 0, ())
     assert not world.wt.exists() and world.caller.is_dir()
