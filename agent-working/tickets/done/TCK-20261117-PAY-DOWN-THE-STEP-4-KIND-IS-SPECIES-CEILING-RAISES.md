@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P2
 audience: agent
 ticket_id: TCK-20261117-PAY-DOWN-THE-STEP-4-KIND-IS-SPECIES-CEILING-RAISES
-phase: open
+phase: done
 date: 2026-11-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Pay down the code-health ceilings that M1 step 4 (kind is the species) raised
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -70,10 +70,30 @@ src/world/, src/worldassembly/, src/worldbuilding/, src/systems/world_systems/ge
 - The owner approves each ceiling raise (the ceiling rule); the numbers above are the code-health tool's, not estimates.
 
 ## Implementation Notes
-None yet.
+Settled 2027-01-02 on main 5612b462e by TCK-20261226-TIGHTEN-THE-CEILINGS-HELD-FOR-THE-SCORED-BRAIN. **The helper refactors (Scope 1 to 3) were not built**: later work made the code shorter by other ways, and nothing here forces them any more. No IDENTICAL run was made, because no code changed.
+
+| Row | Before the raise | Raised to | Ceiling now |
+|---|---|---|---|
+| `BossService.check_for_boss_spawn`, function-length | 135 | 137 | 111 |
+| `BossService.check_for_lair_spawn`, function-length | 97 | 98 | 86 |
+| `CampService.process_camps`, function-length | 87 | 89 | row gone (35 lines) |
+| `CompileProfileResolver.resolve`, function-length | 154 | 157 | 144 |
+| `WorldCompiler.compile`, cognitive-complexity | 142 | 143 | 132 |
+| `generator.py`, PLR0913 | 1 | 2 | row gone (no hit in the scan) |
+
+The orchestrator and scenario_runner rows belong to TCK-20261117-PAY-DOWN-THE-NINE-LINE-CEILINGS-THE-OCCUPATION-FIELD-RAISED, which stays open.
 
 ## Test Summary
+`python3 -m codebase.health check` is clean; `tests/codebase` passes.
 
 ## Files Changed
+none: the four citations were cleared by TCK-20261226-TIGHTEN-THE-CEILINGS-HELD-FOR-THE-SCORED-BRAIN
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Other work paid the debt. On main 5612b462e, `codebase/baselines/code_health_exceptions.jsonl` holds each remaining row below its ceiling from before the raise (table in the Implementation Notes), and TCK-20261226-TIGHTEN-THE-CEILINGS-HELD-FOR-THE-SCORED-BRAIN cleared the four citations.
 
 ## Completion Summary
+Every row that this ticket owns is below its ceiling from before the raise, or gone, and no row cites the ticket any more. The refactors it proposed were not built.
