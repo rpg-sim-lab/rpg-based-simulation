@@ -161,6 +161,11 @@ Step 4 (run 7):
 - Restaged, the under-half defender: the staged reset (task, plan) now also clears the swing under way. It is a question of ticks, not of the flight rule (no flight is held before it decides). Traces: with the leftover swing the guard decides at t405 and STRIKE 208.3 (motive 33) beats FLEE 200.0, so it stays (q1473); with one-tick swings it decides at t401, motive 0, STRIKE 173.7 against FLEE 200.0, and flees (q1474). For rpg-planner: in play, a guard hurt in mid swing may so stay in its fight.
 - Divergence 2.353.
 
+Run 9 (the older scene files; no game code changed):
+- A module-scoped fixture `blows_land_at_once` in tests/conftest.py; 32 of the 33 files are restaged. Each file or test that lets blows land at once says why where it does not follow from its subject. The card, answered-cry scenes keep real swings with more ticks.
+- Open, a fault in play, left red and unchanged: `test_a_territorial_body_moves_its_home.py::test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten[spider]`. Trace q1516: the spider starts its swing at tick 97, the prey walks on and dies at tick 107 ten tiles from it, and the spider never goes to the corpse, so the hunt ends in no meal. With one-tick swings the corpse lies beside it and it eats.
+- For rpg-planner, seen while restaging and not traced further: (a) a gatherer leaves its work on a seen swing of a weak blow too; (b) a wounded goblin archer, after a wounding run with a real swing, keeps its distance with a full bar instead of shooting (q1511); (c) a hurt person fleeing a goblin never gets 5 tiles away once the goblin's first blow lands late (q1501).
+
 Earlier:
 Queued check on the step 1 head b6f01bb151 (job q1417): 8 failed, 8411 passed, 3 skipped, and one mypy error; their causes are fixed in step 2.
 

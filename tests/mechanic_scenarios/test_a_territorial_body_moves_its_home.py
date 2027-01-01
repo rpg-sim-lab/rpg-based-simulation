@@ -185,26 +185,6 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
     state, body_id, _spot = scene(HUNGRY)
     trace = walk(state, body_id)
     fed_at = next((i for i, (hunger, _) in enumerate(trace) if hunger < HUNGRY - 5.0), None)
-    if fed_at is None:  # TEMPORARY TRACE
-        _s, _b, _p = scene(HUNGRY)
-        _prey = [i for i in _s.entities if i != _b]
-        rows = []
-
-        last = [None]
-
-        def _see(s):
-            h, v = s.entities[_b], s.entities.get(_prey[0])
-            key = (h.action and (h.action.action, h.action.until_tick), v and (v.combat.hp, v.combat.alive), len(s.corpses), round(h.biological.hunger / 5.0))
-            if key != last[0]:
-                last[0] = key
-                rows.append((s.tick, h.navigation.position, v and v.navigation.position, [c.position for c in s.corpses.values()], key))
-
-        run_scenario(_s, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: None, trace=_see)
-        from tests.helpers.swing import one_tick_swings
-        real, rows, last[0] = rows[:14], [], None
-        with one_tick_swings():
-            run_scenario(_s, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: None, trace=_see)
-        raise AssertionError("\n".join(str(r) for r in ["real", *real, "one tick swings", *rows[:14]]))
     assert fed_at is not None, "the hunt ended in a meal"
     assert GoalKind.OWN_LAND not in [kind for _, kind in trace[:fed_at]]
 
