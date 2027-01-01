@@ -50,6 +50,7 @@ class BidRules:
     engage_motive_life_stage_factor: Mapping[str, float]
     score_scale_goal: float
     score_scale_adventure: float
+    hunger_need_floor: float
 
 
 class ThreatStanding(str, Enum):

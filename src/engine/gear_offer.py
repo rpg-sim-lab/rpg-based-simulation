@@ -14,7 +14,7 @@ from src.core.items import ItemRegistry
 from src.core.species import species_of
 from src.engine.behavior_consumers import get_kind_properties
 from src.engine.known_places import known_building_of_kind
-from src.engine.serves import keeps_coin, serves
+from src.engine.serves import keeps_coin, serves, sign_serves
 from src.engine.shop import list_price, purchase_total, shop_price
 from src.engine.tile_distance import manhattan_tile_distance
 
@@ -47,13 +47,13 @@ class ShopQuery(NamedTuple):
 
 
 def known_gear_shop(state: Any, entity: Any, query: ShopQuery) -> Optional[KnownPlace]:
-    """The nearest known shop passing ``query`` that serves ``entity``."""
+    """The nearest known shop passing ``query`` whose holder, as last seen, would serve ``entity``."""
     kinds, serves_action, accept = query
 
     def usable(place: KnownPlace) -> bool:
-        return serves(state, entity, place) and (serves_action is None or serves_action in place.seen_state.serves) and accept(place)
+        return sign_serves(entity, place.seen_state) and (serves_action is None or serves_action in place.seen_state.serves) and accept(place)
 
-    # No refusal applies: TRADE_OR_WORK says the place would not buy or hire, which says nothing about buying there; an errand refused there rests the place itself.
+    # No refusal applies: a refused sale or shift says nothing about buying there; an errand refused there rests the place itself.
     found = [p for p in (known_building_of_kind(state, entity, kind, None, reachable=usable) for kind in kinds) if p is not None]
     return min(found, key=lambda p: (manhattan_tile_distance(entity.navigation.position, p.position), len(p.place_id), p.place_id), default=None)
 

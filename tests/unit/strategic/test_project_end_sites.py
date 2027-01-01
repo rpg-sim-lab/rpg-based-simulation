@@ -41,6 +41,7 @@ def test_the_files_that_end_a_project_are_the_known_ones():
         "core/strategic.py", "engine/building_arrival.py", "engine/lodging.py", "engine/tactical_objective.py",  # [TAG D NEW STEP] SEEK_WORK's arrival end (WAY_CLOSED, tactical_objective.py)
         "systems/strategic_systems/entity_target_objective.py", "systems/strategic_systems/intelligence.py", "systems/strategic_systems/blocker_lifecycle.py",
         "strategy/errand.py",
+        "ai/goals/crowd_route.py",  # a crowded place left for another (CROWDED_OUT, TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE); a hunger or guild_join project, never a resolve_blocker
         "engine/pipeline_phases/quests.py",  # a quest at its deadline (EXPIRED); not a resolve_blocker
         "engine/pipeline_phases/guild_join.py",  # a guild_join project refused at the hall's door (WAY_CLOSED); never a resolve_blocker project
     }

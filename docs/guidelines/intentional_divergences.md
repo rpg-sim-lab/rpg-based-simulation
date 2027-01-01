@@ -3923,6 +3923,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Verification**: `tests/unit/engine/test_hunger_arrival_at_a_shop.py`, `tests/unit/world/test_building_services_land_with_their_action.py`, `tests/unit/engine/test_earn_shift.py`.
 
 ### 2.221 Town-Tile Healing Obeys The Starving Line: A Starving Body In Town No Longer Regains The HP The Starvation Drain Takes (ch01 Staged Starvation D36 And Natural Healing D42; TCK-20261122-TOWN-TILE-HEALING-IGNORES-STARVATION-SO-A-STARVING-BODY-IN-TOWN-NEVER-DIES)
+- **Superseded (2.360)**: the town-tile heal is gone, and its starving gate with it. What stays: `hunger_after_accrual`, which the apply path uses.
 - **Behavior**: Before: `src/engine/town_resolution.py` Part A gave +1 HP (`PASSIVE_HEAL_AMT`) on every town-resolution pass to any living body on a town tile with hp below max, with no hunger check, so a body at hunger 95 or more standing in town regained every HP the starvation drain (`starvation.hp_loss`) took and never died. After: the +1 is withheld when the body's hunger, after the accrual step the apply path takes on that same tick, is at or past the starving line (the one `STARVING_LINE`, shared with the drain and with `natural_healing.hp_gain`). The town rate is unchanged for every other body.
 - **Disclosed**: (1) The gate reads post-accrual hunger (`hunger_after_accrual`, now also used by `ApplyPath._compute_entity_changes` so the two cannot differ), so a body crossing 95 on a tick is not healed on that tick (edge: apply accrues only when `passive and (lifecycle.active or is_life_due) and is_bio_due`, `apply.py:114-119`, and the gate mirrors only `is_bio_due`, so on a tick where apply would not accrue the gate can still read the accrued value and refuse a heal to a body near 94.9 that stays under 95; it errs toward not healing by at most a fraction of one accrual step and never heals past the line, which is lawful under D36/D42); the apply tick is `state.tick + 1` (kernel.py: `next_tick=self._state.tick + 1`). (2) The state hash moves wherever a starving body stood on a town tile; #781's trace (urban_political s42) had 80 such heals, and the 7 humans it kept alive 18,500-22,100 ticks past the line will now die of starvation. That is the law taking effect, not a regression. (3) The paid bed (+5), the inn rest and the vitality AP are not changed; whether they should heal a starving body is an open question for the designer. (4) Weakened-body half speed is not applied to the town heal (a separate owner question).
 - **Rationale**: **Bug Fix**: Bible 01 says nothing heals at or past the starving line; the town tile was the one writer that ignored it.
@@ -4100,7 +4101,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 ### 2.268 Recover Sends A Body To An Inn Only Within Bed Reach; Otherwise It Rests Where It Stands (ch04; SURV-06; STRAT-370; amends 2.103; TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE)
 - **Legacy Behavior**: the recover goal named the nearest inn at any distance, with no admission test, and the town centre when the world had no inn. In a gate world this walked orcs about 180 tiles to the human village's inn.
 - **New Behavior**: the recover goal uses the sleep goal's place rule: the nearest inn the subject remembers (TCK-20261210, not bed-refused) is a target only when it admits the subject, is within bed reach (30 tiles) and inside its home range; otherwise the target is the subject's own tile. That record follows the body, also when it is resumed or made current again after another effort, and it is re-pointed to a bed once one is a way (as the sleep record is). Admission refuses only a body without the coin trait, without 10 gold or with no bed free: it does not refuse a people kind by kind.
-- **Known effect**: a hurt body more than 30 tiles from an inn stays where it is. A town tile heals a hurt body 1 HP on a town-resolution pass with no coin or bed test (`town_resolution.py`), a pass every 20 ticks in the normal mode, against 1 HP in `round(9600 / max_hp)` ticks awake; so a refused body that used to walk into town and now stays outside it heals more slowly, by up to about 5 times at `max_hp` 100 (by reading, not measured).
+- **Known effect**: a hurt body more than 30 tiles from an inn stays where it is. (The town heal named here is gone, 2.360.) A town tile heals a hurt body 1 HP on a town-resolution pass with no coin or bed test (`town_resolution.py`), a pass every 20 ticks in the normal mode, against 1 HP in `round(9600 / max_hp)` ticks awake; so a refused body that used to walk into town and now stays outside it heals more slowly, by up to about 5 times at `max_hp` 100 (by reading, not measured).
 - **Limits**: recovering never emits a rest and never completes, at the inn or elsewhere (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES). A record already walking to an inn that then stops admitting the body keeps that target until it arrives or a rest-here candidate wins over it; on arrival with no bed for the body the project ends way-closed (TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES), and with a free bed it idles at the door. The adventure route's recover family uses the same selection (`known_bed`), but its arrival gets no bed verdict. A recovering body in a hazard region stays there (TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE). The town-return and retreat goals still name the town centre for every kind (TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN).
 - **Rationale**: **Bug Fix**.
 - **Verification**: `tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py`, `tests/integration/observability/test_a_hurt_body_far_from_the_inn_stays_home_through_the_real_kernel.py`.
@@ -4723,9 +4724,51 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: nothing but the level list offers a skill; kinds of small wits learn none; practice, teachers, scrolls and inheritance are not built. Survival shifts are not tuned. The rollback extractor's `skill_unlocked` names no source.
 - **Verification**: `tests/mechanic_scenarios/test_any_body_that_meets_a_skill_learns_it.py`, `tests/unit/progression/test_learning_offered_skills.py`, `tests/unit/content/test_skill_requirements.py`.
 
+### 2.354 A Visit That Gets Nothing Ends As Failed, With Its Reason (ch04, "The hunger arrival order"; TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE; amends 2.223)
+- **Legacy Behavior**: a hunger visit that a shop or employer refused ended COMPLETED, without a reason, and the next decision could lead back to the same door.
+- **New Behavior**: a service the holder refuses ends the visit ABANDONED, `REFUSED`; one the place cannot do now ABANDONED, `WAY_CLOSED`. A fed body, a body that can pay a meal where none is sold, and a visit stopped only by the body's own matter still end COMPLETED. The event `visit_ended_unserved` names place, need, reason and the refusals in force.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a place that refuses is tried again after the recheck time (600 ticks). Nothing is learnt about the kind of place.
+- **Verification**: `tests/unit/engine/test_door_answer.py`, `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py`.
+
+### 2.355 A Place Is Refused For One Service At A Time, And Its Holder Is Judged As Last Seen (ch04, "Known places, work and shop finders"; TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE; amends 2.313)
+- **Legacy Behavior**: one joint refusal barred selling and working at a place. A body set out to sell, to work or to buy gear by the sign alone, or by who holds the shop now without having seen it.
+- **New Behavior**: selling, working, a meal, a bed and membership are refused each for itself. A body no longer sets out to sell, work or buy gear at a place it last saw in hostile hands; after it sees the place under another holder, the choice changes with it. An older save's joint refusal bars both until its time is over.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a place taken over unseen is walked to before it refuses.
+- **Verification**: `tests/unit/engine/test_door_answer.py`, `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py`, `tests/unit/engine/test_hiring_and_shop_places_are_known_places.py`.
+
+### 2.356 A Farther Inn Stands In For A Nearer One That Cannot Be Used (ch04, "The inn for a meal"; TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE)
+- **Legacy Behavior**: the nearest known inn was taken first and then tested, so an inn out of range or one that had refused hid a usable one behind it.
+- **New Behavior**: the test comes first: the nearest known inn inside the body's range that did not refuse it a meal.
+- **Rationale**: **Intentional Gameplay Change**. An older test that fixed the opposite is turned round.
+- **Limits**: none known.
+- **Verification**: `tests/unit/engine/test_hunger_arrival_at_a_shop.py`.
+
+### 2.357 A Search Does Not Begin At A Door That Refused (ch04, "Known places, food readers", rule 0; TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE; amends 2.265)
+- **Legacy Behavior**: the first step of a search led to the nearest known settlement place, also one that had just refused the body or could do nothing for it.
+- **New Behavior**: such a place is left out; one whose services the body has not seen stays.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a body whose only known places refused it searches the open land.
+- **Verification**: `tests/unit/engine/test_door_answer.py`, `tests/mechanic_scenarios/test_a_refused_visit_ends_and_the_body_goes_elsewhere.py`.
+
+### 2.358 A Body At A Crowded Place Goes To Another One When That Is Shorter (ch04, "Waiting at a crowded place, or going to another"; owner rpg-private#2 8277212831; TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE; amends 2.220)
+- **Legacy Behavior**: a body kept from its place by other bodies tried again and again for as long as they stood there, also when it knew another such place close by.
+- **New Behavior**: each time it gives up the way in, it compares the wait still to be expected (the larger of 30 ticks, in data, and the time already waited) with its walk to the nearest other known place for the same service. If the walk is shorter its visit ends ABANDONED, `CROWDED_OUT`, no failure is counted, and the place is passed over for the recheck time. A waiting record (`OCCUPIED`) now keeps the tick the wait began.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: only for selling, working, a meal and joining a guild; not for beds or gear. The body judges by its own way in, so it can leave a place whose far side is free. A body that stands still without giving up its way is not seen by the rule. If food to gather or hunt has turned up since it set out, it goes for that after leaving.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_kept_from_a_crowded_place_goes_to_another.py`, `tests/unit/engine/test_wait_or_go.py`, `tests/unit/strategic/test_navigation_experience_step.py`.
+
 ### 2.359 Someone On Bad Terms With The Dead Does Not Inherit (ch05, Succession; owner #1093 8067514804; TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT)
 - **Legacy Behavior**: the default heir was the living creature with the best score among the dead body's cards, a hostile feeling only weighed less. One blow taken writes a card, so a body with nobody else left its goods to the one that struck it.
 - **New Behavior**: a creature the dead body held a feeling below `heir_feeling_min` about (first value 0, in data) does not inherit, chosen or named beforehand. The next best on good terms does; with none, no heir is set and the goods stay with the body. Who does not inherit takes over no feud and no dying wish.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: only the dead body's own feeling counts. More bodies die without an heir, so more goods lie on bodies for a looter. The chapter's trigger line now names every recorded death, as the code always did.
 - **Verification**: `tests/mechanic_scenarios/test_bad_terms_with_the_dead_bar_an_heir.py`, `tests/unit/progression/test_heir_on_good_terms.py`.
+
+### 2.360 The Ground Of A Town Heals Nobody (ch01, natural healing; owner #1093 8071951008; TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT; ends 2.221)
+- **Legacy Behavior**: every living, non-starving body on a town tile gained 1 HP on each town pass, friend or enemy, at rest or in a fight, at a speed set by the run profile's town cadence: up to about ten times natural healing in the daily worlds and up to about a hundred times in the live server.
+- **New Behavior**: a hurt body gains on a town tile exactly what it gains anywhere else: natural healing, twice as fast at rest. Nothing replaces the free heal. The town pass only counts vacated production roles.
+- **Rationale**: **Intentional Gameplay Change**: health is not given free by place, and a rule's speed does not depend on the run profile.
+- **Limits**: fights in towns end sooner, and hurt townspeople stay hurt longer and rest more; the effect on deaths is unknown until the daily worlds show it. A paid treatment by a healer is not built.
+- **Verification**: `tests/mechanic_scenarios/test_town_ground_heals_nobody.py`.
