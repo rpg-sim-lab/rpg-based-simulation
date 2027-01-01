@@ -65,3 +65,11 @@ Filed by rpg-planner on 2026-12-01, post-M1, not HARD, on rpg-designer's pin-cau
 
 ## Ruling 2026-12-25
 Someone on bad terms with the dead does not inherit; the next heir on good terms does, else the goods stay with the body. (Owner, #1093 8067514804.)
+
+## Implementation Notes
+- Decided: `heir_feeling_min: 0.0` is in `creature_card_settings.yaml`, a float from -1 to 1 like its float neighbour, with no code default. One helper, `LifecycleSystem._on_bad_terms`, is asked by the candidate filter and by `_apply_death` for a named heir. Law text, divergence 2.359 and parity were not rewritten.
+- Shown without the rule: with the helper forced to False, all 4 scene cases failed (heir was the striker, id 2, where the friend or nobody was expected). Restored.
+- Moved pins: none. Changed old tests: none in what they assert; the docstring of `test_succession_heir_selection_value_differential.py` now gives the card formula and divergence 2.359.
+- Tried and failed: `test_entity_death_authority_boundary.py::test_defeat_deaths_are_recorded_in_unscripted_corpus_play` (slow) hits the per-test time limit on this host, with the rule and with it switched off. Its assertions were not reached here.
+- Not run: measurements (no form on this host); a repeat of the code health check after the test commits (refused; it had passed after the last change under src/).
+- Left: the planner's push and PR, and the closing steps.
