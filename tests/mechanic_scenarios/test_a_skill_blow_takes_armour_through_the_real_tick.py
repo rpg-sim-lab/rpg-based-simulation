@@ -10,6 +10,8 @@ from src.engine.power_judgement import judge_power
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
 
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]  # damage numbers, not a swing's time
+
 SEED = 42
 ATTACKER, TARGET = 1, 2
 # The human has 200 health so that it ranks its goblin target below itself (power 34 is the third band); damage reads attack and defence only.

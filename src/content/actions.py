@@ -9,13 +9,14 @@ from typing import TYPE_CHECKING, Any, Optional
 from src.content.action_schema import (
     ACTION_ROWS_FILE,
     ACTION_SETTINGS_FILE,
+    FROM_BAR,
     FROM_TARGET,
     ActionContentError,
     ActionRowDefinition,
     ActionSettingsDefinition,
 )
 from src.content.common_knowledge_seed import warmed_catalog
-from src.core.busy import action_length
+from src.core.busy import action_length, share_of
 from src.core.registries import ResourceRegistry
 
 if TYPE_CHECKING:
@@ -48,9 +49,19 @@ def action_settings(catalog: Optional[Any] = None) -> ActionSettingsDefinition:
     return record
 
 
+def swing_length(action_id: str, blow_ticks: int, own_share: Optional[float] = None, catalog: Optional[Any] = None) -> int:
+    """How many ticks a ``from_bar`` strike lasts for a body with ``blow_ticks`` between two blows. ``own_share`` is a skill's ``swing_share``; None takes the row's."""
+    row = action_row(action_id, catalog)
+    if row.ticks != FROM_BAR or row.share is None:
+        raise ActionContentError(f"{ACTION_ROWS_FILE}: row {action_id!r} does not take its length from the bar")
+    return share_of(blow_ticks, row.share if own_share is None else own_share)
+
+
 def action_ticks(action_id: str, attributes: "AttributeComponent", target_ticks: Optional[int] = None, catalog: Optional[Any] = None) -> int:
     """How many ticks this body needs for the action, fixed at its start. ``target_ticks`` is the worked thing's own number, read by a ``from_target`` row."""
     row = action_row(action_id, catalog)
+    if row.ticks == FROM_BAR:
+        raise ActionContentError(f"{ACTION_ROWS_FILE}: row {action_id!r} takes its length from the bar (swing_length)")
     if row.ticks == FROM_TARGET:
         if target_ticks is None:
             raise ActionContentError(f"{ACTION_ROWS_FILE}: row {action_id!r} takes its length from the target, and none was given")

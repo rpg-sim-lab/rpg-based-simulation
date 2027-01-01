@@ -7,6 +7,10 @@ from src.engine.apply import ApplyPath
 from src.core.updates import StateUpdate, EntityUpdate, ResourceTransferIntent, NavigationUpdate, TaskUpdate
 from src.core.builder import V2EntityBuilder
 
+# Blows land at once: these ask what a blow gives, not when it lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
+
+
 def create_mock_entity(id, faction=Faction.HERO_GUILD, role=EntityRole.HERO, pos=(0,0), hp=100, readiness=100.0, evolution_level=1):
     return (V2EntityBuilder(id)
             .kind("ACTOR")

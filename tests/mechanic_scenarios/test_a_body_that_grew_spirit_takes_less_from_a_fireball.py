@@ -11,7 +11,7 @@ from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
 from tests.mechanic_scenarios.test_magic_meets_spirit_not_armour_through_the_real_tick import FLAGS, GUARD, MAGE, _seen, _world
 
-pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario")]
+pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 SEED = 42
 TARGET = 2

@@ -28,7 +28,8 @@ from src.platform.rng import DeterministicRNG
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 
-pytestmark = pytest.mark.integration
+# A blow lands at once: the question is which death counts, and the ground of the cave would kill a body of 1 health before a swing ends.
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("blows_land_at_once")]
 
 _WORLD_ID = "generated_frontier_3_42"
 _SEED = 42

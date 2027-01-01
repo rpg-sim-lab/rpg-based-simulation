@@ -1,0 +1,65 @@
+---
+status: active
+layer: engine
+authority: P2
+audience: agent
+ticket_id: TCK-20270101-A-HUNTER-DOES-NOT-GO-TO-THE-PREY-ITS-BLOW-KILLED
+phase: open
+date: 2027-01-01
+tags: [combat]
+---
+
+# TCK-20270101-A-HUNTER-DOES-NOT-GO-TO-THE-PREY-ITS-BLOW-KILLED
+
+## Title
+A hunter does not go to the prey its own blow killed when the prey fell some tiles away
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+fix
+
+## Priority
+P2
+
+## Request Summary
+Found while proving the swing of a blow (TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING). A blow lands at the end of its swing even if the prey has walked on, so prey can now die out of its hunter's reach.
+
+Seen on a trace (job q1516). A hungry spider begins its swing at tick 97 beside its prey. The blow lands at tick 107; the prey has walked on and dies ten tiles away. The spider never goes there, walks off in another direction and stays hungry; the body is gone by tick 207. With a swing of one tick the prey dies beside it and the spider eats.
+
+Not proved: whether the spider does not notice where its prey fell, or notices and does not choose it.
+
+## Scope
+1. Find out which of the two it is.
+2. The hunter knows where its own blow killed, as it knows whom it struck, and weighs going there to eat like any other food it knows of. No reflex: a fed hunter or one in danger may leave the body.
+
+## Out of Scope
+How long a swing takes; other bodies' interest in the dead; looting for coin and gear.
+
+## Acceptance Criteria
+- In the real kernel two hungry hunter kinds go to prey that their blow killed some tiles away, and eat. Control: a fed hunter does not go.
+- The territorial scene for the spider runs with real swings again.
+
+## Related Tickets
+- TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING (goes first)
+- TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES (same delivery: a chase works)
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/02_combat_laws.md
+
+## Related Stored Artifacts
+None yet.
+
+## Related Code Areas
+the landing of a swing, the known places of food, the choice of food
+
+## Assumptions / Open Questions
+It can happen wherever prey does not stand still; how often it costs a meal in a full world is not counted.
+
+## Implementation Notes
+Not started.

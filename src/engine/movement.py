@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.wayround_settings import WayroundSettings, wayround_settings
 from src.core.arrival import has_arrived
+from src.core.busy import swinging
 from src.core.giveup_records import GiveUpRecord
 from src.core.navigation_experience import NavCause, NeedService, RingEvidence, ring_evidence_of
 from src.core.movement_modes import Gait, MovementMode
@@ -114,6 +115,7 @@ class SlidingTick:
     is after stands now (``quarry_of``), and ``haste`` what the walk is worth after the tick's pending update (None: the stored one). The default keeps every other caller as it was."""
     quarry: Optional[Quarry] = None
     haste: Optional[float] = None
+    struck_up: FrozenSet[int] = frozenset()  # bodies whose swing starts this tick: they are not pushed aside either
 
 
 def _step_query(step: Tuple[float, float], target_pos: Tuple[float, float], sliding: Optional[SlidingTick]) -> StepQuery:
@@ -268,12 +270,15 @@ class MovementSystem:
         return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True, wayround_clear=True, oscillation_count_delta=osc.osc_delta, wait_count_delta=osc.wait_delta))}
 
     @staticmethod
-    def _yield_update(entity: EntityState, effective_target: Tuple[float, float], state_or_context: Any, current_tick: int) -> Optional[EntityUpdate]:
+    def _yield_update(entity: EntityState, effective_target: Tuple[float, float], state_or_context: Any, current_tick: int,
+                      struck_up: FrozenSet[int] = frozenset()) -> Optional[EntityUpdate]:
         """The displacement of the lower-priority occupant of `effective_target` to a free neighbouring tile, or None (3.2 of the congestion ladder).
         The occupant pays the step time of the tile it is moved onto (D75), and one that is still taking its previous step is not displaced."""
         occupant_id = LegalityServiceV2.get_occupant(effective_target, state_or_context, ignore_entity_id=entity.id)
         occupant = getattr(state_or_context, 'entities', {}).get(occupant_id) if occupant_id else None
         if not occupant or occupant.navigation.movement_mode == MovementMode.HOLD or current_tick < occupant.navigation.step_ready_tick:
+            return None
+        if swinging(occupant) or occupant.id in struck_up:
             return None
         if LegalityServiceV2.get_entity_priority(entity, state_or_context) <= LegalityServiceV2.get_entity_priority(occupant, state_or_context):
             return None
@@ -409,7 +414,8 @@ class MovementSystem:
             
             # 3.2 Yielding
             if not success and may_step:
-                yield_update = MovementSystem._yield_update(entity, effective_target, state_or_context, current_tick)
+                yield_update = MovementSystem._yield_update(entity, effective_target, state_or_context, current_tick,
+                                                            frozenset() if sliding is None else sliding.struck_up)
                 if yield_update is not None:
                     updates[yield_update.entity_id] = yield_update
                     success = True; reason_code = None

@@ -12,7 +12,9 @@ from src.engine.power_judgement import judge_power
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
+# Blows land at once: the scenes ask which blow is picked and when a skill has rested, not how long a swing takes.
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
+
 
 SEED = 42
 FLAGS = {"no_frame_pacing": True, "no_replay": True}

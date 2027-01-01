@@ -28,6 +28,8 @@ from src.core.movement_modes import MovementMode
 from src.engine.combat import CombatResolutionSystem
 from src.engine.legality import LegalityServiceV2
 
+pytestmark = pytest.mark.usefixtures("blows_land_at_once")  # blows that land in the tick they are asked for; a swing's time has its own tests
+
 def create_mock_entity(id, faction="HERO_FACTION", role=EntityRole.HERO, pos=(0,0), hp=100, range=1, readiness=100.0):
     from src.core.builder import V2EntityBuilder
     from src.core.enums import Faction

@@ -21,7 +21,7 @@ from src.engine.executor import LocalSequentialExecutor
 from tests.helpers import xp_refill_scenes as X
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("blows_land_at_once")]  # the kill must fall on the scene's first tick
 
 GONE = 999_999  # an opponent that is not in the state, so the fight closes on the first tick
 

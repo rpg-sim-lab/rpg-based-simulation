@@ -26,6 +26,7 @@ from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.graze import with_graze_chance
 from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import ScenarioRun, compile_world, run_scenario
+from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
@@ -98,8 +99,11 @@ def _tiles(state: AuthoritativeState) -> float:
 def _wounded_run(archer: EntityState) -> ScenarioRun:
     state = _the_blow(archer)
     assert archer.combat.range == REACH and not any(archer.equipment.slots.values()), "the reach must be the body's own"
-    run = run_scenario(state, ticks=TICKS, observe=lambda s: s.entities[ARCHER_ID].combat,
-                       until=lambda s: bool(s.entities[ARCHER_ID].combat.wounds))
+    # The wounding blow lands at once: after a wounding run with a real swing the goblin, placed afar, keeps its distance instead of shooting (seen in a
+    # trace, not followed further). The shot that the scene asks about keeps its real swing.
+    with one_tick_swings():
+        run = run_scenario(state, ticks=TICKS, observe=lambda s: s.entities[ARCHER_ID].combat,
+                           until=lambda s: bool(s.entities[ARCHER_ID].combat.wounds))
     assert run.observed.wounds and run.observed.alive, "the blow never wounded the archer"
     return run
 

@@ -24,7 +24,9 @@ from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import Arm, run_with_control
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
+# Blows land at once: the scene asks what wakes a hunter whose quarry has left its reach; a swing would only add the ticks it stands still for.
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario"), pytest.mark.usefixtures("blows_land_at_once")]
+
 
 # The hunter's brain turn (id 1, cadence 10) is tick 9: long enough for the old rule to show its whole stand.
 TICKS = 12

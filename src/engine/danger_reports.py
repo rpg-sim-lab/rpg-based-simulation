@@ -19,8 +19,9 @@ from src.content_semantics.faction import (
     get_faction_semantics_service,
 )
 from src.content_semantics.relation import RelationContext
+from src.core.action_record import TargetSort
 from src.core.arrival import has_arrived
-from src.core.busy import STOP_ACTION_KEY
+from src.core.busy import STOP_ACTION_KEY, foe_of
 from src.core.calendar import is_night
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.cognition_write import read_through_cognition
@@ -185,9 +186,10 @@ def _fought_body(holder: "EntityState", step: Optional["ObjectiveState"]) -> Opt
     if step is not None and step.kind == ObjectiveKind.DEFEAT_ENEMY and step.target_entity_id is not None:
         return step.target_entity_id
     task = holder.task
+    swings = holder.action is not None and holder.action.target.sort is TargetSort.BODY
     strikes = task.work_kind == "ENTITY_ACT" and task.payload.get("action") in ("ATTACK", "SKILL")
     chases = task.work_kind == "ENTITY_MOVE" and holder.navigation.movement_mode in (MovementMode.PURSUE, MovementMode.INTERCEPT)
-    return task.payload.get("target_id") if strikes or chases else None
+    return foe_of(holder) if swings or strikes or chases else None
 
 
 def _age_key(report: DangerReport) -> Tuple[int, int, int, int]:

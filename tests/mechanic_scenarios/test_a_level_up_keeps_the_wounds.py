@@ -16,7 +16,7 @@ from src.core.state import AuthoritativeState
 from src.progression.leveling import LevelingService
 from tests.helpers.scenario import Arm, ControlledRun, compile_world, run_with_control
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 PERSON, UNDEAD = 12, 44  # compiled bodies of frontier_extended s42: a human of the merchant_league and an undead of undead_remnants
 
