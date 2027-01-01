@@ -63,11 +63,3 @@ known_reds:
     kind: flaky
     message_contains: ["is less than 1.5x bottom-quartile rate"]
     note: "too few seeds, not random: the result repeats exactly for one commit. Main 1e02979e1 gives 1.540 on seeds 1-24 and 1.476 on 25-72. The test and its limit are unchanged (rpg-planner, 2026-12-27)"
-  - match: "tests.mechanic_scenarios.test_entity_death_authority_boundary::test_defeat_deaths_are_recorded_in_unscripted_corpus_play"
-    ticket: TCK-20261229-NO-BLOW-ENDS-IN-A-DEFEAT-ANY-MORE
-    owner: rpg-planner
-    added_on: "2026-12-30"
-    expires_on: "2027-01-31"
-    kind: broken
-    message_contains: ["expected at least one terminal DEFEAT within 400 ticks"]
-    note: "the free blow was the only source of a DEFEAT and #1494 removed it. First red in slow run 52583875749 on main 0f495adc0. The ticket decides: stage the test, or remove it with the unused code"
