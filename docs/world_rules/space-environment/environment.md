@@ -83,9 +83,9 @@ for.
 
 **Repository evidence: SUPPORTED, and this refinement is confirmed by evidence already
 gathered, not new evidence.** `EnvironmentService.calculate_hazard_drain()` checks
-`get_faction_semantics_service().get_hazard_immunities(faction_id)` *before* computing any
-drain — a faction with a declared immunity to the region's `hazard_kind` returns `0` regardless
-of `hazard_level`. `WorldDynamicsSystem.resolve_dynamics()` still checks, for every active/alive
+the tolerance of the body's own species (`hazard_tolerance_of`, `src/content_semantics/land_hazard.py`,
+BODY-08) *before* any harm is done: a kind that takes none of the region's `hazard_kind` loses `0`
+whatever the `hazard_level`. `WorldDynamicsSystem.resolve_dynamics()` still checks, for every active/alive
 entity, which region contains its position and calls this function — presence/traversal
 reliably creates the *opportunity* for exposure; whether exposure actually results is a further,
 already-real conditional step this repository already implements correctly.
@@ -377,8 +377,8 @@ within reach" holds only on paper.
 - **Applies to the standing ambient hazard only.** Calamity's escalation (ENV-06), a declared
   modifier such as MIASMA, hostile creatures, and the competition for a food patch are separate
   causes, and this Rule does not cap them.
-- **Endurance is unchanged:** a faction that declares endurance for a hazard kind still takes no
-  drain anywhere (ENV-02). This Rule is about the people who do not.
+- **Endurance is unchanged:** a body whose kind endures a hazard takes no drain anywhere (ENV-02,
+  BODY-08; until divergence 2.370 the faction declared it). This Rule is about those who do not.
 - **"Costs something" need not be health** (owner, 2026-10-08, on Lane B's derivation). The near
   edge's cost may be the walk, the finite charges and the competition for them alone. When
   this was decided the drain was whole HP per tick, so the mildest nonzero level killed a broke
@@ -387,8 +387,8 @@ within reach" holds only on paper.
 - **Settled land includes a camp where people shelter** (`survivor_outpost`, module
   `survivor_camp_shelter`). Settled means where people live and stay, not a town's legal status.
 - **Engineering and content, not this Rule:** the hazard values themselves; what counts as "near"
-  for a given world; and whether subjects know a land is dangerous and avoid it (hazard-aware
-  path and goal scoring is feature work, frozen by memo row 7).
+  for a given world; and whether subjects know a land is dangerous and avoid it (they weigh it
+  and leave it since divergences 2.371 and 2.372; the path itself does not go round it).
 - **Alternatives not taken:** a new hazard-free field edge beside each town (a bigger content
   addition, frozen by row 7); fix the town only (forage stays lethal, so decision 29 is a dead
   letter for townsfolk); town endurance for the forest kind (endurance is declared per faction
@@ -403,6 +403,12 @@ content data only.
 - **Pinned by** SPC-S16 (`tests/mechanic_scenarios/test_near_wild_is_survivable_deep_wild_is_not.py`,
   4 passed). It covers the main arm on `frontier_extended`, the deep-wild control at (2,71), and
   a compile-time assertion over every resolved world.
+- **Every home counted (2027-01-01, divergence 2.370):** with tolerance held by the kind, three homes
+  failed this Rule (`bandit_road`, `moon_cave`, `sacred_grove`) and a fourth by its outline (the old
+  mine lay over the west half of the grove). Their content changed: the road and the grove carry no
+  standing hazard, the cave's mages start in a harmless hollow with the cave around it at level 1,
+  and the grove begins where the mine ends. `tests/unit/worldassembly/test_home_land.py`
+  holds the count at zero.
 - **Effect:** part of #454's combined headline (divergence 2.91). Alive at tick 1000 rises from
   5.4 / 15.6 / 14.4 to 17.6 / 21.2 / 22.2 (crowded / living / urban, 5 seeds, pinned).
 
