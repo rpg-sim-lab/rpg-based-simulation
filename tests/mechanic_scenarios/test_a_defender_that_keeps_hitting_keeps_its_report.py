@@ -224,7 +224,7 @@ def test_a_defender_under_half_health_flees_though_its_hits_kept_the_report(hp_s
         holder = state.entities[HOLDER]
         combat = replace(holder.combat, hp=int(holder.combat.max_hp * hp_share), readiness=100.0, last_attacker_id=ATTACKER,
                          last_hit_tick=state.tick, last_hit_damage=6, last_hit_attackers=(ATTACKER,), last_hit_damages=(6,))
-        holder = replace(holder, combat=combat, task=guard.task, strategic=guard.strategic)
+        holder = replace(holder, combat=combat, task=guard.task, strategic=guard.strategic, action=None)  # nor the swing it had under way
         return _put(state, {HOLDER: holder}, blocked_tiles=set())
 
     def wolf_hurt(state: AuthoritativeState) -> bool:
