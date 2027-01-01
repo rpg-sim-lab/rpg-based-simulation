@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import shutil
+from dataclasses import fields, replace
 from pathlib import Path
 from typing import Callable
 
@@ -16,10 +17,11 @@ from src.content.skill_checks import SkillUnlockError
 from src.content.skills import skill_row
 from src.core.items import ItemRegistry
 from src.core.models.inventory import InventoryComponent, ItemStack
-from src.core.state import AuthoritativeState, EntityState, EquipSlot
+from src.core.state import AuthoritativeState, CombatComponent, EntityState, EquipSlot
 from src.core.updates import EntityUpdate, EquipmentUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.blow_numbers import weapon_terms
+from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.checkpoint_fields import fill_missing_fields
 from src.engine.checkpoint_schema import dump_with_schema, load_payload
 from src.engine.wear import wear_choice
@@ -57,8 +59,6 @@ def _body(archetype_id: str, held: str | None = None, bag: tuple[str, ...] = ())
 
 
 def _replaced(body: EntityState, items: list[ItemStack]) -> EntityState:
-    from dataclasses import replace
-
     return replace(body, inventory=InventoryComponent(items=items))
 
 
@@ -107,14 +107,30 @@ def test_fireball_reaches_four_tiles_and_the_full_magic_users_start_with_it() ->
     assert knows == FIREBALL_FROM_THE_START
 
 
-def test_a_restored_mage_has_its_reach_before_anything_recomputes_it() -> None:
+def test_a_restored_mage_has_its_reach_before_anything_recomputes_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A save from before the own reach comes back with the reach and speed of the row."""
+    fresh = _body("arcane_mage", "wooden_staff")
+    old = replace(fresh, combat=replace(fresh.combat, range=3, readiness_speed=999.0))  # the reach of the old staff row, and no own reach
+    CanonicalStateHasher.to_canonical_data(AuthoritativeState(tick=0, seed=42, entities={old.id: old}))  # a saved body carries its canonical dict
+    monkeypatch.setattr(CombatComponent, "__getstate__", lambda self: [getattr(self, f.name) for f in fields(self) if f.name != "base_range"], raising=False)
+    payload, schema = dump_with_schema(AuthoritativeState(tick=0, seed=42, entities={old.id: old}))
+    monkeypatch.undo()
+    restored = load_payload(payload, schema)
+    fill_missing_fields(restored)
+    body = restored.entities[fresh.id]
+    assert (body.combat.range, body.combat.base_range, body.combat.readiness_speed) == (4, fresh.combat.base_range, fresh.combat.readiness_speed)
+    assert normal_attack_of(body).id == "arcane_bolt"
+    assert body.combat.to_canonical_dict()["range"] == 4
+
+
+def test_a_save_of_todays_code_comes_back_with_the_same_digest() -> None:
+    """A state that carries every field is not touched by the restore."""
     mage = _body("arcane_mage", "wooden_staff")
     state = AuthoritativeState(tick=0, seed=42, entities={mage.id: mage})
     payload, schema = dump_with_schema(state)
     restored = load_payload(payload, schema)
     fill_missing_fields(restored)
-    body = restored.entities[mage.id]
-    assert (body.combat.range, normal_attack_of(body).id) == (4, "arcane_bolt")
+    assert CanonicalStateHasher.to_canonical_data(restored) == CanonicalStateHasher.to_canonical_data(state)
 
 
 @pytest.mark.parametrize("archetype_id, skills, named", [

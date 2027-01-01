@@ -13,7 +13,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, List, Optional
 
-from src.content.blow_settings import attack_numbers
 from src.content_semantics.birth_talent import require_known_rank
 from src.core.birth_gift import BirthGift
 from src.core.cognition import (
@@ -24,6 +23,7 @@ from src.core.cognition import (
 )
 from src.core.navigation_experience import NavigationExperienceMemory
 from src.core.state import seeded_next_group_id
+from src.engine.rpg_depth import SkillScalingService
 
 _UNSET = object()
 
@@ -227,9 +227,18 @@ _GROUP_RULING = "rpg-designer 2026-11-01, checkpoint restore (TCK-20261031-A-PAI
 
 # F3 (2.155): a pre-F3 state never lodged anyone, so the field is None. ``beds`` is content (per building spec) that a restore cannot reach: refuse.
 def _own_reach(state: Any, owner: Any) -> int:
-    """The own reach of the body that carries ``owner``, from its normal attack row; 1 when it names no known archetype."""
+    """The own reach of the body that carries ``owner``. Its reach (``range``) and ``readiness_speed`` are worked out here too, once, by the function a change of gear uses
+    (``SkillScalingService.get_effective_stats``), so that what it holds and what hurts it count as they do there. A body of no known archetype starts from reach 1."""
     body = next(e for e in state.entities.values() if e.combat is owner)
-    return attack_numbers(body.identity.properties.get("archetype_id"), None, 1).base_range
+    identity = body.identity
+    derived = SkillScalingService.get_effective_stats(
+        body.attributes, body.equipment, wounds=owner.wounds, scars=owner.scars, learned_skills=identity.learned_skills, traits=identity.traits,
+        active_breakthroughs=identity.active_breakthroughs, class_id=identity.class_id, base_range=1, archetype_id=identity.properties.get("archetype_id"))
+    object.__setattr__(owner, "range", derived["range"])
+    object.__setattr__(owner, "readiness_speed", derived["readiness_speed"])
+    for record in (owner, body):  # a saved canonical dict still holds the old numbers
+        object.__setattr__(record, "_canonical_cache", None)
+    return derived["base_range"]
 
 
 FIELD_RULES: List[FieldRule] = [
@@ -279,6 +288,7 @@ FIELD_RULES: List[FieldRule] = [
     # Levelling step 2 (fight XP): a state that predates the fight record had no fight open, so None is exactly that state.
     FieldRule("fight_record", _combats, "fight_record", fill=lambda state, owner: None, ruling="rpg-planner ruling 1 on levelling step 2 (owner #1045 7367991071, Q1 A): a state that predates the fight record had no fight open", record="CombatComponent"),
     # Own reach: that of the body's normal attack row for an empty hand; 1 for a body that names no known archetype (such a state recomputed every body from reach 1).
+    # The reach and the readiness speed of such a body are worked out again with it (``_own_reach``); a state that carries base_range is not touched.
     FieldRule("base_range", _combats, "base_range", fill=_own_reach, ruling="TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK: reach has one source, the rows of normal attacks, read from the archetype id the body keeps", record="CombatComponent"),
     # M1 item 4 S1 (the known-places writer): a state that predates it remembered no place, so an empty mapping is exactly that state (a pure function of the loaded state).
     FieldRule("known_places", _spatial_memories, "known_places", fill=lambda state, owner: {}, ruling="rpg-planner ruling 4 on the M1 item 4 S1 plan: a state that predates the known-places writer remembered no place", record="SpatialMemory"),
