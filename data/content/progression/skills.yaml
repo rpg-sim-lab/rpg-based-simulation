@@ -48,6 +48,7 @@
   range: 1
   requires:
     - {wits: "medium"}
+    - {trait: "magic_sensitive"}
 - id: "swift_reflexes"
   display_name: "Swift Reflexes"
   description: "Quick reactions: a blow more often only grazes this body."

@@ -101,9 +101,25 @@ def test_the_shipped_rows_require_what_the_table_says():
     assert rows == {
         "power_strike": [{"wits": "medium"}, {"attribute": "strength", "at_least": 7}],
         "swift_reflexes": [{"wits": "medium"}],
-        "fireball": [{"wits": "medium"}],
+        "fireball": [{"wits": "medium"}, {"trait": "magic_sensitive"}],
         "HEAVY_STRIKE": [],
     }
+
+
+@pytest.mark.parametrize("kind", ["human", "goblin"])
+def test_fireball_asks_a_body_of_medium_wits_for_a_feeling_for_magic_too(kind):
+    repo = _shipped()
+    requires = skill_row("fireball", repo).requires
+    assert not meets(requires, body_facts(kind, (), AttributeComponent(), (), repo))
+    assert meets(requires, body_facts(kind, {"magic_sensitive"}, AttributeComponent(), (), repo))
+
+
+def test_no_trait_of_the_catalogue_is_a_word_another_reader_of_a_bodys_traits_looks_for():
+    """A founder now carries catalogue traits, so none may change what another reader sees: the hiring appraisal, the leveling bonus and the quest
+    capability match (which lowercases a trait and compares it with the verb of an objective)."""
+    ids = set(_shipped().traits)
+    assert not ids & {"CAUTIOUS", "LOYAL", "GREEDY", "Tough", "Strong"}
+    assert not {i.split(":")[0].lower() for i in ids} & {"fetch", "eliminate"}
 
 
 def test_skills_that_wait_for_each_other_are_refused(tmp_path):
