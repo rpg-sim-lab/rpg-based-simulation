@@ -91,10 +91,60 @@ No new saved field, no state-hash version, no random draw, no kind or faction na
 3. The three ends that change on purpose (step 1, item 2).
 4. A farther inn in range now stands in for a nearer one out of it. One old test asserted the opposite; it is turned round, and the PR says so in plain words.
 
-Each change to an old test names its rule in the ticket and the PR body. Divergence 2.358 is reserved for the waiting body, if the owner says yes.
+Each change to an old test names its rule in the ticket and the PR body. Divergence 2.358 is the waiting body's (step 4; owner's yes: rpg-private#2 8277212831).
 
 ## Revert
 Revert the PR. A save written meanwhile holds refusal values the old code does not know; worlds are remade, not carried back.
 
 ## Runs
-Three worker runs (steps 0 and 1 together, then 2, then 3), one at a time, each ending with a hand-on note. Main is merged in before each if it moved; birth talent is expected meanwhile. Steps 1 and 2 are not merged alone: after step 1 a refused body leaves, and only step 2 stops its search leading back.
+Four worker runs (steps 0 and 1 together, then 2, 3 and 4), one at a time, each ending with a hand-on note. Main is merged in before each if it moved; birth talent is expected meanwhile. Steps 1 and 2 are not merged alone: after step 1 a refused body leaves, and only step 2 stops its search leading back.
+
+## Step 4: the waiting body (ticket 20261124)
+Built after step 3. Owner's yes: rpg-private#2 8277212831. Rule by rpg-designer, conditions by rpg-planner.
+
+### The rule
+A body that cannot get near its place because other bodies stand there compares two rough times and takes the shorter; equal means it waits.
+- Waiting: the larger of the usual wait (30 ticks, one value in data) and the time it has already waited here.
+- Going: the travel time to the nearest other known place for the same service that passes the one reader. It cannot know what it finds there, so nothing is added.
+No other place fits: nothing is marked and it waits as today. Not part of it: beds (a full inn ends the visit of a body that arrived, as today; a tired body kept from the inn's door by a crowd is not helped) and the gear errand, which waits as today (no refusal is kept for a purchase).
+Limits: it can also leave a place whose far door is free, since the body judges by its own way; a stand that files no give-up record is not seen by it.
+
+### 4a. One travel time (own commit, no result changes)
+`walking_clock.travel_ticks(body, place)` beside `own_pace`: the straight way in tiles (Manhattan, as both callers count) times `own_pace`. Used by `scorers._travel_ticks` and the bed-in-time sum in `tactical_rest`.
+Left alone, because the question differs: `need_pull.step_travel_ticks` (two legs plus the time at the target) and its callers, and `flight_loss` (two paces, a gap and a reach; it holds no travel sum). `flight_loss.py` is not touched.
+Test per caller: old sum and new one are equal, also for a loaded and a wounded body. No pin may move.
+
+### 4b. When the waiting began (no new field)
+`navigation_experience_update` keeps the stored `observed_tick` when the stored and the new record are both OCCUPIED, for the same place, purpose and project, and the new one is filed no later than `wayround_quiet_ticks` (200, the existing measure of one pursuit) after the stored `next_review_tick`: a slow body needs more than 30 ticks for the 16 steps of one give-up. One owner for this rule: `experience_due.waiting_since`, used here and by `leaves_crowd`, because the new record is not stored yet when the choice is made. Otherwise it is now. `next_review_tick` is always counted from now.
+Readers of `observed_tick`: the search cells never use OCCUPIED records; the eviction order (`_oldest_due`, `_oldest_active`) must take the last filing of an OCCUPIED record, `next_review_tick - occupied_review_delay`, so a fresh one does not go first. The field's description says: for OCCUPIED "since when", for the other causes "when".
+First task of the worker, before any code: on the real kernel, for stands over 600 ticks beside an occupied place, count how many file an OCCUPIED record and how many only the wait replan (which clears the target after 5 waits and files nothing), and the ticks between two filings for a quick and a slow body. If most file nothing, stop and report: that cure is in movement, which this plan does not touch. The ticks are only reported.
+
+### 4c. Wait or go
+New `src/engine/wait_or_go.py`, pure: `leaves_crowd(state, body, project) -> Tuple[RefusalPurpose, ...]`. It answers only while a pending OCCUPIED give-up record of this body lies at the building its current step walks to, so once per finding and per recheck. The record is matched by its place and by the project kind of its purpose. It returns every service this project kind could choose that place for, read from the remembered sign and never from the live building (the body is not at the door); empty means wait. The crowd stands at the place, not at one service. The other place must pass the choice's own range and shift tests, or the body would leave and then choose nothing.
+Two callers, same committed state:
+- `known_places` writes the refusal of those services on the place (the same record the one reader passes over for `place_recheck_ticks`);
+- the strategic consume step (`blocker_lifecycle.consume_giveup_records`) ends the project ABANDONED through `end_record` with a cause of its own, `ProjectEnd.CROWDED_OUT`. The normal choice then takes the next place; a running step is never re-aimed.
+Both are written in the same tick, from the same record. The goal pass of that tick does not see the refusal yet; `without_repeat` stops the same place, and the next goal pass takes the other. A stunned or frozen body gets the refusal first and its end later, when it is judged again.
+The consume step has no state today: its new signature is named in the commit, and it does not end a project that `giveup_project_end_update` just ended.
+`visit_ended_unserved` also covers this end, so a watcher can tell "crowded" from "no bed".
+Waiting stays "not a failure" (#715 7130979190): leaving raises neither `project_giveups` nor `failure_count`.
+Project kinds: hunger (sell, work, meal) and guild_join.
+
+### Seams
+| Function | Signature | Called by |
+|---|---|---|
+| `walking_clock.travel_ticks` | `(body: EntityState, place: Tuple[float, float]) -> float` | scorers, tactical_rest, wait_or_go |
+| `wait_or_go.leaves_crowd` | `(state: Any, body: Any, project: Any) -> Tuple[RefusalPurpose, ...]` | known_places, blocker_lifecycle |
+| `experience_due.waiting_since` | `(stored: Any, record: Any, project_id: str, tick: int, settings: Any) -> int` | navigation_experience_step, wait_or_go |
+
+### Files
+src/engine: walking_clock, wait_or_go (new), tactical_rest (one line), known_places. src/ai/goals/scorers (one line). src/systems/strategic_systems: navigation_experience_step, blocker_lifecycle. src/strategy: experience_due. src/core: cognition (the `RefusalPurpose` docstring), strategic (one enum value), navigation_experience (one description). src/content: navigation_experience_settings and its schema, data/content/strategy/navigation_experience_settings.yaml (`usual_wait_ticks: 30`). src/observability/extraction/strategy. Tests, ch04, divergence 2.358, parity. The plan's "Not touched" list holds; movement.py is read, not changed.
+
+### Limits
+No new saved field, no hash version, no random draw, no kind named. A moved pin is re-recorded only after the first differing tick is shown to be such a waiting body.
+
+### Proof
+Real kernel, two kinds. Second known place nearer than the wait: it goes and gets what it came for. Controls: second place farther: it waits and is served; none known: it waits.
+Also: a shop that both buys and hires is left for both; no return to the first place between its end and the next goal pass; the gear errand waits as today. `test_project_end_record.py` gets the new value in its closed list.
+Units: the wait grows with the time stood; both full: one try each, then it stays; a slower pace changes the answer; three filings in a row keep the first tick, and one after a long gap, in another project or after a real failure starts anew; a fresh waiting record is not the first to go when the memory is full; no failure is counted.
+Watch in the daily run: stands over 600 ticks beside an occupied place go down, tiles walked do not jump. Wrong if a body walks to and fro between two full places.

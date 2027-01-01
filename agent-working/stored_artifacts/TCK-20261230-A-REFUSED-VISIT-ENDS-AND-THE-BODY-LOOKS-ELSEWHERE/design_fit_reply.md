@@ -148,3 +148,13 @@ Reason: the shape fits; the plan lacks the seam list and has five faults to corr
 
 ## Checked by reading only
 The body-action end of a shift, the brain's cadence, the goal pass and its repeat guard, the work choice's holder test, the checkpoint loader, the import order with the new module, the event extraction and the callers. No test was run and no old save was loaded.
+
+# Design-fit reply on step 4, the waiting body (architecture-reviewer, fresh, 2027-01-01)
+
+Verdict: FIT with notes. No coupling and no question for the owner. All six notes are in the plan:
+1. The goal pass of the same tick does not see the refusal; `without_repeat` stops the same place. Said in 4c, with a test.
+2. One service is too little, the crowd stands at the place: `leaves_crowd` returns every service the project kind could choose the place for.
+3. Nothing would rest the shop for the gear errand: it is not part of the rule.
+4. The give-up record is filed by the oscillation replan only, not by the wait replan: counted first, and a stop if most stands file nothing.
+5. The chain of filings would break for a slow body at 30 ticks: it uses the 200 ticks of one pursuit.
+6. The chain rule has one owner, `experience_due.waiting_since`.
