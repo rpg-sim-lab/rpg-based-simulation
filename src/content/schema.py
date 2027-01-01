@@ -78,7 +78,7 @@ DANGER_BANDS = PROPERTY_BANDS + ("extreme",)  # the four-step power and danger s
 TEMPERAMENTS = ("timid", "steady", "aggressive")
 GROUP_HABITS = ("solitary", "group", "pack")
 HOME_RANGE_BANDS = ("none",) + PROPERTY_BANDS  # a kind's home range: none keeps no home, else the coarse band (the tiles table is Item 6 stage R1)
-HAZARD_KINDS = ("PHYSICAL", "NATURAL_TERRAIN", "UNDEAD_CORRUPTION", "ARCANE_CORRUPTION")  # what a region's `hazard_kind` can be, and so what a kind's tolerance can name
+HAZARD_KINDS = ("PHYSICAL", "NATURAL_TERRAIN", "UNDEAD_CORRUPTION", "ARCANE_CORRUPTION", "TOXIC_GAS")  # what a region's `hazard_kind` can be, and so what a kind's tolerance can name
 # Decision 44: food classes name what a body can eat (diet) and what its own body feeds (edibility). Behaviour derives
 # hunting, grazing and fleeing from these properties; no module may read a role or trait list for it.
 FOOD_CLASSES = ("plant", "meat", "prepared", "graze")

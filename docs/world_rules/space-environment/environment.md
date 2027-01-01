@@ -301,8 +301,8 @@ Excluding attrition breaks the loop structurally.
 - *Every death counts:* the status quo, the forest incoherence above, and the loop above.
 - *Hazard deaths at a reduced weight:* keeps the loop, only slower, and keeps attrition as unrest.
 - *Give the dying population hazard endurance instead:* the boss that died most has no catalog
-  faction, only the `MONSTER_HORDE` legacy bucket. Endurance is declared per faction, for that
-  faction's own in-fiction reason, never derived from location or hostility (owner, 2026-07,
+  faction, only the `MONSTER_HORDE` legacy bucket. Endurance was declared per faction at the
+  time, for that faction's own in-fiction reason (since divergence 2.370 per species), never derived from location or hostility (owner, 2026-07,
   `TCK-20260701-HAZARD-NATIVE-IMMUNITY`), so granting it to a bucket is not available.
 
 **Consequence, stated plainly (measured).** Trauma falls to roughly zero on the current

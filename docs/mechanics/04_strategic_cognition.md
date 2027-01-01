@@ -292,10 +292,11 @@ A body whose land takes health from it is offered one more goal, `leave_land`: w
 **Limits of both rules.**
 *   Land between the body and its target that it does not see is not priced, and the route search still does not go round harmful land. Two places for one goal are not compared by their land: the nearest is chosen, then the goal as a whole is priced.
 *   The hazard level is read as it is now, also for a place the body only remembers.
-*   A project that no goal of this competition scores is not priced: an adventure route without a place, or one of the goals above that share a `ProjectKind`. Once unlocked such a project gives way to leaving at once, since its stored score is small.
+*   A project that no goal of this competition scores is not priced: an adventure route without a place, or one of the goals above that share a `ProjectKind`. Once unlocked such a project gives way to leaving at once, since its stored score is small. A detour (score 50 or more, made before the goals are weighed) is not priced either and does not give way: it holds the body until it ends.
+*   A walk off the land that another goal interrupted takes its tile anew when it is taken up again. If the body came off the land some other way, the paused record keeps its project place until the suspension bound below ends it, and no `left_harmful_land` is recorded.
 *   A decided flight and a collapse are not goals of this competition and are untouched.
 *   A new goal's lock can hold a **hurt or threatened** body up to 10 ticks longer, a contract's up to 50. A body above 80% of its health with no enemy near is not held by it ("Threat-Resolved Early Release").
-*   A goal whose stay has no act of its own pays its whole stay for as long as it lasts, so a body can leave such a stay and come back.
+*   A goal whose stay has no act of its own pays its whole stay for as long as it lasts, so a body can leave such a stay and come back. A goal that pays for the way only (a search, curiosity, the rounds) can take a body in again in the same way.
 *   With no harmless tile or place known there is no goal, and the body goes on as it did.
 
 ### A Suspended Project Is Bounded (TCK-20261020-SUSPENDED-PROJECTS-ARE-NEVER-RESUMED-SLOT-LEAK)

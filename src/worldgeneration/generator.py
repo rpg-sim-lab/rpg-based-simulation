@@ -113,14 +113,16 @@ class WorldProceduralGenerator:
             type="wilderness",
             bounds=(0, 0, town_min_x - 1, height - 1),
             terrain="forest",
-            hazard_level=1.2 * intent.danger_level
+            hazard_level=1.2 * intent.danger_level,
+            hazard_kind="NATURAL_TERRAIN",
         )
         regions["wilderness_hills"] = RegionSpec(
             id="wilderness_hills",
             type="wilderness",
             bounds=(town_max_x + 1, 0, width - 1, height - 1),
             terrain="grass",
-            hazard_level=1.5 * intent.danger_level
+            hazard_level=1.5 * intent.danger_level,
+            hazard_kind="NATURAL_TERRAIN",
         )
 
         for reg_id, reg in regions.items():

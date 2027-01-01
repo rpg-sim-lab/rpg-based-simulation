@@ -210,3 +210,16 @@ def test_the_goal_is_met_when_the_land_under_the_body_takes_nothing() -> None:
     for at, met in ((AT, False), ((5.0, 19.0), False), (OFF, True)):
         body = _walking(_body(at=at))
         assert _purpose_is_met(body, body.strategic.projects["leave"], _state(body)) is met
+
+
+@pytest.mark.parametrize("status", [ProjectStatus.SUSPENDED, ProjectStatus.ACTIVE])
+def test_a_walk_off_taken_up_again_goes_to_the_tile_nearest_now(status: ProjectStatus) -> None:
+    """The record, paused or only no longer current, was made when the body stood far to the west: its tile is still allowed, and 25 tiles out of the way."""
+    body = _body(at=(30.0, 25.0))
+    old = replace(_leaving(body), status=status, suspended_since=490 if status is ProjectStatus.SUSPENDED else None)
+    body = replace(body, strategic=replace(body.strategic, projects={old.id: old}))
+    update = StrategicIntelligenceSystem.evaluate_strategic_intent(_state(body), body, force=True)
+    project = next(p for p in update.projects_add_or_update if p.id == update.current_project_id_set)
+
+    assert project.id == old.id and project.status is ProjectStatus.ACTIVE
+    assert project.objectives[0].target_position == (30.0, 18.0)

@@ -197,11 +197,13 @@ def retarget_search_objective(entity: EntityState, existing: ProjectState, best_
     return StrategicUpdate(projects_add_or_update=[replace(existing, objectives=objectives)])
 
 
-def _resting_at_candidate(project: ProjectState, best_candidate: Any) -> ProjectState:
-    """`project` with its resting objective moved to the candidate's tile and resting id. A record that was not current kept the tile it was made on, and the strategic pass writes that tile as the
-    navigation target the moment the record is current again: the body would walk back to where it first lay down. Any other record is returned as it is."""
+def _step_at_candidate(project: ProjectState, best_candidate: Any) -> ProjectState:
+    """`project` with its resting step, or its walk off harmful land, moved to the candidate's tile. A record that was not current kept the tile it was made on, and the strategic pass writes that
+    tile as the navigation target the moment the record is current again: the body would walk back to where it first lay down. Any other record is returned as it is."""
     active = next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    if not is_resting_step(active) or best_candidate.target_id not in RESTING_TARGET_IDS or best_candidate.target_pos is None:
+    rests = is_resting_step(active) and best_candidate.target_id in RESTING_TARGET_IDS
+    leaves = active is not None and active.target == best_candidate.target_id == LEAVE_SPOT_TARGET_ID
+    if active is None or not (rests or leaves) or best_candidate.target_pos is None:
         return project
     if active.target == best_candidate.target_id and active.target_position is not None and tuple(active.target_position) == tuple(best_candidate.target_pos):
         return project
@@ -210,10 +212,10 @@ def _resting_at_candidate(project: ProjectState, best_candidate: Any) -> Project
 
 
 def _resumed_at_candidate(update: Optional[StrategicUpdate], project_id: str, best_candidate: Any) -> StrategicUpdate:
-    """The resume's update with the resumed record's resting step moved to where the candidate rests."""
+    """The resume's update with the resumed record's step moved to the candidate's tile (`_step_at_candidate`)."""
     if update is None:
         return StrategicUpdate()
-    moved = [_resting_at_candidate(p, best_candidate) if p.id == project_id else p for p in update.projects_add_or_update]
+    moved = [_step_at_candidate(p, best_candidate) if p.id == project_id else p for p in update.projects_add_or_update]
     return replace(update, projects_add_or_update=moved)
 
 
@@ -319,8 +321,8 @@ def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntitySta
     if existing.status == ProjectStatus.SUSPENDED:
         return _resumed_route(entity, existing, best_candidate, resume)
     if strat.current_project_id and strat.current_project_id in live_projects(strat.projects):
-        return LiveRecordRoute(existing, matches, None, _resting_at_candidate(existing, best_candidate))
-    moved = _resting_at_candidate(existing, best_candidate)
+        return LiveRecordRoute(existing, matches, None, _step_at_candidate(existing, best_candidate))
+    moved = _step_at_candidate(existing, best_candidate)
     return LiveRecordRoute(existing, matches, StrategicUpdate(projects_add_or_update=[] if moved is existing else [moved], current_project_id_set=existing.id, current_objective_id_set=existing.active_objective_id))
 
 
