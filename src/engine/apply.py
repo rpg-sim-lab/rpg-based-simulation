@@ -265,7 +265,7 @@ class ApplyPath:
             stamina = entity.stamina
             action = entity.action or (u_ent.action.set_record if u_ent is not None and u_ent.action is not None else None)  # from the tick it starts
             bar = entity.combat.readiness + (u_ent.readiness_delta if u_ent is not None else 0.0)  # after what this tick takes
-            if stamina.current < stamina.max_stamina and stamina_comes_back(action, bar):
+            if stamina.current < stamina.max_stamina and stamina_comes_back(action, bar, is_asleep(entity)):
                 stam_regen = StaminaService.tick_regen(stamina, is_resting=_rests_for_stamina(entity)) * rscale
                 if stam_regen > 0:
                     new_stam = min(stamina.max_stamina, stamina.current + stam_regen)

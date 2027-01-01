@@ -35,8 +35,8 @@ class ActionSettingsDefinition(CatalogBaseDefinition):
     head_start: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="how much better something else must be to stop a running action")
     counted_from: int = Field(..., ge=0, strict=True, description="the attribute value up to which a point shortens nothing")
     default_harvest_action: str = Field(..., description="the row for gathering a node whose kind names none")
-    stamina_return_per_tick: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="stamina that comes back a tick")
-    stamina_return_at_rest_per_tick: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="the same at rest or holding a tile")
+    stamina_return_per_tick: float = Field(..., gt=0.0, strict=True, allow_inf_nan=False, description="stamina that comes back a tick")
+    stamina_return_at_rest_per_tick: float = Field(..., gt=0.0,strict=True, allow_inf_nan=False, description="the same at rest or holding a tile")
 
 
 class ActionRowDefinition(CatalogBaseDefinition):
@@ -99,6 +99,8 @@ class ActionRowDefinition(CatalogBaseDefinition):
             raise ValueError("a strike is paid at_start and every other sort at_end: the code takes no other price time")
         if from_bar and self.quicker_with is not None:
             raise ValueError(f"ticks: {FROM_BAR} takes no quicker_with (the bar already has the body's quickness)")
+        if from_bar and self.stamina_per_tick > 0:
+            raise ValueError("sort: strike takes no stamina_per_tick: a blow's price stands on the skill")
         return self
 
 

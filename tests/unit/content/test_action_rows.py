@@ -10,6 +10,7 @@ import yaml
 from src.content.action_schema import ActionContentError
 from src.content.actions import action_row, action_settings, action_ticks, known_action
 from src.content.repository import CatalogRepository
+from src.content.settings_schema import BlowSettingsError
 from src.core.state import AttributeComponent
 
 REAL = Path("data/content")
@@ -71,8 +72,26 @@ def test_a_price_no_body_could_pay_or_too_small_to_be_kept_stops_the_load(tmp_pa
         _catalog(_tree(tmp_path, rows=rows))
 
 
+def test_a_price_on_a_strike_stops_the_load(tmp_path: Path) -> None:
+    shipped = yaml.safe_load((REAL / ROWS).read_text(encoding="utf-8"))
+    rows = [{**row, "stamina_per_tick": 0.2} if row["id"] == "blow" else row for row in shipped]
+    with pytest.raises(ActionContentError, match=r"actions/action_rows\.yaml: row 'blow': .*price stands on the skill"):
+        _catalog(_tree(tmp_path, rows=rows))
+
+
+def test_a_wrong_word_for_stamina_between_blows_stops_the_load(tmp_path: Path) -> None:
+    root = _tree(tmp_path)
+    path = root / "combat/blow_settings.yaml"
+    records = yaml.safe_load(path.read_text(encoding="utf-8"))
+    records[0]["stamina_between_blows"] = "sometimes"
+    path.write_text(yaml.safe_dump(records), encoding="utf-8")
+    with pytest.raises(BlowSettingsError, match=r"(?s)combat/blow_settings\.yaml.*stamina_between_blows"):
+        _catalog(root)
+
+
 @pytest.mark.parametrize("changes", [
     {"per_point": -0.01}, {"most": 1.5}, {"head_start": -1.0}, {"stamina_return_per_tick": -1.0}, {"stamina_return_at_rest_per_tick": -1.0},
+    {"stamina_return_per_tick": 0.0}, {"stamina_return_at_rest_per_tick": 0.0},
 ])
 def test_a_wrong_shared_number_stops_the_load(tmp_path: Path, changes) -> None:
     record = {**yaml.safe_load((REAL / SETTINGS).read_text(encoding="utf-8"))[0], **changes}

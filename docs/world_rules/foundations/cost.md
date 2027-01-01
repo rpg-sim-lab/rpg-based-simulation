@@ -29,7 +29,7 @@ repository evidence, not the original wording uncritically kept.
 **Disposition: ACCEPT.**
 
 **Repository evidence: SUPPORTED, across several categories already.** *Energy/stamina:*
-`StaminaService.drain_attack/drain_move/drain_harvest/drain_skill`. *Durability:* equipment wear
+`StaminaService.drain_move/drain_skill`, the price of a blow (`data/content/combat/blow_settings.yaml`) and the price a tick of an action row (`stamina_per_tick`). *Durability:* equipment wear
 from use (referenced throughout Batch 01's Objects-domain evidence). *Time:* skill cooldowns
 (`cooldowns: Dict[skill_id, tick_when_ready]`, Batch 02's TIME-03). *Currency:* gold costs in
 crafting/shop transactions (`resource_conservation_contract.md`). No repository evidence yet for

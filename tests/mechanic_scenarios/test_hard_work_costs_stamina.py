@@ -6,6 +6,8 @@ from dataclasses import replace
 import pytest
 
 from src.content.actions import action_row
+from src.core.builder import V2EntityBuilder
+from src.core.enums import Faction
 from src.core.state import TaskComponent
 from tests.helpers.scenario import run_scenario
 from tests.helpers.swing import one_tick_swings
@@ -78,9 +80,8 @@ def test_a_heavy_harvest_costs_its_price_for_every_tick_and_brings_the_goods(kin
 
 @pytest.mark.parametrize("species", shift.KINDS)
 def test_the_same_body_left_idle_has_its_stamina_back(species):
-    idle = shift._state(species)
+    idle = shift._state(species)  # the full body that works the shift above
     body = replace(idle.entities[1], task=TaskComponent())
-    body = replace(body, stamina=replace(body.stamina, current=60.0))
     run = run_scenario(replace(idle, entities={1: body}), ticks=action_row("paid_shift").ticks, seed=1, observe=lambda state: state.entities[1].stamina.current)
 
     assert run.observed == pytest.approx(100.0)
@@ -121,17 +122,22 @@ def test_a_hard_hit_stops_the_work_and_only_the_ticks_done_are_paid(kind):
                 kernel.tick_once()
                 body = kernel.state.entities[1]
                 if body.combat.hp < 100:
-                    return body.action, 100.0 - body.stamina.current, ticks
+                    hit = body.action, 100.0 - body.stamina.current, ticks
+                    kernel._state = replace(kernel.state, entities={1: replace(body, task=TaskComponent())})  # the foe is gone
+                    for _ in range(40):
+                        kernel.tick_once()
+                    return (*hit, 100.0 - kernel.state.entities[1].stamina.current)
             raise AssertionError("no blow landed")
         finally:
             kernel.shutdown()
 
     with one_tick_swings():  # with a real swing the gatherer sees the blow coming and leaves before it lands
-        (hit_action, hit_paid, hit_ticks), (left_action, left_paid, left_ticks) = end(40), end(2)
+        (hit_action, hit_paid, hit_ticks, paid_later), (left_action, left_paid, left_ticks, _) = end(40), end(2)
     price = action_row("harvest_heavy").stamina_per_tick
 
     assert left_action is not None and left_paid == pytest.approx(left_ticks * price)  # control
-    assert hit_action is None and hit_paid <= hit_ticks * price + 1e-9, "not the whole work, only what was done"
+    assert hit_action is None and hit_paid == pytest.approx((hit_ticks - 1) * price), "only the ticks done before the stop"
+    assert paid_later < hit_paid, "and it comes back afterwards"
 
 
 @pytest.mark.parametrize("species", shift.KINDS)
@@ -151,6 +157,36 @@ def test_from_a_fight_to_a_shift_the_stamina_comes_back_after_the_work(species):
             kernel.tick_once()
             seen.append(kernel.state.entities[1].stamina.current)
         assert max(seen) >= done + 8.0, seen
+    finally:
+        kernel.shutdown()
+
+
+@pytest.mark.parametrize("species", shift.KINDS)
+def test_a_body_tired_by_a_real_fight_works_when_it_has_its_breath_back(species):
+    state = shift._state(species)
+    worker = replace(state.entities[1], task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 2}))
+    worker = replace(worker, combat=replace(worker.combat, hp=100000, max_hp=100000))
+    foe = (V2EntityBuilder(2).kind("goblin").location(5.0, 7.0).identity(faction=Faction.MONSTER_HORDE)
+           .combat(hp=100000, max_hp=100000, atk=5, readiness=100.0, attack_range=1).lifecycle(active=True).build())
+    foe = replace(foe, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1}))
+    kernel = shift._kernel(replace(state, entities={1: worker, 2: foe}, next_entity_id=3))
+    price = action_row("paid_shift").stamina_per_tick * action_row("paid_shift").ticks
+    try:
+        for _ in range(400):
+            kernel.tick_once()
+        tired = kernel.state.entities[1]
+        assert tired.stamina.current < price, "the fight took its breath"
+        kernel._state = replace(kernel.state, entities={1: replace(tired, action=None)})  # the foe is gone
+        for _ in range(100):
+            body = kernel.state.entities[1]
+            if body.action is not None and body.action.action == "paid_shift":
+                break
+            asks = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "WORK", "target_id": shift.INN})
+            kernel._state = replace(kernel.state, entities={1: replace(body, task=asks)})
+            kernel.tick_once()
+        body = kernel.state.entities[1]
+        assert body.action is not None and body.action.action == "paid_shift", (body.stamina.current, body.combat.readiness)
+        assert body.stamina.current >= price - action_row("paid_shift").stamina_per_tick - 1e-9
     finally:
         kernel.shutdown()
 
