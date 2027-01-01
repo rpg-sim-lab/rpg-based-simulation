@@ -353,7 +353,7 @@ Other readers still ask as if fighting for every contextual row, the intruder la
 
 **Limits.** A perspective that calls another people an intruder has no 5-tile rule: an intruder counts only in a fight or
 when trespass is known, and nothing detects trespass. So such a body leaves the other alone at any distance, and does not count it as a danger, until one of them attacks, the other comes for it, or it learns that the other attacked its own side (a first shot from afar comes unannounced): the swamp tribe toward the town, even though its row says `high`, and the beast pack toward the peoples it
-only lives beside (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS). A hungry animal's hunt does not depend on this: it comes from predation. A held flight keeps a pursuer engaged while it keeps coming; once it stops the flight can lapse while the hunter
+only lives beside (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS). A hungry animal's hunt does not depend on this: it comes from predation. A held flight keeps a pursuer engaged while it keeps coming; a pursuer that is attacking the runner (its swing at it is under way, though it takes no step for it, or it hit it within 10 ticks) counts as still coming, at any distance it is perceived at, like one that took a recent step closer. Once it stops the flight can lapse while the hunter
 is near, and the body may then rest or walk back toward it (TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS).
 
 ### Asking for Help (TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH)
