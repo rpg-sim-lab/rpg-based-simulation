@@ -364,7 +364,7 @@ alongside the main checkout, each independently on its own branch.
 - `python3 -m tools.sessions.prune_branches`: a dry-run classification of local branches (`merged-PR` is the only
   deletable class; `hint-only` and `unique-commits` are listed, never deleted). `--execute` writes a name-to-SHA
   backup first and deletes only branches whose tip still equals the merged PR head; remote deletion needs
-  `--remote` as well and stays the owner's call.
+  `--remote` as well. In a Claude session `--execute` refuses: only the owner deletes branches, from his own shell.
 - `python3 -m tools.sessions.route <path> [--from <domain>]`: who owns a path (a seat, never a liveness claim).
 
 ### Recovering when a commit lands on a branch an implementer holds

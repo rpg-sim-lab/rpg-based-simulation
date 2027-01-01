@@ -263,3 +263,13 @@ def test_a_named_path_that_is_no_worktree_removes_nothing(repo, tmp_path, monkey
 def test_only_needs_the_worktree_mode(repo):
     with pytest.raises(SystemExit):
         pb.main(["--root", str(repo), "--only", "x"])
+
+
+@pytest.mark.parametrize("name", ["SESSION_ROLE", "CLAUDECODE", headless_runs.MARKER])
+@pytest.mark.parametrize("more", [[], ["--remote"]])
+def test_a_claude_session_never_deletes_branches_even_with_a_grant(repo, tmp_path, monkeypatch, capsys, name, more):
+    _publish_grant(repo, tmp_path, action="delete_remote_branch")
+    monkeypatch.setattr(pb, "fetch_prs", lambda cwd: pytest.fail("refused before anything is read"))
+    monkeypatch.setenv(name, "lead-seat")
+    assert pb.main(["--root", str(repo), "--execute", *more]) == 1
+    assert "only the owner deletes branches" in capsys.readouterr().out

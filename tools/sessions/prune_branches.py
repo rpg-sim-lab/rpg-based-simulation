@@ -445,9 +445,14 @@ def default_worktree_backup_path(today: date | None = None) -> Path:
     return Path.home() / "Working" / f"worktree-backup-{(today or date.today()).isoformat()}.txt"
 
 
+def _claude_session(environ: Mapping[str, str] = os.environ) -> bool:
+    """Whether a seat, a Claude session or a worker runs this, and not the owner's own shell."""
+    return any(environ.get(name) for name in ("SESSION_ROLE", "CLAUDECODE", headless_runs.MARKER))
+
+
 def _may_remove(root: Path, environ: Mapping[str, str] = os.environ) -> str | None:
     """Why this caller may not remove worktrees, or None. The owner's own shell may; a Claude session needs a grant."""
-    if not any(environ.get(name) for name in ("SESSION_ROLE", "CLAUDECODE", headless_runs.MARKER)):
+    if not _claude_session(environ):
         return None
     try:
         headless_end.check_authority(root, headless_end.REMOVE_MERGED_ACTION, environ)
@@ -512,6 +517,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.remote:
             parser.error("--worktrees cannot be combined with --remote")
         return _main_worktrees(args)
+    if args.execute and _claude_session():
+        print("refused: only the owner deletes branches, from his own shell; no grant covers it. No ref was changed.")
+        return 1
     if args.remote and not args.execute:
         print("note: --remote without --execute only lists remote candidates")
     report = classify(args.root, fetch_prs(args.root))
