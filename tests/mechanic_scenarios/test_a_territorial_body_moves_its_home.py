@@ -213,16 +213,17 @@ def test_zz_temporary_trace_of_the_spiders_kill():
         return (s.tick, h.navigation.position, None if p is None else p.navigation.position, None if p is None else p.combat.hp,
                 None if record is None else (record.cause.value, record.tick, record.last_attacker_id),
                 carcass_id in h.cognition.memory.spatial.known_places, 1_000_000 + prey.id in s.corpses,
-                None if project is None else project.kind.value, h.task.payload.get("action"), h.task.work_kind)
+                None if project is None else project.kind.value, h.task.payload.get("action"), h.task.work_kind,
+                round(h.biological.hunger), h.navigation.target, h.task.payload.get("target_id"), h.strategic.current_project_id)
 
     trace = run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: None, trace=read).trace
     rows, previous = [], None
     for row in trace:
-        shown = (row[3], row[4], row[5], row[6], row[7], row[8], row[9])
-        if shown != previous:
+        shown = (row[1], row[3], row[5], row[6], row[7], row[8], row[9], row[11], row[13])
+        if shown != previous and row[0] >= 104:
             rows.append(repr(row))
         previous = shown
-    raise AssertionError("\n".join(rows[:60]))
+    raise AssertionError("\n".join(rows[:80]))
 
 
 def test_danger_on_the_rounds_is_answered():
