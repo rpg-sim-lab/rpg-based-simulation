@@ -137,6 +137,7 @@ Last checks, on the finished code (d72f0a86a5; after them only one test file, a 
 - q1531, integration, simulation quality and refactor: 1,639 passed, one failed: `test_bravery_quartile_combat_rate_2x`, a known red of main.
 - q1530, units (progression, combat, engine and the second half of the folders), architecture and static tests, the power score arena: 11,888 passed, five failed: all in `test_world_chronicle_route`, whose staged kills are read in the first ticks; its blows now land at once.
 - q1542 on 8c11a140ab: that file and the tests that came with main, the bravery scene among them: 32 passed.
+- The online integration run found one more file of this kind: in `test_lair_region_trauma_reachability` the cave's harmful ground killed the staged victim before the swing ended. The question there is which death counts, so its blow lands at once.
 - The first half of the unit folders runs in CI.
 
 Earlier rounds: the first full check (q1488 to q1490) found 98 scenes, 2 unit rows and 7 integration rows that expected a hit in the tick of the blow. Each was read: where the test asks about something else, its blows now land at once; where it asks about the blow, it lands a real swing. One of them (a spider and its prey) showed a real gap, filed as its own ticket.
