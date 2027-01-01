@@ -83,8 +83,9 @@ def _cards(state: AuthoritativeState) -> dict:
 @pytest.mark.parametrize("struck_kind,attacker_kind", KINDS)
 def test_a_blow_from_a_stranger_takes_the_place_of_the_weakest_acquaintance(struck_kind: str, attacker_kind: str) -> None:
     """With the limit the struck body keeps 16 cards, the child among them; with it lifted the same blow leaves 17."""
-    # The order is carried out in the first ticks; the bound leaves room for one paced turn and is not a wait for a chance event.
-    runs = run_with_control(lambda: _state(struck_kind, attacker_kind), ticks=5, observe=_cards, until=_struck_by_the_attacker,
+    # The order is carried out in the first ticks; the bound leaves room for one paced turn and the swing, whose end lands the blow, and is not a
+    # wait for a chance event.
+    runs = run_with_control(lambda: _state(struck_kind, attacker_kind), ticks=12,observe=_cards, until=_struck_by_the_attacker,
                             stage_treatment=_attack, control_rule_off=_limit_lifted, check_setup=_check_setup, seed=SEED)
 
     for arm in (runs.treatment, runs.control):

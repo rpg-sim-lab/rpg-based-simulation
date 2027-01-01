@@ -16,7 +16,8 @@ from tests.helpers.scenario import compile_world, run_scenario
 
 pytestmark = [pytest.mark.domain("strategic_cognition"), pytest.mark.level("mechanic_scenario")]
 
-WORLD, SEED, TICKS, AT = "frontier_living_world", 42, 12, (90.0, 50.0)
+# 24 ticks: a body in its own swing stands until the swing is over, so it leaves one swing later than a blow that took one tick.
+WORLD, SEED, TICKS, AT = "frontier_living_world", 42, 24, (90.0, 50.0)
 HERO_WORLD = "hero_guild_routing"  # it places a `town_hero`; WORLD places none
 BRAVERY = 0.4  # between the two cautions, against an equal that is as fast (two blows on the way): it stands without the id and leaves with it
 

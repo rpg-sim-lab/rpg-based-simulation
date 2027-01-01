@@ -64,7 +64,8 @@ def test_gathering_ends_after_the_rows_ticks_and_a_stronger_body_is_sooner(kind)
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_hard_hit_stops_it_and_a_small_one_does_not(kind):
-    hard, small = _rows(_scene(kind, foe_atk=40, working=True), 2), _rows(_scene(kind, foe_atk=2, working=True), 2)
+    # 8 ticks: the foe's blow takes a swing (at most 6 ticks) and lands at its end.
+    hard, small = _rows(_scene(kind, foe_atk=40, working=True), 8), _rows(_scene(kind, foe_atk=2, working=True), 8)
 
     for rows, stopped in ((hard, True), (small, False)):
         hit = next(n for n, row in enumerate(rows) if row[3] < 100)
