@@ -61,7 +61,7 @@ One of them states the old rule in words although it stays green, because it onl
   without a second known plant. Control, five charges: no stand of that kind at first, the same lock appears once the patch is empty while hunger is still over 20.
 - The night is not needed for it. Starting beside an already bare plant shows no fault (it searches): the fault needs a project made while the plant had food.
 - Scope item 2 (ask the wait-or-go comparison) does not fit as it stands. `wait_or_go.py` answers only for a crowded building with an OCCUPIED record, and a body does not know a plant's wait
-  (`PlaceSign` has open/food_visible only). Declared bare waits are 1,200, 2,400 and 4,800 ticks; 15 tiles cost 19-23 ticks. The control "it stays when the other plant is farther than the wait"
+  (`PlaceSign` has open/food_visible only). Declared bare waits of plant cover are 1,200, 2,400 and 4,800 ticks (a berry thicket: about 100); 15 tiles cost 19-23 ticks. The control "it stays when the other plant is farther than the wait"
   would need a plant some 800+ tiles off: no shipped map has that. Berry thickets declare no wait. Recommend: a bare plant simply ends the project; drop that control. See Q2.
 - Only one plant-eating species is in the catalogue (small_plant_eater). "Two kinds of plant eater" cannot be met; use small_plant_eater and goblin with berries.
 

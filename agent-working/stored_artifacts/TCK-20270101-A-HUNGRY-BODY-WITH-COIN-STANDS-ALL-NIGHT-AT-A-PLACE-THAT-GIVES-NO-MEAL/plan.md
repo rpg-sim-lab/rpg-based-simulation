@@ -18,7 +18,7 @@ Six tickets, one branch (`rpg-ubuntu-hungry-body-goes-on`, on top of the land ba
 ## Step 1 (one worker run)
 
 1. **Who uses a town** (TCK-20261225-A-WILD-BODY-PLACED-ON-TOWN-GROUND-IS-TREATED-AS-A-TOWN-RESIDENT). `_uses_town` in `src/ai/goals/scorers.py`: a body uses a town when it keeps coin and the town is not held against it. Where its home lies says nothing. The unit row `test_a_body_homed_in_a_settlement_is_scored_without_coin` is turned round (rpg-designer, 2027-01-02) and renamed. Rows: a wild body placed on town ground is not scored; a resident with coin is.
-2. **A plant eaten bare ends the visit** (TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT, TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS). In the end checks of the running project (`_evaluate_strategic_intent`, `src/systems/strategic_systems/intelligence.py`, where an errand's end and a met purpose are read), a current hunger project also ends when its target is a node the body itself remembers as not open. End: `ABANDONED`, `PLACE_GONE`. No wait-or-go comparison: a body does not know the wait, and every declared wait is 1,200 ticks or more against about 20 for 15 tiles.
+2. **A plant eaten bare ends the visit** (TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT, TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS). In the end checks of the running project (`_evaluate_strategic_intent`, `src/systems/strategic_systems/intelligence.py`, where an errand's end and a met purpose are read), a current hunger project also ends when its target is a node the body itself remembers as not open. End: `ABANDONED`, `PLACE_GONE`. No wait-or-go comparison: a body does not know the wait. (Corrected after the review: the grown-again plant cover waits 1,200 ticks and more, a berry thicket about 100; a walk of 15 tiles costs about 20, so leaving is right for both.)
    - The body's own memory (`KnownPlace.seen_state.open`) keeps it from choosing the same plant again; no new memory.
    - The check is one small function with the two answers of this item and the next, beside `errand_record_closed`, in a file without a cognitive-complexity excess.
    - Scene (real kernel), small plant eater and a goblin on berries: the plant empties while hunger is above its end; a second known plant at 15 tiles: the body goes there, eats, and does not turn back to the same bare plant. For TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS: the other thicket is 3 tiles off, and the goblin eats within 60 ticks. Control: the plant has enough charges, the body stays and eats there.
@@ -46,3 +46,9 @@ No new event: an ended goal and a started one are recorded today. SimQ cannot se
 
 ## Wrong if
 More bodies starve because they now sleep hungry; a body jumps between two bare plants; a searcher in a town finds no cell.
+
+## After the review (rpg-designer, 2027-01-02)
+
+- A body that keeps no coin is helped by no building, also one whose sign shows no service.
+- A body that can pay and knows no place with meals takes one look at a town through any place it knows there, with or without goods; this replaces "only a place that serves a meal or whose sign is unread" above.
+- A search that has swept every cell ends like one that cannot see.

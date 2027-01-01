@@ -37,7 +37,7 @@ Found by rpg-planner in a daily run: a plant eater loses health on one tile for 
 
 ## Scope
 1. A trace with the body's hunger and the plant's state. That the plant was bare and the body waited for it to grow is inferred, not seen. If the trace shows another cause, stop and say so.
-2. Confirmed: a bare plant ends the visit, with no comparison (rpg-designer, 2027-01-02; the waits are 1,200 ticks and more, and the body does not know them).
+2. Confirmed: a bare plant ends the visit, with no comparison (rpg-designer, 2027-01-02; plant cover waits 1,200 ticks and more, a berry thicket about 100, and the body does not know it).
 
 ## Out of Scope
 Food yields and regrowth times.

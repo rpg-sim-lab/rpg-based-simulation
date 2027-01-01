@@ -5064,17 +5064,17 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.372.
   support_boundary: 'Unit rows and hand-built kernel scenes. With no harmless tile or place known the body stays.'
 - id: STRAT-386
-  text: 'A running hunger goal ends, ABANDONED and PLACE_GONE, when the body remembers its plant as not open (TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT, TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS), or when it is a search and the body cannot see to search (TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL). A known settlement place helps a body that can pay for a meal only if it serves one or its services were not seen.'
+  text: 'A running hunger goal ends, ABANDONED and PLACE_GONE, when the body remembers its plant as not open (TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT, TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS), or when it is a search and the body cannot see to search or has swept every cell (TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL). A body that can pay and knows no place with meals takes one look at a town through any place it knows there that did not refuse it.'
   status: verified
   priority: P1
   legacy_evidence: null
   v2_evidence: 'src/ai/goals/live_record_route.py (hunger_way_closed), src/ai/goals/opening_steps.py (food_search_probe, _can_help_now), docs/mechanics/04_strategic_cognition.md (A Way To Food That Cannot Help Now Ends).'
   proof_type: regression
-  test_path: tests/unit/ai/test_hunger_way_closed.py, tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py, tests/mechanic_scenarios/test_a_search_in_the_dark_ends_and_the_body_sleeps.py
+  test_path: tests/unit/ai/test_hunger_way_closed.py, tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py, tests/mechanic_scenarios/test_a_search_in_the_dark_ends_and_the_body_sleeps.py, tests/mechanic_scenarios/test_a_paying_body_looks_at_a_town_and_a_searched_out_search_ends.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.375.
   support_boundary: 'Unit rows and hand-built kernel scenes. Carcass targets were not examined.'
 - id: STRAT-387
-  text: 'The search of a body that keeps no coin starts from every wild region on its tile and takes the cells a settlement region holds last inside each ring (TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST); the search of a body that keeps coin is unchanged.'
+  text: 'The search of a body that keeps no coin starts from every wild region on its tile and takes the cells a settlement region holds last inside each ring, and no building it remembers is a place it looks for food at (TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST); the search of a body that keeps coin is unchanged.'
   status: verified
   priority: P1
   legacy_evidence: null
