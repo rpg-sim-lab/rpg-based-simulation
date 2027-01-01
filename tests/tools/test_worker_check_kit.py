@@ -128,6 +128,7 @@ def job(tmp_path):
     ({"TESTS_WANT": "measure.py"}, "under tests/"),
     ({"TESTS_WANT": "tests/unit::tests"}, "empty path"),
     ({"MEASURE_WANT": "notes.txt"}, "committed .py"),
+    ({"TESTS_WANT": "tests/unit/test_good.py", "MEM_WANT": "4G"}, "MEM_WANT takes only 3G"),
     ({"MEASURE_WANT": "other.py"}, "not at"),
     ({"RUFF_WANT": "measure.py", "HEAD_WANT": "main"}, "full 40-character sha"),
     ({"RUFF_WANT": "measure.py", "HEAD_WANT": "0" * 40}, "is not a commit"),
@@ -174,6 +175,40 @@ def test_a_run_in_which_no_test_ran_shows_no_passed_count(job: Job) -> None:
     assert done.returncode == 1, done.stdout + done.stderr
     last = done.stdout.splitlines()[-1]
     assert last.startswith('VERDICT: ruff=- mypy=- tests=5 measure=- counts="') and "passed" not in last
+
+
+@needs_bwrap
+def test_the_tests_run_in_two_processes_and_a_measurement_in_one(job: Job) -> None:
+    run, folder = job
+    repo = folder.parent / "repo"
+    (repo / "tests/unit/test_who.py").write_text(
+        "import os\n\n\ndef test_who():\n    assert os.environ['PYTEST_XDIST_WORKER_COUNT'] == '2'\n", encoding="utf-8")
+    (repo / "who.py").write_text("import os\n\nprint('workers', os.environ.get('PYTEST_XDIST_WORKER_COUNT'))\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "who runs")
+    done = run(TESTS_WANT="tests/unit/test_who.py", MEASURE_WANT="who.py", HEAD_WANT=_git(repo, "rev-parse", "HEAD"))
+    assert done.returncode == 0 and "workers None" in done.stdout, done.stdout + done.stderr
+
+
+# systemd-run ends with the code of the step it ran: 143 when systemd stopped the step for memory, 137 when the kernel killed it
+STUB_OUT_OF_MEMORY = (
+    '#!/usr/bin/env bash\necho "$@" >>"$HOME/ran"\nlast="$*"\nwhile [ "$1" != -- ]; do shift; done\nshift\n'
+    '[[ $last != *" pytest "* ]] || exit %d\nexec "$@"\n')
+
+
+@needs_bwrap
+@pytest.mark.parametrize("code", [143, 137])
+@pytest.mark.parametrize("wanted,limit", [({}, "2G"), ({"MEM_WANT": "3G"}, "3G")])
+def test_a_test_step_that_runs_out_of_memory_says_so_and_never_passes(job: Job, code: int, wanted: dict[str, str], limit: str) -> None:
+    run, folder = job
+    (folder.parent / "bin" / "systemd-run").write_text(STUB_OUT_OF_MEMORY % code, encoding="utf-8")
+    done = run(TESTS_WANT="tests/unit/test_good.py", MEASURE_WANT="measure.py", **wanted)
+    last = done.stdout.splitlines()[-1]
+    assert done.returncode == 1 and f"tests={code} " in last and f"OUT OF MEMORY at {limit}" in last and "passed" not in last, done.stdout
+    steps = (folder.parent / "ran").read_text(encoding="utf-8").splitlines()
+    test_step = next(line for line in steps if " pytest " in line)
+    assert f"MemoryMax={limit} " in test_step and "OOMPolicy=stop" in test_step
+    assert all("MemoryMax=3G" not in line for line in steps if line is not test_step)  # the value reaches the test step only
 
 
 @needs_bwrap

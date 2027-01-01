@@ -74,7 +74,24 @@ def test_a_job_asked_with_a_measurement_script_is_rpg_planners(tmp_path: Path) -
     assert _approve(root, "q1", RPG).job_class == "measure"
 
 
+def test_a_job_asked_with_more_memory_is_rpg_planners(tmp_path: Path) -> None:
+    """The kit's text shows its default limit; the job's own value raises it."""
+    root = make_root(tmp_path)
+    kit = write_kit(tmp_path, "kit.sh", GOOD_KIT.replace("MemoryMax=2G", "MemoryMax=${MEM_WANT:-2G}"))
+    add_row(root, "q1", ASKER, kit, extra={6: "TESTS_WANT=tests/tools"})
+    add_row(root, "q2", ASKER, kit, extra={6: "TESTS_WANT=tests/tools MEM_WANT=3G"})
+    with pytest.raises(Refusal, match="MEM_WANT=3G") as err:
+        _approve(root, "q2")
+    assert err.value.rule == "class"
+    assert _approve(root, "q2", RPG).job_class == "measure"
+    with pytest.raises(Refusal) as err:
+        _approve(root, "q1")
+    assert err.value.rule == "measure-active"
+
+
 @pytest.mark.parametrize("text, rule", [
+    (GOOD_KIT.replace("MemoryMax=2G", "MemoryMax=${MEM_WANT:-9G}"), "planner-path"),
+    (GOOD_KIT.replace("MemoryMax=2G", "MemoryMax=${OTHER:-2G}"), "planner-path"),
     (GOOD_KIT.replace("MemoryMax=2G", "MemoryMax=9G"), "planner-path"),
     (GOOD_KIT.replace("-p MemoryMax=2G ", ""), "planner-path"),
     (GOOD_KIT.replace("timeout 1800 ", ""), "planner-path"),

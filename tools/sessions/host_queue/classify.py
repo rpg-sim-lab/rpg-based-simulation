@@ -31,6 +31,9 @@ _WRAPPER_OPTIONS = {
     "nice": (re.compile(r"-\d+"), ("-n", "--adjustment")),
     "stdbuf": (re.compile(r"(?!)"), ("-i", "-o", "-e", "--input", "--output", "--error")),
 }
+MEMORY_NAME = "MEM_WANT"
+# The one variable memory limit that is read, as its default: approve.py sends every job asked with a MEM_WANT value to rpg-planner.
+_MEMORY_DEFAULT = re.compile(r"\$\{" + MEMORY_NAME + r":-([^{}]+)\}")
 _SYSTEM_BINS = ("/usr/bin/", "/bin/")  # a wrapper named by one of these paths is the same wrapper
 # The `bwrap` options that are read, with how many words each takes; any other one makes the step unparsable.
 _BWRAP_ARITY = {"--die-with-parent": 0, "--proc": 1, "--dev": 1, "--tmpfs": 1, "--chdir": 1,
@@ -70,7 +73,8 @@ class Analysis:
 
 def parse_memory(text: str) -> int | None:
     """Parse memory."""
-    m = re.fullmatch(r"(\d+)([KMGT]?)(?:i?B?)?", text.strip(), re.I)
+    default = _MEMORY_DEFAULT.fullmatch(text.strip())
+    m = re.fullmatch(r"(\d+)([KMGT]?)(?:i?B?)?", default.group(1) if default else text.strip(), re.I)
     if not m or text.strip().lower() == "infinity":
         return None
     mult = {"": 1, "K": 1024, "M": 1024**2, "G": 1024**3, "T": 1024**4}[m.group(2).upper()]
