@@ -36,14 +36,21 @@ command without the word `python` (`nohup tools/evaluate_simq.py`).
 
 `worker_check_kit.sh` (repository folder `tools/sessions/host_queue/`, installed beside the queue scripts) runs ruff,
 mypy, pytest paths or one committed measurement script at an exact sha, for headless workers:
-`host_ask.sh <installed kit> <sha> [RUFF_WANT=a:b] [MYPY_WANT=a:b] [TESTS_WANT=a:b] [MEASURE_WANT=script.py]`. It clones
+`host_ask.sh <installed kit> <sha> [RUFF_WANT=a:b] [MYPY_WANT=a:b] [TESTS_WANT=a:b] [MEM_WANT=3G] [MEASURE_WANT=script.py]`. It clones
 the repository into the job's `work/` folder, runs each part in a 2G scope inside bubblewrap (read-only except `work/`),
 keeps the logs in the job folder and ends with `VERDICT: ...`; rc 21 is a refusal with nothing run.
 At the end it deletes the clone, the caches and pytest's temporary folders, also after a failed check; the logs and other files
 in `work/tmp` stay.
 The mypy part leaves out errors that are in the committed baseline, and a mypy code of 2 or more means nothing was checked. It reports
 errors only in the files you name, not in files they import: name every file you changed. CI checks the rest.
-A job asked with `MEASURE_WANT` counts as a measure job: only rpg-planner approves it.
+The tests run in two processes, as in CI; a measurement runs in one. Measured on 2027-01-01: the same 8,984 tests took 12 minutes
+instead of 21. The two share 2 GB. When they need more, the step is stopped and the verdict line says `OUT OF MEMORY`; that is no
+finding about a test. `MEM_WANT=3G` gives the test step 3 GB. Ask with it for the largest checks only: about ten whole folders in one
+job, such as all of `tests/unit/engine`, `combat`, `content` and `kernel` with `tests/architecture` (2.3 GB at its peak). Single
+files, all scenes or all integration tests stayed between 0.4 and 1.2 GB.
+A job asked with `MEASURE_WANT` or `MEM_WANT` counts as a measure job: only rpg-planner approves it.
+The kit's memory limit is a variable, and it is read only when the installed kit equals the one in the repository. After a change to
+the kit, planners' own approvals of its jobs are refused until the new copy is installed; rpg-planner can still approve them.
 
 ## What a job inherits
 

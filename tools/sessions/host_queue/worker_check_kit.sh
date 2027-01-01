@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Queue kit for a worker's heavier checks, run at one exact commit (TCK-20261226-WORKER-CHECKS-IN-ANY-FOLDER-AND-A-FIX-RUN-ON-A-CLOSED-TICKET).
-#   host_ask.sh <installed kit> <full sha> [RUFF_WANT=a:b] [MYPY_WANT=a:b] [TESTS_WANT=a:b] [MEASURE_WANT=script.py]
+#   host_ask.sh <installed kit> <full sha> [RUFF_WANT=a:b] [MYPY_WANT=a:b] [TESTS_WANT=a:b] [MEM_WANT=3G] [MEASURE_WANT=script.py]
 # Installed beside the queue scripts; the job folder is the one that holds this copy. The checks run in bubblewrap with
 # everything read-only except <job folder>/work, so they cannot touch the kit's copy, the log or the queue.
 # rc 21 = refused, nothing run. Else the last line is VERDICT: ... and rc is 0 only when every given part is 0.
 # With tests, that line ends with their counts: a worker may not open the log to look for them.
+# The tests run in two processes, as in CI, which halves a large check. Together they get 2 GB, or 3 GB with MEM_WANT=3G, which only
+# rpg-planner approves. OOMPolicy=stop ends the whole step when one process runs out: otherwise it would show as one failed test.
 # Written for the planner-path kit reader (classify.py): no command substitution, no helper functions, no arrays of
 # options, and every step that is not on its allowlist has a gate and a memory-capped scope.
 set -u
@@ -24,6 +26,7 @@ tree=$work/tree
 [ -x "${PY%/*}/python3" ] || { echo "REFUSED: no python3 beside PY=$PY"; exit 21; }
 [ -n "${RUFF_WANT:-}${MYPY_WANT:-}${TESTS_WANT:-}${MEASURE_WANT:-}" ] ||
   { echo "REFUSED: no part asked (RUFF_WANT, MYPY_WANT, TESTS_WANT or MEASURE_WANT)"; exit 21; }
+[ "${MEM_WANT:-3G}" = 3G ] || { echo "REFUSED: MEM_WANT takes only 3G: $MEM_WANT"; exit 21; }
 [[ ${HEAD_WANT:-} =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: HEAD_WANT must be a full 40-character sha"; exit 21; }
 git -C "$repo" cat-file -e "$HEAD_WANT^{commit}" || { echo "REFUSED: $HEAD_WANT is not a commit of $repo"; exit 21; }
 
@@ -104,15 +107,19 @@ fi
 
 if [ -n "${TESTS_WANT:-}" ]; then
   rpg_host_gate || exit 9
-  systemd-run --user --scope --quiet --collect -p MemoryMax=2G -p MemorySwapMax=0 -- \
+  systemd-run --user --scope --quiet --collect -p MemoryMax=${MEM_WANT:-2G} -p MemorySwapMax=0 -p OOMPolicy=stop -- \
     bwrap --ro-bind / / --dev-bind /dev /dev --proc /proc --die-with-parent --bind "$work/tmp" /tmp --bind "$work" "$work" \
     --setenv TMPDIR /tmp --setenv PYTHONPATH "$tree" --setenv PATH "${PY%/*}:/usr/bin:/bin" --chdir "$tree" -- \
-    python3 -B -m pytest "${test_paths[@]}" -q -o cache_dir="$work/pytest_cache" >"$job/tests.log" 2>&1
+    python3 -B -m pytest "${test_paths[@]}" -q -n 2 --dist loadgroup -o cache_dir="$work/pytest_cache" >"$job/tests.log" 2>&1
   tests_rc=$?
   tail -n 20 "$job/tests.log" | grep -aE '^=* ?[0-9]+ [a-z]+.* in [0-9.]+s' | tail -n 1 | \
     sed -e 's/ in [0-9.]*s.*//' -e 's/^=* *//' >"$job/counts.txt"
   counts=
   read -r counts <"$job/counts.txt"
+  # 143: systemd stopped the step because a process ran out of memory; 137: the kernel killed the step's first process
+  if [ "$tests_rc" = 143 ] || [ "$tests_rc" = 137 ]; then
+    counts="OUT OF MEMORY at ${MEM_WANT:-2G}: ask again with MEM_WANT=3G, or with fewer paths"
+  fi
   counts=" counts=\"${counts:--}\""
   echo "--- tests rc=$tests_rc"; tail -n 60 "$job/tests.log"
 fi

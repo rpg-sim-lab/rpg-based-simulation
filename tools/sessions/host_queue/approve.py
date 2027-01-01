@@ -20,6 +20,7 @@ from tools.sessions.roster import Role, Roster
 RPG_PLANNER = "rpg-planner"
 SEAT_COL, KIT_COL, SHA_COL, ENV_COL, STATUS_COL = 1, 2, 3, 5, 6  # zero-based
 MEASURE_VALUE = "MEASURE_WANT="  # the value that makes worker_check_kit.sh run a measurement script
+MEMORY_VALUE = f"{classify.MEMORY_NAME}="  # the value that raises a kit's memory limit above the planner path's
 
 
 @dataclass(frozen=True)
@@ -48,9 +49,9 @@ def _kit_text(path: str) -> str | None:
 
 
 def _analyze_job(row: list[str], text: str, cfg: Config, repo_root: Path) -> classify.Analysis:
-    """What the kit runs, plus what the job's own values make it run: the kit's text alone does not show a measurement."""
+    """What the kit runs, plus what the job's own values make it run: the kit's text alone shows neither a measurement nor a raised memory limit."""
     analysis = classify.analyze(text, cfg, repo_root)
-    asked = [v for v in row[ENV_COL].split() if v.startswith(MEASURE_VALUE) and v != MEASURE_VALUE]
+    asked = [v for v in row[ENV_COL].split() if v.startswith((MEASURE_VALUE, MEMORY_VALUE)) and not v.endswith("=")]
     analysis.rpg_reasons.extend(f"asked with {v}" for v in asked)
     return analysis
 
