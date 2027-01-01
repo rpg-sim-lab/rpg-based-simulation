@@ -146,7 +146,7 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = No
 
 
 #: The typed ends of a visit that the place could not serve.
-_UNSERVED_ENDS = (ProjectEnd.REFUSED, ProjectEnd.WAY_CLOSED)
+_UNSERVED_ENDS = (ProjectEnd.REFUSED, ProjectEnd.WAY_CLOSED, ProjectEnd.CROWDED_OUT)
 
 
 def _visited_building(project: Any, prior_state: Any) -> Optional[int]:
@@ -172,7 +172,7 @@ def _refused_there(cognition: Any, place_id: str, tick: int) -> list[str]:
 
 
 def _unserved_visit_events(eid: int, prior_ent: Any, e_upd: Any, prior_state: Any, tick: int) -> list[SimulationEvent]:
-    """visit_ended_unserved, once, when a project that walks to a building ends refused or with its way closed. Compared from the records; nothing is stored."""
+    """visit_ended_unserved, once, when a project that walks to a building ends refused, with its way closed or left for its crowd. Compared from the records; nothing is stored."""
     strategic = getattr(e_upd, "strategic", None)
     if prior_ent is None or prior_state is None or strategic is None:
         return []

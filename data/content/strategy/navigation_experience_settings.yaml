@@ -10,6 +10,8 @@
 # occupied_review_delay: ticks after an OCCUPIED give-up (another body on the place or within one tile of it: waiting, not failure) before the place is due for another try; never grows, and an OCCUPIED
 # filing does not count toward access_giveup_limit. 10 = about one try's worth of the shuffling seen before each give-up at the crowded dungeon place (ruling 476631fe section 4; owner #715 7130979190);
 # alternatives were 5 and 25. DISCLOSURE: any value under 40 means one OCCUPIED record alone cannot make a 40-tick still run, so the freeze measure no longer sees an OCCUPIED wait; the per-subject band ticks are the evidence.
+# usual_wait_ticks: the wait a body at a crowded place expects before it has waited longer than this: it goes to another known place only when the walk there is shorter than the larger of this and the time
+# already waited.
 - id: "navigation_experience_settings"
   display_name: "Navigation experience settings"
   description: "Balance values of the navigation experience memory that live in data"
@@ -19,3 +21,4 @@
   approach_change_radius: 5
   navigation_experience_cap: 8
   occupied_review_delay: 10
+  usual_wait_ticks: 30

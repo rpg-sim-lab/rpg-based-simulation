@@ -27,7 +27,7 @@ from src.core.state import (
 )
 from src.core.strategic import SEARCH_TARGET_ID
 from src.engine import work_shift
-from src.engine.appraisal import Relation, can_eat_item
+from src.engine.appraisal import Relation, carries_food
 from src.engine.hostility import relation
 from src.engine.known_places import (
     CLASS_BUILDING,
@@ -109,11 +109,6 @@ SEARCHED_OUT = "searched out: every cell of its area is swept"  # the typed clos
 CAN_ALREADY_PAY = "it can already pay for a meal: it lacks a place that sells one, not coin"  # the typed close reason of EARN_THEN_BUY for a body the inn would serve
 CARRIES_FOOD_NO_EARN = "it carries food it can eat: it needs no coin for its next meal"  # the typed close reason of EARN_THEN_BUY for a body with its meal in its bag
 HUNT_RADIUS = 10.0
-
-
-def carries_food(entity: EntityState) -> bool:
-    """True when the body carries food it can eat. It eats that once hungry enough, so earning is then no way to food. Read by the sale half, the shift half, the earn step and the SEARCH blocker, so they cannot disagree."""
-    return any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items)
 
 
 def _within(entity: EntityState, position: Tuple[float, float], radius: float) -> Optional[float]:

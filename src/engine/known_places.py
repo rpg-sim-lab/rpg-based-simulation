@@ -730,6 +730,19 @@ def arrival_refusals(state: Any, subject: Any) -> Dict[Tuple[str, RefusalPurpose
             for purpose, answer in visit_answers(state, subject, building, need) if answer is DoorAnswer.YES or answer in said_no}
 
 
+def crowd_refusals(state: Any, subject: Any) -> Dict[Tuple[str, RefusalPurpose], Optional[int]]:
+    """What a body that leaves a crowded place for another holds against the place it leaves (``wait_or_go.leaves_crowd``): ``(place_id, purpose) -> tick`` for every service its project could choose that place
+    for, so the ordinary choice passes it over for ``place_recheck_ticks``. Empty while the body waits. Read-only, no RNG."""
+    from src.engine.wait_or_go import leaves_crowd  # noqa: PLC0415  # lazy: wait_or_go reads this module
+    strategic = subject.strategic
+    project = strategic.projects.get(strategic.current_project_id or "")
+    if project is None or not subject.navigation.giveup_records:
+        return {}
+    services = leaves_crowd(state, subject, project)
+    building = next(o.target for o in project.objectives if o.id == project.active_objective_id) if services else None
+    return {(f"building:{building}", purpose): int(state.tick) for purpose in services}
+
+
 def _same_door_inside_window(held: Optional[int], verdict: Optional[int], window: int) -> bool:
     """True when the place already holds a refusal and the door refuses again inside ``window`` ticks of it (the held tick stays). A held tick dated after the verdict is not inside the window: the fresh verdict is written."""
     return verdict is not None and held is not None and 0 <= verdict - held < window
@@ -841,7 +854,7 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     gone = gone_places(state, e, settings, due)
     base = read_through_cognition(e.cognition, existing)
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
-    new_spatial = with_refusals(new_spatial, arrival_refusals(state, e), settings)   # S2b-i: the door's verdict on a hiring or buying place the subject stands at (sets or clears its refusal)
+    new_spatial = with_refusals(new_spatial, {**arrival_refusals(state, e), **crowd_refusals(state, e)}, settings)   # the door's verdict where the subject stands, and a crowded place it leaves
     # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, for a body that walks cells its position, and on a hunger project its arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
     sight, area_sight = _search_sight(state, e, new_spatial, settings, due)

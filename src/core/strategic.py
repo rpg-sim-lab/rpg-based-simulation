@@ -59,6 +59,7 @@ class ProjectEnd(str, Enum):
       `REFUSED` (ABANDONED): the errand's act said no at its place, or a hunger project's subject was refused a service at the building it reached.
       `TIME_SPENT` (ABANDONED): a walk over unseen cells used up its time without finding a place the body did not know.
       `REJECTED_OUT` (ABANDONED): every intent the subject emitted was rejected for the backoff limit of consecutive ticks (STRAT-234); every project kind.
+      `CROWDED_OUT` (ABANDONED): other bodies stood at the place a hunger or guild_join project walked to, and another known place was the shorter way (`wait_or_go.leaves_crowd`). Not a failure and not a give-up.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
     THREAT_CLEARED = "THREAT_CLEARED"
@@ -75,6 +76,7 @@ class ProjectEnd(str, Enum):
     REFUSED = "REFUSED"
     REJECTED_OUT = "REJECTED_OUT"
     TIME_SPENT = "TIME_SPENT"
+    CROWDED_OUT = "CROWDED_OUT"
 
 
 class ErrandAct(str, Enum):
