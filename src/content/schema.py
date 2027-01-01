@@ -203,7 +203,7 @@ class StatsProfileDefinition(CatalogBaseDefinition):
     max_hp: int = Field(..., gt=0, description="Base maximum HP")
     atk: int = Field(..., ge=0, description="Base attack power")
     def_stat: int = Field(..., ge=0, description="Base defense power", alias="def")
-    attack_range: int = Field(..., gt=0, description="Standard attack range in units")
+    attack_range: int = Field(..., gt=0, description="Reach of a body that names no archetype; an archetype's reach comes from its normal attack row only")
     readiness: float = Field(100.0, ge=0.0, description="Default starting readiness")
     attribute_bias: Dict[str, str] = Field(default_factory=dict, description="Attribute priority biases")
     own_magic: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="magic attack the body starts from, before its attributes")

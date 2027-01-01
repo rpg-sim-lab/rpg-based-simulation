@@ -42,7 +42,7 @@ The weapon type in the hand decides the normal attack, in two layers (owner, #10
 
 1. A table, from the code as it is: for every archetype, with its own weapon and without, the reach, the damage on defence 4, the ticks between blows and the weapon it would choose from all of them. And every place that makes a body without an archetype, with the reach it gives.
 2. The rows, the types on the items, the refusals at load.
-3. `normal_attack_of`; reach and speed worked out from it when a body is made, when it is restored, and when its stats or weapon change; sort and strength in the ordinary blow. `attack_range` leaves the stat profiles; the default ranges in the world compiler and the resolver go or come from the row.
+3. `normal_attack_of`; reach and speed worked out from it when a body is made, when it is restored, and when its stats or weapon change; sort and strength in the ordinary blow. `attack_range` **stays** in the stat profiles (rpg-planner, run 4): it is the reach of a body that names no archetype and nothing else reads it; an archetype's reach comes from its row only. It leaves the profiles when the roles name an archetype, which is not this ticket.
 4. The worth of a weapon. The table from step 1 is unchanged.
 5. The attack's id in the attack row of the records.
 6. Docs: chapter 02 (ordinary blow), chapter 01 (attack row).

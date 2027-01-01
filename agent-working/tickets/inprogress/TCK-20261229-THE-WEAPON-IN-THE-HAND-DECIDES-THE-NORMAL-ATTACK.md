@@ -103,7 +103,13 @@ Revert the pull request. Nothing stored changes.
 
 Speed: `readiness_gain(attributes, pace)`; the engagement hold reckons with the largest pace. The table's one changed line is the carried goblin archer (3 back, bare and armed).
 
-**Open:** `attack_range` has not left the stat profiles. The table's lines "no archetype, role hunter/mage/ranger/shaman/dragon_champion/guardian" take their reach of 2 or 3 from it, so removing it moves lines that must not move; rpg-planner to decide. **Not started:** the blow's sort and strength, the swing record's attack id, `swing_spread` over attack rows.
+**`attack_range`** stays in the stat profiles (rpg-planner, run 4): the reach of a body that names no archetype.
+
+**Blow (run 4):** `ordinary_blow(entity, row_id)` in `engine/blow_numbers.py` gives id, sort and attack x strength; the immediate blow, the landed swing and the blow choice ask it, and one resolution in `combat.py` serves it and skill blows. An ordinary swing's record now names its row in `what`; `skill_of_record` (`content/skills.py`) tells the three readers whether it is a skill. Hashes of a state holding an ordinary swing move by that id only. `swing_spread` also takes the swing at the quickest pace; with every pace 1 it is unchanged. Area blows still strike with the physical attack.
+
+**Gear choice (run 4):** `weapon_terms` (`engine/blow_numbers.py`) gives a weapon's worth and reach from the row; `core/equipment.py` gets it through `WearRule`. `should_replace` and `auto_equip` (no caller in `src`) still weigh the item alone. A mage takes the ember axe because its Attack beats the staff's by more than the 12 it loses for reach (`wear_reach_loss` 6 x 2 tiles).
+
+**Not started:** the attack's id in the attack row of the records, docs (plan steps 5 and 6).
 
 ## Test Summary
 
@@ -111,7 +117,14 @@ So far (the ticket stays in progress). Run 1's queued check q1462: 6676 passed, 
 
 Run 3: q1498 on 9c1aa35c09: 9521 passed, 5 failed, 1 mypy line; q1499 (scenes): 114 passed, 7 failed. Mended after: the mypy line, my new broken-weapon test, the `species` key in `test_assembly`, the magic-number test (a body of an archetype takes its profile's `own_magic`), the old-rule control of the wounded archer. Queued: q1514 on 21a081e584 (the mends) and q1515 on a1c28763c3 (the base, to tell which reds were there before: `test_lifecycle` near-death, `test_rpg_advancement` XP with full inventory, the swing file's two wolf rows, the goblin archer's own-reach shot).
 
+Run 4: q1514 on 21a081e584: 145 passed, 6 failed, mypy clean. q1517 on d3dc23e51e (unit folders, `tests/integration/content`, architecture): 10597 passed, 7 failed, mypy clean on the changed `src` files. q1518 on d3dc23e51e (17 scene files): 144 passed, 5 failed. The table of ordinary blows and of the weapon choice is unchanged. Reds left:
+- Known, from the swing branch: near-death hardening, XP with a full bag, the two wolf rows of the swing scene, the goblin archer's own-reach shot.
+- Mine, mended after q1517 and not run since: `test_assembly` profile preservation (the archetype added in run 2 replaced the profile override).
+- Not in the known list, not run on the base: `test_combat_reward_via_intent` (the attack only starts a swing); the hunting grid's two wolf rows and the shopkeeper orc (they order a skill where the test expects `ATTACK`); the two fireball rows of the magic scene (a cast is told apart by its cooldown rising on the tick of the hit).
+
 ## Files Changed
+
+Run 4 adds: `content/{blow_settings, schema, skills}.py`, `core/equipment.py`, `engine/{blow_choice, blow_numbers, combat, engagement_hold, gear_offer, swing, wear}.py`, `engine/domain/combat_actions.py`, `engine/pipeline_phases/actions.py`, `observability/shapers/combat.py`; tests `unit/combat/test_ordinary_blow_row.py`, `unit/content/test_normal_attack_gear_choice.py`.
 
 So far, resolved worlds aside (`data/worlds/*/resolved/`, made again with the world resolve command):
 - data: `combat/blow_settings.yaml`, `entities/{combat_profiles (removed), normal_attacks, weapon_types, entity_archetypes, stat_profiles}.yaml`, `world/items.yaml`, `progression/skills.yaml`

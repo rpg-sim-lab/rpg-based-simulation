@@ -415,7 +415,7 @@ def test_resolved_bundle_includes_compile_context_and_preserves_profiles(repos):
             "max_hp": 250,
             "atk": 25,
             "def": 5,
-            "attack_range": 2,
+            "attack_range": 1,  # a reach above 1 needs an archetype, and an archetype brings its own profile
             "own_magic": 8.0,
             "readiness": 120.0
         }
@@ -433,7 +433,6 @@ def test_resolved_bundle_includes_compile_context_and_preserves_profiles(repos):
                 count=5,
                 faction="town_council",
                 spawn_region="hometown",
-                archetype_id="frontier_guard",  # as the shipped worlds' guards: a guard's reach comes from its archetype
                 stats_profile="elite_monster"  # Explicitly override standard role defaults
             )
         ]
