@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "905279dc99abdf0e5345b0b4c0793acfe573b615",
+  "close_ts": "2027-01-01T05:57:58Z",
+  "closure_id": "TCK-20270101-A-GAME-DELIVERY-IS-A-CLOSED-PIECE-OF-LOGIC#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270101-A-GAME-DELIVERY-IS-A-CLOSED-PIECE-OF-LOGIC",
+    "claude-TCK-20270101-A-GAME-DELIVERY-IS-A-CLOSED-PIECE-OF-LOGIC-1798783076461"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270101-A-GAME-DELIVERY-IS-A-CLOSED-PIECE-OF-LOGIC",
+  "tier": "hotfix",
+  "writer": "hand"
+}
