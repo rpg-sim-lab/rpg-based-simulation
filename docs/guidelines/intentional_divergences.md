@@ -4679,7 +4679,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
   - a shift stopped early pays the part done;
   - of two bodies at one thing, the earlier starter gets it;
   - an exhausted body sleeps before a shift it cannot finish;
-  - a body that carries food it can eat has no step that earns money for a meal (no sale, no shift), so it also sells no surplus while it carries food;
+  - a body that carries food it can eat sets out for no step that earns money for a meal (no sale, no shift), so it also sells no surplus while it carries food; one that gets food on its way there still finishes that visit;
   - a save made in the middle of a harvest or a shift loads with an idle body;
   - a body at work does not reconsider its plan at its usual turns: only on a new danger report, on a need come to press, and when its action ends or stops; a changed plan that is done elsewhere stops the work, and it starts looking for no fight while it works;
   - an action starts only when the time of the last step is over.

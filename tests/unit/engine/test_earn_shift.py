@@ -12,6 +12,7 @@ from src.ai.goals.base import OpeningStepKind
 from src.ai.goals.opening_steps import (
     CAN_ALREADY_PAY,
     CARRIES_FOOD_NO_EARN,
+    carries_food,
     opening_steps,
     work_in_reach,
 )
@@ -218,6 +219,14 @@ def test_a_body_that_carries_food_it_can_eat_has_no_step_that_earns(species, car
     assert (step.reason == CARRIES_FOOD_NO_EARN) is carried
     assert (work_in_reach(ent, state) is None) is carried
     assert (WayKind.WORK_SHIFT in ways_in_reach(ent, state)) is not carried
+
+
+@pytest.mark.parametrize("species, item, counts", [("human", "raw_meat", True), ("wolf", "raw_meat", True), ("wolf", "wild_berries", False), ("human", "iron_ore", False)])
+def test_only_food_its_body_can_eat_counts_as_carried_food(species, item, counts):
+    """A body with nothing but food outside its diet still has to find or earn a meal."""
+    ent = V2EntityBuilder(1).kind(species).properties({"species_id": species}).build()
+    ent = replace(ent, inventory=replace(ent.inventory, items=[ItemStack(item_id=item, quantity=1)]))
+    assert carries_food(ent) is counts
 
 
 def test_the_pull_of_the_earn_step_escalates_over_the_whole_step(monkeypatch):
