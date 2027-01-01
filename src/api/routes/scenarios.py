@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from src.observability.reporting.history_query import sanitize_id
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from src.engine.scenario_registry import get, register
 from src.engine.checkpoint_schema import CheckpointSchemaError
 from src.engine.scenario_checkpoint import ScenarioCheckpointer
@@ -97,7 +98,7 @@ async def restore_checkpoint(scenario_id: str, checkpoint_name: str, body: Optio
         )
 
     try:
-        restored_svc = ScenarioCheckpointer.restore(path, spec)
+        restored_svc = ScenarioCheckpointer.restore(path, spec, run_observers=STANDARD_RUN_OBSERVERS)
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except CheckpointSchemaError as e:
