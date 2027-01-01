@@ -61,4 +61,18 @@ the making of a founder in world building; the skills data
 None.
 
 ## Implementation Notes
-In work.
+- `src/worldbuilding/founder_content.py`: the one function that reads a population's profile hands its traits to the builder beside its coin and items. No profile, or an empty list, leaves the builder untouched. The spawner and the archetype factory are unchanged.
+- `data/content/progression/skills.yaml`: Fireball also requires `{trait: magic_sensitive}`.
+- Docs: chapter 01 (a founder's start; Fireball's requirement) and the same requirement line in `docs/mechanics/attribute_progression_contract.md`. Parity ledger and divergence note wait for the milestone (#1093 8024911069).
+- Tests restated, because they stated the old rule (medium wits alone learns Fireball):
+  - `test_skill_requirements.py::test_the_shipped_rows_require_what_the_table_says`: the row now lists the trait.
+  - `test_learning_offered_skills.py::test_the_order_of_the_offers_does_not_matter`: the goblin is given the trait, so both offers are still ordered.
+  - `test_learning_offered_skills.py::test_learnable_names_no_source_and_no_level`: the facts carry the trait; without it nothing is learnable.
+- No pinned hash was recorded again: none failed in the runs below, and the hash rule's pin (version 9) did not move.
+
+## Test Summary
+- Red first, on the scene before the change (q1438): 1 failed, the founder mage had no traits.
+- Unit folders progression, content, core, combat, entities, engine, tools, domains/campaigns, world, worldbuilding, worldassembly, and mypy on `founder_content.py` (q1440, `d88c3b62a2`): 9915 passed, 3 skipped; mypy passed.
+- Integration content, world, domains and the combat legality matrix, the skill, magic and learning scenes, the power score arena and the shared runner check (q1441, `d88c3b62a2`): 380 passed.
+- New: `tests/mechanic_scenarios/test_a_founder_mage_learns_fireball_and_a_farmer_does_not.py`, `tests/unit/worldbuilding/test_founders_carry_their_archetypes_traits.py`, and rows in the two restated files (Fireball with and without the trait, shared trait words, a saved body that keeps Fireball).
+- Code health check: 0 new, 0 worse. Import contracts: 17 kept, 0 broken.
