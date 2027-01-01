@@ -101,6 +101,10 @@ Run 2 (rulings of rpg-planner): the mage profiles' physical attack is 8, so a ma
 - The staff as a club touches, among shipped archetypes with a staff in their kit, the town healer; any body without a staff special holding a staff goes from reach 3 to 1.
 - Bodies whose ordinary attack changed: apprentice mage, arcane mage, moon cult sorcerer, forest druid, lizardfolk shaman, spirit guardian, dragon cult champion, frontier guard, adventurer hero, town hero.
 
+- An apprentice, a shaman and a druid who find a fire axe take it instead of their staff and then strike with it (shown by the table of ordinary blows; the gear choice is unchanged).
+- Creatures that appear during play from lairs, as bosses or calamities carry no archetype and so strike with the basic attack.
+- Area and splash blows stay physical.
+
 ## Test Summary
 q1566 (commit b3f018f442, touched units, integration content, architecture, static, mypy on changed src, two scene files): mypy clean; 14 failed, 8599 passed, 3 skipped, one of them a temporary diagnosis since removed. q1561 (all mechanic scenarios, commit bb569398b6): 7 failed, 1186 passed. Fixes made after q1566 (the compiled worlds' mage attack, two test assertions) are not run.
 Settled by rpg-planner after run 2: the ordinary blow table takes in the 13 lines this ticket wants (nine archetypes, two classes and two roles of the mage profile; no other line moved). The late first swing was the staging: the bodies started with an empty readiness bar, and a rested body has a full one. The spirit met a wolf it has no reason to fight; it now meets a farmer. The checked-in worlds are generated again once at the end of the delivery.

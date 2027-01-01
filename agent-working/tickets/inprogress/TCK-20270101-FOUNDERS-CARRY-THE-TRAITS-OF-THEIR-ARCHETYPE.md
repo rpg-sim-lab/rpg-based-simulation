@@ -26,6 +26,12 @@ fix
 ## Priority
 P1
 
+## Route
+R3
+
+## Estimate
+files 5; src <50; layers 2
+
 ## Request Summary
 A creature placed when a world is compiled has none of the traits its archetype declares; one spawned later has them. So a mage that stood there from the start has no feeling for magic. This is step 0 of TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR, taken out as the first part of TCK-20270101-HOW-A-CREATURE-STRIKES-EPIC, whose skills ask for these traits.
 
@@ -59,6 +65,18 @@ the making of a founder in world building; the skills data
 
 ## Assumptions / Open Questions
 None.
+
+## Durable state, lifecycle and clocks
+Nothing new is stored: a founder's traits go into the trait set a body already has, once, when the world is compiled.
+
+## Problem
+A founder has none of the traits its archetype declares, while a body spawned later has them.
+
+## Approach
+The function that reads a population's profile for its coin and items hands its traits to the builder too.
+
+## Revert Path
+Revert the pull request; bodies compiled meanwhile keep their traits, which nothing else needs changed.
 
 ## Implementation Notes
 - `src/worldbuilding/founder_content.py`: the one function that reads a population's profile hands its traits to the builder beside its coin and items. No profile, or an empty list, leaves the builder untouched. The spawner and the archetype factory are unchanged.
