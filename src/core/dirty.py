@@ -34,8 +34,6 @@ def get_relevant_entity_ids(state: AuthoritativeState, update: StateUpdate, doma
         return ds.movement_entities | ds.inventory_entities
     elif domain == "capacity":
         return ds.strategic_entities
-    elif domain == "town":
-        return ds.town_entities | ds.movement_entities | ds.combat_entities
     elif domain == "all":
         return ds.all_dirty_entities
     else:
