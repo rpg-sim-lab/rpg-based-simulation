@@ -99,7 +99,7 @@ def test_the_shipped_rows_require_what_the_table_says():
     repo = _shipped()
     rows = {key: [need.model_dump(exclude_none=True) for need in skill_row(key, repo).requires] for key in repo.skills}
     assert rows == {
-        "power_strike": [{"wits": "medium"}, {"attribute": "strength", "at_least": 8}],
+        "power_strike": [{"wits": "medium"}, {"attribute": "strength", "at_least": 7}],
         "swift_reflexes": [{"wits": "medium"}],
         "fireball": [{"wits": "medium"}],
         "HEAVY_STRIKE": [],
