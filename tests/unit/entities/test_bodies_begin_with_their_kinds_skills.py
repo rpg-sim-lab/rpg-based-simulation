@@ -1,6 +1,7 @@
 """A kind's own row offers skills (``natural_skills``): every way a body is made gives it them, a survivor keeps what it saved, and the load refuses an offer the kind
 cannot use (TCK-20261229-KINDS-STRIKE-IN-THEIR-OWN-WAY)."""
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,16 @@ def test_a_wolf_from_before_the_change_learns_bite_at_its_next_level():
     update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, identity=IdentityUpdate(evolution_points_delta=xp))})
     learned = EvolutionSystem.evaluate(AuthoritativeState(tick=1, seed=1, entities={1: body}), update).entity_updates[1].identity
     assert learned.learned_skills == ["bite"] and learned.skill_sources == (("bite", "natural"),)
+
+
+@pytest.mark.parametrize("archetype_id, learns", [("arcane_mage", True), ("apprentice_mage", False)], ids=["offered", "not_offered"])
+def test_a_mage_without_fireball_gets_it_at_its_next_level_from_its_archetype_alone(archetype_id, learns):
+    born = ArchetypeEntityFactory().build_entity(1, _contract(archetype_id), EntitySpawnContext())
+    body = replace(born, identity=replace(born.identity, learned_skills=set(), evolution_level=1))
+    xp = LevelingService.get_xp_required(1) - body.identity.evolution_points
+    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, identity=IdentityUpdate(evolution_points_delta=xp))})
+    learned = EvolutionSystem.evaluate(AuthoritativeState(tick=1, seed=1, entities={1: body}), update).entity_updates[1].identity
+    assert (("fireball", "archetype") in learned.skill_sources) is learns
 
 
 def test_starting_skills_takes_any_source_and_only_what_the_body_can_learn():
