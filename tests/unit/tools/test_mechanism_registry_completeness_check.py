@@ -371,7 +371,8 @@ def test_wider_scope_numbers_pinned():
     # 299 -> 301 (TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE): +src/engine/wait_or_go.py and +src/ai/goals/crowd_route.py, not yet cited by a mechanism (rpg-planner binds).
     # 301 -> 302 (TCK-20261019-D80B): +src/engine/run_observer.py, unbound on purpose: engine infrastructure (the port for observers of a run), no gameplay
     # mechanism, as governor.py and runtime_status.py.
-    assert wider["unbound_files"] == 302
+    # 302 -> 303 (the line of the swing and the four of main together).
+    assert wider["unbound_files"] == 303
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.
