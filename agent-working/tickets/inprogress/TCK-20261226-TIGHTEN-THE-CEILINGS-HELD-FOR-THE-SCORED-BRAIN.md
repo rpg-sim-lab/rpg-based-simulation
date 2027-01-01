@@ -82,8 +82,9 @@ Re-run `tighten` on current main with an empty or near-empty hold list, then set
 Revert the commit; the earlier ceilings come back.
 
 ## Implementation Notes
-**2027-01-02, parked** before the scan; no ceiling has changed yet. The next start merges the then current main, asks rpg-planner and rpg-planner-ubuntu again for files under unmerged work (the list below is from today), and then goes on with plan.md, step 0.4.
-**2027-01-02, base and hold list.** Base: main a70e81f1a. 133 files keep main's ceilings, because unmerged RPG work changes them or may (asked: rpg-planner, rpg-planner-ubuntu; open PR #1543); the list is `hold.txt` in the stored artifacts. This change merges after #1543.
+**2027-01-02, the ceilings come down.** Main 5612b462e, tools as in uv.lock. 3396 rows before, 3313 after: 108 lowered (860 in sum), 83 removed, 118 held at main's line (82 would fall, 36 would go), 3087 unchanged. No row rose and none was added; in the lowered rows only `value` and `ceiling` differ. `tighten` wrote the file and `hold_rows.py` (stored artifacts) put main's line back for the held files and checked each of these claims.
+The 119 rows whose violation is gone, held ones included: 96 are paid off with file and symbol in place; 13 belong to four files that #1526 deleted (`actions/harvest.py`, `actions/loot.py`, `systems/harvest_system.py`, `systems/world_systems/harvesting.py`); 10 name a symbol that no longer exists. None was moved with its debt: debt under a new name would show as a new blocking row, and `check` shows none (2 new rows and 1 worse, all report-only).
+**2027-01-02, base and hold list.** Base at the start: main a70e81f1a; #1543 has merged since and is taken in. 133 files keep main's ceilings, because unmerged RPG work changes them or may (asked: rpg-planner, rpg-planner-ubuntu; open PR #1543); the list is `hold.txt` in the stored artifacts.
 
 ## Test Summary
 
