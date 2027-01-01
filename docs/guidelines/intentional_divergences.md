@@ -4809,3 +4809,30 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: the enemy's own place, guarding an ally and a flight are not covered; kiting, the vanguard's charge point and a strike in defence do not look at the land yet.
 - **Verification**: `tests/unit/engine/test_fighting_place_on_worse_land.py`, `tests/mechanic_scenarios/test_no_step_onto_worse_land_for_a_better_fighting_place.py`.
+
+### 2.375 A Way To Food That Cannot Help Now Ends (ch04, "A Way To Food That Cannot Help Now Ends"; TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL, TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT, TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS)
+- **Legacy Behavior**: a running hunger goal ended only with a meal, a closed route or another goal. A body stayed beside a plant it had eaten bare, with another one it knew three tiles off, and a search closed by darkness kept its body awake on one tile for about 950 ticks. A body that could pay for a meal went to a shop that serves none.
+- **New Behavior**: the goal ends when the body remembers its plant as bare, or when it is a search and the body cannot see to search. A known place helps a body that can pay only if it serves meals or its services were not seen.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a hungry body in the dark that is not yet tired may stand without a goal until sleep bids. Carcasses were not examined.
+- **Verification**: `tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py`, `tests/mechanic_scenarios/test_a_search_in_the_dark_ends_and_the_body_sleeps.py`, `tests/unit/ai/test_hunger_way_closed.py`.
+
+### 2.376 A Body No Town Can Feed Searches The Town Last (ch04, "Known places, food readers"; TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST; amends 2.265)
+- **Legacy Behavior**: the search of every body started from the one region that wins its tile, so a plant eater where a town lies over wild land searched the town first.
+- **New Behavior**: for a body that keeps no coin the rings start from the wild regions on its tile, and inside each ring the cells a town holds come last.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: the town comes last inside each ring, not after the whole area. What grows on the wild land is not judged.
+- **Verification**: `tests/unit/engine/test_search_cells.py`, `tests/mechanic_scenarios/test_grazing_on_plant_cover.py`.
+
+### 2.377 A Paused Errand Past Its Time Ends Before The Choice (ch04, "A Suspended Project Is Bounded"; TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING; amends 2.212 and 2.322)
+- **Legacy Behavior**: a paused curious search past its time still bid, could pause the running goal, and ended one goal pass later.
+- **New Behavior**: it ends `TIME_SPENT` in the expiry pass, before any goal is scored; an ask and a lesson the same.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: one that learned its place while it was paused also ends `TIME_SPENT`, not `ARRIVED`.
+- **Verification**: `tests/unit/strategic/test_project_lookup_live_record_first.py`.
+
+### 2.378 A Town Draws Only A Body That Keeps Coin (ch04, "A town draws only the bodies it has a use for"; TCK-20261225-A-WILD-BODY-PLACED-ON-TOWN-GROUND-IS-TREATED-AS-A-TOWN-RESIDENT)
+- **Legacy Behavior**: a body without coin whose home tile lay in a settlement region was drawn to the town centre as a resident. In the shipped worlds these were wolves and plant eaters placed on town ground.
+- **New Behavior**: the return to town is scored only for a body that keeps coin. Children of people keep coin by their kind.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Verification**: `tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py`.

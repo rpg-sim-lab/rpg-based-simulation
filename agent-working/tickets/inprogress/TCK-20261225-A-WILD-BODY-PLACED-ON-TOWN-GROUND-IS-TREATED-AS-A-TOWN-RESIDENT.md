@@ -83,6 +83,7 @@ Revert the PR.
 - Changed old test, by rpg-designer's answer of 2027-01-02 (who uses a town is decided by keeping coin): `test_a_body_homed_in_a_settlement_is_scored_without_coin` is turned round and renamed `test_a_wild_body_placed_on_town_ground_is_not_scored` (wolf, small plant eater).
 - Seen failing before the change: both rows scored 45.0.
 - Tried and failed: nothing. Left: Bible ch04 and the parity ledger (plan step 3). Moved world pins: none measured (no long run).
+- Changed old test: `test_a_finished_goal_is_followed_in_the_kernel.py`, plant eater row from seed 43 to 42. On seed 43 its only goal was the walk to the town centre, the fault this ticket removes; on seed 42 it rests to recover, as the row says.
 
 ## Test Summary
 `tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py`: 6 passed. mypy: no new error.
