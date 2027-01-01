@@ -21,14 +21,17 @@ def populations_in_order(populations: Sequence[Any], context: Any) -> Iterator[T
 
 
 def with_declared_content(builder: Any, context: Any, declared_species: Optional[str], population_id: str) -> Any:
-    """The start of its life and its inventory, as declared."""
+    """The start of its life, its traits and its inventory, as declared."""
     stamp_founder_life(builder, declared_species, f"compile of population '{population_id}'")
     return _with_declared_inventory(builder, context, population_id)
 
 
 def _with_declared_inventory(builder: Any, context: Any, population_id: str) -> Any:
-    """The inventory the context declares for the population; no context or no profile leaves the builder untouched."""
+    """The traits and the inventory of the profile the context declares for the population; no context or no profile leaves the builder untouched."""
     profile = context.entities.get(population_id) if context is not None else None
+    traits = getattr(profile, "traits", None)
+    if traits:
+        builder = builder.identity(traits=set(traits))
     return with_profile_inventory(builder, profile)
 
 
