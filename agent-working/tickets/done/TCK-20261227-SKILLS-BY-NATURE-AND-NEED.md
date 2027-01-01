@@ -100,6 +100,7 @@ Revert the pull request.
 - Limits: a requirement nobody offers is not refused at load; the event reaches the record only as the shaper builds it in the scene; a body at the level cap learns nothing it missed.
 
 - Joined with the birth talent and brought onto main (2027-01-01): Power Strike's least strength is 7, was 8. The 8 stood for "an ordinary body has it at the level of the offer", set when a level's points went into two attributes; they now go into six (rpg-designer's ruling). It is the only skill that asks for a least attribute. The check that each kind can reach the number is unchanged. Two learning tests read the number from the row, one of them starts from strength 3 instead of 0, and the full-bag level-up test gives its hero strength 7. The load checks of the skills moved to `src/content/skill_checks.py`, unchanged.
+- The arena of the power score fights without skills by its own stated limit. Its grown bodies now learn some, so the arena takes them away again after the level-ups; its test checks that as before.
 
 ## Test Summary
 New: `tests/mechanic_scenarios/test_any_body_that_meets_a_skill_learns_it.py` (real kernel, default flags: goblin and troll, the empty-level-list control, damage in as many blows), `tests/unit/progression/test_learning_offered_skills.py`, `tests/unit/content/test_skill_requirements.py`. The scene is red on the code before the change (host job q1057: 2 failed, 1 passed; the passing one is the control).
