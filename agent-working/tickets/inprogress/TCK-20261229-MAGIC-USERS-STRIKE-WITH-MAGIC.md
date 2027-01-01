@@ -106,6 +106,9 @@ Run 2 (rulings of rpg-planner): the mage profiles' physical attack is 8, so a ma
 - Area and splash blows stay physical.
 
 ## Test Summary
+Repairs after the review. q1574 (commit c50345e017: unit content, engine, core, entities, tools, progression, architecture, static, sixteen scene files, mypy on changed src): 8844 passed, 2 failed, 3 skipped, 1 mypy error. q1577 (commit 061e259d1b, after the mypy line and a missing test import; three files): 41 passed, 1 failed, mypy clean. The red left is `test_a_hunter_knows_where_its_blow_killed_and_eats_there[spider-4]` (the spider does not eat within 60 ticks); it came into the branch with the chase merge or the delivery, cause not looked into.
+A restored body with no known archetype and no own reach gets reach 1, or its weapon's, with the reach and speed worked out.
+
 q1566 (commit b3f018f442, touched units, integration content, architecture, static, mypy on changed src, two scene files): mypy clean; 14 failed, 8599 passed, 3 skipped, one of them a temporary diagnosis since removed. q1561 (all mechanic scenarios, commit bb569398b6): 7 failed, 1186 passed. Fixes made after q1566 (the compiled worlds' mage attack, two test assertions) are not run.
 Settled by rpg-planner after run 2: the ordinary blow table takes in the 13 lines this ticket wants (nine archetypes, two classes and two roles of the mage profile; no other line moved). The late first swing was the staging: the bodies started with an empty readiness bar, and a rested body has a full one. The spirit met a wolf it has no reason to fight; it now meets a farmer. The checked-in worlds are generated again once at the end of the delivery.
 Earlier:
