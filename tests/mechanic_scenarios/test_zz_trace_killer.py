@@ -4,6 +4,7 @@ from unittest import mock
 import pytest
 
 from src.engine import pipeline
+from src.systems.strategic_systems import intelligence
 from tests.helpers.scenario import run_scenario
 from tests.mechanic_scenarios.test_a_hunter_goes_to_the_prey_its_blow_killed import SEED, _hunt, _until_the_kill
 
@@ -50,7 +51,18 @@ def test_trace(kind):
         out.append(f"{s.tick} pos={e.navigation.position} to={e.navigation.target} {e.navigation.movement_mode.name} {e.task.payload.get('action')} hunger={e.biological.hunger:.0f} {goal} {writes}"[:260])
         return False
 
-    with mock.patch.object(pipeline, "dispatch_phase", traced):
-        run_scenario(killed, ticks=45, seed=SEED, observe=lambda s: s, until=note)
-    out = out[-48:]
+    system = intelligence.StrategicIntelligenceSystem
+    real_eval = system.evaluate_strategic_intent_with_expiry
+    chose = []
+
+    def evaluate(st, ent, *a, **k):
+        if ent.id == hunter_id:
+            chose.append(st.tick)
+        return real_eval(st, ent, *a, **k)
+
+    out.clear()
+    out.append(f"after kill {killed.tick}: stored={body.navigation.target} {body.navigation.movement_mode.name}")
+    with mock.patch.object(pipeline, "dispatch_phase", traced), mock.patch.object(system, "evaluate_strategic_intent_with_expiry", staticmethod(evaluate)):
+        run_scenario(killed, ticks=5, seed=SEED, observe=lambda s: s, until=note)
+    out.append(f"goal chosen at ticks {chose}")
     raise AssertionError("\n".join(out))
