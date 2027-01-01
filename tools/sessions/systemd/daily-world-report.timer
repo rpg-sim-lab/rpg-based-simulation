@@ -1,0 +1,10 @@
+# TCK-20261231-THE-DAILY-WORLD-REPORT-GOES-TO-A-PRIVATE-ISSUE. Every hour: the batch ends at no fixed time. A missed run is made up.
+[Unit]
+Description=Post the daily world reports, every hour
+
+[Timer]
+OnCalendar=*-*-* *:40:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

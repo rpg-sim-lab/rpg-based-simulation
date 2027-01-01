@@ -3,54 +3,64 @@
 from __future__ import annotations
 
 from dataclasses import fields, is_dataclass, replace
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+)
 
+from src.core.cognition import CognitionModel
+from src.core.creature_cards import cards_by_id
 from src.core.derived_stats import AttributeUse
-from src.core.state import (
-    EntityState,
-    IdentityComponent,
-    CombatComponent,
-    InventoryComponent,
-    LifecycleComponent,
-    BiologicalComponent,
-    SocialComponent,
-    NavigationComponent,
-    InteractionComponent,
-    TaskComponent,
-    AptitudeComponent,
-    AttributeComponent,
-    EquipmentComponent,
-    EquipSlot,
-    ItemStack,
-    StaminaComponent,
-    PersonalityComponent,
-    LifeStage,
-    SocialBond,
-    WoundState,
-    ScarState,
-)
-
-from src.core.strategic import (
-    StrategicComponent,
-    CognitionProfile,
-    ProjectState,
-    BlockerState,
-    LeadState,
-    DirectiveState,
-    ConcernState,
-    SourceTrustEntry,
-    TurningPointState,
-    ContractState,
-    CommittedIntention,
-)
-
 from src.core.enums import EntityRole, Faction, PassiveDeathCause
+from src.core.life_span import LifeStart
+from src.core.models.social import CreatureCard
 from src.core.movement_modes import MovementMode
 from src.core.self_model import SelfModelBundle
-from src.core.life_span import LifeStart
-from src.core.cognition import CognitionModel
-from src.core.updates import EntityUpdate, SocialUpdate, SocialBondUpdate
-from src.systems.lifecycle_systems.genetics import GeneticsSystem, GeneticProfile
+from src.core.state import (
+    AptitudeComponent,
+    AttributeComponent,
+    BiologicalComponent,
+    CombatComponent,
+    EntityState,
+    EquipmentComponent,
+    EquipSlot,
+    IdentityComponent,
+    InteractionComponent,
+    InventoryComponent,
+    ItemStack,
+    LifecycleComponent,
+    LifeStage,
+    NavigationComponent,
+    PersonalityComponent,
+    ScarState,
+    SocialComponent,
+    StaminaComponent,
+    TaskComponent,
+    WoundState,
+)
+from src.core.strategic import (
+    BlockerState,
+    CognitionProfile,
+    CommittedIntention,
+    ConcernState,
+    ContractState,
+    DirectiveState,
+    LeadState,
+    ProjectState,
+    SourceTrustEntry,
+    StrategicComponent,
+    TurningPointState,
+)
+from src.core.updates import EntityUpdate, SocialBondUpdate, SocialUpdate
+from src.systems.lifecycle_systems.genetics import GeneticProfile, GeneticsSystem
 from src.systems.social_systems.reputation import ReputationService
 
 
@@ -135,6 +145,9 @@ class V2EntityBuilder:
         self._inventory = InventoryComponent()
         self._combat = CombatComponent()
         self._final_stat_uses: Optional[Sequence[AttributeUse]] = None
+        self._largest_stamina_rule: Optional[Callable[[int], float]] = None
+        self._readiness_gain_rule: Optional[Callable[[AttributeComponent], float]] = None
+        self._graze_rule: Optional[Callable[..., Tuple[float, float]]] = None
         self._navigation = NavigationComponent()
         self._strategic = StrategicComponent()
         self._social = SocialComponent()
@@ -169,9 +182,19 @@ class V2EntityBuilder:
         self._cognition = component
         return self
 
-    def spawn_combat_stats_are_final(self, uses: Sequence[AttributeUse]) -> V2EntityBuilder:
-        """Mark the combat stats as FINAL spawned values from a stat profile (see build()); ``uses`` are the rows of what an attribute point gives."""
+    def spawn_combat_stats_are_final(self, uses: Sequence[AttributeUse],
+                                     largest_stamina: Optional[Callable[[int], float]] = None,
+                                     readiness_gain: Optional[Callable[[AttributeComponent], float]] = None,
+                                     graze_rule: Optional[Callable[..., Tuple[float, float]]] = None) -> V2EntityBuilder:
+        """Mark the combat stats as FINAL spawned values from a stat profile (see build()); ``uses`` are the rows of what an attribute point gives.
+        ``largest_stamina`` is the rule for the body's largest stamina from its endurance: with it, the body starts full at that maximum.
+        ``readiness_gain`` is the rule for the readiness a body gains a tick from its attributes: with it, the body is as quick from its first tick as after any later derivation.
+        ``graze_rule`` is the rule for the chance to be only grazed, called with attributes, equipment, learned skills and traits, answering (first chance, chance): with it, they are
+        the stored ``base_evasion`` and ``evasion``, so no attribute term is taken out of the base as a residual."""
         self._final_stat_uses = uses
+        self._largest_stamina_rule = largest_stamina
+        self._readiness_gain_rule = readiness_gain
+        self._graze_rule = graze_rule
         return self
 
     def build(self) -> EntityState:
@@ -180,6 +203,14 @@ class V2EntityBuilder:
         self._combat = _with_float_attack_and_defence(self._combat)
         if self._final_stat_uses is not None:
             self._combat = _with_residual_base_terms(self._combat, self._attributes, self._final_stat_uses)
+        if self._largest_stamina_rule is not None:
+            largest = self._largest_stamina_rule(self._attributes.endurance)
+            self._stamina = replace(self._stamina, current=largest, max_stamina=largest)
+        if self._readiness_gain_rule is not None:
+            self._combat = replace(self._combat, readiness_speed=self._readiness_gain_rule(self._attributes))
+        if self._graze_rule is not None:
+            first, chance = self._graze_rule(self._attributes, self._equipment, self._identity.learned_skills, self._identity.traits)
+            self._combat = replace(self._combat, evasion=chance, base_evasion=first)
         navigation = _component(
             NavigationComponent,
             **{
@@ -537,34 +568,23 @@ class V2EntityBuilder:
     def social(
         self,
         *,
-        trust_history: Optional[Dict[int, float]] = None,
-        familiarity_history: Optional[Dict[int, float]] = None,
-        grudge_history: Optional[Dict[int, float]] = None,
-        bonds: Optional[Dict[int, SocialBond]] = None,
-        nemesis_ids: Optional[Set[int]] = None,
         betrayal_count: Optional[int] = None,
         public_reputation: Optional[float] = None,
         heroism_score: Optional[float] = None,
         notoriety_score: Optional[float] = None,
         last_offer_tick: Optional[int] = None,
-        rejection_count: Optional[Dict[int, int]] = None,
-        combat_loss_counts: Optional[Dict[int, int]] = None,
+        cards: Optional[Iterable[CreatureCard]] = None,
     ) -> V2EntityBuilder:
+        """Set the named social values. ``cards`` replaces the whole card store."""
         current = self._social_to_dict()
 
         updates = {
-            "trust_history": _copy_dict(trust_history) if trust_history is not None else None,
-            "familiarity_history": _copy_dict(familiarity_history) if familiarity_history is not None else None,
-            "grudge_history": _copy_dict(grudge_history) if grudge_history is not None else None,
-            "bonds": _copy_dict(bonds) if bonds is not None else None,
-            "nemesis_ids": _copy_set(nemesis_ids) if nemesis_ids is not None else None,
             "betrayal_count": betrayal_count,
             "public_reputation": public_reputation,
             "heroism_score": heroism_score,
             "notoriety_score": notoriety_score,
             "last_offer_tick": last_offer_tick,
-            "rejection_count": _copy_dict(rejection_count) if rejection_count is not None else None,
-            "combat_loss_counts": _copy_dict(combat_loss_counts) if combat_loss_counts is not None else None,
+            "cards": cards_by_id(cards) if cards is not None else None,
         }
 
         for key, value in updates.items():
@@ -675,7 +695,7 @@ class V2EntityBuilder:
     ) -> V2EntityBuilder:
         """
         Populate the new entity's parentage/birth fields and seed its own
-        SocialBonds toward its parents. Parentless (natural-creature/magical)
+        cards for its parents. Parentless (natural-creature/magical)
         spawns pass no parent ids.
 
         When at least one parent genetic profile is supplied, the child's
@@ -708,17 +728,18 @@ class V2EntityBuilder:
                 parent_a_public_reputation, parent_b_public_reputation
             )
             self.social(public_reputation=combined_reputation)
-        bonds: Dict[int, SocialBond] = {}
-        for parent_id in (parent_a_entity_id, parent_b_entity_id):
-            if parent_id is not None:
-                bonds[parent_id] = SocialBond(
-                    target_id=parent_id,
+        parent_ids = [i for i in (parent_a_entity_id, parent_b_entity_id) if i is not None]
+        if parent_ids:
+            cards = dict(self._social.cards)
+            for parent_id in parent_ids:
+                cards[parent_id] = replace(
+                    cards.get(parent_id, CreatureCard(subject_id=parent_id)),
                     familiarity=seed_familiarity,
-                    sentiment=seed_sentiment,
-                    last_interaction_tick=birth_tick,
+                    feeling=seed_sentiment,
+                    family=True,
+                    renewed_tick=birth_tick,
                 )
-        if bonds:
-            self.social(bonds=bonds)
+            self.social(cards=cards.values())
         return self
 
     def interaction(
@@ -766,8 +787,6 @@ class V2EntityBuilder:
         max_stamina: Optional[float] = None,
         regen_rate: Optional[float] = None,
         rest_regen_rate: Optional[float] = None,
-        exhaustion_threshold: Optional[float] = None,
-        exhaustion_penalty: Optional[float] = None,
     ) -> V2EntityBuilder:
         current_values = self._stamina_to_dict()
 
@@ -776,8 +795,6 @@ class V2EntityBuilder:
             "max_stamina": max_stamina,
             "regen_rate": regen_rate,
             "rest_regen_rate": rest_regen_rate,
-            "exhaustion_threshold": exhaustion_threshold,
-            "exhaustion_penalty": exhaustion_penalty,
         }
 
         for key, value in updates.items():
@@ -939,8 +956,8 @@ def build_parent_bond_updates_for_birth(
 ) -> List[EntityUpdate]:
     """
     Build the parents' reciprocal EntityUpdates for a birth. A brand-new
-    parent-child pair starts from SocialBond defaults (familiarity=0.0,
-    sentiment=0.0), so these deltas land the parent's bond at exactly
+    parent-child pair starts from an empty card (familiarity 0.0, no
+    feeling), so these deltas land the parent's card at exactly
     `familiarity`/`sentiment`, matching the child's own seeded values.
 
     Does not decide when reproduction happens or set any cooldown — a caller
@@ -950,12 +967,12 @@ def build_parent_bond_updates_for_birth(
     return [
         EntityUpdate(
             entity_id=parent_id,
-            social=SocialUpdate(bond_updates=[
+            social=SocialUpdate(tick_set=birth_tick, bond_updates=[
                 SocialBondUpdate(
                     target_id=child_entity_id,
                     familiarity_delta=familiarity,
                     sentiment_delta=sentiment,
-                    last_interaction_tick_set=birth_tick,
+                    family_set=True,
                 )
             ]),
         )

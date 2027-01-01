@@ -226,4 +226,5 @@ below the threshold, checked for repeat at most every 30 minutes and at once whe
 only when the free space in whole GB differs from what this session was last shown. It never fails a tool call. `python3 tools/sessions/disk_headroom.py` now ends with "Removable worktrees": the worktrees
 `prune_branches --worktrees` classifies as removable (branch tip equals a merged PR head, clean, no seat, no process
 inside) with their sizes, and detached clean worktrees as "detached, check". Report only: removing them is
-`python3 -m tools.sessions.prune_branches --worktrees --execute --backup <path>` and needs the user's yes.
+`python3 -m tools.sessions.prune_branches --worktrees --execute --backup <path>`; who may run it: `docs/guides/delivery_process.md`
+("Removing merged worktrees").

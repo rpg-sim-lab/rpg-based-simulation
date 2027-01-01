@@ -302,7 +302,7 @@ class EventExtractor:
     _last_capability_growth_tick: dict[int, int] = {}
     _emitted_capability_stalled: set[int] = set()
 
-    _SOCIAL_MEMORY_THRESHOLD = 0.3  # minimum trust_history delta to emit
+    _SOCIAL_MEMORY_THRESHOLD = 0.3  # minimum stored trust change to emit
     _CONTRACT_MILESTONE_THRESHOLDS = ((0.25, "25%"), (0.50, "50%"), (0.75, "75%"))
 
     @classmethod

@@ -43,7 +43,7 @@ Compliance IDs: SOC-001, SOC-002, SOC-004, SOC-008, STRAT-071, STRAT-073
 ### Trust evaluation pipeline
 
 1. **Public reputation bias:** `source_entity.social.public_reputation / 2.0` → 0.0–1.0 baseline
-2. **Private bond override:** if a SocialBond exists, `trust_score = (bond.sentiment + 1.0) / 2.0` (private sentiment overrides public)
+2. **Private feeling override:** if the card about the source holds a feeling, `trust_score = (feeling + 1.0) / 2.0` (a private feeling overrides public)
 3. **Blended fallback (corrected 2026-09-07 — a real term was missing):** `trust_score = public_trust
    × 0.7 + history_trust × 0.3 + (clan_trust − 0.5) × 0.2` — the third term (idea 54's clan-reputation
    guilt-by-association blend) is exactly `0.0` at the no-clan/neutral default, so it extends rather
@@ -51,7 +51,7 @@ Compliance IDs: SOC-001, SOC-002, SOC-004, SOC-008, STRAT-071, STRAT-073
    for the full derivation. `history_trust` is `(trust + 1) / 2`: trust is stored -1..1, a stranger 0,
    so 0.5 (`src/core/trust.py`).
 4. **Hard reject gates (corrected 2026-09-07 — an OR-condition was missing):** `trust_score < 0.2 OR
-   bond.sentiment < -0.8` → TOTAL_DISTRUST; `betrayal_count > 0 AND trust_score < 0.4` → BETRAYAL_HISTORY
+   feeling < -0.8` → TOTAL_DISTRUST; `betrayal_count > 0 AND trust_score < 0.4` → BETRAYAL_HISTORY
 
 ### Contract kinds
 
@@ -77,7 +77,7 @@ not itself resolved as a transfer by these handlers. `TEAM_UP` is a distinct mec
 ACTIVE `TEAM_UP` contract does not itself trigger `PartyRecord` formation. `ContractKind.MERCHANT`
 was previously declared but unhandled (fell through to `CANCELLED, UNKNOWN`); it is now live via
 `_appraise_trade`. Affection/liking continues to be represented entirely by the existing
-`SocialBond.sentiment` field (see Relationships section) — no new field was added for any of the
+feeling on a creature card (see Relationships section) — no new field was added for any of the
 three new kinds.
 
 > These rows are the designed law, and they do not run in play. Their only callers are `CoreActions.execute_trade`, `execute_team_up`, `execute_train`, `execute_propose_marriage`, `execute_join_clan` and `execute_leave_clan`, dispatched by `ActionRouter` on the actions TRADE, TEAM_UP, TRAIN, PROPOSE_MARRIAGE, JOIN_CLAN and LEAVE_CLAN, and nothing in play issues any of them. No clan exists in play: `AuthoritativeState.clans` starts empty and nothing creates one. See `docs/mechanics/07_social_political_dynamics.md`, Contract Kinds, Current play.
@@ -94,17 +94,11 @@ Compliance IDs: SOC-193–SOC-196, SOC-217
 
 `RelationshipService.process_update()` applies `SocialUpdate` deltas to `SocialComponent` fields.
 
-### Relationship dimensions (all clamped per-field)
+### Creature cards
 
-| Field | Range | What it tracks |
-|---|---|---|
-| trust_history | −1.0 to 1.0 | Per-entity trust accumulation |
-| familiarity_history | 0.0 to 1.0 | Interaction frequency |
-| grudge_history | 0.0 to 5.0 | Accumulated harm (5.0 cap) |
+`SocialComponent.cards` holds one `CreatureCard` for each known creature: trust, feeling, familiarity, grudge, defeats, refusals, role, family mark, sworn enemy mark and the tick of the last change. It is read through `src/core/creature_cards.py` and written only by `process_update()`. A body keeps at most 16 cards (data), with up to 12 places for family and sworn enemies; the law, the ranges and who is forgotten are in `docs/mechanics/07_social_political_dynamics.md` §2.
 
-### Social bonds
-
-`SocialBond` is a richer directional relationship: `familiarity`, `sentiment` (−1.0 to 1.0), `last_interaction_tick`, `role` (`RelationshipRole`: `NEUTRAL` default / `FRIEND` / `RIVAL`, SOC-247). Bonds are formed for entities with high familiarity or strong sentiment. Bond sentiment takes priority over trust_history in appraisal. `role` is settable only through the authoritative `SocialBondUpdate.role_set` → `RelationshipService.process_update()` path, and `RIVAL` is independent of `nemesis_ids`/`grudge_history`-driven nemesis promotion below.
+A feeling takes priority over trust in appraisal. `role` (`NEUTRAL` default / `FRIEND` / `RIVAL`, SOC-247) is settable through `SocialBondUpdate.role_set` or derived from a strong feeling, and is independent of the sworn enemy mark and the grudge.
 
 ### Regional reputation (SOC-266, TCK-20260904-REPUTATION-LOCALITY-SCOPE)
 
@@ -117,9 +111,9 @@ Compliance IDs: SOC-193–SOC-196, SOC-217
 **Correction, 2026-09-02 (Social/Relationship axis investigation):** this section previously claimed social
 history fields decay passively over time with a configurable per-field rate. That was factually wrong, not
 just stale — direct verification found zero decay logic anywhere in `src/systems/social_systems/`, and no
-"social config" file exists anywhere in the repository. Live `SocialComponent`/`SocialBond` fields
-(`trust_history`, `grudge_history`, etc.) have **no passive decay of any kind today**; once set, a value
-stays exactly where it was left until a new interaction changes it.
+"social config" file exists anywhere in the repository. The values on a creature card have
+**no passive decay of any kind today**; once set, a value stays exactly where it was left until a new
+interaction changes it, or the whole card is forgotten at the limit.
 
 The only real decay mechanism in the codebase, `SocialMemoryDecay.apply_decay()`
 (`src/domains/campaigns/social_memory.py:355-390`, real tuned constants `FRIENDSHIP_DECAY=0.40`/episode,
@@ -135,7 +129,7 @@ investigation and idea 67 (Living Relationship Decay) for the proposed fix.
 
 `SocialMemoryService` handles one persistent social memory type:
 
-**Nemesis promotion:** When `grudge_history[entity_id] >= 3.0`, the entity is promoted to `nemesis_ids`. Threshold: 3 kills or equivalent repeated harm. Nemesis relationship affects routing (the adventure domain avoids nemesis regions) and cooperation (never cooperates with a nemesis).
+**Nemesis promotion:** `check_nemesis_promotion()` would set the sworn enemy mark on a card whose grudge is 3.0 or more; it has no live caller. Threshold: 3 kills or equivalent repeated harm. Nemesis relationship affects routing (the adventure domain avoids nemesis regions) and cooperation (never cooperates with a nemesis).
 
 **Distinction from other memory types:**
 - Social memory (this layer): nemesis tracking
@@ -198,10 +192,10 @@ divergence_note for the pre-existing SOC-231/SOC-232 docstring mis-citation, not
 `PartyCompositionScorer.score(entities, actor=None)` scores a candidate pool's party-formation
 quality, 0.0–1.0: `0.6 × role_diversity + 0.4 × OCEAN_compatibility` (TANK/HEALER/DPS/SUPPORT role
 coverage; bravery/sociability variance). When `actor` (the entity forming the party) is supplied,
-an additional `0.15 ×` mean directed trust/bond term is added, plus a `0.10 ×` mean directed
-`RelationshipRole` affinity term (`FRIEND` → +1.0, `RIVAL` → −1.0, `NEUTRAL`/no bond → 0.0, SOC-247),
-and the result clamped to `[0.0, 1.0]` — see `docs/mechanics/04_strategic_cognition.md` §7. Bond
-sentiment takes priority over `trust_history` when both exist for a candidate, matching the
+an additional `0.15 ×` mean directed trust/feeling term is added, plus a `0.10 ×` mean directed
+`RelationshipRole` affinity term (`FRIEND` → +1.0, `RIVAL` → −1.0, `NEUTRAL`/stranger → 0.0, SOC-247),
+and the result clamped to `[0.0, 1.0]` — see `docs/mechanics/04_strategic_cognition.md` §7. A
+feeling takes priority over stored trust when both exist for a candidate, matching the
 Relationships section's rule above. Used by `AdventureRouteGenerator`'s FORM_PARTY route
 (`src/domains/adventure/`) and by `GroupSystem`'s ally-cohesion group formation
 (`src/systems/world_systems/groups.py`, which never passes `actor` and is unaffected by the

@@ -3,11 +3,12 @@
 # fingerprint (the run's identity) and are read through the warmed catalog by src/content/body_states.py, never from the file at tick time. Provisional tuning values.
 #
 # id: the state's name, also the status effect kind the body holds. Unique.
-# measure: what is read on the body. "health_share": hp / max_hp, 0 to 1.
+# measure: what is read on the body. "health_share": hp / max_hp, 0 to 1. "stamina_points": the stamina left, in points (points, so that more endurance does not move the lines).
 # worse_when: "below" or "above": which side of the thresholds is worse.
 # enter: the state is held once the measure is strictly worse than this. The "injured" value is also read by the brain's wounded term and near rule, apparent power and an opponent estimate's "wounded" sign (not by the guard-ally branch or the self estimate).
 # leave: the state ends once the measure is this good or better. Not worse than enter.
 # pace: a step of a body holding the state takes this many times as long; the slowest held state counts. >= 1.
+# bars_skills: optional, false by default. A body holding the state is offered no skill and may use none.
 - id: "injured"
   display_name: "Injured"
   description: "A badly hurt body, until it heals"
@@ -17,3 +18,13 @@
   enter: 0.70
   leave: 0.80
   pace: 1.4
+- id: "out_of_breath"
+  display_name: "Out of breath"
+  description: "A body that has spent its stamina, until it has its breath back"
+  schema_version: "bodystate.v1"
+  measure: stamina_points
+  worse_when: below
+  enter: 10
+  leave: 30
+  pace: 1.4
+  bars_skills: true

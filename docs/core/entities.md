@@ -47,7 +47,7 @@ sequence; it focuses on what an entity *is composed of* and how it is spawned.
 | **attributes** | `AttributeComponent`, `state.py:451-480` | 9 primary stat ints (`strength`, `agility`, `vitality`, `endurance`, `intelligence`, `spirit`, `wisdom`, `perception`, `charisma`) — see `docs/core/attributes_and_classes.md` for the full attribute model |
 | **inventory** | `InventoryComponent`, `src/core/models/inventory.py` (imported at `state.py:16`, not defined inline in `state.py`) | `max_slots`, `items`, `gold` |
 | **strategic** | `StrategicComponent`, `src/core/strategic.py:382-416` | `home_region_id`, `blockers`, `leads`, `directives`, `projects`, `concerns`, `beliefs`, `profile` (`CognitionProfile`) |
-| **social** | `SocialComponent`, `src/core/models/social.py` (imported at `state.py:17`, not defined inline in `state.py`) | trust/familiarity/fear/grudge history, `bonds`, `betrayal_count`, `public_reputation`, `heroism_score`, `notoriety_score` |
+| **social** | `SocialComponent`, `src/core/models/social.py` (imported at `state.py:17`, not defined inline in `state.py`) | `cards` (one `CreatureCard` per known creature: trust, feeling, familiarity, grudge and more), `betrayal_count`, `public_reputation`, `heroism_score`, `notoriety_score` |
 | **biological** | `BiologicalComponent`, `state.py:124-147` | `sleep_debt`, `hunger`, `rest_pressure`, `last_meal_tick`, `last_sleep_tick`, `well_rested_until` |
 | **lifecycle** | `LifecycleComponent`, `state.py:152-195` | `age_ticks`, `max_age_ticks`, `is_permadeath`, `death_tick`, `death_reason`, `generation`, `heir_entity_id`, `heirlooms`, `parent_a_entity_id`, `parent_b_entity_id`, `dependent_entity_ids`, `birth_tick`, `birth_city_id`, `reproduction_cooldowns`, `active`, `genetic_profile` |
 | **aptitude** | `AptitudeComponent`, `state.py:529-562` | 9 per-stat growth multipliers — see "Aptitudes" below |
@@ -55,7 +55,7 @@ sequence; it focuses on what an entity *is composed of* and how it is spawned.
 | **equipment** | `EquipmentComponent`, `state.py:706-710` | `slots: Dict[EquipSlot, str \| None]`, `durability: Dict[EquipSlot, float]` |
 | **navigation** | `NavigationComponent`, `state.py:368-391` | `position`, `target`, `path`, `movement_mode`, congestion-recovery fields (`wait_count`, `oscillation_count`, `last_position`), leash fields (`home_position`, `leash_radius`) |
 | **task** | `TaskComponent`, `src/core/state.py` | `work_kind`, `payload`, `approach` (the quarry and distance at the last closing move, `src/core/approach_memory.py`; divergence 2.270) |
-| **stamina** | `StaminaComponent`, `state.py:56-86` | `current`, `max_stamina`, `regen_rate`, `rest_regen_rate`, `exhaustion_threshold`, `exhaustion_penalty` |
+| **stamina** | `StaminaComponent`, `state.py:56-86` | `current`, `max_stamina`, `regen_rate`, `rest_regen_rate` |
 | **self_model** | `SelfModelBundle`, `src/core/self_model.py:211-244` (imported at `state.py:19`) | `self_awareness`, `needs`, `capabilities`, `knowledge` — 4 sub-components, each its own `@dataclass(frozen=True, slots=True)` |
 | **cognition** | `CognitionModel`, `src/core/cognition.py:548-566` (imported at `state.py:20`) | `subjective`, `memory`, `motivation`, `commitment`, `relationships` |
 

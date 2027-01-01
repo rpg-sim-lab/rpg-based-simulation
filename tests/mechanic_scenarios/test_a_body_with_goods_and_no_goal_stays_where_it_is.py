@@ -21,6 +21,7 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
 )
+from src.engine.rest_tile import on_a_door
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import compile_world, run_scenario, run_with_control
 from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
@@ -81,6 +82,14 @@ def _adopted(rows) -> set:
     return {kind for row in rows for kind in row["adopted"]}
 
 
+def _steps_off_a_door(world: AuthoritativeState, rows, i: int) -> bool:
+    """The walk in row ``i`` was written on a building's door tile and goes a few steps: the body makes room (divergence 2.346)."""
+    target = rows[i]["walk_target"]
+    first = next(j for j in range(i, -1, -1) if j == 0 or rows[j - 1]["walk_target"] != target)
+    x, y = rows[first - 1]["tile"] if first else rows[0]["tile"]
+    return on_a_door(world, (int(x), int(y))) and abs(target[0] - x) + abs(target[1] - y) <= 4
+
+
 def _run(world: AuthoritativeState, body_id: int, ticks: int = TICKS):
     return run_scenario(world, ticks=ticks, seed=SEED, observe=lambda state: None, trace=_trace(body_id))
 
@@ -137,7 +146,7 @@ def test_a_carrier_with_a_need_keeps_the_needs_target():
 
 @pytest.mark.parametrize("species", ["goblin", "human"])
 def test_a_walk_to_a_town_tile_that_nothing_renews_is_not_held_for_ever(species):
-    """A save made before the town walk was removed, or a goal that ended: without a goal no other walk is written in its place, and the old target is not held for ever. Only the goblin may keep a reached target, for the one tick after its goal ends (it has land and finishes its
+    """A save made before the town walk was removed, or a goal that ended: without a goal no other walk is written in its place but the few steps off a door, and the old target is not held for ever. Only the goblin may keep a reached target, for the one tick after its goal ends (it has land and finishes its
     rounds point; the walk rule clears it the next tick)."""
     body_id = pick_body(_compiled(), species=species)
     start = SPOT if species == "human" else _compiled().entities[body_id].navigation.position
@@ -152,7 +161,7 @@ def test_a_walk_to_a_town_tile_that_nothing_renews_is_not_held_for_ever(species)
 
     _no_goal_ticks(f"{species} with a leftover town target", rows)
     stray = [i for i, row in enumerate(rows) if row["goal"] is None and row["walk_target"] not in (None, leftover)]
-    assert all(species == "goblin" and rows[i]["walk_target"] == rows[i]["tile"] and i - 1 not in stray for i in stray), [rows[i] for i in stray]
+    assert all(_steps_off_a_door(world, rows, i) or (species == "goblin" and rows[i]["walk_target"] == rows[i]["tile"] and i - 1 not in stray) for i in stray), [rows[i] for i in stray]
     assert rows[-1]["walk_target"] != leftover or rows[-1]["tile"] == leftover, f"the old target is still held, unreached: {rows[-1]}"
 
 

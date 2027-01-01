@@ -57,10 +57,10 @@ than an absence-of-grep-match inference.
 
 **The Collection-phase worker path consumes no RNG.** A grep of `src/engine/worker_logic.py`,
 `src/engine/domain_logic.py`, `src/engine/combat.py`, and `src/engine/movement.py` for
-`rng`/`RNG`/`random.` finds zero matches — no import, no call, in any of the four files. This is
-consistent with mechanics-bible design, not merely un-instrumented: `docs/mechanics/
-02_combat_laws.md:11` states "The simulation follows a deterministic, non-random resolution for
-all primary attacks."
+`rng`/`RNG`/`random.` finds zero matches — no import, no call, in any of the four files.
+Since then a blow has one piece of luck: whether it only grazes. It is drawn when the blow is
+resolved, not in the collection phase, and its key is the seed, the tick, both bodies and the sort of
+blow, so the order of work cannot change it (Mechanics Bible 02).
 
 Packet construction draws no RNG. `WorkerPacket.seed` (`src/core/worker_protocol.py:64`) is the
 world seed: `src/engine/executor.py:301` sets `seed=state.seed`, and the comment there says

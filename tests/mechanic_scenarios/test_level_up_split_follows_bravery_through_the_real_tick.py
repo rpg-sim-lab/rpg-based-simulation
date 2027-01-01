@@ -2,7 +2,9 @@
 TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE
 
 Through a real Kernel tick: a goblin (medium wits) and a dragonkin (large wits) gain the same level and receive the same 12 points, split
-by their bravery (0.1 and 0.9 for each kind). Control, only the kind differs: a wolf (small wits) of bravery 0.9 grows 5/5/2.
+by their bravery (0.1 and 0.9 for each kind). Control, only the kind differs: a wolf (small wits) of bravery 0.9 grows 3/3/2/2/1/1.
+Every reason but bravery is switched off; the others have their own scene (test_a_body_places_its_level_up_points_by_its_life.py).
+The rounding is held still too, so the split is bravery's alone.
 """
 from __future__ import annotations
 
@@ -12,11 +14,13 @@ from dataclasses import replace
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.core.enums import LevelUpReason
 from src.core.state import TaskComponent
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
+from tests.helpers.level_up import hold_rounding_still, settings_with_only
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 ATTACKER_ID = 1
@@ -24,8 +28,8 @@ TARGET_ID = 2
 SEED = 42
 
 
-def _gains(*, kind: str, bravery: float) -> tuple[int, int, int]:
-    """(strength, vitality, endurance) gained by the attacker over the tick in which its kill takes it to level 2."""
+def _gains(*, kind: str, bravery: float) -> tuple[int, ...]:
+    """(strength, vitality, endurance, agility, perception, spirit) gained by the attacker over the tick in which its kill takes it to level 2."""
     spec, context = WorldRepository(os.path.join("data", "worlds")).load_world_with_context(WORLD_ID)
     state, _report = WorldCompiler.compile(spec, SEED, context=context)
     attacker, target = state.entities[ATTACKER_ID], state.entities[TARGET_ID]
@@ -47,14 +51,21 @@ def _gains(*, kind: str, bravery: float) -> tuple[int, int, int]:
         kernel.shutdown()
     assert after.identity.evolution_level == 2, f"the staged kill did not cross level 2: {after.identity.evolution_level}"
     before = attacker.attributes
-    return tuple(getattr(after.attributes, name) - getattr(before, name) for name in ("strength", "vitality", "endurance"))
+    return tuple(getattr(after.attributes, name) - getattr(before, name) for name in ("strength", "vitality", "endurance", "agility", "perception", "spirit"))
+
+
+@pytest.fixture(autouse=True)
+def bravery_alone(monkeypatch):
+    settings = settings_with_only(LevelUpReason.TEMPERAMENT)
+    monkeypatch.setattr("src.engine.evolution.progression_settings", lambda: settings)
+    hold_rounding_still(monkeypatch)
 
 
 @pytest.mark.parametrize("kind", ["goblin", "dragonkin"])
 def test_bravery_splits_the_points_of_a_body_with_enough_wits(kind: str):
-    assert _gains(kind=kind, bravery=0.1) == (3, 7, 2)
-    assert _gains(kind=kind, bravery=0.9) == (7, 3, 2)
+    assert _gains(kind=kind, bravery=0.1) == (2, 4, 2, 2, 1, 1)
+    assert _gains(kind=kind, bravery=0.9) == (4, 2, 2, 2, 1, 1)
 
 
 def test_a_small_wits_body_grows_as_written_whatever_its_bravery():
-    assert _gains(kind="wolf", bravery=0.9) == (5, 5, 2)
+    assert _gains(kind="wolf", bravery=0.9) == (3, 3, 2, 2, 1, 1)

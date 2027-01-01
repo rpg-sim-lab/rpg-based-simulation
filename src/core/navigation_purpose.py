@@ -110,3 +110,26 @@ def purpose_and_gate_after(u_nav: Any, stored_nav: Any, final_target: Any) -> tu
         gated = u_nav.target_gated_set if u_nav.target_gated_set is not None else stored_nav.target_gated
         return purpose, gated
     return stored_nav.target_purpose, stored_nav.target_gated
+
+
+def haste_after(u_nav: Any, stored_nav: Any, final_target: Any) -> float:
+    """The stored haste after a navigation update, decided from the target the patch KEEPS. No target: 0. A new target takes the update's haste, or 0 when it names none. The stored target kept: the
+    update's own when it names one, 0 when it sets a mode without one, else the stored one (a re-affirmed target, a step, a yield or a failure). A dropped target write takes its haste with it."""
+    if final_target is None:
+        return 0.0
+    if final_target != stored_nav.target:
+        return float(u_nav.haste_set or 0.0)
+    dropped = u_nav.target_set is not None and u_nav.target_set != final_target
+    if u_nav.haste_set is not None and not dropped:
+        return float(u_nav.haste_set)
+    return 0.0 if u_nav.movement_mode_set is not None else float(stored_nav.haste)
+
+
+def haste_in_force(entity: Any, ent_upd: Any) -> float:
+    """The haste of the walk after this tick's pending update (read before the patch applies it, like the movement mode)."""
+    u_nav = None if ent_upd is None else ent_upd.navigation
+    if u_nav is None:
+        return float(entity.navigation.haste)
+    cleared = u_nav.target_clear or u_nav.clear_target
+    kept = u_nav.target_set if u_nav.target_set is not None else (None if cleared else entity.navigation.target)
+    return haste_after(u_nav, entity.navigation, kept)

@@ -11,14 +11,16 @@ from dataclasses import replace
 from src.core.builder import V2EntityBuilder
 from src.core.death_cause import DeathCause, DeathRecord
 from src.core.grief_triggers import pending_grief_triggers
+from src.core.models.social import CreatureCard
 from src.core.social_constants import ALLY_TRUST_THRESHOLD
 from src.core.state import AuthoritativeState
+from tests.helpers.entities import with_social
 
 
 def _body(eid: int, trust: dict | None = None, dead_tick: int | None = None):
     e = V2EntityBuilder(eid).kind("worker").location(float(eid), 0.0).build()
     if trust:
-        e = replace(e, social=replace(e.social, trust_history=dict(trust)))
+        e = with_social(e, cards=[CreatureCard(subject_id=i, trust=v) for i, v in trust.items()])
     if dead_tick is not None:
         e = replace(e, lifecycle=replace(e.lifecycle, active=False, death_record=DeathRecord(cause=DeathCause.COMBAT, tick=dead_tick)))
     return e

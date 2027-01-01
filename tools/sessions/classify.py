@@ -292,7 +292,12 @@ _REDIRECTION_OPERATOR = re.compile(r"^\d*>{1,2}$")  # `> log`: the target is the
 _QUOTED_REDIRECTION_TARGET = re.compile(r"(>[ \t]*)''")
 _READABLE_PUSH_OPTS = frozenset({"-u", "--set-upstream", "-q", "--quiet", "-v", "--verbose", "-f", "--force", "--force-with-lease",
                                  "-n", "--dry-run", "--no-verify", "--progress", "--porcelain", "--atomic"})
-_PUSH_WORD = re.compile(r"\bpush\b")
+# The command word, not a part of a folder, file or branch name (`/x/small-push/`, `push.sh`); `git-push` is git's own, and a `--push` option pushes.
+PUSH_WORD = re.compile(r"(?<![\w./-])push(?![\w./-])|\bgit-push\b|(?<!\S)--push\b")
+_HEAD_SOURCE = re.compile(r"^\$\{?(\w+)\}?(:[^$`]+)$")  # `$H:refs/heads/x`: only the commit is in a variable
+_CONDITIONAL = re.compile(r"\b(?:if|then|else|case|do)\b|[(){}]")
+_SIMPLE_VALUE = re.compile(r"\$\([^()]*\)|\$\{\w+\}")
+_OTHER_FOLDER = re.compile(r"\b(?:cd|pushd|popd)\b|\s-C\b|--git-dir|--work-tree")
 _LITERAL_BRANCH = re.compile(r"^(?!refs/|heads/)\w[\w./-]*$")  # no variable, glob, brace list or short ref path
 
 
@@ -347,6 +352,27 @@ def _push_destinations(args: list[str]) -> tuple[list[str], bool, bool]:
     return explicit, implicit, all_refs
 
 
+def _without_known_commits(command: str) -> str:
+    """The command with `$H:refs/heads/x` read as `HEAD:refs/heads/x` where `H` surely holds one commit: it is set once, to
+    `$(git rev-parse HEAD)` or a literal sha, by a plain statement of its own before the push and in the same folder.
+    Anything else stays as it is: an empty variable would make the push delete the branch, and one with a space could name
+    a second branch."""
+    def commit_of(name: str, before: str) -> bool:
+        if len(re.findall(rf"(?<![$\w])(?<!\$\{{){name}\b", command)) != 1:
+            return False  # set again, or changed by `read H`, `unset H`, `for H in`
+        found = re.search(rf"(?:^|[;\n])[ \t]*{name}=(?:\$\(git rev-parse HEAD\)|[0-9a-f]{{7,40}})[ \t]*(?:;|&&|\n)", before)
+        return bool(found) and not _CONDITIONAL.search(_SIMPLE_VALUE.sub("", before[:found.start()])) and not (
+            _OTHER_FOLDER.search(before[found.end():]))
+
+    out, pos = [], 0
+    for m in re.finditer(r"\S+", command):
+        source = _HEAD_SOURCE.match(m.group(0).strip("\"'"))
+        if source and commit_of(source.group(1), command[:m.start()]):
+            out += [command[pos:m.start()], "HEAD", source.group(2)]
+            pos = m.end()
+    return "".join([*out, command[pos:]])
+
+
 def _is_readable_push(segment: str, tokens: list[str], default_branches: tuple[str, ...]) -> bool:
     """Whether one segment is a single `git push` whose destinations are all literal branches other than the default one.
     A `$` or a backtick anywhere in its arguments makes it unreadable (it could add a refspec), and so does an option that
@@ -354,7 +380,7 @@ def _is_readable_push(segment: str, tokens: list[str], default_branches: tuple[s
     if "xargs" in tokens:
         return False  # its input can add a refspec
     tokens = _unwrap(tokens)
-    if not tokens or tokens[0].rsplit("/", 1)[-1] != "git" or len(_PUSH_WORD.findall(segment)) != 1:
+    if not tokens or tokens[0].rsplit("/", 1)[-1] != "git" or len(PUSH_WORD.findall(segment)) != 1:
         return False
     sub, args = _git_subcommand(tokens)
     if sub != "push" or _is_delete_push(args) or any("$" in a or "`" in a for a in args):
@@ -715,7 +741,7 @@ def classify_command(command: str, default_branches: tuple[str, ...] = DEFAULT_B
     bad_cd = cd_after_action = False
     # never readable: a push in an `eval` / `sh -c` payload or in a quoted substitution, where nested quotes hide words
     readable_push = not _CODE_PAYLOAD_RE.search(command) and (
-        len(_PUSH_WORD.findall(command)) == len(_PUSH_WORD.findall(strip_text(raw_command, keep_substitutions=False))))
+        len(PUSH_WORD.findall(command)) == len(PUSH_WORD.findall(strip_text(raw_command, keep_substitutions=False))))
     mentions_governed = any(f in command for f in (AUTHORITY_FILE, *GOVERNING_FILES, *GOVERNING_TEXT_DIRS))
 
     api_actions, api_uncertain, api_details = _gh_api_calls(raw_command, default_branches)
@@ -736,12 +762,12 @@ def classify_command(command: str, default_branches: tuple[str, ...] = DEFAULT_B
         uncertain = True
         details.append("shell indirection around an authority-class word")
 
-    for segment in _SEGMENT_SPLIT.split(command):
+    for segment in _SEGMENT_SPLIT.split(_without_known_commits(command)):
         segment = _strip_grouping(segment)
         if not segment:
             continue
         tokens = _tokens(segment)
-        if _PUSH_WORD.search(segment) and not _is_readable_push(segment, tokens or [], default_branches):
+        if PUSH_WORD.search(segment) and not _is_readable_push(segment, tokens or [], default_branches):
             readable_push = False
         if tokens is None:
             if _AUTHORITY_WORDS.search(segment):

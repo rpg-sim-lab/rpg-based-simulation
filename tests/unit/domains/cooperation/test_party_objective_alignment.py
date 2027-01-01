@@ -5,9 +5,11 @@ Phase 7 unit tests for PartyObjectiveAlignmentService.
 """
 
 import pytest
+from src.core.models.social import CreatureCard
 from src.core.state import AuthoritativeState
 from src.core.builder import V2EntityBuilder
 from src.domains.cooperation.services import PartyObjectiveAlignmentService
+from tests.helpers.entities import with_social
 
 
 def test_member_aligns_with_trusted_leader_objective():
@@ -15,7 +17,7 @@ def test_member_aligns_with_trusted_leader_objective():
     member = (V2EntityBuilder(2).kind("HERO").location(1.0, 1.0).build())
     
     # Trusted leader
-    member.social.trust_history[1] = 0.8
+    member = with_social(member, cards=[CreatureCard(subject_id=1, trust=0.8)])
     
     # Active objective on leader
     object.__setattr__(lead.strategic, "current_objective_id", "obj_hunt_wolf")
@@ -32,8 +34,8 @@ def test_member_survival_need_overrides_leader_objective():
     lead = (V2EntityBuilder(1).kind("HERO").location(0.0, 0.0).build())
     # Low HP member
     member = (V2EntityBuilder(2).kind("HERO").location(1.0, 1.0).combat(hp=20, max_hp=100).build())
-    
-    member.social.trust_history[1] = 0.8
+
+    member = with_social(member, cards=[CreatureCard(subject_id=1, trust=0.8)])
     object.__setattr__(lead.strategic, "current_objective_id", "obj_hunt_wolf")
     
     state = AuthoritativeState(entities={1: lead, 2: member}, tick=1, seed=123)

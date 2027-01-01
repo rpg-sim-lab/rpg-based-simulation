@@ -5,8 +5,8 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.core.lodging_rules import is_lodged, outside_entity
-from src.core.movement_modes import MovementMode
-from src.core.navigation_purpose import walk_is_orphaned
+from src.core.movement_modes import Gait, MovementMode
+from src.core.navigation_purpose import haste_in_force, walk_is_orphaned
 from src.core.strategic import ContractKind, ContractStatus
 from src.core.updates import (
     EntityUpdate,
@@ -20,7 +20,7 @@ from src.engine.killed_this_tick import applied_this_tick, killed_this_tick, lef
 from src.engine.movement import MovementSystem, SlidingTick
 from src.engine.mover_checks import verify_mover
 from src.engine.policy import GovernorPolicy
-from src.engine.walking_clock import claim_order_key
+from src.engine.walking_clock import claim_order_key, gait_terms
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -280,7 +280,8 @@ class MovementPhase:
 
             mode = ent_upd.navigation.movement_mode_set if (ent_upd and ent_upd.navigation and ent_upd.navigation.movement_mode_set is not None) else entity.navigation.movement_mode
 
-            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, sliding=SlidingTick(quarry_of(entity, mode, state.entities, refined_entity_updates, dead_this_tick)))
+            sliding = SlidingTick(quarry_of(entity, mode, state.entities, refined_entity_updates, dead_this_tick), haste_in_force(entity, ent_upd))
+            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, sliding=sliding)
             for u_id, u_upd in move_updates.items():
                 existing = refined_entity_updates.get(u_id)
                 if existing is not None and existing.new_position is not None and u_upd.new_position is not None:
@@ -322,11 +323,11 @@ class MovementPhase:
         a_old, b_old = a.navigation.position, b.navigation.position
         a_swap = MovementPhase._build_position_swap_entity_update(
             entity=a, new_position=b_old, tick=state.tick,
-            step_ready_tick=MovementSystem._step_ready_tick(a, True, b_old, state.tick, state),
+            step_ready_tick=MovementSystem._step_ready_tick(a, b_old, state.tick, state),
         )
         b_swap = MovementPhase._build_position_swap_entity_update(
             entity=b, new_position=a_old, tick=state.tick,
-            step_ready_tick=MovementSystem._step_ready_tick(b, True, a_old, state.tick, state),
+            step_ready_tick=MovementSystem._step_ready_tick(b, a_old, state.tick, state),
         )
         return a_existing.merge(a_swap), b_existing.merge(b_swap)
 
@@ -479,7 +480,8 @@ class MovementPhase:
         # Movement no longer costs readiness -- see the matching note in
         # MovementSystem.resolve_move (src/engine/movement.py)
         # (TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE). Stamina (below) already
-        # covers movement fatigue.
+        # covers movement fatigue. Each body of a swap takes the time and the price of a walked tile.
+        price = gait_terms(entity, Gait.WALK).price
         return EntityUpdate(
             entity_id=entity.id,
             new_position=new_position,
@@ -493,10 +495,10 @@ class MovementPhase:
                 last_position_set=entity.navigation.position,
                 clear_path=True,
                 step_ready_tick_set=step_ready_tick,
-                step_stamina_paid=entity.stamina.MOVE_COST,
+                step_stamina_paid=price,
             ),
             stamina_update=StaminaUpdate(
-                current_delta=-entity.stamina.MOVE_COST,
+                current_delta=-price,
             ),
             property_updates={
                 "movement_resolution": "POSITION_SWAP",

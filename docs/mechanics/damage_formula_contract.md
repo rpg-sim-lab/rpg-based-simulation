@@ -24,7 +24,7 @@ Define the complete damage resolution law: from raw attack/defense stats, throug
 
 ## RPG Meaning
 
-Combat damage is not random — it is a deterministic function of attacker stats, defender stats, and environmental tactical factors. A stronger defender meaningfully reduces incoming damage (non-linearly), but can never completely negate it (minimum 1 damage). Wounds, durability loss, and kills all follow from this same resolved damage value.
+The damage of a blow is a deterministic function of attacker stats, defender stats, and environmental tactical factors. One keyed draw decides whether the blow only grazes, which leaves a share of that damage (Mechanics Bible 02). A stronger defender meaningfully reduces incoming damage (non-linearly), but can never completely negate it (minimum 1 damage). Wounds, durability loss, and kills all follow from this same resolved damage value.
 
 ---
 
@@ -43,7 +43,7 @@ Combat damage is not random — it is a deterministic function of attacker stats
 1. **Minimum damage:** resolved damage is always at least 1. The formula can never produce 0.
 2. **Integer truncation:** `int()` truncation applies to the damage, before the minimum clamp. It is the only cut: attack and defence go into the formula with their fractions.
 3. **Additive modifiers apply before multiplicative ones** in the execution order (within `_get_tactical_multipliers`).
-4. **Multiplicative modifiers can compound:** Shatter, Sleep Exhaustion, and Stamina Exhaustion multiply together.
+4. **Multiplicative modifiers can compound:** Shatter and Sleep Exhaustion multiply together. Stamina does not change a blow.
 5. **Wound requires survival:** wounds are only inflicted if `alive=True` after the hit (defender HP > 0).
 6. **Wound threshold is 25%:** `damage > defender.combat.max_hp * 0.25` (source-authoritative).
 
@@ -71,8 +71,6 @@ Combat damage is not random — it is a deterministic function of attacker stats
 |---|---|---|---|
 | Frozen/Shatter | multiplicative ATK | `× 1.50` | `any(s.kind == "frozen" for s in defender.combat.status_effects)` truthy |
 | Sleep Exhaustion | multiplicative ATK | `× 0.80` | `attacker.biological.sleep_debt > 80.0` |
-| Stamina Exhaustion | multiplicative ATK | `× exhaust_mult` | `StaminaService.get_exhaustion_multiplier(attacker.stamina) < 1.0` only |
-
 ### Step 2 — Fractional Armor Mitigation
 
 The two numbers that go in depend on the sort of the blow. A physical blow takes the attacker's stored attack (times a skill's power) and the defender's stored defence, as below. A magical blow takes the attacker's magic attack times the skill's power and the defender's magic defence (Mechanics Bible 01, derived combat stats); the multipliers and the formula are the same.
@@ -189,7 +187,8 @@ Damage resolution runs in the kernel's **Resolution** stage. `CombatResolutionSy
 |---|---|
 | Zero-defense defender | `dfn_eff = 0` → `damage = int(atk_eff * 1.0)` (full attack, no mitigation) |
 | Extremely high defense | damage → 1 (minimum clamp prevents 0) |
-| Shatter + Sleep Exhaustion + Stamina Exhaustion all active | All three multiply together: `atk_eff = base_atk * atk_mult_additive * 1.50 * 0.80 * exhaust_mult` |
+| Shatter + Sleep Exhaustion both active | Both multiply: `atk_eff = base_atk * atk_mult_additive * 1.50 * 0.80` |
+| Attacker out of breath | Strikes with its full attack; it is slower and uses no skills (ch02 section 8) |
 | Defender survives with exactly 1 HP | `alive=True`; wound infliction check still runs based on damage value |
 | Damage exactly equals 25% max HP | `damage > max_hp * 0.25` is strict greater-than; exactly 25% does **not** trigger a wound |
 | AoE hits attacker's ally | Faction check skips ally; ally takes no AoE damage |
@@ -244,7 +243,6 @@ Wound check: 45 > 80 * 0.25 = 20.0? Yes → wound inflicted
 | `src/engine/combat.py` | `CombatResolutionSystem` — primary damage formula |
 | `src/engine/combat.py:583` | `_get_wound_infliction()` — wound threshold (25%) |
 | `src/progression/combat_xp.py` | `kill_xp()` — the kill bonus |
-| `src/engine/rpg_depth.py` | `StaminaService.get_exhaustion_multiplier()` — stamina ATK modifier |
 | `src/progression/leveling.py` | `LevelingService.recalculate_combat_stats()` — broken equipment zero-out |
 
 ---
@@ -261,7 +259,7 @@ Wound check: 45 > 80 * 0.25 = 20.0? Yes → wound inflicted
 | COMB-024 `test_ranged_cover_bonus` | +0.30 DEF modifier |
 | COMB-122 `test_shatter_combo` | Shatter multiplicative ×1.50 |
 | COMB-074 `test_stamina_drain_on_attack` | Stamina consumed on attack |
-| COMB-075 `test_exhaustion_penalty_application` | Stamina exhaustion reduces ATK |
+| `tests/unit/engine/test_out_of_breath.py` | A tired body strikes with its full attack |
 | COMB-200 | Damage calculation math consistent with legacy rules |
 | Parity ledger `combat_movement.yaml` COMB-290 | Wound threshold divergence (chapter=40%, source=25%) |
 

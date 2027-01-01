@@ -210,6 +210,17 @@ class ReasonCode(str, Enum):
     ILLEGAL_ACTION = "ILLEGAL_ACTION"
     UNKNOWN = "unknown"
 
+class LevelUpReason(str, Enum):
+    """Why a body's level-up points went where they did. The one closed vocabulary of the wits columns (progression settings) and of ``GrowthReason``; its order breaks a tie."""
+    KIND = "kind"
+    TEMPERAMENT = "temperament"
+    TASTE = "taste"
+    FIGHTS = "fights"
+    FLIGHTS = "flights"
+    WOUNDS = "wounds"
+    CHANCE = "chance"
+
+
 @unique
 class Domain(IntEnum):
     """Scoping for deterministic RNG."""
@@ -222,6 +233,7 @@ class Domain(IntEnum):
     TACTICAL = 6
     ECONOMY = 7
     QUEST = 8
-    COMBAT = 9     # Reserved: Combat is deterministic-by-formula (no RNG), but domain exists for future use
+    COMBAT = 9     # The luck of a blow: whether it only grazes (src/engine/graze.py)
     LOOT = 10      # Loot table rolls (future)
     INIT = 11      # World initialization / entity placement
+    PROGRESSION = 12  # A level-up's taste and chance draws, at sub ids from 256 up; 0 to 255 are free (src/engine/level_up_choice.py)

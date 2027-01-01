@@ -34,6 +34,7 @@ def test_a_good_page_parses_without_errors() -> None:
 @pytest.mark.parametrize(("old", "new", "error"), [
     (f"#1093 {NEW} | planners", "1093 | planners", "is not `#<issue> <comment id>`"),
     ("2026-02-01", "Feb 1", "is not YYYY-MM-DD"),
+    (f"#1093 {NEW} | planners", f"other#1 {NEW} | planners", "is not `#<issue> <comment id>`"),
     ("| IN FORCE |", "| maybe |", "is not `IN FORCE`"),
     ("| planners approve runs ", "| ", "empty rule"),
     (f"SUPERSEDED BY #1093 {NEW}", "SUPERSEDED BY #1093 7999999999", "which is not a row"),
@@ -45,6 +46,31 @@ def test_a_bad_row_is_reported(old: str, new: str, error: str) -> None:
     assert PAGE.count(old) >= 1
     errors = sn.parse_rules(PAGE.replace(old, new, 1))[1]
     assert any(error in line for line in errors), errors
+
+
+PRIVATE = PAGE.replace(f"#1093 {NEW}", f"rpg-private#2 {NEW}")
+
+
+def test_a_row_may_cite_the_private_owner_log(repo: dict[str, Any]) -> None:
+    """The private log's ids work as a row id, a replacement and a flagged citation."""
+    rules, errors = sn.parse_rules(f"{PRIVATE}\n## Replaced rules\n\n- rpg-private#2 7000000011, #1093 7000000012 -> rpg-private#2 {NEW}\n")
+    assert errors == [] and [rule.superseded for rule in rules] == [True, False, True, True]
+    page = sn.Page(tuple(rules), None, None)
+    assert sn.note_flags(_note("2026-12-31", f"- ask first ({OLD})\n"), page, repo["root"]) == [
+        f"cites #715 {OLD}, SUPERSEDED BY rpg-private#2 {NEW}"]
+
+
+def test_fetch_looks_for_a_comment_in_the_repository_its_id_names(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[str] = []
+
+    def run(command: list[str], **_: Any) -> subprocess.CompletedProcess[str]:
+        asked.append(command[2])
+        issue = 2 if "rpg-private" in command[2] else 715
+        return subprocess.CompletedProcess(command, 0, f"https://api.github.com/x/issues/{issue}\n", "")
+
+    monkeypatch.setattr(sn.subprocess, "run", run)
+    assert sn._missing_comments(sn.parse_rules(PRIVATE)[0]) == []
+    assert asked == [f"repos/{{owner}}/{{repo}}/issues/comments/{OLD}", f"repos/{{owner}}/rpg-private/issues/comments/{NEW}"]
 
 
 def test_the_tracked_page_passes_the_format_check() -> None:

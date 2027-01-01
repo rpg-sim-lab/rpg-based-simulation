@@ -697,7 +697,8 @@ attack. `event_shapers.py`'s `CombatShaper` now selects the first real tactical-
 present in that trace (mechanics-bible table order: `HIGH_GROUND`, `FLANKING`, `SURROUNDED`,
 `COVER_REDUCTION`, `SHATTER`, `EXHAUSTION`, `STAMINA_EXHAUSTION`, `BOND_SYNERGY`) into
 `combat_damage`'s own payload. Confirmed real in live corpus runs (`STAMINA_EXHAUSTION`
-observed).
+observed). `STAMINA_EXHAUSTION` no longer exists: being out of breath slows a body and bars its skills
+instead of weakening its blows.
 
 **Real, confirmed finding (`TCK-20260808-COMBAT-PILLAR-OPPORTUNITY-ATTACK-CREDIT-GAP`, corrected
 by `TCK-20260809-COMBAT-KILL-LIFECYCLE-CREDIT-GAP-INVESTIGATION`):** `entity_killed` is emitted

@@ -167,6 +167,11 @@ def _tasks(state: Any) -> Iterable[Any]:
         yield (f"entity {e.id}", e.task)
 
 
+def _socials(state: Any) -> Iterable[Any]:
+    for e in (getattr(state, "entities", None) or {}).values():
+        yield (f"entity {e.id}", e.social)
+
+
 def _state_itself(state: Any) -> Iterable[Any]:
     yield ("state", state)
 
@@ -203,6 +208,7 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("giveup_records", _navigations, "giveup_records", fill=lambda state, owner: (), ruling="F2: a state that predates the give-up records held none", record="NavigationComponent"),
     FieldRule("service_refusals", _navigations, "service_refusals", fill=lambda state, owner: (), ruling="K2 fix B: a state that predates the typed service refusals held none", record="NavigationComponent"),
     FieldRule("home_fed_tick", _navigations, "home_fed_tick", fill=lambda state, owner: None, ruling="own land: a state that predates the fact never recorded a meal on a land; None counts from tick 0", record="NavigationComponent"),
+    FieldRule("haste", _navigations, "haste", fill=lambda state, owner: 0.0, ruling="TCK-20261228-RUNNING-COSTS-BREATH: a state that predates running had no walk worth running for; 0 is exactly that", record="NavigationComponent"),
     FieldRule("target_purpose", _navigations, "target_purpose", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-23, experience memory (#715 7091099713): a target that predates the purpose was chosen for none that is known; None is exactly that state", record="NavigationComponent"),
     FieldRule("target_gated", _navigations, "target_gated", fill=lambda state, owner: False, ruling="rpg-designer 2026-11-23, experience memory (#715 7091099713): a target that predates the latch flag was not recorded as gated; False is exactly that state", record="NavigationComponent"),
     FieldRule("arrived_this_attempt", _navigations, "arrived_this_attempt", fill=lambda state, owner: False, ruling="rpg-designer ruling 476631fe, owner #715 7130852946 and 7130979190: a state that predates the arrived-this-attempt flag did not record that the body had reached its target; False is exactly that state", record="NavigationComponent"),
@@ -263,6 +269,8 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("species", _fight_opponents, "species", fill=lambda state, owner: None, ruling="M1 item 2 plan v2 (design-fit F4): an opponent that predates the species copy teaches nothing", record="FightOpponent"),
     FieldRule("hits_since_fleeing", _fight_opponents, "hits_since_fleeing", fill=lambda state, owner: 0, ruling="TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER: a state that predates the held flight had counted no hit since one", record="FightOpponent"),
     FieldRule("moves", _fight_records, "moves", fill=lambda state, owner: (), ruling="M1 item 2 plan v2 (design-fit F4): a fight that predates the moves had made none", record="FightRecord"),
+    # No fill: the cards of an older checkpoint are built from its seven records while it is read (checkpoint_schema.CONVERTERS), so a file that brings neither form is refused.
+    FieldRule("cards", _socials, "cards", ruling="TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS: what a body holds about others cannot be derived from the rest of the state", record="SocialComponent"),
 ]
 
 

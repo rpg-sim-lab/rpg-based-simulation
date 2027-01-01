@@ -159,3 +159,42 @@ def test_the_closed_gaps_bring_no_prompt_for_ordinary_commands(command):
 def test_a_push_to_another_default_branch_name_still_asks():
     command = "S=$(git rev-parse HEAD); git push origin trunk"
     assert not classify("Bash", {"command": command}, ("main", "trunk")).readable_push
+
+
+SHA = "1a2b3c4d5e6f"
+
+
+@pytest.mark.parametrize("command", [
+    "cd /w/small-push; S=$(git rev-parse HEAD); echo $S", "S=$(git -C /w/small-push rev-parse HEAD); bash ci.sh small-push $S",
+    "S=$(git log -1); bash /w/push.sh $S; gh pr checks 5", "git -C /w/small-push push -u origin my-feature 2>&1 | tail -3",
+    "H=$(git rev-parse HEAD); git push -q origin $H:refs/heads/my-feature 2>&1 | tail -1",
+    "B=$(git branch --show-current); H=$(git rev-parse HEAD); git push origin $H:refs/heads/my-feature",
+    f'H={SHA}; echo $(git log -1); git push origin "$H:refs/heads/my-feature"',
+    "git commit -qm x\nH=$(git rev-parse HEAD); echo $H\ngit push origin ${H}:refs/heads/my-feature",
+])
+def test_a_push_in_a_name_and_a_push_of_a_known_commit_to_a_named_branch_do_not_ask(command):
+    """The owner's false questions of 2026-12-27 to 12-31 (rpg-private#2 8260018904)."""
+    assert not _asks(command)
+
+
+@pytest.mark.parametrize("command", [
+    "H=$(git rev-parse HEAD); git push origin $H:refs/heads/main", "H=$(git rev-parse HEAD); git push origin $H:main",
+    "H=$(git rev-parse HEAD); git push origin $H:refs/heads/$B", "H=$(git rev-parse HEAD); git push origin $H",
+    "S=$(git log -1); git push origin $H:refs/heads/my-feature", "H=; S=$(git log -1); git push origin $H:refs/heads/my-feature",
+    "H=$(git rev-parse HEAD); H=; git push origin $H:refs/heads/my-feature",
+    "H=$(git rev-parse HEAD | head -0); git push origin $H:refs/heads/my-feature",
+    "git push origin $H:refs/heads/my-feature; H=$(git rev-parse HEAD)",
+    "if false; then H=$(git rev-parse HEAD); fi; git push origin $H:refs/heads/my-feature",
+    "f() { H=$(git rev-parse HEAD); }; git push origin $H:refs/heads/my-feature",
+    "false && H=$(git rev-parse HEAD); git push origin $H:refs/heads/my-feature",
+    "H=$(git rev-parse HEAD); unset H; git push origin $H:refs/heads/my-feature",
+    "H=$(git rev-parse HEAD); read H; git push origin $H:refs/heads/my-feature",
+    "H=$(git rev-parse HEAD); cd /w/x; git push origin $H:refs/heads/my-feature",
+    "H=$(git rev-parse HEAD); git -C /w/x push origin $H:refs/heads/my-feature",
+    "H=$(git rev-parse HEAD); for H in '' a; do git push origin $H:refs/heads/my-feature; done",
+    "H=$(git rev-parse HEAD); git push origin $H:refs/heads/my-feature $X", "cd /w/small-push; S=$(git log -1); git push origin $B",
+    "cd /w/small-push; S=$(git log -1); gh pr merge 5", "S=$(git log -1); git-push origin main",
+    "S=$(git log -1); gh repo create x --push", "S=$(git log -1); bash resync.sh --push",
+])
+def test_a_push_whose_commit_or_branch_is_not_known_still_asks(command):
+    assert _asks(command)

@@ -22,7 +22,7 @@ from src.observability.extraction.combat import (
 # WOUND_INFLICTED (wound tracking) -- all real CombatUpdate.trace keys, none a "tactical modifier" in the mechanics-bible sense.
 _TACTICAL_MODIFIER_ORDER = (
     "HIGH_GROUND", "FLANKING", "SURROUNDED", "COVER_REDUCTION",
-    "SHATTER", "EXHAUSTION", "STAMINA_EXHAUSTION", "BOND_SYNERGY",
+    "SHATTER", "EXHAUSTION", "BOND_SYNERGY",
 )
 
 
@@ -76,6 +76,14 @@ def combat_entity_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
     }
 
 
+def _start_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
+    """The snapshot at a fight's start, with the two final stats the other events do not name: quickness (the readiness speed) and graze (the chance to be only grazed)."""
+    snapshot = combat_entity_snapshot(ent)
+    if ent is None or snapshot is None:
+        return None
+    return {**snapshot, "quickness": ent.combat.readiness_speed, "graze": ent.combat.evasion}
+
+
 def _damage_by_attacker(combat_upd: Any, eid: int) -> Dict[int, int]:
     """The damage each attacker's blows of this tick did to body ``eid``, in the order of their first blow."""
     damage: Dict[int, int] = {}
@@ -86,7 +94,8 @@ def _damage_by_attacker(combat_upd: Any, eid: int) -> Dict[int, int]:
 
 
 def _damage_events(combat_upd: Any, eid: int, damage_by_attacker: Dict[int, int], is_lethal: bool, tick: int) -> List[SimulationEvent]:
-    """One ``combat_damage`` row per attacker. The merged update keeps one attacker (the last hit's) and its trace, so that attacker's row carries the tactical modifier."""
+    """One ``combat_damage`` row per attacker. The merged update keeps one attacker (the last hit's) and its trace, so that attacker's row carries the tactical modifier.
+    ``grazed`` counts the attacker's blows that only grazed, left out when none."""
     modifier_row = combat_upd.attacker_id if combat_upd.attacker_id in damage_by_attacker else next(reversed(damage_by_attacker))
     tactical_modifier = _select_tactical_modifier(combat_upd.trace)
     events: List[SimulationEvent] = []
@@ -94,6 +103,9 @@ def _damage_events(combat_upd: Any, eid: int, damage_by_attacker: Dict[int, int]
         payload: Dict[str, Any] = {"attacker_id": hitter_id, "damage": int(damage), "is_lethal": is_lethal}
         if tactical_modifier is not None and hitter_id == modifier_row:
             payload["tactical_modifier"] = tactical_modifier
+        grazes = sum(b.grazed for b in combat_upd.fight_blows if b.defender_id == eid and b.attacker_id == hitter_id)
+        if grazes:
+            payload["grazed"] = grazes
         events.append(SimulationEvent(
             event_type="combat_damage", event_category="combat", tick=tick, entity_id=eid, severity="INFO",
             source_system="event_shapers", message="", payload=payload,
@@ -133,8 +145,8 @@ def hit_events(prior_state: AuthoritativeState, eid: int, combat_upd: Any, tick:
             severity="INFO", source_system="event_shapers", message="",
             payload={
                 "trigger_reason": "GOAL_ENGAGE",
-                "defender_snapshot": combat_entity_snapshot(prior_ent),
-                "attacker_snapshot": combat_entity_snapshot(prior_state.entities.get(attacker_id)),
+                "defender_snapshot": _start_snapshot(prior_ent),
+                "attacker_snapshot": _start_snapshot(prior_state.entities.get(attacker_id)),
             },
         ))
     if new_hp < prior_max_hp * _NEAR_DEATH_THRESHOLD <= prior_hp and alive:

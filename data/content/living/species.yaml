@@ -63,6 +63,8 @@
   power: "medium"
   wits: "small"
   walk_ticks: 1.0
+  # The wolf's trot is no faster than its walk: it never runs and pays only the walk.
+  run_factor: 1.0
   temperament: "steady"
   group_habit: "pack"
   home_range: "medium"
@@ -88,7 +90,7 @@
     strength: "low"
     agility: "medium_high"
     endurance: "low_medium"
-    intelligence: "medium_low"
+    intelligence: "low_medium"
     perception: "medium"
     instinct: "medium_high"
     willpower: "low_medium"
@@ -156,13 +158,13 @@
   natural_traits: ["humanoid", "tool_user", "large_body", "keeps_coin_and_trades", "person"]
   attribute_tendencies:
     strength: "high"
-    agility: "medium_low"
+    agility: "low_medium"
     endurance: "high"
-    intelligence: "medium_low"
+    intelligence: "low_medium"
     perception: "medium"
     instinct: "medium"
     willpower: "medium_high"
-    charisma: "medium_low"
+    charisma: "low_medium"
   compatible_roles: ["raider", "guard", "leader", "shaman"]
   camp_spawn_kind: "orc_warrior"
   power: "large"

@@ -7,10 +7,13 @@ import pytest
 
 from src.core.builder import V2EntityBuilder
 from src.core.items import ItemRegistry
-from src.core.movement_modes import MovementMode
+from src.core.movement_modes import Gait, MovementMode
 from src.core.state import AuthoritativeState, EquipSlot, ItemStack, StatusEffectState
+from src.core.updates import StateUpdate
 from src.engine import walking_clock
+from src.engine.apply import ApplyPath
 from src.engine.movement import MovementSystem
+from src.engine.starvation import STARVATION, recovery_scale
 from tests.helpers.entities import make_entity
 
 pytestmark = pytest.mark.domain("substrate")
@@ -29,6 +32,18 @@ def _body(kind: str, *, strength: int = 5, effects: tuple = (), items: tuple = (
 @pytest.mark.parametrize("kind, ticks", [("wolf", 1.0), ("human", 1.25), ("orc", 1.5), ("troll", 1.75), ("slime", 2.0), ("hero", 1.0)])
 def test_a_plain_tile_takes_the_kinds_ticks_and_a_body_of_no_species_one(kind, ticks):
     assert walking_clock.own_pace(_body(kind)) == walking_clock.step_ticks(_body(kind), 1.0) == ticks
+
+
+@pytest.mark.parametrize("kind, ticks", [("human", 1.25), ("wolf", 1.0), ("orc", 1.5)])
+def test_another_body_is_seen_at_its_kinds_pace(kind, ticks):
+    assert walking_clock.seen_pace(_body(kind)) == walking_clock.own_pace(_body(kind)) == ticks
+
+
+def test_neither_wounds_nor_a_load_show_in_the_seen_pace(monkeypatch):
+    hurt = _body("human", effects=(INJURED,))
+    monkeypatch.setattr(walking_clock, "carried_weight", lambda entity: walking_clock.carry_capacity(entity))
+    assert walking_clock.seen_pace(hurt) == 1.25
+    assert walking_clock.own_pace(hurt) == pytest.approx(1.25 * 1.4 * 1.4)  # load, then wounds
 
 
 def test_the_part_of_a_tick_a_road_saves_counts_for_a_slow_kind():
@@ -83,6 +98,37 @@ def _steps(kind: str, count: int) -> list:
         if len(stepped) == count:
             break
     return stepped
+
+
+@pytest.mark.parametrize("kind, ticks", [("human", 1.0), ("orc", 1.2), ("troll", 1.4), ("wolf", 1.0), ("dragonkin", 1.0)])
+def test_a_running_tile_takes_a_fifth_less_and_never_under_one_tick(kind, ticks):
+    assert walking_clock.step_ticks(_body(kind), 1.0, Gait.RUN) == pytest.approx(ticks)
+
+
+def test_a_full_load_slows_a_running_tile_as_it_slows_a_walked_one(monkeypatch):
+    body = _body("human")
+    monkeypatch.setattr(walking_clock, "carried_weight", lambda entity: walking_clock.carry_capacity(body))
+    assert walking_clock.step_ticks(body, 1.0, Gait.RUN) == pytest.approx(1.4)
+
+
+def test_a_gait_gives_its_time_and_its_price_together_and_the_wolf_row_names_its_own_factor():
+    assert walking_clock.gait_terms(_body("human"), Gait.WALK) == (1.0, 1.0)
+    assert walking_clock.gait_terms(_body("human"), Gait.RUN) == (0.8, 6.0)
+    assert walking_clock.gait_terms(_body("wolf"), Gait.RUN) == (1.0, 6.0)
+
+
+def test_walking_never_tires_a_body_that_is_weak_from_hunger():
+    """A tile every tick for 100 ticks, the slowest a weak body wins stamina back: the stamina does not fall."""
+    body = V2EntityBuilder(1).kind("wolf").location(0.0, 10.0).navigation(movement_mode=MovementMode.WANDER, target=(200.0, 10.0)).lifecycle(active=True).build()
+    body = replace(body, biological=replace(body.biological, hunger=STARVATION.weakened_line), stamina=replace(body.stamina, current=50.0))
+    assert recovery_scale(body.biological.hunger) < 1.0
+    state = AuthoritativeState(tick=1, seed=1, entities={1: body}, terrain={(x, 10): "plain" for x in range(0, 210)})
+    for tick in range(1, 101):
+        state = replace(state, tick=tick)
+        update = MovementSystem.resolve_move(state, state.entities[1], (200.0, 10.0), MovementMode.WANDER)
+        state = ApplyPath.apply_generation(state, StateUpdate(entity_updates=update))
+    assert state.entities[1].navigation.position[0] >= 90
+    assert state.entities[1].stamina.current >= 50.0
 
 
 def test_the_unused_part_of_a_tick_is_kept():

@@ -128,6 +128,7 @@ mechanisms:
     state: done
     implemented_by:
       - src/engine/combat.py::CombatResolutionSystem
+      - src/engine/graze.py::grazes
       - src/engine/blow_numbers.py::attack_of
       - src/engine/blow_numbers.py::defence_against
       - src/engine/killed_this_tick.py::killed_this_tick
@@ -212,7 +213,9 @@ mechanisms:
     implemented_by:
       - src/engine/tactical.py::TacticalDecisionSystem
       - src/engine/decision/flight_end.py::with_flight_ended
+      - src/engine/decision/flight_loss.py::flight_loss
       - src/engine/tactical_objective.py::pursue_objective
+      - src/engine/tactical_objective.py::step_aside_update
       - src/engine/decision/threat_reading.py::read_threats
       - src/engine/tactical_threat.py::hostile_acts_on
       - src/engine/tactical_threat.py::perceived_threats
@@ -569,6 +572,8 @@ mechanisms:
     implemented_by:
       - src/engine/rest_tile.py::rest_tile_for
       - src/engine/rest_tile.py::may_rest_at
+      - src/engine/rest_tile.py::on_a_door
+      - src/engine/rest_tile.py::tile_off_the_doors
       - src/engine/apply.py::ApplyPath::_compute_entity_changes
       - src/engine/biological_needs.py::need_rates
       - src/engine/starvation.py::hp_loss
@@ -988,7 +993,7 @@ mechanisms:
         Superseded (2026-09-16, TCK-20260916-MECHANISM-ORPHAN-STATE-BATCH-VERIFICATION): `gated`, because the only caller then was src/world/reproduction_humanoid.py behind ENABLE_REPRODUCTION_HUMANOID_PATH (default OFF); before that it was mis-registered `orphan`.
   - id: evolution
     layer: entity
-    summary: "Creatures earn experience from fights they survive and a kill bonus, and level up."
+    summary: "Creatures earn experience from fights they survive and a kill bonus, level up, and each places its new strength and vitality points by its own life."
     systems: [progression]
     depends_on: []
     state: partial

@@ -36,6 +36,10 @@ class SkillUnlockError(ValueError):
     """A level unlock names a skill no row declares."""
 
 
+class KindWordError(ValueError):
+    """The level-up choice reads a kind's word under a name no species row may use."""
+
+
 class ContentHotPathViolation(RuntimeError):
     """Raised when CatalogRepository.load_all() is called while a kernel tick is active.
 
@@ -92,7 +96,6 @@ from src.content.schema import (
     NavigationExperienceSettingsDefinition,
     OwnLandSettingsDefinition,
     PerceptionSettingsDefinition,
-    ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
     HazardSettingsDefinition,
     PowerSettingsDefinition,
@@ -117,10 +120,12 @@ from src.content.settings_schema import (
     check_skill_elements,
     BodyStateDefinition,
     CoinSettingsDefinition,
+    CreatureCardSettingsDefinition,
     CuriositySettingsDefinition,
     ErrandSettingsDefinition,
     GearSettingsDefinition,
     ItemSortWeightsDefinition,
+    ProgressionSettingsDefinition,
     WalkingSettingsDefinition,
     RecoverSettingsDefinition,
     SkillDefinition,
@@ -225,7 +230,8 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("strategy.curiosity_settings", "strategy/curiosity_settings.yaml", CuriositySettingsDefinition, "curiosity_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("strategy.gear_settings", "strategy/gear_settings.yaml", GearSettingsDefinition, "gear_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("strategy.strength_settings", "strategy/strength_settings.yaml", StrengthSettingsDefinition, "strength_settings", required=False),  # one record, in the catalog fingerprint
-    ContentFamilySpec("living.own_land", "living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
+    ContentFamilySpec("social.creature_card_settings", "social/creature_card_settings.yaml", CreatureCardSettingsDefinition, "creature_card_settings", required=False),  # one record, in the catalog fingerprint
+    ContentFamilySpec("living.own_land","living/own_land.yaml", OwnLandSettingsDefinition, "own_land_settings", required=False),  # one record, in the catalog fingerprint
     ContentFamilySpec("perception.perception_settings", "perception/perception_settings.yaml", PerceptionSettingsDefinition, "perception_settings", required=False),  # PERC 3a: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("progression.progression_settings", "progression/progression_settings.yaml", ProgressionSettingsDefinition, "progression_settings", required=False),  # levelling step 1: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("progression.attribute_uses", "progression/attribute_uses.yaml", AttributeUsesDefinition, "attribute_uses", required=False),  # what a point gives, one record of rows; in the catalog fingerprint
@@ -333,6 +339,17 @@ def check_species_declarations(repo: "CatalogRepository") -> None:
     check_hunt_targets(repo)
     check_skill_unlocks(repo)
     check_skill_elements(repo.skills, repo.elements)
+    check_kind_words(repo)
+
+
+def check_kind_words(repo: "CatalogRepository") -> None:
+    """A species row names its tendencies by the foundation attributes, so the level-up choice may read an open attribute under no other name."""
+    for settings in repo.progression_settings.values():
+        choice = settings.level_up_choice
+        for attribute in choice.open_attributes:
+            word = choice.kind_word.get(attribute, attribute)
+            if word not in repo.attributes:
+                raise KindWordError(f"the kind's word for {attribute!r} is read as {word!r}, which foundation/attributes.yaml does not declare")
 
 
 def check_skill_unlocks(repo: "CatalogRepository") -> None:
@@ -501,6 +518,7 @@ class CatalogRepository(ProfileLookups):
         self.curiosity_settings: Dict[str, CuriositySettingsDefinition] = {}
         self.gear_settings: Dict[str, GearSettingsDefinition] = {}
         self.strength_settings: Dict[str, StrengthSettingsDefinition] = {}
+        self.creature_card_settings: Dict[str, CreatureCardSettingsDefinition] = {}
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.attribute_uses: Dict[str, AttributeUsesDefinition] = {}
@@ -855,6 +873,7 @@ class CatalogRepository(ProfileLookups):
             "curiosity_settings": self.curiosity_settings,
             "gear_settings": self.gear_settings,
             "strength_settings": self.strength_settings,
+            "creature_card_settings": self.creature_card_settings,
             "perception_settings": self.perception_settings,
             "progression_settings": self.progression_settings,
             "attribute_uses": self.attribute_uses,

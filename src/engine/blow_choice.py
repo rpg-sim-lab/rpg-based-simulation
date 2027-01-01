@@ -10,6 +10,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from src.content.blow_settings import full_readiness
+from src.content.body_states import skills_barred
 from src.content.skills import SkillRow, active_skill
 from src.core.skills import SkillCategory
 from src.engine.blow_numbers import attack_of, defence_against
@@ -23,7 +25,6 @@ from src.engine.tile_distance import manhattan_tile_distance
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
-_FULL_READINESS = 100.0
 _FLOAT_SLACK = 1e-9  # repeated addition of the recovery per tick may leave the sum a hair under a whole number of ticks
 
 
@@ -61,7 +62,7 @@ def known_blows(entity: EntityState) -> list[Blow]:
 
 def _landing_tick(state: AuthoritativeState, entity: EntityState) -> float:
     """The tick the swing lands: this one when the body is ready, else when its readiness is back at the rate hunger and lost sleep leave it."""
-    missing = _FULL_READINESS - entity.combat.readiness
+    missing = full_readiness() - entity.combat.readiness
     if missing <= 0:
         return state.tick
     bio = entity.biological
@@ -70,13 +71,14 @@ def _landing_tick(state: AuthoritativeState, entity: EntityState) -> float:
 
 
 def blows_ready(blows: Sequence[Blow], state: AuthoritativeState, entity: EntityState, target: EntityState) -> list[Blow]:
-    """Those whose own reach holds the target, that the body can afford now, and that will have rested by the tick the swing lands."""
+    """Those whose own reach holds the target, that the body can afford now, and that will have rested by the tick the swing lands. A body whose state bars skills has its plain blow alone."""
     distance = manhattan_tile_distance(entity.navigation.position, target.navigation.position)
     lands = _landing_tick(state, entity)
+    barred = skills_barred(entity)
     return [
         blow for blow in blows
         if LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state, blow.reach))
-        and (blow.skill is None or (StaminaService.can_use_skill(entity.stamina, blow.skill.cost) and entity.identity.cooldowns.get(blow.skill.id, 0) <= lands))
+        and (blow.skill is None or (not barred and StaminaService.can_use_skill(entity.stamina, blow.skill.cost) and entity.identity.cooldowns.get(blow.skill.id, 0) <= lands))
     ]
 
 

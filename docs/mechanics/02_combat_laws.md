@@ -8,7 +8,7 @@ last_verified: 2026-09-01
 
 # Chapter 2: Combat Laws
 
-This chapter details the mathematical and logical sequence of combat resolution. The simulation follows a deterministic, non-random resolution for all primary attacks.
+This chapter details the mathematical and logical sequence of combat resolution. The simulation is deterministic: the same seed gives the same fight. A blow has one piece of seeded luck: it may only graze (section 1).
 
 ---
 
@@ -33,6 +33,19 @@ A skill blow is a blow: the same formula, the same minimum and the same tactical
 
 Limits: wounds and scars lower the stored Atk and Def only, so they do not weaken magic yet. No body has a weakness against an element.
 
+### A blow may only graze
+A blow that lands may only graze: it does a quarter of the damage. The share is taken before the one rounding, and a hit still does at least 1. Plain, skill, area and splash blows are all the same here.
+
+*   **Chance** (`CombatComponent.evasion`, the struck body's): 0.05, plus 0.01 for each point of agility above 5 (at most 0.35 from agility), plus gear `evasion_bonus`, passive skills of effect `evasion` (`swift_reflexes`, 0.05) and traits (`Quick`, 0.02), cut to 0 and 0.40. An average body is grazed 1 blow in 20, and 1 in 10 once it has learned `swift_reflexes` at level 5.
+*   **Never grazed**: a body that is asleep (a collapsed body is asleep), frozen, stunned or out of breath.
+*   **The draw** is keyed by seed, tick, attacker, defender and sort of blow. Two blows of one attacker in one tick are two draws. Nothing is stored.
+*   **No body foresees luck**: the choice of a blow and every estimate use the full damage. `last_hit_damage` and `last_hit_damages` keep the full blow, so a body just grazed does not take the enemy for weak.
+*   **The record** says `grazed` on the blow, on the damage event and on the review record's fight mark.
+
+The numbers and the list of conditions are the record of the numbers of a blow; the code knows each condition by name, and an unknown name stops the load.
+
+Limits: the older damage event path, which builds events without blows, shows no grazes. The `evasion_flat` of `fleet_foot` and the weather's evasion factors are read by nothing. A save made before keeps its first chance, a little under 0.05, until the body is built anew from content.
+
 ---
 
 ## 2. Tactical Modifiers
@@ -46,7 +59,7 @@ Before damage is calculated, the base `Atk` and `Def` values are modified by the
 | **Cover** | `+0.30` Def | The tile next to the target on the attacker's side (an obstacle between a non-adjacent attacker and the target; on an exact diagonal, the tile on the vertical axis) is a terrain declared `gives_cover` in content (forest, mountain, ruin, cave). |
 | **Shatter** | `x1.50` Atk | Target is currently in the `Frozen` state. |
 | **Exhaustion** | `x0.80` Atk | Attacker's `Sleep Debt` is greater than 80. |
-| **Bond Synergy** | `+0.10` Atk | Adjacent ally has >0.5 Familiarity with the attacker. An ally is a living body of the attacker's party or side, never the target or one the attacker fights now (its own target, or a recent hit either way). |
+| **Bond Synergy** | `+0.10` Atk | The attacker knows an adjacent ally with >0.5 familiarity (the card about it, 07 §2). An ally is a living body of the attacker's party or side, never the target or one the attacker fights now (its own target, or a recent hit either way). |
 
 *Terrain declares both flags (owner/designer application of D33/D56/D72, divergence 2.129).* `gives_cover` and `high_ground` are required fields of each terrain in `data/content/world/terrain.yaml`; a terrain that omits either fails to load, and code names no terrain. Before this change the two checks named upper-case `WALL`, `FOREST`, `MOUNTAIN` and `HILL`, so on the lower-case catalog ids neither modifier ever fired (this table described behavior that did not run). The modifier sizes are unchanged.
 
@@ -78,7 +91,7 @@ No role is exempt from death. When combat takes a defender to 0 HP the outcome i
 A death of old age is a death like any other: on the tick the body reaches its maximum age the lifecycle ends its life (0 HP, not alive, `death_record` `OLD_AGE`) and it leaves a corpse with its meat and whatever no heir took. No hit is involved, so there is no damage, kill reward, grudge, danger report or violent effect on the region.
 
 ### A Kill Is Final Within The Tick
-Within one actions pass, actors resolve in ascending id order against a sliding state. A kill resolved earlier in the pass is kept even if the victim has an action of its own queued that tick: the victim takes no turn, its queued action ends, and nothing is recorded as rejected, because nothing was refused. The hp, death, last hit and reward already merged for it stay (`intentional_divergences.md` §2.230, `TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK`). A living body's action that is refused is still recorded, also when the reason is that its target died earlier in the pass, and it changes only that body's task. Who strikes first (lowest id) is not changed by this rule.
+Within one actions pass, actors resolve one after the other against a sliding state: in ascending id order, with the blows changing places among themselves by what is left over of readiness (section 7). A kill resolved earlier in the pass is kept even if the victim has an action of its own queued that tick: the victim takes no turn, its queued action ends, and nothing is recorded as rejected, because nothing was refused. The hp, death, last hit and reward already merged for it stay (`intentional_divergences.md` §2.230, `TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK`). A living body's action that is refused is still recorded, also when the reason is that its target died earlier in the pass, and it changes only that body's task. Who strikes first is not changed by this rule.
 
 A body whose death is resolved in a tick takes no further action in that tick, and nothing that presumes it alive is applied to it afterwards: no move, no attack, no second death and no second kill reward. Effects that presume it dead (death record, corpse, decay, loot, transfer of what it held) apply as usual. Four phases enforce this today. In the actions pass such a body takes no turn. In interaction enforcement its harvest or looting ends with nothing gained. Paid information gives it no lead. In the movement phase a body whose update already merged for this tick leaves it dead takes no move, so its killer is paid the kill reward once (`intentional_divergences.md` §2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). Phases that still read the tick-start liveness are not covered: a body killed this tick can still trade tiles with a neighbour, get a guild quest written, hold its tile until the next tick (§2.231), and be healed by the town, which leaves it dead with health left (`TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT`).
 
@@ -199,25 +212,31 @@ perceive it. When there is no attack target, a posture and posture target stored
 
 *   **Consumption**: A successful attack resets readiness by **-100.0** (a full reset). Movement
     does **not** cost readiness (`TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE`) — it
-    costs `stamina` instead (`StaminaComponent.MOVE_COST`, a flat per-move cost, separately
+    costs `stamina` instead (a price a tile by gait, section 8, separately
     regenerated by `StaminaService.tick_regen()`). Readiness is a pure attack-eligibility/cooldown
     gate: a step does not even ask how full the bar is. Movement previously also drained it, meaning any
     entity that had to travel to reach a hostile arrived readiness-depleted even with passive
     regeneration active — real corpus re-verification showed this capped the real attack-legal
     rate at ~1.3% even after the fixes below. Removing the double-cost raised it to a real,
     measured 28.5-36.6% on the same live worlds (`dungeon_crawl`/`urban_political`).
+*   **What is left over counts**: below 100 a body gains its whole amount and is not cut at 100; at 100 or
+    more it gains nothing, so the tick of a blow brings nothing. A blow takes 100. What is left over is always
+    less than one tick's gain, so nobody saves up a second blow. A paid bed fills at most to 100 and takes nothing
+    from what is left over; when a cost and a bonus arrive in one tick the cost is taken first. Pages show at most 100.
+*   **Order of blows in one tick**: among the blows of one tick, the attacker with more left over goes first, then
+    the lower id. Only blows change places; eating, resting, selling and working stay in id order.
+*   **Engaged hold**: the hold is at least the longest interval between two blows of one body, 21 ticks.
 *   **Passive Regeneration**: Every tick, an entity below 100.0 readiness regenerates by its own
-    `readiness_speed` stat (`CombatComponent.readiness_speed`), capped at 100.0. This closes a gap
+    `readiness_speed` stat (`CombatComponent.readiness_speed`). This closes a gap
     between the documented kernel contract (`docs/engine/contracts/minimal_kernel.md` §5,
     "Readiness Accumulation") and the source: prior to
     `TCK-20260809-COMBAT-ATTACK-LEGALITY-ALWAYS-FALSE-INVESTIGATION`, no passive regeneration
     existed anywhere in the pipeline — readiness only ever decreased, and the only restoration
     path was a narrow town-specific REST action (+10.0, `src/engine/town_resolution.py`).
-    `readiness_speed` is derived from `agility` in `LevelingService.recalculate_combat_stats()`:
-    `readiness_speed = max(1.0, 10.0 + (agility - 5) * 1.0)`. **10.0/tick is the value at
-    reference/baseline agility (`5`), not a universal flat default** — higher agility regenerates
-    readiness faster, lower agility slower, floored at 1.0/tick to prevent the gate from ever
-    locking permanently (`TCK-20260831-READINESS-SPEED-FORMULA`, `COMB-318`).
+    **Quickness**: `readiness_speed = 10 x min(2, 1 + p / (p + 49))`, p the points of agility above 5. No body
+    gains less than 10 a tick from low agility. Agility 15 gives 11.7. The limit of 2 is on everything that
+    quickens together. The same function derives it for a body that is compiled, spawned, born or rebuilt
+    (`COMB-318`).
 *   **Friendly-Fire Law (permission is symmetric, CONFLICT-03)**: whether one party may attack another is a fact about the
     pair and holds in both directions (`LegalityServiceV2._attack_permitted`, `src/engine/legality.py`); an attack the pair does
     not permit is illegal (`ReasonCode.FRIENDLY_FIRE_ILLEGAL`). Permission follows *declared* hostility and missing data declares
@@ -360,7 +379,7 @@ are a later change (M1). The numbers `terrain.yaml` declared before D72 were rea
 are replaced by the ruled values above.
 
 **The walking clock (divergence 2.336).** One number says how long a tile takes a body:
-`max(tile cost x kind, 1.0) x load x wounds`. With neither load nor a slowing state it is `tile cost x kind`
+`max(tile cost x kind x gait, 1.0) x load x wounds`, where gait is 1 for a walked tile. With neither load nor a slowing state a walked tile is `tile cost x kind`
 as it stands, so the part of a tick a road saves counts, up to the one step a tick movement allows. The
 numbers are content.
 
@@ -387,7 +406,19 @@ waited since its last step ahead (at most 5; a step back or a push aside leaves 
 region, last position and the back-and-forth count as they were, gives the step's own stamina back and adds one tick of
 waiting.
 
-Running, and weather as a factor of the walking clock, do not exist.
+Weather is not a factor of the walking clock.
+
+**Running (divergence 2.337).** A run tile takes a fifth less time than a walked one (gait 0.8, never under one tick) and costs 6 stamina where a walked
+tile costs 1. A species may name its own run factor: the wolf's is 1.0, so its trot costs no breath and is no faster. Whether to run is weighed at every
+tile. A walk carries what it is worth: the bid of a flight that won, or of a strike that won while the quarry chased moved lately and is not coming closer
+(as the danger reading sees it, within its four tiles; farther off, a moving quarry always counts as leaving).
+Every other walk is worth 0 and is walked. A body runs the tile when that worth times the share of time saved is more than 15 times the share of its
+stamina it has spent once the tile is paid, and it is neither out of breath nor short of the price. A road saves nothing, because walking there already
+takes the least a step can take.
+
+**Out of breath.** A body whose stamina drops below 10 holds the state `out_of_breath` until it is back at 30 or more, or it dies. It takes 1.4 times as
+long a step, cannot run, and is offered and may use no skill. Its blows are not weaker. The numbers are in `data/content/combat/body_states.yaml`, and the
+lines are points of stamina, so a larger largest stamina does not move them.
 
 **A badly hurt body is slower (TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS).** A body whose health share (`hp / max_hp`) drops strictly below 0.70 holds the state `injured`, a status
 effect, until the share is 0.80 or more, or it dies. It is entered and left where health is committed (hits, hazard and starving losses, natural healing, the rise a level-up gives, a change of `max_hp`) and

@@ -99,8 +99,8 @@ def test_derive_from_bond_updates_ignores_zero_delta_updates():
     state = AuthoritativeState(tick=100, seed=42, entities={1: e1, 2: e2})
 
     update = StateUpdate(entity_updates={
-        1: EntityUpdate(entity_id=1, social=SocialUpdate(bond_updates=[
-            SocialBondUpdate(target_id=2, sentiment_delta=0.0, familiarity_delta=0.0, last_interaction_tick_set=100),
+        1: EntityUpdate(entity_id=1, social=SocialUpdate(tick_set=100, bond_updates=[
+            SocialBondUpdate(target_id=2, sentiment_delta=0.0, familiarity_delta=0.0),
         ])),
     })
 

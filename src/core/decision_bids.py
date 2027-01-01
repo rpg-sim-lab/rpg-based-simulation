@@ -29,7 +29,8 @@ class BidRules:
     caution_base: float
     caution_safety_weight: float
     dread_caution_max: float
-    flight_chance_lost_per_hit: float
+    flight_way_tiles: float
+    flight_blow_share: float
     resolve_bravery_base: float
     resolve_bravery_weight: float
     resolve_stamina_base: float
@@ -71,13 +72,13 @@ class ThreatInput:
 
 @dataclass(frozen=True, slots=True)
 class BodyInputs:
-    """The deciding body. ``safety`` and ``dread`` are 0..1; ``counted_hits`` are hits since it first fled, from living opponents."""
+    """The deciding body. ``safety`` and ``dread`` are 0..1; ``flight_loss`` is the health a flight is expected to cost, as a multiple of the health left."""
 
     bravery: float
     stamina_share: float
     safety: float
     dread: float = 0.0
-    counted_hits: int = 0
+    flight_loss: float = 0.0
     way_out: bool = True
 
 
@@ -94,6 +95,17 @@ class StrikeInputs:
     grudge: float = 0.0
     taken_share: float = 0.0
     one_blow_from_death: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Chase:
+    """One flight from one pursuer. Paces are ticks a tile, so the smaller is the faster; ``gap`` is the tiles the foe is short of its reach and ``inside``
+    the tiles the body stands inside it."""
+
+    own_pace: float
+    foe_pace: float
+    gap: float = 0.0
+    inside: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,6 +159,25 @@ def _harm_step(band_gap: int, rules: BidRules) -> float:
     return rules.harm_two_stronger
 
 
+def expected_blow_share(band_gap: int, rules: BidRules) -> float:
+    """The share of its largest health a body expects one blow of a foe to take, by the bands alone."""
+    return rules.flight_blow_share * _harm_step(band_gap, rules)
+
+
+def blows_on_the_way(chase: Chase, interval: int, rules: BidRules) -> int:
+    """The blows the pursuer of ``chase`` lands, ``interval`` ticks apart, while the body gets ``flight_way_tiles`` away. They count only once the foe has
+    caught up: a faster foe from when it has closed the gap, an equal one only when there is no gap, a slower one only until the body has drawn out of reach."""
+    own_pace, foe_pace, gap = chase.own_pace, chase.foe_pace, chase.gap
+    way = rules.flight_way_tiles * own_pace
+    if foe_pace < own_pace:
+        return max(0, int((way - gap * own_pace * foe_pace / (own_pace - foe_pace)) // interval))
+    if gap > 0:
+        return 0
+    if foe_pace > own_pace:
+        way = min(way, (1 + chase.inside) * own_pace * foe_pace / (foe_pace - own_pace))
+    return int(way // interval)
+
+
 def _win_chance(strike: StrikeInputs, rules: BidRules) -> float:
     if strike.one_blow_from_death:
         return rules.win_two_weaker
@@ -194,11 +225,9 @@ def _grudge_term(strike: StrikeInputs, rules: BidRules) -> float:
 
 def answer_bids(danger_value: float, body: BodyInputs, strike: Optional[StrikeInputs], rules: BidRules) -> AnswerBids:
     """Flee and strike answer the same danger: the larger weight bids all of it, the other its share. A chosen fight's motive (times the chance to win,
-    at most 1) and a grudge add to the strike bid. Hits lower the chance to get away only while a strike is possible."""
-    hits = 0 if strike is None else body.counted_hits
-    chance = max(0.0, 1.0 - rules.flight_chance_lost_per_hit * hits)
-    if not body.way_out:
-        chance = 0.0
+    at most 1) and a grudge add to the strike bid. The chance to get away is the health left against that plus the loss a flight is expected to cost,
+    so it is 0 only with no way out."""
+    chance = 1.0 / (1.0 + body.flight_loss) if body.way_out else 0.0
     flee_weight = _caution(body.safety, body.dread, rules) * chance
     win = 0.0 if strike is None else _win_chance(strike, rules)
     strike_weight = 0.0 if strike is None else _resolve(body.bravery, body.stamina_share, rules) * win
@@ -260,7 +289,7 @@ def choose(proposals: Sequence[Proposal], held: Optional[HeldIntent], rules: Bid
 
 def broken_checks(rules: BidRules) -> Tuple[str, ...]:
     """The names of the design's checks that ``rules`` break (empty when the numbers are usable). Every term is linear in each property, so the
-    extremes are at bravery, stamina and safety 0 and 1."""
+    extremes are at bravery, stamina and safety 0 and 1. The checks are asked for a foe the body can outrun (chance to get away 1)."""
     unit = (0.0, 1.0)
     resolves = [_resolve(b, s, rules) for b in unit for s in unit]
     cautions = [_caution(x, d, rules) for x in unit for d in unit]

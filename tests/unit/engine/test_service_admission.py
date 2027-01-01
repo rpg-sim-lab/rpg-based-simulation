@@ -115,7 +115,7 @@ def test_the_resolved_transfer_is_per_law_refused_with_nothing_or_served_with_de
         if action == "EAT":
             assert res.biological is not None and res.biological.hunger_delta < 0
         else:
-            assert res.readiness_delta > 0
+            assert res.readiness_bonus > 0
 
 
 def test_a_diet_without_prepared_food_is_not_admitted_to_the_meal_whatever_it_holds():

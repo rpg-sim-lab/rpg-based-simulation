@@ -1,14 +1,19 @@
 from __future__ import annotations
+
 import math
-from typing import Dict, Any, Optional, Set
-from src.core.state import CombatComponent, AttributeComponent, EquipmentComponent, IdentityComponent
-from src.core.updates import IdentityUpdate
-from src.core.enums import EntityRole
-from src.core.combat_constants import DEFAULT_READINESS_SPEED
+from typing import Any, Dict, Optional, Set
+
 from src.content.attribute_uses import attribute_uses
+from src.content.blow_settings import graze_chance, readiness_gain
 from src.content.progression_settings import ProgressionSettings, progression_settings
-from src.content.skills import skill_row
-from src.core.skills import SkillEffect
+from src.core.enums import EntityRole
+from src.core.state import (
+    AttributeComponent,
+    CombatComponent,
+    EquipmentComponent,
+    IdentityComponent,
+)
+from src.core.updates import IdentityUpdate
 
 
 def _settings(settings: Optional[ProgressionSettings]) -> ProgressionSettings:
@@ -53,7 +58,7 @@ class LevelingService:
         base_hp: int = 100,
         base_atk: float = 10.0,
         base_def: float = 5.0,
-        base_evasion: float = 0.05,
+        base_evasion: Optional[float] = None,
         permanent_max_hp_bonus: int = 0, base_range: int = 1
     ) -> Dict[str, Any]:
         """
@@ -62,20 +67,19 @@ class LevelingService:
         HP: base_hp + attribute term + gear_hp + permanent_max_hp_bonus
         ATK: base_atk + attribute term + gear_atk
         DEF: base_def + attribute term + gear_def
-        Evasion: base_evasion + attribute term + gear_evasion + skill_passive
+        Evasion: the chance to be only grazed, src.content.blow_settings.graze_chance from base_evasion (default: the data's first chance), attributes, gear, passive skills and traits
         The attribute terms are the rows of data/content/progression/attribute_uses.yaml.
         """
-        from src.core.items import ItemRegistry
-        from src.core.state import EquipSlot
-        
         # 1. Base from Attributes
         from src.core.derived_stats import attribute_stat_terms, without_float_noise
-        hp_term, atk_term, def_term, evasion_term = attribute_stat_terms(attributes, attribute_uses())
+        from src.core.items import ItemRegistry
+        from src.core.state import EquipSlot
+        hp_term, atk_term, def_term, _ = attribute_stat_terms(attributes, attribute_uses())
         max_hp = base_hp + hp_term + permanent_max_hp_bonus
         atk = base_atk + atk_term
         def_stat = base_def + def_term
-        evasion = base_evasion + evasion_term
-        readiness_speed = max(1.0, DEFAULT_READINESS_SPEED + (attributes.agility - 5) * 1.0)
+        evasion = graze_chance(attributes, equipment, learned_skills, traits, first=base_evasion)
+        readiness_speed = readiness_gain(attributes)
         atk_range = base_range  # the body's own reach; a worn, unbroken weapon replaces it below
         
         # 2. Add Equipment Bonuses
@@ -94,27 +98,19 @@ class LevelingService:
                     atk += defn.properties.get("atk_bonus", 0)
                     def_stat += defn.properties.get("def_bonus", 0)
                     max_hp += defn.properties.get("hp_bonus", 0)
-                    evasion += defn.properties.get("evasion_bonus", 0.0)
                     
                     # Main hand range overrides base range if it's a weapon
                     if slot == EquipSlot.MAIN_HAND and "range" in defn.properties:
                         atk_range = defn.properties["range"]
 
-        # 3. Add Passive Skill Bonuses
+        # 3. Passive skills add to the chance to be only grazed, inside graze_chance above.
         # VERIFIED v2: passive_skill_bonus_application
-        if learned_skills:
-            for skill_id in sorted(learned_skills):  # sorted: several rows may add, and a set's order must not decide a sum
-                skill = skill_row(skill_id)
-                if skill is not None and skill.effect is SkillEffect.EVASION:
-                    evasion += skill.power
-        
+
         # 3.1. Add Trait Bonuses (Task 6.3)
         if traits:
             # Simple mapping for now
             if "Tough" in traits:
                 max_hp += 20
-            if "Quick" in traits:
-                evasion += 0.02
             if "Strong" in traits:
                 atk += 3
         

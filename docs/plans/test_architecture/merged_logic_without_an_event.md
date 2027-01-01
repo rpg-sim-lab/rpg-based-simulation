@@ -70,7 +70,7 @@ Source: the 125 commits on main that changed game code in that time, sorted from
 |---|---|---|---|
 | A territorial body moves its home to where it last ate | #1408 | `world_emergence_event` | NARRATIVE, as any world event |
 | Deep land kills over hours, not on contact | #1304 | `hazard_drain_applied` | WORLD, SURVIVAL |
-| Every level-up splits points by bravery | #1316 | `level_up`; the split is not read | PROGRESSION |
+| A body places its level-up points by its kind, temperament, taste and life | #1316, amended by divergence 2.326 | `level_up`; the split and its reasons are not read | PROGRESSION |
 
 ## Limits of this list
 

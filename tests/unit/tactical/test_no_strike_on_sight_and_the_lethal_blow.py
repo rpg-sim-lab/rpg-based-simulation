@@ -96,8 +96,9 @@ def test_the_scene_is_the_pinned_one():
 def test_row_1_one_blow_from_death_a_body_with_a_way_out_flees_the_weaker_attacker(hunter_at, style):
     winner, bids, _ = _compared(*_scene(hp=5, damage=17, style=style, hunter_at=hunter_at))
     assert winner == "FLEE"
-    # STRIKE is its share of the danger, strike weight over caution: the merchant now carries its row's profile ids, so safety 0.9 raises caution 0.8 to 1.16.
-    assert (bids["FLEE"], bids["STRIKE"]) == (pytest.approx(180.0), pytest.approx(15.98, abs=0.5))
+    # STRIKE is its share of the danger, strike weight over flight weight: the merchant carries its row's profile ids, so safety 0.9 raises caution 0.8 to 1.16,
+    # and two blows of 9 on the way against 5 health leave a chance of 5 / 23.
+    assert (bids["FLEE"], bids["STRIKE"]) == (pytest.approx(180.0), pytest.approx(73.5, abs=0.5))
 
 
 def test_a_hit_merchant_strikes_back_at_the_wild_attacker_that_just_hit_it():
@@ -128,14 +129,10 @@ def test_row_4_a_second_weaker_attacker_is_not_struck_either():
     assert winner == "FLEE"
 
 
-@pytest.mark.parametrize("hits, expected", [(4, "FLEE"), (5, "STRIKE")])
-def test_row_5_it_turns_once_the_counted_hits_leave_no_chance_to_get_away(hits, expected):
-    state, m = _scene(hp=5, damage=17, style=2)
-    level = m.identity.evolution_level
-    record = FightRecord((FightOpponent(HUNTER, level, None, hits_since_fleeing=hits),), started_tick=state.tick, last_blow_tick=state.tick, own_level=level, own_band=None)
-    m = replace(m, combat=replace(m.combat, fight_record=record))
-    _put(state, m)
-    winner, _, _ = _compared(state, m)
+@pytest.mark.parametrize("hp, expected", [(5, "FLEE"), (1, "STRIKE")])
+def test_row_5_it_turns_once_the_way_costs_many_times_the_health_left(hp, expected):
+    """Two blows of 9 (0.2 x 0.15 of 300) against the health left: at 1 health the flight weighs under the strike."""
+    winner, _, _ = _compared(*_scene(hp=hp, damage=17, style=2))
     assert winner == expected
 
 

@@ -446,7 +446,7 @@ provides it.
           "properties": {
             "replay_ok": {"type": ["boolean", "null"]},
             "final_state_hash": {"type": ["string", "null"]},
-            "hash_scheme": {"enum": ["flat-sha256-v1", "flat-sha256-v2", "flat-sha256-v3", "flat-sha256-v4", "flat-sha256-v5", "flat-sha256-v6", null]}
+            "hash_scheme": {"enum": ["flat-sha256-v1", "flat-sha256-v2", "flat-sha256-v3", "flat-sha256-v4", "flat-sha256-v5", "flat-sha256-v6", "flat-sha256-v7", null]}
           }
         },
         "phases": {"type": "object", "additionalProperties": {"type": "object"}},

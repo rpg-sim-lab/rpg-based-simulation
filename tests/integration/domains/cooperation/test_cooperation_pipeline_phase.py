@@ -8,6 +8,8 @@ import pytest
 from dataclasses import replace
 from src.core.state import AuthoritativeState, GroupRecord
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
+from tests.helpers.entities import with_social
 from src.core.strategic import RiskLevel, ProjectState, ProjectKind, ObjectiveState, ObjectiveKind
 from src.core.updates import StateUpdate
 from src.domains.cooperation.phase import CooperationPhase
@@ -70,7 +72,7 @@ def test_cooperation_phase_no_immediate_reoffer_after_expiry_tick():
     object.__setattr__(a.strategic, "current_project_id", "proj_wolf")
     object.__setattr__(a.strategic, "current_objective_id", "obj_wolf")
 
-    a.social.trust_history[2] = 0.8
+    a = with_social(a, cards=[CreatureCard(subject_id=2, trust=0.8)])
 
     expired_offer = ContractService.create_recruitment_contract(
         "cnt_recruit_1_2_90",

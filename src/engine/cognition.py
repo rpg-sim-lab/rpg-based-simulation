@@ -3,6 +3,7 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, List, Dict
+from src.core.creature_cards import card_of
 from src.engine.perceived_neighbours import noticing_context_for
 from src.content_semantics.faction import are_entities_allied, are_entities_hostile
 from src.engine.region_trauma import HAZARD_GROWTH_TRAUMA_THRESHOLD
@@ -64,8 +65,8 @@ class AppraisalSystem:
         # 0.5 Social Context (Pillar 4.1 Nemesis System)
         if social_context:
             for neighbor in neighbors:
-                is_nemesis = neighbor.id in social_context.nemesis_ids
-                grudge = social_context.grudge_history.get(neighbor.id, 0.0)
+                card = card_of(social_context, neighbor.id)
+                is_nemesis, grudge = card.sworn_enemy, card.grudge
                 if is_nemesis or grudge > 0.5:
                     # Nemesis detected!
                     mult = 2.0 if is_nemesis else 1.0

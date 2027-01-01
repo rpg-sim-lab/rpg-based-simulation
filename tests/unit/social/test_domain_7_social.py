@@ -4,9 +4,11 @@ import pytest
 from dataclasses import replace
 from src.core.state import (
     AuthoritativeState, EntityState, IdentityComponent, CombatComponent,
-    SocialComponent, SocialBond, TaskComponent, NavigationComponent,
+    SocialComponent, TaskComponent, NavigationComponent,
     GroupRecord, StrategicComponent
 )
+from src.core.models.social import CreatureCard
+from tests.helpers.entities import with_social
 from src.core.strategic import ContractState, ContractKind, ContractStatus, ProjectState, DirectiveState, ProjectStatus
 from src.core.updates import StateUpdate, EntityUpdate, SocialUpdate
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
@@ -55,8 +57,8 @@ def test_appraisal_traits():
     assert status == ContractStatus.ACCEPTED
 
     # 3. LOYAL trait with high trust
-    c_loyal = replace(c_neutral, identity=replace(c_neutral.identity, traits={"LOYAL"}),
-                      social=replace(c_neutral.social, bonds={10: SocialBond(target_id=10, sentiment=0.5)})) # trust = 0.75
+    c_loyal = with_social(replace(c_neutral, identity=replace(c_neutral.identity, traits={"LOYAL"})),
+                          cards=[CreatureCard(subject_id=10, feeling=0.5)]) # trust = 0.75
     contract_low = replace(contract, terms={"daily_pay": 5}) # Low pay
     status, reason, _ = SocialAppraisalSystem.appraise_contract(c_loyal, contract_low, state)
     assert status == ContractStatus.ACCEPTED # Accepted due to loyalty bonus
@@ -65,7 +67,7 @@ def test_social_fatigue():
     candidate = (V2EntityBuilder(1)
         .kind("human")
         .location(0, 0)
-        .social(rejection_count={10: 3})
+        .social(cards=[CreatureCard(subject_id=10, refusals=3)])
         .combat(readiness=100.0)
         .build()
     )
@@ -117,7 +119,7 @@ def test_tactical_trust_obedience():
         .kind("human")
         .location(1, 1)
         .identity(faction=Faction.HERO_GUILD)
-        .social(bonds={10: SocialBond(target_id=10, sentiment=-1.0)})
+        .social(cards=[CreatureCard(subject_id=10, feeling=-1.0)])
         .combat(readiness=100.0, tactical_role="VANGUARD")
         .build()
     )

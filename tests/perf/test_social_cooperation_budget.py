@@ -9,6 +9,8 @@ import time
 import pytest
 from src.core.state import AuthoritativeState
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
+from tests.helpers.entities import with_social
 from src.core.strategic import RiskLevel, ProjectState, ProjectKind, ObjectiveState, ObjectiveKind
 from src.core.updates import StateUpdate
 from src.domains.cooperation.phase import CooperationPhase
@@ -42,7 +44,7 @@ def test_cooperation_phase_performance_budget_100_entities():
             object.__setattr__(ent.strategic, "current_objective_id", f"obj_{i}")
             
             # Trust mapping for i+1
-            ent.social.trust_history[i + 1 if i < 100 else 1] = 0.8
+            ent = with_social(ent, cards=[CreatureCard(subject_id=i + 1 if i < 100 else 1, trust=0.8)])
         entities[i] = ent
         
     state = AuthoritativeState(entities=entities, tick=1, seed=123)

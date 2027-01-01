@@ -16,6 +16,7 @@ from src.core.trust import regard_share_in
 from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.decision_bids import Proposal, ThreatStanding
+from src.content.blow_settings import full_readiness
 from src.content.decision_settings import decision_settings
 from src.engine.blow_choice import choose_blow
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
@@ -29,10 +30,10 @@ from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: t
 from src.engine.tactical_threat import attacked_me_recently
 from src.engine.tactical_rest import Meal, food_at_hand, gear_at_hand, rest_in_place_update
 from src.engine.sleep_debt import COLLAPSE_LINE, SLEEP_DEBT, collapse_update, must_collapse
-from src.engine.tactical_approach import await_quarry_update, remember_approach
+from src.engine.tactical_approach import await_quarry_update, remember_approach, remember_chase, with_haste
 from src.engine.tactical_hold import held_swing_update, leash_return_update, stalemate_break_update
 from src.engine.hostility import source_identity
-from src.engine.tactical_objective import arrived_meal, pursue_objective
+from src.engine.tactical_objective import arrived_meal, pursue_objective, step_aside_update
 from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
@@ -197,6 +198,14 @@ def _ready_proposals(entity: "EntityState", reading: DangerReading, at_hand: Opt
     return others, meal
 
 
+def _idle(state: "AuthoritativeState", entity: "EntityState", stands: bool) -> EntityUpdate:
+    """The decision to idle: a body on a door tile steps aside unless it ``stands`` (a guard on its post, a body that weighs a danger); any other stays where it is."""
+    aside = None if stands else step_aside_update(state, entity, _is_decided_task(entity.task))
+    if aside is None:
+        return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)
+    return _leave(entity, note_reflex(state, entity, ReflexId.STEP_ASIDE, (ReflexInput("tile_found", aside.navigation is not None, None, None),), aside), state.tick)
+
+
 class TacticalDecisionSystem:
     """
     Authoritative logic for bounded local tactical decisions.
@@ -279,7 +288,7 @@ class TacticalDecisionSystem:
             return (not_adjacent, not_attacking_me, int(h.id not in ally_attackers), group_bias, h.combat.hp / max(1, h.combat.max_hp), dist, h.id)
 
         # 2. The comparison: flight or keeping away, the strike, eating here and carrying on, chosen once.
-        target = None
+        target, strike_bid = None, 0.0
         if due:
             others, meal = _ready_proposals(entity, reading, at_hand, arrived_meal(state, entity, TacticalDecisionSystem._resolve_target_position))
             decision = decide(entity, state, reading, others, target_score)
@@ -293,10 +302,10 @@ class TacticalDecisionSystem:
                 flees = action is HeldAction.FLEE
                 move_reason, reflex = ("FLEE_THREAT", ReflexId.FLEE_THREAT) if flees else ("KEEP_DISTANCE", ReflexId.KEEP_DISTANCE)
                 suspension = _suspension_for(entity, None, fled, state.tick) if flees else None
-                move = flight_from(state, entity, fled, move_reason, suspension)
+                move = with_haste(flight_from(state, entity, fled, move_reason, suspension), winner.proposal.bid if flees else 0.0)  # a won flight is worth its bid; keeping away walks
                 return _leave(entity, note_reflex(state, entity, reflex, (ReflexInput("danger", decision.reading.total, None, None),), move), state.tick, action, winner.proposal.subject)
-            if action is HeldAction.STRIKE:
-                target = decision.target
+            if winner is not None and action is HeldAction.STRIKE:
+                target, strike_bid = decision.target, winner.proposal.bid
             elif _holds_act_task(entity, state) and (winner is not None or may_carry_on(entity, reading)):
                 return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)  # carrying on is going on with the act in hand
             elif winner is None and not may_carry_on(entity, reading):
@@ -316,6 +325,7 @@ class TacticalDecisionSystem:
                 return _carried_on(entity, note_reflex(state, entity, ReflexId.OBJECTIVE_STEP, (), objective_update), under_danger, state.tick)
 
             # 4.1 Role-Based Obligation (Phase 7)
+            on_post = False  # a guard standing where it guards from is not idle
             if group:
                 leader = state.entities.get(group.leader_id)
                 if leader and leader.combat.alive:
@@ -326,6 +336,7 @@ class TacticalDecisionSystem:
                             # Guard position near leader
                             guard_pos = PositioningService.find_guard_position(entity, leader, None, state)
                             purpose = purpose_of(entity, None, MovementMode.GUARD)
+                            on_post = guard_pos == entity.navigation.position
                             if guard_pos != entity.navigation.position and propose_target(entity, guard_pos, state.tick, purpose) is not None:
                                 return _leave(entity, note_reflex(state, entity, ReflexId.CONTRACT_OBLIGATION_GUARD, (ReflexInput("leader_id", leader.id, None, None), ReflexInput("role", role, None, None)), EntityUpdate(
                                     entity_id=entity.id,
@@ -352,7 +363,7 @@ class TacticalDecisionSystem:
                         )
                     )), state.tick)
 
-            return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)
+            return _idle(state, entity, on_post or due)
 
         # 4. The strike's way of being carried out. Nothing below picks another body or another action.
         in_play = [t.body for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW and t.body.id != target.id]
@@ -498,7 +509,7 @@ class TacticalDecisionSystem:
              intercept_pos = PositioningService.find_intercept_position(entity, target, state)
              purpose = purpose_of(entity, None, MovementMode.INTERCEPT)
              if intercept_pos != target.navigation.position and propose_target(entity, intercept_pos, state.tick, purpose) is not None:
-                 return strike(note_reflex(state, entity, ReflexId.INTERCEPTING, (ReflexInput("dist_to_target", dist_to_target, 3, ">"),), remember_approach(entity, target, EntityUpdate(
+                 return strike(note_reflex(state, entity, ReflexId.INTERCEPTING, (ReflexInput("dist_to_target", dist_to_target, 3, ">"),), remember_chase(entity, target, state.tick, strike_bid, EntityUpdate(
                      entity_id=entity.id,
                      navigation=NavigationUpdate(target_set=intercept_pos, movement_mode_set=MovementMode.INTERCEPT, target_purpose_set=purpose, target_gated_set=True),
                      task=TaskUpdate(
@@ -635,7 +646,7 @@ class TacticalDecisionSystem:
                 {"stale_ticks": stale_ticks, "recent_positions": recent_positions,
                  "target_identity_source": _src_identity_source, **(blow.order() if blow else {})})
             if held is not None:
-                return strike(note_reflex(state, entity, ReflexId.HOLD_BETWEEN_BLOWS, (ReflexInput("readiness", entity.combat.readiness, 100.0, "<"),), held))
+                return strike(note_reflex(state, entity, ReflexId.HOLD_BETWEEN_BLOWS, (ReflexInput("readiness", entity.combat.readiness, full_readiness(), "<"),), held))
             # Pursuit
             target_pos = target.navigation.position
             
@@ -652,7 +663,7 @@ class TacticalDecisionSystem:
             purpose = purpose_of(entity, None, MovementMode.PURSUE)
             if propose_target(entity, target_pos, state.tick, purpose) is None:  # F2 v2.2a class C: the pursuit tile is suppressed and no branch follows, so the subject stands (idle, as a held swing does)
                 return strike(note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("pursuit_tile_suppressed", True, None, None),), EntityUpdate(entity_id=entity.id, strategic=strat_up)))
-            return strike(note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("dist_to_target", dist_to_target, entity.combat.range, ">"),), remember_approach(entity, target, EntityUpdate(
+            return strike(note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("dist_to_target", dist_to_target, entity.combat.range, ">"),), remember_chase(entity, target, state.tick, strike_bid, EntityUpdate(
                 entity_id=entity.id,
                 strategic=strat_up,
                 navigation=NavigationUpdate(target_set=target_pos, movement_mode_set=MovementMode.PURSUE, target_purpose_set=purpose, target_gated_set=True),

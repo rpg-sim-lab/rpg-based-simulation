@@ -142,7 +142,7 @@ Owner, #1093 8024911069, until about 90% of the planned RPG exists.
 **Who merges** (#1093 7836193209 item 6, which narrows #1045 7580614369). The lead merges a PR that changes no game code once
 `merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded. Game code means `src/`, `frontend/`,
 `data/`, `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`. The lead logs each merge
-on #1093. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
+on the owner log. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
 merges every PR that changes game code, and decides every design question. On ubuntu, send merge-ready lines to the
 lead as before. On u24desktop each planner asks the owner for its own merges and the lead does not read the PR a second
 time ([cross-session messages](cross_session_messages.md), "Who asks the owner"); the review by a fresh reader and
@@ -328,12 +328,14 @@ alongside the main checkout, each independently on its own branch.
   — it just shares the filesystem directory rather than getting its own. Commit and push each unit
   of work to its own branch as usual; never mix commits from two unrelated units of work onto one
   branch.
-- **Removing merged worktrees** (owner-run, `delete_worktree_or_data`): `python3 -m tools.sessions.prune_branches
+- **Removing merged worktrees** (the owner, or a seat with the grant below): `python3 -m tools.sessions.prune_branches
   --worktrees` lists each worktree as removable or kept with a reason (dry run by default). Removable means the branch
-  tip equals a merged PR head, the tree is completely clean (a dirty monitoring shard is named, never ignored), it is
-  no session seat (roster path, writer lease or live instance), has no open PR and no process inside. `--execute` runs
+  tip equals a merged PR head, the tree is completely clean (a dirty monitoring shard is named, never ignored), no
+  ignored file in it is anything but a cache or test output (run data keeps the worktree), it is no session seat (roster path, writer lease or live instance), has no open PR and no process inside. `--only <path>` takes one worktree. `--execute` runs
   `git worktree remove` without `--force`, keeps the branches and writes `~/Working/worktree-backup-<date>.txt`.
-  Detached worktrees are always kept (no PR to prove them merged). (`TCK-20261008-SESSION-MERGED-WORKTREE-PRUNE`)
+  Detached worktrees are always kept (no PR to prove them merged). In a Claude session `--execute` refuses unless the
+  seat has `remove_merged_worktree` in `registries/session_authority.yaml` on `origin/main`: on u24 that is
+  `lead-planner-u24` (rpg-private#2 8260486555). A plain `git worktree remove` asks the owner. (`TCK-20261008-SESSION-MERGED-WORKTREE-PRUNE`)
 - Watch for the shared-directory monitoring auto-write race when switching branches this way: the
   current week's `agent-working/agent-monitoring/data/YYYY-Www/tools.jsonl` shard is rewritten by a hook on nearly
   every tool call, so a plain `git checkout -b` can fail with "local changes would be overwritten"
@@ -362,7 +364,7 @@ alongside the main checkout, each independently on its own branch.
 - `python3 -m tools.sessions.prune_branches`: a dry-run classification of local branches (`merged-PR` is the only
   deletable class; `hint-only` and `unique-commits` are listed, never deleted). `--execute` writes a name-to-SHA
   backup first and deletes only branches whose tip still equals the merged PR head; remote deletion needs
-  `--remote` as well and stays the owner's call.
+  `--remote` as well. In a Claude session `--execute` refuses: only the owner deletes branches, from his own shell.
 - `python3 -m tools.sessions.route <path> [--from <domain>]`: who owns a path (a seat, never a liveness claim).
 
 ### Recovering when a commit lands on a branch an implementer holds
@@ -548,7 +550,9 @@ pushes its own feature branch and opens its PR without asking the owner, once it
 Other pages cite this paragraph.
 
 - **What the planner checks,** on the full sha: it holds the right content, the related tests were run, and it holds no
-  secrets or private data, because the repository is public. The seat pushes that sha and nothing newer.
+  secrets or private data, because the repository is public. Private data includes the owner's words from the owner log,
+  costs and quota figures ([cross-session messages](cross_session_messages.md), "Acting on a user approval"). The seat
+  pushes that sha and nothing newer.
 - **Fix commits on an open PR** follow the same rule: each new commit is checked before it is pushed.
 - **A force push on the seat's own feature branch** follows it too: the planner checks the new commit first, and the push
   uses `--force-with-lease`. Never on `main`, never on another seat's branch. A review of the replaced commits no longer

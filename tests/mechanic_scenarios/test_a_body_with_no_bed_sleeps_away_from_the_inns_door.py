@@ -13,7 +13,6 @@ from src.core.state import (
     RegionState,
     TaskComponent,
 )
-from src.core.strategic import REST_SPOT_TARGET_ID
 from src.engine.known_places import with_known_places
 from src.engine.service_prices import REST_PRICE_GOLD
 from tests.helpers.scenario import (
@@ -67,16 +66,6 @@ def _row(state: AuthoritativeState) -> dict[int, tuple[Any, ...]]:
     return {i: (_tile(e), (e.task.payload or {}).get("action"), e.navigation.lodged_in, e.navigation.last_failure_reason, e.biological.sleep_debt) for i, e in state.entities.items()}
 
 
-def _spot(state: AuthoritativeState, eid: int) -> Optional[Tile]:
-    """The tile the body's current project walks to as its rest spot, or None."""
-    strategic = state.entities[eid].strategic
-    project = strategic.projects.get(strategic.current_project_id or "")
-    if project is None:
-        return None
-    return next(((float(o.target_position[0]), float(o.target_position[1])) for o in project.objectives
-                 if o.id == project.active_objective_id and o.target == REST_SPOT_TARGET_ID and o.target_position), None)
-
-
 def _run(treatment: Callable[[], AuthoritativeState], control: Callable[[], AuthoritativeState]) -> ControlledRun:
     return run_with_control(treatment, ticks=TICKS, observe=_row, trace=_row, stage_treatment=lambda state: state, stage_control=lambda _: control(),
                             check_setup=lambda state, arm: all(e.strategic.current_project_id in (None, "") for e in state.entities.values()))
@@ -128,7 +117,8 @@ def test_six_broke_tired_bodies_leave_the_doors_and_a_body_with_coin_gets_a_bed(
 
 def test_the_chosen_tile_taken_on_the_way_is_given_up_for_another() -> None:
     chosen = (10.0, 7.0)  # the nearest tile two from every door, from the north door (10, 9)
-    walking = run_scenario(_world(_body(1, DOORS[1])), ticks=20, observe=_row, until=lambda state: _spot(state, 1) == chosen)
+    # It walks there to sleep, or first of all to leave the door (divergence 2.346): the tile is the same one.
+    walking = run_scenario(_world(_body(1, DOORS[1])), ticks=20, observe=_row, until=lambda state: state.entities[1].navigation.target == chosen)
     assert walking.first_tick is not None, f"it never set off for {chosen}: {walking.observed[1]}"
     assert walking.observed[1][0] != chosen, "it was there before the tile could be taken"
 

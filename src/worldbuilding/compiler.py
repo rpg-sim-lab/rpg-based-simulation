@@ -11,9 +11,11 @@ from src.platform.rng import DeterministicRNG
 from src.core.enums import Domain
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
 from src.content.attribute_uses import attribute_uses
+from src.content.blow_settings import graze_rule, readiness_gain
 from src.content.body_states import with_body_states
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.home_range import keeps_a_home
+from src.content.progression_settings import largest_stamina
 from src.content.repository import check_sense_profiles
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.state import (
@@ -802,7 +804,7 @@ class WorldCompiler:
                             readiness=readiness,
                             action_style=get_action_style_for_bravery(personality.bravery)
                         )
-                        .spawn_combat_stats_are_final(attribute_uses()).replace_self_model(default_self_model())
+                        .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule).replace_self_model(default_self_model())
                         .lifecycle(active=True)
                     )
                     builder = with_declared_content(builder, context, declared_species, pop_key)

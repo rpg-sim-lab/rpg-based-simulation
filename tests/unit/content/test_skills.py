@@ -48,7 +48,7 @@ def test_the_shipped_rows_carry_todays_numbers():
         "power_strike": (blow, physical, 1.5, 10, 60, 1),
         "HEAVY_STRIKE": (blow, physical, 2.0, 15, 60, 1),
         "fireball": (blow, magical, 2.0, 25, 60, 1),
-        "swift_reflexes": (SkillEffect.EVASION, physical, 0.1, 0, 0, 1),
+        "swift_reflexes": (SkillEffect.EVASION, physical, 0.05, 0, 0, 1),
     }
 
 
@@ -106,7 +106,7 @@ def _row(skill_id, effect, power):
 
 
 def _evasion(monkeypatch, rows, learned):
-    monkeypatch.setattr("src.progression.leveling.skill_row", {row.id: row for row in rows}.get)
+    monkeypatch.setattr("src.content.blow_settings.skill_row",{row.id: row for row in rows}.get)
     return LevelingService.recalculate_combat_stats(AttributeComponent(), learned_skills=learned)["evasion"]
 
 
@@ -118,12 +118,13 @@ def test_no_second_table_is_left_in_the_code():
 def test_the_effect_decides_the_evasion_and_not_the_id(monkeypatch):
     rows = [_row("quiet_step", SkillEffect.EVASION, 0.25), _row("swift_reflexes", SkillEffect.BLOW, 0.5)]
     none = _evasion(monkeypatch, rows, set())
-    assert _evasion(monkeypatch, rows, {"quiet_step"}) == none + 0.25
+    assert _evasion(monkeypatch, rows, {"quiet_step"}) == pytest.approx(none + 0.25)
     assert _evasion(monkeypatch, rows, {"swift_reflexes"}) == none
 
 
 def test_evasion_rows_add_in_id_order_whatever_order_the_set_has(monkeypatch):
-    rows = [_row("a", SkillEffect.EVASION, 0.1), _row("b", SkillEffect.EVASION, 0.2), _row("c", SkillEffect.EVASION, 0.3)]
+    rows = [_row("a", SkillEffect.EVASION, 0.01), _row("b", SkillEffect.EVASION, 0.02), _row("c", SkillEffect.EVASION, 0.03)]  # under the limit of the chance
     base = _evasion(monkeypatch, rows, set())
-    in_id_order = base + 0.1 + 0.2 + 0.3
-    assert _evasion(monkeypatch, rows, ["c", "b", "a"]) == in_id_order == _evasion(monkeypatch, rows, ["b", "c", "a"])
+    first = _evasion(monkeypatch, rows, ["c", "b", "a"])
+    assert first == _evasion(monkeypatch, rows, ["b", "c", "a"])
+    assert first == pytest.approx(base + 0.06)

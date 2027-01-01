@@ -1671,7 +1671,9 @@
     move_cost/range/readiness_speed/tactical_role.'
   proof_type: regression
   test_path: tests/unit/progression/test_species_base_stats_preserved.py::test_stats_dirty_trigger_does_not_erode_species_base
-  divergence_note: null
+  divergence_note: 'base_evasion is no residual since TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE:
+    it holds the data''s first graze chance and agility counts from birth. See intentional_divergences.md
+    Section 2.338.'
   support_boundary: Covers max_hp/atk/def/evasion only. Does not cover range, move_cost,
     readiness_speed or tactical_role, which spawn and the derivation still model incompatibly
     (the full derivation must not be activated until that is reconciled). The declared

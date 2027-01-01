@@ -113,6 +113,7 @@ class ActorValidityPhase:
                 target_set=None,
                 path_set=None,
                 movement_mode_set=None,
+                haste_set=None,
                 clear_target=True,
                 clear_path=True,
                 failure_reason=reason,
@@ -133,7 +134,7 @@ class ActorValidityPhase:
                 resource_transfers=[],
                 interaction=clean_interaction,
                 combat=None,
-                readiness_delta=0.0,
+                readiness_delta=0.0, readiness_bonus=0.0,
             )
 
             reason_key = reason.value if hasattr(reason, "value") else str(reason)

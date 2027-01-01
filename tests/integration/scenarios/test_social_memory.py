@@ -6,7 +6,7 @@ CampaignOrchestrator (Epic 4.3B).
 
 Acceptance criteria:
   AC-1 — After ep0: CampaignState.social_memories is populated for all entities.
-  AC-2 — In ep1: entity trust_history is seeded from ep0 social memory record.
+  AC-2 — In ep1: the entity's trust is seeded from ep0 social memory record.
   AC-3 — test_reputation_transfer_across_episodes passes (@slow).
 
 All tests run real Kernel ticks with minimal world config and small tick_limit
@@ -47,21 +47,20 @@ def _make_entity_state(
     entity_id: int,
     level: int = 3,
     alive: bool = True,
-    trust_history: dict | None = None,
+    trust: dict | None = None,
     public_reputation: float = 1.0,
 ):
     """Build a minimal EntityState with controlled social and lifecycle fields."""
+    from src.core.models.social import CreatureCard
     from src.core.state import EntityState
+    from tests.helpers.entities import with_social
 
     base = EntityState(id=entity_id, kind="entity")
     identity = dataclasses.replace(base.identity, evolution_level=level)
     lifecycle = dataclasses.replace(base.lifecycle, active=alive)
-    social = dataclasses.replace(
-        base.social,
-        trust_history=trust_history or {},
-        public_reputation=public_reputation,
-    )
-    return dataclasses.replace(base, identity=identity, lifecycle=lifecycle, social=social)
+    body = dataclasses.replace(base, identity=identity, lifecycle=lifecycle)
+    cards = [CreatureCard(subject_id=other_id, trust=value) for other_id, value in (trust or {}).items()]
+    return with_social(body, cards=cards, public_reputation=public_reputation)
 
 
 def _make_initial_state(seed: int = 0, entities: dict | None = None):
@@ -82,7 +81,7 @@ def test_reputation_transfer_across_episodes():
       - Pre-seed ep0 with entity 1 having trust={2: 0.6} and public_reputation=1.4.
       - Run ep0; verify orchestrator.state.social_memories[1] was captured.
       - Run ep1; verify the entity in the new episode (reconstructed from carry-forward)
-        has trust_history carrying the ep0 relationship score.
+        has the trust carrying the ep0 relationship score.
     """
     from src.domains.campaigns.orchestrator import CampaignManifest, CampaignOrchestrator
     from src.domains.campaigns.social_memory import SocialMemoryExporter
@@ -90,7 +89,7 @@ def test_reputation_transfer_across_episodes():
     ep0_entity = _make_entity_state(
         entity_id=1,
         level=3,
-        trust_history={2: 0.6},
+        trust={2: 0.6},
         public_reputation=1.4,
     )
     ep0_initial = _make_initial_state(seed=0, entities={1: ep0_entity})
@@ -178,7 +177,7 @@ def test_social_memories_serialized_in_campaign_state():
     ep0_entity = _make_entity_state(
         entity_id=5,
         level=2,
-        trust_history={7: 0.9},
+        trust={7: 0.9},
         public_reputation=1.6,
     )
     ep0_initial = _make_initial_state(seed=42, entities={5: ep0_entity})

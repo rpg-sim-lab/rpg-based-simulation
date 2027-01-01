@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from src.engine.intent.action_intent import ActionIntent
     from src.engine.policy import GovernorPolicy
 from src.core.dirty import DirtySet
+from src.core.enums import LevelUpReason
 from src.core.giveup_records import GiveUpRecord
 from src.core.group_update_merge import merge_group_fields
 from src.core.movement_modes import MovementMode
@@ -109,6 +110,7 @@ class NavigationUpdate:
     home_position_set: Optional[Tuple[float, float]] = None  # own land: a moved home (written by the transfer resolution only, from own_land.after_meal)
     home_fed_tick_set: Optional[int] = None  # own land: the land fed the body on this tick
     target_gated_set: Optional[bool] = None  # the #996 rework: True when the target_set position passed a gate call, False for a by-value own-tile write that skipped it; None = not stated (a re-emission keeps the stored flag)
+    haste_set: Optional[float] = None  # how much a walk is worth, written by the decision that sets it; a new target or a mode without one means 0, a re-affirmed target keeps the stored one (navigation_purpose.haste_after)
 
     def __post_init__(self) -> None:
         """The anchors are always the sorted, de-duplicated tuple, whoever built the update (so a merge, or a no-op merge, returns the normalised form)."""
@@ -125,7 +127,7 @@ class NavigationUpdate:
                 self.wait_count_delta == 0 and self.oscillation_count_delta == 0 and 
                 self.last_position_set is None and self.region_id_set is None and self.lodged_in_set is None and not self.lodged_in_clear and self.last_moved_tick_set is None and
                 self.wayround_count_set is None and self.wayround_best_distance_set is None and self.wayround_anchor_set is None and
-                self.wayround_last_tick_set is None and not self.wayround_clear and self.giveup_record_add is None and not self.giveup_records_clear and self.service_refusal_add is None and self.service_refusal_clear is None and not self.target_clear_anchors and self.target_purpose_set is None and self.target_gated_set is None and not self.arrived_this_attempt_set and self.home_position_set is None and self.home_fed_tick_set is None)
+                self.wayround_last_tick_set is None and not self.wayround_clear and self.giveup_record_add is None and not self.giveup_records_clear and self.service_refusal_add is None and self.service_refusal_clear is None and not self.target_clear_anchors and self.target_purpose_set is None and self.target_gated_set is None and not self.arrived_this_attempt_set and self.home_position_set is None and self.home_fed_tick_set is None and self.haste_set is None)
 
     def merge(self, other: NavigationUpdate) -> NavigationUpdate:
         if not other or other.is_noop():
@@ -142,9 +144,15 @@ class NavigationUpdate:
         changes.update(other._giveup_changes())
         changes.update(other._service_refusal_changes())
         changes.update(other._purpose_changes())
+        changes.update(self._haste_changes(other))
         if other.arrived_this_attempt_set: changes["arrived_this_attempt_set"] = True  # True wins
         if other.target_clear_anchors: changes["target_clear_anchors"] = tuple(sorted(set(self.target_clear_anchors) | set(other.target_clear_anchors)))  # the union, sorted and de-duplicated: the same whatever the writer order
         return replace(self, **changes)
+
+    def _haste_changes(self, later: NavigationUpdate) -> Dict[str, Any]:
+        """What a merge takes from ``later`` for the haste: a later mode or a later other target brings ITS OWN haste (even None, never the earlier walk's), else the one it names."""
+        new_walk = later.movement_mode_set is not None or (later.target_set is not None and later.target_set != self.target_set)
+        return {"haste_set": later.haste_set} if new_walk or later.haste_set is not None else {}
 
     def _failure_changes(self) -> Dict[str, Any]:
         """What a merge takes from this update for the failure fields: the code if one is set, and the clear flag (a successful step; ``NavigationPatch`` lets a code win over the clear)."""
@@ -176,13 +184,19 @@ class NavigationUpdate:
 
     
 @dataclass(frozen=True, slots=True)
+class GrowthReason:
+    """One reason a level-up's points went where they did, and the attribute it spoke for."""
+    reason: LevelUpReason
+    attribute: str
+
+
+@dataclass(frozen=True, slots=True)
 class LevelGrowth:
-    """One level's attribute points as granted, before aptitude and the attribute cap, with the bravery read and whether the body chose."""
-    strength: int
-    vitality: int
-    endurance: int
+    """A level-up's attribute points as granted, totals of all ``levels_gained``, before aptitude and the attribute cap, with the bravery read and at most two reasons."""
+    points: Tuple[Tuple[str, int], ...]
     bravery: float
-    chose: bool
+    levels_gained: int
+    reasons: Tuple[GrowthReason, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,6 +304,7 @@ class EntityUpdate:
     new_position: Optional[tuple[float, float]] = None
     moved_this_tick: bool = False
     readiness_delta: float = 0.0
+    readiness_bonus: float = 0.0  # what a paid service gives; kept apart from the costs, which are taken first
     active: Optional[bool] = None
     interaction: Optional[InteractionUpdate] = None
     resource_transfers: List[ResourceTransferIntent] = field(default_factory=list)
@@ -345,7 +360,7 @@ class EntityUpdate:
 
     def is_noop(self) -> bool:
         return (self.kind_set is None and self.new_position is None and 
-                not self.moved_this_tick and self.readiness_delta == 0.0 and 
+                not self.moved_this_tick and self.readiness_delta == 0.0 and self.readiness_bonus == 0.0 and
                 self.active is None and (self.interaction is None or self.interaction.is_noop()) and 
                 not self.resource_transfers and not self.has_tick_bookkeeping() and (self.identity is None or self.identity.is_noop()) and 
                 (self.attributes is None or self.attributes.is_noop()) and 
@@ -375,7 +390,7 @@ class EntityUpdate:
         if self.entity_id != other.entity_id:
             raise ValueError("Cannot merge EntityUpdates for different entities")
             
-        changes: Dict[str, Any] = {}
+        changes: Dict[str, Any] = {"readiness_bonus": self.readiness_bonus + other.readiness_bonus}
         if other.kind_set is not None: changes["kind_set"] = other.kind_set
         if other.new_position is not None: changes["new_position"] = other.new_position
         if other.moved_this_tick: changes["moved_this_tick"] = True

@@ -22,7 +22,7 @@ Define the complete attribute progression law: how entities accumulate XP, when 
 
 ## RPG Meaning
 
-Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain attribute points that are spent at once (split by bravery for bodies of medium wits or more) and hero-role bodies unlock specific skills at set levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
+Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain attribute points that are spent at once (each body places its points on strength, vitality, endurance, agility, perception and spirit by its own life) and hero-role bodies unlock specific skills at set levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
 
 ---
 
@@ -41,7 +41,7 @@ Entities grow through experience. XP is earned by surviving fights, by killing (
 
 ## Core Rules
 
-The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the attribute gains (5/5/2 x aptitude) and the bravery weight (0.6). The cap in rule 3 is code.
+The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the attribute gains (3, 3, 2, 2, 1, 1 x aptitude) and the numbers of the choice (`level_up_choice`). The cap in rule 3 is code.
 
 1. **XP accumulates in `identity.evolution_points`.** It is granted via the authoritative conservation path (`source_kind="COMBAT"` or `"QUEST"`) as an `IdentityUpdate(evolution_points_delta=xp_reward)`.
 
@@ -55,7 +55,7 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
 
 4. **Level-ups chain.** The evolution phase grants every level the accumulated XP pays for in one evaluation; XP applied outside it is only counted.
 
-5. **Attribute points per level** are 5 strength, 5 vitality and 2 endurance, times aptitude, spent as given (`unspent_ap` is unchanged). A body whose species has wits of medium or more splits the 10 strength and vitality points by its bravery: `strength = round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))`, `vitality = 10 - strength`. No role or kind name is read.
+5. **Attribute points per level** are 12, times aptitude, spent as given (`unspent_ap` is unchanged). The body places all 12 itself on strength, vitality, endurance, agility, perception and spirit (base weights 3, 3, 2, 2, 1, 1), by its kind, temperament, taste, remembered fights and flights, recorded wounds and chance, scaled by its wits (`01_entity_anatomy.md` "Level Up Rewards"; divergences 2.326, 2.348, 2.350, 2.351, 2.352). No role or kind name is read.
 
 6. **Skill unlocks are level-gated** and, until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE, go to hero-role bodies only:
    - Level 2: `power_strike`
@@ -99,8 +99,8 @@ Each combat XP transfer carries its terms (`ResourceTransferIntent.xp_grant`: pe
 
 ```
 1. while level < 100 and points >= XP_required(level): points -= XP_required(level); level += 1
-2. growth = choose_level_up_growth(body)          # one level's strength, vitality, endurance (rule 5)
-3. attribute deltas = int(growth x aptitude x levels gained)
+2. growth = choose_level_up_growth(body, settings, world_seed, levels_gained)   # totals by attribute and reasons (rule 5)
+3. attribute deltas = int(total x aptitude)
 4. hero-role bodies learn the skill unlocks of every level passed (rule 6)
 5. the identity update carries level_growth, which the level_up event reports
 ```
@@ -138,8 +138,8 @@ The amounts per point for health, attack, defence and dodge are rows in the attr
 max_hp          = base_hp + int((vitality * 2) + (endurance * 0.5))
 atk             = base_atk + (strength * 0.5)
 def_stat        = base_def + (vitality * 0.3)
-evasion         = base_evasion + (agility * 0.001)
-readiness_speed = max(1.0, 10.0 + (agility - 5) * 1.0)
+evasion         = base_evasion + 0.01 * max(0, agility - 5)      # base_evasion: the data's first chance, 0.05; agility adds at most 0.35
+readiness_speed = 10.0 * min(2.0, 1 + p / (p + 49))              # p = max(0, agility - 5)
 atk_range       = 1  # default
 ```
 
@@ -163,8 +163,9 @@ for skill_id in sorted(learned_skills):
 **Step 4 — Trait Bonuses:**
 ```python
 if "Tough" in traits:  max_hp  += 20
-if "Quick" in traits:  evasion += 0.02
+if "Quick" in traits:  evasion += 0.02          # the amount is data: trait_graze_chances of the blow settings
 if "Strong" in traits: atk     += 3
+evasion = clamp(evasion, 0.0, 0.40)             # after gear, skills and traits
 ```
 
 **Step 5 — Movement Cost:**
@@ -191,7 +192,7 @@ What a skill's strength is before the defence it meets (the blow itself: `02_com
 |---|---|---|
 | `PHYSICAL` | `atk * skill.power` | `def_stat` |
 | `MAGICAL` | `magic attack * skill.power` | magic defence |
-| effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` to the evasion stat when derived stats are recomputed; no combat formula reads evasion today | none |
+| effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` (0.05) to the chance to be only grazed (`02_combat_laws.md` section 1) | none |
 
 A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`. Neither number is cut to a whole number. Magic attack is 8 plus 0.5 per point of intelligence and magic defence 2 plus 0.3 per point of spirit, both from the attributes in effect (class and breakthrough gifts count); neither is stored (Mechanics Bible 01, derived combat stats).
 
@@ -205,7 +206,7 @@ Biological pressures affect combat multipliers but do **not** alter base stat va
 |---|---|
 | `sleep_debt > 80.0` | `atk_mult *= 0.80` in combat resolution only |
 | Hunger = 100.0 (starvation) | 5 damage per tick — no stat reduction on attributes |
-| Stamina exhaustion | `exhaust_mult < 1.0` applied to atk in combat via `StaminaService` |
+| Out of breath (stamina below 10, until 30) | No stat or attack change; a slower step and no skills (ch02 section 8) |
 
 ---
 
@@ -259,7 +260,7 @@ Progression evaluation runs in the **lifecycle systems phase** after combat reso
 **What changes on level-up:**
 - `identity.evolution_level` (raised by one for each threshold crossed)
 - `identity.evolution_points` (carry-over XP only)
-- Strength, vitality and endurance (the split of rule 5, times aptitude)
+- Strength, vitality, endurance, agility, perception and spirit (the split of rule 5, times aptitude)
 - `identity.learned_skills` (new unlocks appended)
 - All derived combat stats (via `recalculate_combat_stats()`)
 
@@ -298,11 +299,11 @@ Threshold for level 4: int(100 * 3**1.5) = int(100 * 5.196) = 519
 523 > 519 → level-up fires
 new_level = 4
 rem_xp = 523 - 519 = 4 XP carry-over
-growth = strength 5, vitality 5, endurance 2 (no bravery choice), times aptitude
+growth = strength 3, vitality 3, endurance 2, agility 2, perception 1, spirit 1 (here: no reason moves a point), times aptitude
 unlocked = []  (level 4 has no skill unlock)
 
 IdentityUpdate(evolution_level_set=4, evolution_points_delta=4-523=-519, level_growth=growth)
-AttributeUpdate(strength_delta=5, vitality_delta=5, endurance_delta=2)   # aptitude 1.0
+AttributeUpdate(strength_delta=3, vitality_delta=3, endurance_delta=2, agility_delta=2, perception_delta=1, spirit_delta=1)   # aptitude 1.0
 ```
 
 ### Stat recalculation after leveling STR to 20 (vitality=15, agility=10, endurance=8)
@@ -312,7 +313,7 @@ Step 1 (base attributes):
   max_hp = 80 + (15*2) + int(8*0.5) = 80 + 30 + 4 = 114
   atk = 10 + 20*0.5 = 10 + 10.0 = 20.0
   def_stat = 5 + 15*0.3 = 5 + 4.5 = 9.5
-  evasion = 0.05 + (10*0.001) = 0.06
+  evasion = 0.05 + (10-5)*0.01 = 0.10
   atk_range = 1
 
 Step 2 (equipment — iron sword MAIN_HAND durability=100, atk_bonus=5, range=1):
@@ -320,8 +321,8 @@ Step 2 (equipment — iron sword MAIN_HAND durability=100, atk_bonus=5, range=1)
   atk_range = 1 (no change from weapon range property)
   total_weight += 3.0
 
-Step 3 (evasion skills — swift_reflexes power=0.1):
-  evasion += 0.1 → 0.16
+Step 3 (evasion skills — swift_reflexes power=0.05):
+  evasion += 0.05 → 0.15
 
 Step 4 (traits — "Strong" present):
   atk += 3 → 28
@@ -342,7 +343,7 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 |---|---|
 | `src/progression/leveling.py` | `LevelingService` — threshold formula, XP accounting, skill unlock table |
 | `src/engine/evolution.py` | The evolution phase: the one place that grants levels |
-| `src/engine/level_up_choice.py` | `choose_level_up_growth` — one level's attribute split |
+| `src/engine/level_up_choice.py` | `choose_level_up_growth` — where the points of the levels gained go, and why |
 | `src/engine/rpg_depth.py` | `SkillScalingService` — attribute-driven skill power scaling |
 | `src/progression/breakthroughs.py` | `BreakthroughService` — registry + `apply_bonuses()` (implemented) |
 | `src/progression/class_tiers.py` | `ClassTierService` — `CLASS_TIER_REGISTRY` lookup + `apply_bonuses()`, live-recomputed from `class_id` every `get_effective_stats()` call (mirrors `BreakthroughService`) |

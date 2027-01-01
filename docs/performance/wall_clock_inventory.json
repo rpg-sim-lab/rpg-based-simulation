@@ -5,7 +5,7 @@
     "source_root": "src",
     "unparsed_files": [],
     "kernel_module": "src.engine.kernel",
-    "modules_reachable_from_kernel": 680
+    "modules_reachable_from_kernel": 684
   },
   "reads": [
     {
@@ -5501,7 +5501,7 @@
     },
     {
       "file": "src/perf/benchmark_record.py",
-      "line": 655,
+      "line": 657,
       "enclosing_function": "collect_runtime",
       "source": "psutil.cpu_count",
       "kind": "CPU/host topology",
@@ -5516,7 +5516,7 @@
     },
     {
       "file": "src/perf/benchmark_record.py",
-      "line": 656,
+      "line": 658,
       "enclosing_function": "collect_runtime",
       "source": "psutil.virtual_memory",
       "kind": "memory",
@@ -5531,7 +5531,7 @@
     },
     {
       "file": "src/perf/benchmark_record.py",
-      "line": 714,
+      "line": 716,
       "enclosing_function": "utc_now",
       "source": "datetime.datetime.now",
       "kind": "wall-clock",
@@ -5546,7 +5546,7 @@
     },
     {
       "file": "src/perf/benchmark_record.py",
-      "line": 719,
+      "line": 721,
       "enclosing_function": "default_samples_dir",
       "source": "os.environ.get",
       "kind": "environment",
@@ -5561,7 +5561,7 @@
     },
     {
       "file": "src/perf/benchmark_record.py",
-      "line": 736,
+      "line": 738,
       "enclosing_function": "write_samples_file",
       "source": "uuid.uuid4",
       "kind": "entropy",
@@ -6083,7 +6083,7 @@
     },
     {
       "file": "src/worldassembly/resolver.py",
-      "line": 705,
+      "line": 706,
       "enclosing_function": "WorldAssemblyResolver.assemble",
       "source": "datetime.datetime.now",
       "kind": "wall-clock",
@@ -6098,7 +6098,7 @@
     },
     {
       "file": "src/worldbuilding/compiler.py",
-      "line": 511,
+      "line": 527,
       "enclosing_function": "WorldCompiler.compile",
       "source": "time.perf_counter",
       "kind": "wall-clock",
@@ -6113,7 +6113,7 @@
     },
     {
       "file": "src/worldbuilding/compiler.py",
-      "line": 968,
+      "line": 954,
       "enclosing_function": "WorldCompiler.compile",
       "source": "time.perf_counter",
       "kind": "wall-clock",

@@ -113,7 +113,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
 ### 2.8 Omitted Combat Variance/Evasion
 - **Subsystem**: Combat Resolution
 - **Old Behavior**: Combat included evasion checks and ~10% damage variance.
-- **New Behavior**: Combat resolution is currently 100% deterministic (no variance, no evasion).
+- **New Behavior**: Combat resolution is currently 100% deterministic (no variance, no evasion). Superseded in part by 2.338: a blow may now only graze.
 - **Rationale**: **Substrate Clarity**. Ensuring the base damage resolution is bit-identical and stable before layering stochastic noise.
 - **Verification**: `tests/parity/test_combat_parity.py`
 
@@ -4390,7 +4390,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: with no bed, the goal's target was the tile the body stood on. On an inn's door tile a body that could not pay was refused there, took the same goal again, and held the door until it collapsed.
 - **New Behavior**: a body never rests on a door tile or where its REST is refused. It also leaves a tile closer than `sleep.door_clearance_tiles` to a door when a tile with that clearance exists within the search, and only if none exists is one step from a door enough. The goals and the REST act read one refusal test.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: a body near any building walks a few tiles before it sleeps. A building it does not remember is found on arrival, and it picks again. An awake holder of a door with another goal is not moved. The adventure recover route walks to such a tile but, as every adventure walk, stops within one step of it; it does not REST there.
+- **Limits**: a body near any building walks a few tiles before it sleeps. A building it does not remember is found on arrival, and it picks again. An awake holder of a door with another goal is not moved (one that decides to idle steps off it: 2.346). The adventure recover route walks to such a tile but, as every adventure walk, stops within one step of it; it does not REST there.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_with_no_bed_sleeps_away_from_the_inns_door.py`.
 
 ### 2.322 A Paused Goal Comes Back Only When It Beats The Running One (ch04 §4; TCK-20261226-A-SUSPENDED-PROJECT-IS-RESUMED-WITHOUT-A-MARGIN-OVER-THE-CURRENT-ONE; amends 2.143)
@@ -4536,6 +4536,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: an unseen friend does not count; a mixed-faction party is still not company.
 - **Verification**: `tests/mechanic_scenarios/test_friends_on_the_far_side_of_an_enemy_count.py`, `tests/unit/engine/test_power_judgement_own_company.py`, `tests/unit/engine/test_power_judgement.py`.
 
+### 2.326 A Body Chooses Where The Points Of A Level-Up Go (ch01, Level Up Rewards; owner #1093 8119554379; TCK-20261227-A-BODY-CHOOSES-WHERE-ITS-LEVEL-UP-POINTS-GO; amends the bravery split)
+- **Legacy Behavior**: a body of medium wits or more split 10 strength and vitality points by its bravery alone; every other body grew 5/5.
+- **New Behavior**: every body places those points itself, by weight: its kind's tendency, its temperament, an inborn taste, remembered fights, recorded wounds and a small seeded chance, scaled by its wits, and slowed for an attribute over three times the other. Endurance stays at 2. The points of several levels are summed before aptitude, so for a few aptitudes the result differs from the old one by 1 (5 levels at 1.16: 28, not 29). The `level_up` event carries the totals and at most two reasons; `chose` is gone.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: more bodies become one-sided, so the front fighter or protector role settles earlier; fights may end differently, not measured. A recorded wound never heals, so it pushes for life. Points placed in an attribute at its cap are lost there. The taste is drawn from the world's seed, and a campaign gives each episode its own seed, so a survivor's taste is redrawn each episode. Numbers: `level_up_choice` in `data/content/progression/progression_settings.yaml`.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_places_its_level_up_points_by_its_life.py`, `tests/unit/progression/test_level_up_growth.py`.
+
 ### 2.329 A Skill Blow Counts For Everything A Plain Blow Counts For (ch02, Skill Blows; TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT)
 - **Legacy Behavior**: the skill copy of the blow left out what follows it: a skill kill advanced no hunt quest, counted no defeat and did not end the killer's task in that tick; the victim kept no grudge or bond from a skill hit; a skill on a group mate was no betrayal; a survived skill hit left no `COMBAT_LOSS` event; a held skill on a target out of reach or already down stayed held.
 - **New Behavior**: one resolution and one set of after-effects for a blow at one body; a skill brings only its own strength, cost and rest. The fight mark of the review record names the skills (`skills`).
@@ -4555,7 +4562,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: `src/core/trust.py` is the one home of the scale. A rule that works from 0 to 1 reads `(trust + 1) / 2`, so a stranger is one half; grief and party composition read the stored value. A bond's sentiment is converted the same way in partner fit, and the campaign import is clamped to -1..1. No threshold changed, and stored values keep their meaning.
 - **Rationale**: **Bug Fix**.
 - **Limits**: nothing raises trust yet. The cuts did not move, but a bad deed is now read milder: one abandonment by a neutral body stores -0.25, was read as -0.25 and fell below every cut, and is now a share of 0.375 that passes the cuts at 0.2 and 0.35; the member stops following the leader's aim at the second hit and counts as leaving at the third. One abandonment still cuts every tick (S2 of the v1 disclosure). A body at -1 without a bond is no longer total distrust when its public name is neutral: S2 can bring trust to -1 without any betrayal, because repeated abandonment writes no bond, and that leader's offer can then pass the first gate, though a team-up still fails.
-- **Verification**: `tests/mechanic_scenarios/test_a_body_asks_the_one_it_trusts_more.py`, `tests/unit/social/test_trust_scale_contract.py`, `tests/static/test_trust_is_read_in_one_place.py`.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_asks_the_one_it_trusts_more.py`, `tests/unit/social/test_trust_scale_contract.py`, `tests/static/test_creature_cards_are_read_in_one_place.py`.
 
 ### 2.341 A Wild Creature That Is Only Near Is No Reason To Fight (ch04, "Whom a body goes to fight"; TCK-20261229-THE-FIGHT-GOAL-PICKS-A-NEAR-BEAST-THAT-IS-NO-ENEMY)
 
@@ -4598,6 +4605,20 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: running, the movement mode and weather do not change the walking clock; weather, which only touched the bar's part, now has no effect on walking. A small plant eater walks 1.25 and is easier prey until running exists. Every ordinary journey of a person takes about a quarter longer. A door held by another body is not solved. A refused step still leaves its way-round count; a step longer than 10 ticks reads as standing still to others (TCK-20261229-A-LONG-STEP-READS-AS-STANDING).
 - **Verification**: `tests/mechanic_scenarios/test_kind_ground_and_load_set_the_ticks_of_a_walk.py`, `tests/unit/engine/test_walking_clock.py`, `tests/unit/engine/test_estimates_at_own_pace.py`, `tests/unit/core/test_is_walking.py`, `tests/unit/movement/test_contested_tile_goes_to_the_first_started.py`, `tests/unit/movement/test_refused_step_costs_nothing.py`.
 
+### 2.337 Running Is Faster And Costs Breath; A Body Out Of Breath Is Slow And Without Skills (ch01 §4, ch02 §8, ch04 "One comparison"; TCK-20261228-RUNNING-COSTS-BREATH)
+
+- **Behavior**: Old: every step was a walk at 3 stamina, no body could go faster, a body low on stamina struck with 30 % less attack, and largest stamina did not grow with endurance. New: a walked tile costs 1 and never tires a body; a run tile takes a fifth less time and costs 6, and whether to run is weighed at every tile of a won flight or of a chase whose quarry moves and is not closing in. Below 10 stamina a body is out of breath until 30: it is 1.4 times as slow, cannot run and uses no skill. Its attack is full. Largest stamina is 100 + 5 for each point of endurance above 5. The wolf's trot costs no breath and is no faster (its species row).
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8142743587).
+- **Limits**: a kind that walks a tile a tick gains nothing by running (wolf, dragonkin), and nothing is gained on a road. A badly hurt body out of breath is no slower than before, since the slowest pace counts. The comparison before a flight still counts walking paces. Keeping away, kiting, bracketing and the walk to prey before a strike has won are walked. Supersedes the parts of 2.336 that say running does not exist.
+- **Verification**: `tests/mechanic_scenarios/test_a_chase_after_a_small_plant_eater_ends_when_it_is_out_of_breath.py`, `tests/mechanic_scenarios/test_a_hurt_body_that_flees_runs_until_it_is_out_of_breath.py`, `tests/unit/engine/test_out_of_breath.py`, `tests/unit/movement/test_choose_gait.py`.
+
+### 2.338 A Blow May Only Graze, And Agility Quickens (ch02 §1 and §7, ch01 §2; TCK-20261228-A-BLOW-MAY-ONLY-GRAZE-AND-AGILITY-GETS-A-USE)
+
+- **Behavior**: Old: a blow had no luck, the stored evasion was never read, a body gained 10 + (agility - 5) readiness a tick and was cut at 100. New: a blow may only graze for a quarter of the damage, with a chance of 0.05 that agility, gear, `swift_reflexes` (now 0.05, was 0.10) and the trait Quick raise to at most 0.40; asleep, frozen, stunned and out-of-breath bodies are never grazed. Readiness a tick is 10 x min(2, 1 + p / (p + 49)), p the agility above 5, never under 10 from low agility. What is left over above 100 counts for the next blow, and blows of one tick go by it. The unread critical-hit fields, combat-profile accuracy and crit bonuses are gone.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8142743587). Supersedes 2.8 on evasion.
+- **Limits**: a body with much agility strikes slower than before (agility 15: 11.7, was 20). Gear `evasion_bonus` works again. The ignored evasion of `fleet_foot` and of the weather stays unread. The older damage event path shows no grazes. A save made before keeps its first chance until the body is built anew.
+- **Verification**: `tests/mechanic_scenarios/test_a_quick_body_is_grazed_more_and_strikes_more.py`, `tests/unit/combat/test_graze.py`, `tests/unit/combat/test_graze_chance.py`, `tests/unit/combat/test_quickness.py`.
+
 ### 2.344 A Body That Keeps Away Goes On Minding A Follower (ch04, "One comparison"; TCK-20261229-A-BODY-THAT-BACKS-OFF-KEEPS-ITS-COURSE)
 
 - **Behavior**: Old: only a held flight followed its pursuer past 4 tiles. A body that kept away read its follower as merely in view from 5 tiles on, so it had no danger there and another goal could walk it back towards the follower that was still coming. New: a body named by a held keeping-away reads as near while its own last recent step came closer, at any distance it is perceived at.
@@ -4611,3 +4632,52 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a camp's side is the one declared in content, so a camp that changes hands keeps it. In a town the test is coin, not the side. A body a camp spawns during play starts with no such memory. The thicket counts are first values.
 - **Verification**: `tests/mechanic_scenarios/test_a_camp_member_walks_to_the_food_its_people_know.py`, `tests/unit/engine/test_own_peoples_places.py`.
+
+### 2.347 A Flight Weighs The Blows It Expects On The Way Out, By The Body's Own Pace (ch04, "One comparison"; AGENCY-07; TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN)
+
+- **Behavior**: Old: the chance to get away started at 1 and fell by 0.2 for each blow that had hit home since the body began fleeing; no pace was in it, so a slowed body weighed flight at full chance until it was hit again. New: the chance is health left against health left plus the blows expected while getting 20 tiles away, one bar apart, from a pursuer that can catch the body by its pace now, or whose reach the body is still inside; each blow is guessed from the foe's band alone. It is certain with no blow expected and zero only with no way out. `flight_chance_lost_per_hit` is replaced by `flight_way_tiles` and `flight_blow_share`. A healthy body facing an injured foe of its kind weighs flight as against an unhurt one.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a grudge may hold a brave body against a foe one band stronger, because flight looks bad; a body does not see that a limping foe cannot catch it; near death a body turns on a foe that is not slower and is on it, even one it cannot beat (a small plant eater only in its last moment); before a blow has landed, a foe as fast costs blows when beside the body and none one tile short of its reach, so a brave healthy body may flee at two tiles and strike at one; several pursuers count as the worst one. The saved count of blows since fleeing has no reader.
+- **Verification**: `tests/mechanic_scenarios/test_a_slowed_body_turns_to_fight_sooner.py`, `tests/unit/engine/decision/test_flight_loss.py`, `tests/unit/core/test_decision_bids.py`.
+
+### 2.346 An Idle Body Does Not Stay On A Door Tile (ch04, "An idle body does not stay on a door tile"; TCK-20261101-A-WALKER-WAITS-AT-A-DOOR-TILE-AN-AWAKE-HOLDER-KEEPS; adds to 2.319)
+
+- **Behavior**: Old: a body whose decision was to idle stayed on whatever tile it stood on. On a door tile it could stand there for a long time and keep hungry bodies from being served. New: on a door tile it walks to the nearest allowed tile with the data clearance from every door, by the resting rule's tile search, with no one-step fallback. A sleeper, a lodger, a body holding an act, a guard on its post and a body that weighs a danger stay. The reflex trace records the decision and whether there was a tile.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: the clearance counts the doors of buildings the body remembers. A danger that stays keeps the body on the door. An aim that does not need the door (company) may still end on one. With no allowed tile in reach the body stays. A collapsed body lies where it fell. A holder that keeps a goal of its own is not moved. No queue and no reservation.
+- **Verification**: `tests/unit/engine/test_rest_tile.py`, `tests/unit/engine/test_idle_body_steps_off_the_door.py`, `tests/mechanic_scenarios/test_an_idle_body_leaves_the_door.py`.
+
+### 2.335 A Body Keeps One Card Per Creature And At Most 16, And The Proof Digest Is `flat-sha256-v7` (ch07 §2; TCK-20261228-ONE-CARD-PER-CREATURE-HOLDS-TRUST-GRUDGE-AND-DEFEATS)
+
+- **Behavior**: Old: trust, familiarity, grudge, defeats, bonds, sworn enemies and refusals stood in separate records, most without a limit. New: one card per known creature, at most 16 (data), with up to 12 places (data) for family and sworn enemies, the strongest first; the others are forgotten by: not changed lately, then weaker, then met only in this change, then changed longer ago, then higher id. The cut happens at the next write that names a creature. The campaign import is cut the same way. Of two heirs with exactly equal scores, the one whose card changed later wins, and every write now counts as a change. The digest scheme is v7: v6 with the seven per-creature keys replaced by `cards`. A checkpoint with the old records loads with what it held.
+- **Rationale**: **Bounded**.
+- **Limits**: family beyond the protected places ranks like anyone else, so a child or parent there can be forgotten; dead family keeps its places, so a living child beyond them can be passed over as heir. With more attackers than free places the weakest newcomer is not remembered. What a campaign carries over counts as changed at tick 0, so it is fresh for the first 300 ticks. A checkpoint saved with cards does not load in older code. The sworn enemy mark has no live writer yet.
+- **Verification**: `tests/unit/core/test_creature_cards.py`, `tests/mechanic_scenarios/test_a_body_keeps_one_card_per_creature.py`, `tests/unit/engine/test_checkpoint_creature_cards.py`, `tests/unit/engine/test_proof_digest_contract.py::test_v7_is_v6_with_the_card_records_folded_into_cards`.
+
+### 2.348 Endurance And Agility Take Level-Up Points (ch01, Level Up Rewards; owner #1093 8171585807; TCK-20261229-ENDURANCE-AND-AGILITY-TAKE-LEVEL-UP-POINTS; amends 2.326)
+- **Legacy Behavior**: a body placed 10 points a level on strength and vitality; endurance grew a fixed 2 and agility nothing. A remembered flight counted as a bad end of a fight. The species word `medium_low` was not a signal level and had no push.
+- **New Behavior**: the body places all 12 points on strength, vitality, endurance and agility (base weights 4, 4, 2, 2). Bravery pushes them 0.6, -0.4, 0, -0.3. Flights are their own reason (-0.15, 0, 0.3, 0.15 by the share of remembered outcomes that ended in flight, at wits small 0, medium 0.5, large 1) and no longer count against the fights. A species word outside the signal levels stops the load; `very_low` and `none` push -0.3. The `level_up` event names reasons for any attribute that got more than its base share, not only for the one with most points.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
+- **Limits**: strength and vitality together get about 8 points a level, not 10, so a typical body gains about 2 health and 0.8 attack and defence together less a level, and more breath, quickness and grazes instead. A body whose agility has grown well above its other attributes can now take the skirmisher's tactical role by levels. Fights between high levels are expected to last about as long or a little shorter (not measured). Being out of breath and blows taken are not stored on a body, so they are no reasons. All numbers are first values.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_places_its_level_up_points_by_its_life.py`, `tests/unit/progression/test_level_up_growth.py`.
+
+### 2.350 Perception Lengthens The Senses And Takes Level-Up Points (ch01 §2 and Level Up Rewards; owner #1093 8171585807; TCK-20261229-PERCEPTION-LENGTHENS-THE-SENSES; amends 2.348)
+- **Legacy Behavior**: perception changed no sense; its points did not grow by levels.
+- **New Behavior**: every scored sense divides a distance by 1 + 0.01 per point above 5, at most 0.25; touch and the ten tiles of the search are unchanged. Perception is open to level-up points: base weights strength 3, vitality 3, endurance 2, agility 2, perception 2; bravery pushes it -0.2.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
+- **Limits**: levels now raise perception, so a body that grows it is also surer about an opponent's strength (that rule is unchanged). Perception does not change how many leads a body holds: the code that would derive that limit has no caller. At medium wits one push of 0.3 alone (fights, or wounds) no longer moves a point between strength and vitality over a level. All numbers are first values.
+- **Verification**: `tests/mechanic_scenarios/test_a_keen_body_notices_an_enemy_at_night_through_kernel.py`, `tests/unit/world/test_perception_reach.py`.
+
+### 2.351 Spirit Takes Level-Up Points (ch01 Level Up Rewards; owner #1093 8171585807; TCK-20261229-SPIRIT-TAKES-LEVEL-UP-POINTS; amends 2.350)
+- **Legacy Behavior**: spirit, the defence against magic, did not grow by levels.
+- **New Behavior**: spirit is open to level-up points: base weights strength 3, vitality 3, endurance 2, agility 2, perception 1, spirit 1. No signal reason pushes it; kind, taste and chance do. A species row names the kind's word `willpower`, and the settings say which name is read.
+- **Rationale**: **Intentional Gameplay Change** (owner, #1093 8171585807).
+- **Limits**: perception gets half of what it got before (1 of 12 by weight). No body stores that magic hurt it, so that is no reason. Points already placed are not moved. All numbers are first values.
+- **Verification**: `tests/mechanic_scenarios/test_a_body_that_grew_spirit_takes_less_from_a_fireball.py`, `tests/unit/progression/test_level_up_growth.py`.
+
+### 2.352 A Small Push Counts Over the Levels (ch01 Level Up Rewards; TCK-20261231-A-SMALL-PUSH-COUNTS-OVER-THE-LEVELS; amends 2.351)
+- **Legacy Behavior**: each level's points were rounded with a fixed 0.5, so a push too small for a whole point was lost at every level; most bodies had exactly the usual spirit and perception.
+- **New Behavior**: the number that rounds is the body's own for each attribute and steps with the level: max(0.01, fraction part of (seeded draw + new level x 0.618)). Nothing is stored. The level_up event names a reason for an attribute only when its weights, not the rounding alone, ask for more than the usual share.
+- **Rationale**: **Intentional Gameplay Change** (rpg-designer's ruling, 2026-12-31; owner, #1093 8243248614).
+- **Limits**: a level still places the same number of points, so a point gained by one attribute is lost by another in that level. Points already placed are not moved. All numbers are first values.
+- **Verification**: `tests/unit/progression/test_level_up_rounding.py`, `tests/mechanic_scenarios/test_bodies_of_one_kind_round_their_points_apart.py`.

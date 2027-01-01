@@ -14,8 +14,10 @@ from typing import TYPE_CHECKING, Optional, Sequence, Tuple
 if TYPE_CHECKING:
     from src.core.state import AttributeComponent
 
-#: What a row may change. A new name comes with the code that asks for it. ``graze_chance`` is the dodge number.
-ATTRIBUTE_USE_TARGETS: Tuple[str, ...] = ("largest_health", "physical_attack", "physical_defence", "graze_chance", "magic_attack", "magic_defence")
+#: What a row may change. A new name comes with the code that asks for it. ``graze_chance`` is the dodge number; ``sense_reach`` is how much farther
+#: the senses reach (a share of the plain distance).
+ATTRIBUTE_USE_TARGETS: Tuple[str, ...] = ("largest_health", "physical_attack", "physical_defence", "graze_chance", "magic_attack", "magic_defence", "quickness",
+                                          "sense_reach")
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +29,7 @@ class AttributeUse:
     per_point: float
     counted_from: int
     most: Optional[float]
+    half_at: float = 0.0
 
 
 def without_float_noise(value: float) -> float:
@@ -47,6 +50,21 @@ def attribute_amount(uses: Sequence[AttributeUse], changes: str, attributes: Att
             amount = max(-abs(use.most), min(abs(use.most), amount))
         total += amount
     return total
+
+
+def quickness_factor(uses: Sequence[AttributeUse], attributes: AttributeComponent) -> float:
+    """How many times the plain readiness gain a body has. The way ``quickens``: each row adds ``p / (p + half_at)``, p the points above ``counted_from``, so each further point
+    adds a little less and a body below ``counted_from`` is not slower. The factor of everything together is at most the row's ``most``."""
+    factor = 1.0
+    limits = []
+    for use in uses:
+        if use.changes != "quickness":
+            continue
+        points = max(0, getattr(attributes, use.attribute) - use.counted_from)
+        factor += points / (points + use.half_at)
+        if use.most is not None:
+            limits.append(use.most)
+    return min([factor, *limits])
 
 
 def attribute_stat_terms(attributes, uses: Sequence[AttributeUse]) -> Tuple[int, float, float, float]:

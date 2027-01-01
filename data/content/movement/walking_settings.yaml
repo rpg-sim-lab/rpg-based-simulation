@@ -17,3 +17,10 @@
   load_full_factor: 1.4
   # A tile wanted by two goes to the one that started towards it first: the start of its step minus the ticks it has waited since its last step ahead (a step back or a push aside leaves the count), at most this many.
   claim_wait_credit_max: 5
+  # The stamina a tile costs. Walking never tires a body: no body takes more than one tile a tick, and the weakest wins back 1 a tick. A swap of places costs each body a walked tile.
+  walk_price: 1.0
+  run_price: 6.0
+  # A running tile takes this many times the walking ticks, never under one tick (a species row may name its own run_factor; 1.0 means the kind never runs).
+  run_factor: 0.8
+  # A body runs a tile when its haste times the share of time running saves is more than this times the share of breath it has spent after the tile.
+  breath_weight: 15.0

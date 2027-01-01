@@ -256,7 +256,8 @@ def test_the_retreat_scorer_is_zero_without_a_present_threat_whatever_the_hp_or_
     foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 11.0))
     assert CombatRetreatScorer().score(hero, _state(hero, foe)).utility == 0.0  # an idle foe starts no retreat
     struck = _struck(hero)
-    acting = CombatRetreatScorer().score(struck, _state(struck, foe))
+    slower = replace(foe, kind="slime")  # from a foe as fast as itself a body this badly hurt does not run, it strikes
+    acting = CombatRetreatScorer().score(struck, _state(struck, slower))
     assert acting.utility > 0.0 and acting.target_pos == (0.0, 0.0)
 
 

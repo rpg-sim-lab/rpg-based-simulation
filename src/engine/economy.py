@@ -425,7 +425,7 @@ class ResourceTransactionSystem:
         if res.quest_update:
             ent_upd = replace(ent_upd, quest=ent_upd.quest.merge(res.quest_update) if ent_upd.quest else res.quest_update)
         if res.readiness_update:
-            ent_upd = replace(ent_upd, readiness_delta=ent_upd.readiness_delta + res.readiness_update)
+            ent_upd = replace(ent_upd, readiness_bonus=ent_upd.readiness_bonus + res.readiness_update)
         return ent_upd
 
     @staticmethod

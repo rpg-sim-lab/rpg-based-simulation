@@ -7,7 +7,6 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.fight import FightOpponent, FightRecord
 from src.core.held_intent import HeldAction
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.decision import danger_reading
@@ -135,12 +134,10 @@ def test_a_chosen_target_in_view_with_no_threat_bids_its_motive(world, templates
     assert decision.reading.total == 0.0 and strike.bid == pytest.approx(dict(strike.terms)["motive"]) and strike.bid > 0
 
 
-def test_with_no_defence_strike_counted_hits_do_not_lower_the_chance_to_get_away(world, templates, monkeypatch):
+def test_with_no_defence_strike_flight_bids_the_whole_danger_at_a_lowered_chance(world, templates, monkeypatch):
     """The closing body may not be struck (no permission), so the easy near one, which may, does not answer for it."""
     _listed(monkeypatch, A, B)
-    record = FightRecord((FightOpponent(B, 1, None, hits_since_fleeing=2),), started_tick=0, last_blow_tick=0, own_level=1, own_band=None)
-    me = _me(templates)
-    me = replace(me, combat=replace(me.combat, fight_record=record))
-    decision = _decide(world, me, struck(fighter(templates, A, 9, band=0), ME), _closing(fighter(templates, B, 13, band=2)))
+    decision = _decide(world, _me(templates), struck(fighter(templates, A, 9, band=0), ME), _closing(fighter(templates, B, 11, band=2)))
     assert _strikes(decision) == {} and decision.answers.strike is None
-    assert decision.answers.chance_to_get_away == 1.0
+    assert decision.answers.chance_to_get_away == pytest.approx(1 / 1.36)  # 2 blows x 0.2 x 0.9, one band stronger
+    assert decision.answers.flee == pytest.approx(decision.reading.total)

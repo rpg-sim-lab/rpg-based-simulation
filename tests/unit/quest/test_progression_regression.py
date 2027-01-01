@@ -6,7 +6,9 @@ from src.core.state import (
     AptitudeComponent, BiologicalComponent
 )
 from src.core.updates import StateUpdate, EntityUpdate, RewardUpdate, IdentityUpdate
+from src.content.progression_settings import progression_settings
 from src.engine.evolution import EvolutionSystem
+from src.engine.level_up_choice import choose_level_up_growth
 from src.engine.domain_logic import SimulationDomainLogic
 
 def create_mock_entity(e_id, pos=(0,0)):
@@ -36,9 +38,13 @@ def test_evolution_trigger_and_stat_boost():
     assert hero_up.kind_set is None  # D79: a level-up never renames the kind
     assert hero_up.identity.evolution_level_set == 10
     assert hero_up.identity.unspent_ap_delta == 0
-    # 9 levels of 5 strength, 5 vitality, 2 endurance, each scaled by the body's aptitude (1.1, 1.2, 1.0) and cut to whole points.
+    # 9 levels give 108 points that the body places itself on strength, vitality, endurance, agility, perception and spirit. Each total is scaled by the
+    # body's aptitude (1.1, 1.2, 1.0, 1.0, 1.0, 1.0) and cut to whole points.
+    points = dict(choose_level_up_growth(hero, progression_settings(), state.seed, levels_gained=9).points)
+    assert sum(points.values()) == 108
     attrs = hero_up.attributes
-    assert (attrs.strength_delta, attrs.vitality_delta, attrs.endurance_delta) == (49, 54, 18)
+    assert (attrs.strength_delta, attrs.vitality_delta, attrs.endurance_delta, attrs.agility_delta, attrs.perception_delta, attrs.spirit_delta) == (
+        int(points["strength"] * 1.1), int(points["vitality"] * 1.2), points["endurance"], points["agility"], points["perception"], points["spirit"])
 
 def test_attribute_allocation():
     """Verify that spending AP increases attributes and derived stats."""

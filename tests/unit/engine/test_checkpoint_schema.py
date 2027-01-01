@@ -13,7 +13,14 @@ import pytest
 from src.core import cognition
 from src.core.cognition import PlaceSign
 from src.core.group_record import GroupRecord
-from src.core.state import AuthoritativeState, BuildingState, NavigationComponent, SocialComponent
+from src.core.models.social import CreatureCard
+from src.core.state import (
+    AuthoritativeState,
+    BuildingState,
+    NavigationComponent,
+    SocialComponent,
+    StaminaComponent,
+)
 from src.core.strategic import MarriageState, MarriageStatus, SourceTrustEntry
 from src.engine import checkpoint_schema, scenario_checkpoint
 from src.engine.checkpoint import CanonicalStateHasher
@@ -338,9 +345,12 @@ _BEFORE_THE_CUT = (
     (SourceTrustEntry, ["entity_id", "trust", "interactions", "last_outcome"], {"last_outcome": "SUCCESS"}),
     (SocialComponent, ["trust_history", "familiarity_history", "debt_history", "fear_history", "grudge_history", "combat_loss_counts", "salience_history", "bonds", "nemesis_ids",
                        "place_attachment", "regional_reputation", "betrayal_count", "betrayal_records", "public_reputation", "heroism_score", "notoriety_score", "last_offer_tick", "rejection_count"],
-     {"debt_history": {2: 0.5}, "fear_history": {2: 0.25}, "salience_history": {2: 1.0}, "place_attachment": {"r": 0.001}, "betrayal_records": []}),
+     {"debt_history": {2: 0.5}, "fear_history": {2: 0.25}, "salience_history": {2: 1.0}, "place_attachment": {"r": 0.001}, "betrayal_records": [],
+      "trust_history": {9: 0.5}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": set(), "rejection_count": {}}),
     (cognition.SpatialMemory, ["visited_regions", "safe_routes", "dangerous_routes", "known_resource_sites", "failed_search_locations", "home_base", "known_places", "swept_cells", "area_searches"],
      {"visited_regions": {}, "safe_routes": {}, "dangerous_routes": {}, "known_resource_sites": {}, "failed_search_locations": {}, "home_base": "town"}),
+    (StaminaComponent, ["current", "max_stamina", "regen_rate", "rest_regen_rate", "exhaustion_threshold", "exhaustion_penalty", "_canonical_cache"],
+     {"exhaustion_threshold": 10.0, "exhaustion_penalty": 0.7}),
 )
 
 
@@ -352,7 +362,7 @@ def test_a_checkpoint_with_a_marriage_and_a_trusted_source_from_before_the_cut_l
     body = dataclasses.replace(
         body,
         strategic=dataclasses.replace(body.strategic, marriages={"m1": marriage}, source_trust={9: source}),
-        social=dataclasses.replace(body.social, trust_history={9: 0.5}, betrayal_count=2, last_offer_tick=4),
+        social=dataclasses.replace(body.social, cards={9: CreatureCard(subject_id=9, trust=0.5)}, betrayal_count=2, last_offer_tick=4),
         cognition=dataclasses.replace(body.cognition, memory=dataclasses.replace(memory, spatial=dataclasses.replace(memory.spatial, swept_cells={(1, 2): 3}))),
     )
     married = dataclasses.replace(state, entities={**state.entities, eid: body})
@@ -368,7 +378,7 @@ def test_a_checkpoint_with_a_marriage_and_a_trusted_source_from_before_the_cut_l
 
     after = loaded.entities[eid]
     assert (after.strategic.marriages["m1"], after.strategic.source_trust[9]) == (marriage, source)
-    assert (after.social.trust_history, after.social.betrayal_count, after.social.last_offer_tick) == ({9: 0.5}, 2, 4)
+    assert (after.social.cards, after.social.betrayal_count, after.social.last_offer_tick) == ({9: CreatureCard(subject_id=9, trust=0.5)}, 2, 4)
     assert after.cognition.memory.spatial.swept_cells == {(1, 2): 3}
     assert CanonicalStateHasher.get_hash(loaded) == CanonicalStateHasher.get_hash(married)
 

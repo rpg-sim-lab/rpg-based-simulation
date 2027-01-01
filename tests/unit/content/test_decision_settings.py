@@ -76,6 +76,15 @@ def test_a_bad_life_stage_factor_row_is_refused(tmp_path, factors):
         decision_settings(repo)
 
 
+@pytest.mark.parametrize("key,value", [("flight_way_tiles", 0), ("flight_blow_share", 1.5), ("flight_way_tiles", None), ("flight_blow_share", None)],
+                         ids=["no_way", "share_above_one", "no_way_value", "no_share_value"])
+def test_a_bad_flight_number_is_refused_naming_the_file(tmp_path, key, value):
+    repo, report = _load(_content_with(tmp_path, **{key: value}))
+    assert FILE in report.schema_errors
+    with pytest.raises(DecisionSettingsError, match="decision_settings.yaml"):
+        decision_settings(repo)
+
+
 def test_a_missing_record_raises_and_names_the_file(tmp_path):
     root = _content_with(tmp_path)
     (root / FILE).write_text("[]\n")

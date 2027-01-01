@@ -239,16 +239,6 @@ rows:
   group: E
   reason: stamina is read in many systems (see the reader)
   reader: grep (unverified) src/systems/strategic_systems/work_queue.py:88
-- path: state.entities[].stamina.exhaustion_penalty
-  status: GAP
-  group: E
-  reason: stamina is read in many systems (see the reader)
-  reader: grep (unverified) src/systems/strategic_systems/work_queue.py:88
-- path: state.entities[].stamina.exhaustion_threshold
-  status: GAP
-  group: E
-  reason: stamina is read in many systems (see the reader)
-  reader: grep (unverified) src/systems/strategic_systems/work_queue.py:88
 - path: state.entities[].stamina.max_stamina
   status: GAP
   group: E

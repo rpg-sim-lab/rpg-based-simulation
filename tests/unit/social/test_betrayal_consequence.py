@@ -8,6 +8,7 @@ Covers:
 - RPG-0057: social_turning_points
 """
 import pytest
+from src.core.models.social import CreatureCard
 from src.core.state import EntityState, SocialComponent
 from src.core.strategic import (
     StrategicComponent, DirectivePriority
@@ -23,9 +24,8 @@ def _make_entity(entity_id=1, trust_history=None, betrayal_count=0):
         .social(betrayal_count=betrayal_count))
     
     if trust_history:
-        for tid, score in trust_history.items():
-            builder.social(trust_history={tid: score})
-            
+        builder.social(cards=[CreatureCard(subject_id=tid, trust=score) for tid, score in trust_history.items()])
+
     return builder.build()
 
 

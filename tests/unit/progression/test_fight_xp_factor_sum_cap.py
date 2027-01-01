@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from src.content.progression_settings import PROGRESSION_SETTINGS_ID, progression_settings
 from src.content.repository import CatalogRepository
-from src.content.schema import ProgressionSettingsDefinition
+from src.content.settings_schema import ProgressionSettingsDefinition
 from src.core.builder import V2EntityBuilder
 from src.core.fight import FightOpponent, FightRecord
 from src.progression.combat_xp import FIGHT, KILL, _round_grant, fight_xp, grant_total, kill_xp

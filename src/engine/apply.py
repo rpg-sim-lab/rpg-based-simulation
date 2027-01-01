@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import logging
+
 # from dataclasses import replace
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
+
+from src.content.blow_settings import full_readiness
 from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
+
 
 def replace(obj: Any, **changes: Any) -> Any:
     """Fast dataclass replacement bypassing inspect/__init__ overhead."""
@@ -27,42 +31,78 @@ def replace(obj: Any, **changes: Any) -> Any:
                 pass
     return res
 
-from src.core.state import (
-    AuthoritativeState, EntityState, InventoryComponent, CorpseState,
-    InteractionComponent, BiologicalComponent, LifecycleComponent,
-    NavigationComponent, TaskComponent, StrategicComponent, StaminaComponent, CombatComponent,
-    RegionState, ResourceNodeState, BuildingState, CampState, GroupRecord,
-    GroundItemState, ChestState, LocalScarState, IntentResult, AttributeComponent,
-    IdentityComponent, AptitudeComponent, EquipmentComponent, SocialComponent, ReadOnlyDict,
-    FactionState, FactionSentiment
+from src.core.dirty import DirtySet, DirtySetBuilder
+from src.core.enums import (
+    DiplomaticState,
+    EntityRole,
+    Faction,
+    PassiveDeathCause,
+    ReasonCode,
 )
-from src.core.quests import QuestState, QuestStatus
+from src.core.health_rule import losses_of
+from src.core.inventory import InventoryService
 from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
-from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
+from src.core.movement_modes import MovementMode
+from src.core.quests import QuestState, QuestStatus
+from src.core.state import (
+    AptitudeComponent,
+    AttributeComponent,
+    AuthoritativeState,
+    BiologicalComponent,
+    BuildingState,
+    CampState,
+    ChestState,
+    CombatComponent,
+    CorpseState,
+    EntityState,
+    EquipmentComponent,
+    FactionSentiment,
+    FactionState,
+    GroundItemState,
+    GroupRecord,
+    IdentityComponent,
+    IntentResult,
+    InteractionComponent,
+    InventoryComponent,
+    LifecycleComponent,
+    LocalScarState,
+    NavigationComponent,
+    ReadOnlyDict,
+    RegionState,
+    ResourceNodeState,
+    SocialComponent,
+    StaminaComponent,
+    StrategicComponent,
+    TaskComponent,
+)
+from src.core.updates import (
+    EntityUpdate,
+    NavigationUpdate,
+    SocialUpdate,
+    StaminaUpdate,
+    StateUpdate,
+    StrategicUpdate,
+)
 from src.engine.biological_needs import hunger_after_accrual, need_rates
 from src.engine.body_states import settle_body_states
-from src.engine.wear import take_off_what_left
 from src.engine.cadence import SystemCadence, should_run
 from src.engine.candidate_selector import MovementCandidateSelector
-from src.core.inventory import InventoryService
-from src.core.enums import EntityRole, Faction, ReasonCode, DiplomaticState, PassiveDeathCause
-from src.core.movement_modes import MovementMode
-from src.core.updates import StateUpdate, EntityUpdate, SocialUpdate, StrategicUpdate, StaminaUpdate, NavigationUpdate
+from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
 from src.engine.legality import LegalityServiceV2
-from src.engine.spatial_query import SpatialQueryService
-from src.engine.rpg_depth import StaminaService, SkillScalingService
-from src.engine.sleep_debt import debt_change_per_tick, is_asleep, recovery_scale as sleep_recovery_scale
 from src.engine.natural_healing import hp_gain
+from src.engine.rpg_depth import SkillScalingService, StaminaService
+from src.engine.sleep_debt import debt_change_per_tick, is_asleep
+from src.engine.sleep_debt import recovery_scale as sleep_recovery_scale
+from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE, hp_loss, recovery_scale
-from src.systems.social_memory import SocialMemoryService
-from src.systems.social_systems.relationships import RelationshipService
+from src.engine.wear import take_off_what_left
 from src.progression.leveling import LevelingService
 from src.progression.veterancy import VeterancyService
 from src.quests.service import QuestService
-from src.world.environment import EnvironmentService
+from src.systems.social_memory import SocialMemoryService
+from src.systems.social_systems.relationships import RelationshipService
 from src.world.consequences import RegionalConsequenceService
-from src.core.dirty import DirtySet, DirtySetBuilder
-from src.core.health_rule import losses_of
+from src.world.environment import EnvironmentService
 
 logger = logging.getLogger(__name__)
 
@@ -129,6 +169,13 @@ def _without_a_late_heal(new_hp: int, hp: int, losses: int) -> int:
     if losses >= hp:
         return min(new_hp, hp)
     return new_hp
+
+
+def _set_largest_stamina(entity: EntityState, changes: Dict[str, Any], largest: float) -> None:
+    """Commit the derived largest stamina: current stamina is cut to a smaller maximum and not raised with a larger one."""
+    stam = changes.get("stamina", entity.stamina)
+    if stam.max_stamina != largest:
+        changes["stamina"] = replace(stam, max_stamina=largest, current=min(stam.current, largest))
 
 
 def _health_after_recompute(comb: Any, level_max_rise: int) -> Any:
@@ -228,8 +275,10 @@ class ApplyPath:
             # readiness_speed (passive)"). Movement/action costs already drain readiness via
             # readiness_delta; this is the missing passive counterpart.
             comb = changes.get("combat", entity.combat)
-            if comb.readiness < 100.0 and comb.readiness_speed > 0:
-                new_readiness = min(100.0, comb.readiness + comb.readiness_speed * rscale)
+            # Below the full bar the whole gain is added and nothing is cut, so what is left over counts towards the next blow; at or above it nothing is
+            # gained, so what is left over stays under one tick's gain and nobody saves up a second blow.
+            if comb.readiness < full_readiness() and comb.readiness_speed > 0:
+                new_readiness = comb.readiness + comb.readiness_speed * rscale
                 if new_readiness != comb.readiness:
                     changes["combat"] = replace(comb, readiness=new_readiness)
 
@@ -460,8 +509,8 @@ class ApplyPath:
             }
             new_doctrines = fu.active_doctrines_set if fu.active_doctrines_set is not None else existing.active_doctrines
             # TCK-20260914-FACTION-WAR-DECLARATION-DESIGN-QUESTION: faction-to-faction sentiment,
-            # a directed record mirroring SocialBond at faction scope. Clamped to [-1,1]/[0,1] the
-            # same way RelationshipService.process_update() clamps entity-level bonds.
+            # a directed record mirroring a creature card's liking at faction scope. Clamped to [-1,1]/[0,1] the
+            # same way RelationshipService.process_update() clamps entity-level cards.
             new_sentiments = dict(existing.faction_sentiments)
             for target_fid, sent_delta in fu.faction_sentiment_delta.items():
                 prior_sent = new_sentiments.get(target_fid, FactionSentiment(target_faction_id=target_fid))
@@ -718,7 +767,9 @@ class ApplyPath:
             if update.identity and update.identity.evolution_level_set is not None and update.identity.evolution_level_set > entity.identity.evolution_level:
                 level_max_rise = new_com.max_hp - entity.combat.max_hp
                 new_stam = changes.get("stamina", entity.stamina)
-                changes["stamina"] = replace(new_stam, current=new_stam.max_stamina)
+                changes["stamina"] = replace(new_stam, max_stamina=derived["max_stamina"], current=derived["max_stamina"])
+            else:
+                _set_largest_stamina(entity, changes, derived["max_stamina"])
             changes["combat"] = _health_after_recompute(new_com, level_max_rise)
 
         return changes
@@ -768,7 +819,7 @@ class ApplyPath:
         object.__setattr__(res, "chase_ticks", nav.chase_ticks)
         object.__setattr__(res, "max_chase_ticks", nav.max_chase_ticks)
         object.__setattr__(res, "returning_home", nav.returning_home)
-        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "service_refusals", "home_fed_tick"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
+        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "service_refusals", "home_fed_tick", "haste"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
             object.__setattr__(res, name, getattr(nav, name))
         return res
 
@@ -779,8 +830,6 @@ class ApplyPath:
         object.__setattr__(res, "max_stamina", max_stamina if max_stamina is not None else stam.max_stamina)
         object.__setattr__(res, "regen_rate", stam.regen_rate)
         object.__setattr__(res, "rest_regen_rate", stam.rest_regen_rate)
-        object.__setattr__(res, "exhaustion_threshold", stam.exhaustion_threshold)
-        object.__setattr__(res, "exhaustion_penalty", stam.exhaustion_penalty)
         object.__setattr__(res, "_canonical_cache", None)
         return res
 

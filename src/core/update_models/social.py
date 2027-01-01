@@ -31,17 +31,16 @@ class SocialBondUpdate:
     target_id: int
     familiarity_delta: float = 0.0
     sentiment_delta: float = 0.0
-    last_interaction_tick_set: Optional[int] = None
     role_set: Optional[RelationshipRole] = None
+    family_set: bool = False  # marks the card as family; the mark is never taken away
 
 
 @dataclass(frozen=True, slots=True)
 class SocialUpdate:
     # PH15 Recovery: Bond updates
-    """One tick's social changes for an entity: trust, familiarity, grudge, reputation and rejection increments."""
+    """One tick's social changes for an entity: trust, bond updates, grudge, reputation and rejection increments."""
     bond_updates: List[SocialBondUpdate] = field(default_factory=list)
     trust_delta: Dict[int, float] = field(default_factory=dict)
-    familiarity_delta: Dict[int, float] = field(default_factory=dict)
     grudge_delta: Dict[int, float] = field(default_factory=dict)
 
     betrayal_increment: int = 0
@@ -54,16 +53,18 @@ class SocialUpdate:
     rejection_increment: Dict[int, int] = field(default_factory=dict) # SourceID -> Increment
     
     # Domain 4 Hardening
-    nemesis_promotion: List[int] = field(default_factory=list) # EntityIDs to add to nemesis_ids
+    nemesis_promotion: List[int] = field(default_factory=list) # EntityIDs to mark as sworn enemy
     regional_reputation_delta: Dict[str, float] = field(default_factory=dict) # RegionID -> Delta
     combat_loss_delta: Dict[int, int] = field(default_factory=dict) # EntityID -> +1 per defeat by that entity
     
     contracts_add: List[ContractState] = field(default_factory=list)
     contracts_remove: List[str] = field(default_factory=list) # IDs
-    
+    # The tick of the change; required when the update names a creature.
+    tick_set: Optional[int] = None
+
     def is_noop(self) -> bool:
         """True when no social field (bond, trust, grudge, reputation, rejection and so on) is staged."""
-        return (not self.bond_updates and not self.trust_delta and not self.familiarity_delta and 
+        return (not self.bond_updates and not self.trust_delta and
                 not self.grudge_delta and self.betrayal_increment == 0 and
                 self.reputation_set is None and
                 self.heroism_delta == 0.0 and self.notoriety_delta == 0.0 and
@@ -93,10 +94,12 @@ class SocialUpdate:
         for k, v in other.combat_loss_delta.items():
             new_combat_loss[k] = new_combat_loss.get(k, 0) + v
 
+        ticks = [t for t in (self.tick_set, other.tick_set) if t is not None]
+
         return SocialUpdate(
+            tick_set=max(ticks, default=None),
             bond_updates=self.bond_updates + other.bond_updates,
             trust_delta=new_trust,
-            familiarity_delta={**self.familiarity_delta, **other.familiarity_delta},
             grudge_delta=new_grudge,
             betrayal_increment=self.betrayal_increment + other.betrayal_increment,
             reputation_set=other.reputation_set if other.reputation_set is not None else self.reputation_set,

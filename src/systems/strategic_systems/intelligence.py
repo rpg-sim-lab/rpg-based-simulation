@@ -542,7 +542,7 @@ class StrategicIntelligenceSystem:
                         has_nav_update = True  # F2: a suppressed tile is no destination; held too, so the project's creation-time target_position does not pull the walk back
                         if entity.navigation.target != goal:
                             existing_nav = ent_upd.navigation or NavigationUpdate()
-                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
+                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
             
             if not has_nav_update and active_obj is not None:
                 # Entity-typed objective (TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK):
@@ -555,7 +555,7 @@ class StrategicIntelligenceSystem:
                     purpose = purpose_of(entity, _staged())
                     filed = stored_purpose(entity)  # a walk filed with no purpose is left as it is: it has no owner to hand over
                     if target_pos and (entity.navigation.target != target_pos or filed not in (None, purpose) or walk_is_orphaned(entity)) and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target
-                        ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
+                        ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
             
             # Finalize entity update - only if changed
             if strat_up is not None and strat_up.is_noop():
@@ -884,7 +884,8 @@ class StrategicIntelligenceSystem:
     def process_outcome(
         observer: EntityState,
         subject_id: int,
-        success: bool
+        success: bool,
+        current_tick: Optional[int] = None,
     ) -> SocialUpdate:
         """
         VERIFIED v2: StrategicIntelligenceSystem.process_outcome
@@ -892,7 +893,7 @@ class StrategicIntelligenceSystem:
         from src.systems.social_systems.appraisal import SocialAppraisalSystem
         outcome_quality = 1.0 if success else -1.0
         # recalibrate_trust in appraisal.py takes observer.social
-        return SocialAppraisalSystem.recalibrate_trust(observer.social, subject_id, outcome_quality)
+        return SocialAppraisalSystem.recalibrate_trust(observer.social, subject_id, outcome_quality, current_tick=current_tick)
 
     @staticmethod
     def _resolve_active_objective(state: AuthoritativeState, entity: EntityState) -> Optional[StrategicUpdate]:

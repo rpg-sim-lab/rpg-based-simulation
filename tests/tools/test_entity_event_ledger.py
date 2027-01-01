@@ -50,7 +50,7 @@ def test_entity_ledger_covers_every_entity_update_field():
     excluded = {
         "entity_id",  # bookkeeping key (which entity this bundle targets), not a mutation
         "intent_results", "property_updates",
-        "moved_this_tick", "readiness_delta", "active", "kind_set",
+        "moved_this_tick", "readiness_delta", "readiness_bonus", "active", "kind_set",
         "new_position", "group_id_set", "self_model_bundle_set",
         # TCK-20260912-ACTIONINTENT-WRONG-TYPE-IN-LATEST-INTENT-RESULTS-CRASHES-STRATEGIC-WORK-
         # QUEUE: a same-tick transient routing signal for InformationIntentExecutionPhase to

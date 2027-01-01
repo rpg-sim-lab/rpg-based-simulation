@@ -37,6 +37,7 @@ Found by rpg-designer on 2026-12-25 while reading why human bands form; read in 
 
 ## Scope
 - The need is raised when the walk target lies in a region this body has not visited (`visited_regions` in its spatial memory).
+  - Corrected 2026-12-29: `visited_regions` is removed by TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR (nothing ever wrote it by default). This ticket reads the lands of the known places instead, or adds a record that is really written; "see the world" needs the same one.
 - Decide with rpg-designer what a target in no region means.
 - The cooperation contract's table of triggers says the same.
 

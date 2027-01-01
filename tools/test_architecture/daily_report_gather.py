@@ -1,7 +1,7 @@
-"""Build the daily report's text in the report job: the last good batch, the merges since it, the owner's answers (owner #1093 8056159586).
+"""Build the daily report's text: the last good batch, the merges since it, the owner's answers (owner #1093 8056159586).
 
-It reads GitHub and writes one file; it posts nothing. ``python3 -m tools.test_architecture.daily_report_gather --repo R --run-id ID
---summary summary.json --records DIR --technical report.md --out FILE``
+It reads GitHub and posts nothing; ``daily_report_publish`` calls ``report_text``. To try things out, with the answers of issue #1355 only:
+``python3 -m tools.test_architecture.daily_report_gather --repo R --summary summary.json --records DIR --technical report.md --out FILE``
 """
 from __future__ import annotations
 
@@ -150,6 +150,36 @@ def build(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], pr
                          problems=trouble, ref_day=ref_day, minutes=minutes, growth_days=growth_days, **({"why": why} if why else {}))
 
 
+def report_text(repo: str, summary: Mapping[str, Any], records_dir: Path, technical: str, comments: Sequence[Mapping[str, Any]],
+                unread_comments: Sequence[str] = ()) -> str:
+    """The report of one batch of ``repo``. ``comments`` are the earlier reports and answers, oldest first."""
+    reference, problems = reference_for(nightly_batch_runs.Github(repo), summary)
+    why = problems[0] if problems and not reference else ""
+    merges: Optional[List[Dict[str, Any]]] = [] if reference else None
+    if reference:
+        try:
+            merges = merges_between(reference["sha"], summary["sha"])
+        except (OSError, subprocess.CalledProcessError) as exc:
+            merges, problems = None, [*problems, f"the merges since the last batch ({type(exc).__name__}), so no counting change is known"]
+    client = poster.Gh(repo, ISSUE)
+    try:
+        day = client.day(summary["run_id"])
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
+        day = (datetime.now(timezone.utc) - poster.DUE).date().isoformat()
+    problems = [*problems, *unread_comments]
+    ref_records: picker.Records = records_of(repo, reference["run_id"]) if reference else {}
+    ref_day, minutes = "", None
+    try:
+        minutes = client.minutes(summary["run_id"])
+        ref_day = client.day(reference["run_id"]) if reference else ""
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
+        pass  # the duration is left out, and the earlier run is named by its id
+    growth_days, unread = daily_runs(nightly_batch_runs.Github(repo), client, summary, day)
+    problems = [*problems, *unread]
+    return poster.fit(build(summary, reference, problems, merges, comments, picker.read_records(records_dir), technical, day, repo, why,
+                            ref_records, ref_day, minutes, growth_days))
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", required=True)
@@ -159,36 +189,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
-    reference, problems = reference_for(nightly_batch_runs.Github(args.repo), summary)
-    why = problems[0] if problems and not reference else ""
-    merges: Optional[List[Dict[str, Any]]] = [] if reference else None
-    if reference:
-        try:
-            merges = merges_between(reference["sha"], summary["sha"])
-        except (OSError, subprocess.CalledProcessError) as exc:
-            merges, problems = None, [*problems, f"the merges since the last batch ({type(exc).__name__}), so no counting change is known"]
-    client = poster.Gh(args.repo, ISSUE)
+    unread: List[str] = []
     try:
-        day = client.day(summary["run_id"])
-    except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
-        day = (datetime.now(timezone.utc) - poster.DUE).date().isoformat()
-    try:
-        comments = client.comments()
+        comments = poster.Gh(args.repo, ISSUE).comments()
     except (OSError, subprocess.CalledProcessError, ValueError) as exc:
-        comments, problems = [], [*problems, f"the earlier reports and answers ({type(exc).__name__}), so days without a report, answers and hidden items "
-                                             "were not applied"]
+        comments = []
+        unread = [f"the earlier reports and answers ({type(exc).__name__}), so days without a report, answers and hidden items were not applied"]
     technical = args.technical.read_text(encoding="utf-8") if args.technical.exists() else ""
-    ref_records: picker.Records = records_of(args.repo, reference["run_id"]) if reference else {}
-    ref_day, minutes = "", None
-    try:
-        minutes = client.minutes(summary["run_id"])
-        ref_day = client.day(reference["run_id"]) if reference else ""
-    except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
-        pass  # the duration is left out, and the earlier run is named by its id
-    growth_days, unread = daily_runs(nightly_batch_runs.Github(args.repo), client, summary, day)
-    problems = [*problems, *unread]
-    args.out.write_text(poster.fit(build(summary, reference, problems, merges, comments, picker.read_records(args.records), technical, day, args.repo, why,
-                                         ref_records, ref_day, minutes, growth_days)), encoding="utf-8")
+    args.out.write_text(report_text(args.repo, summary, args.records, technical, comments, unread), encoding="utf-8")
     return 0
 
 

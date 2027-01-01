@@ -41,7 +41,7 @@ Intents exist to decouple intent expression (decision logic) from intent applica
 | `identity` | `IdentityUpdate` | updates.py:218–262 | Role, faction, recipes, skills, traits, evolution level, cooldowns |
 | `attributes` | `AttributeUpdate` | updates.py:381–413 | Base stat deltas: STR, AGI, VIT, END, INT, SPI, WIS, PER, CHA |
 | `biological` | `BiologicalUpdate` | updates.py:349–379 | Sleep debt, hunger, rest pressure, meal/sleep tick stamps |
-| `social` | `SocialUpdate` | updates.py:272–347 | Trust, familiarity, fear, grudge, bonds, reputation, contracts, nemesis |
+| `social` | `SocialUpdate` | updates.py:272–347 | Creature card deltas (trust, grudge, bond, defeats, refusals, sworn enemy), reputation |
 | `quest` | `QuestUpdate` | update_models/quests.py:8–68 | Progress delta, status set, multi-quest container |
 | `reward` | `RewardUpdate` | updates.py:445–464 | XP gain and evolution points (non-inventory only) |
 | `lifecycle` | `LifecycleUpdate` | updates.py:415–443 | Age delta, permadeath flag, death tick/reason, heir, heirlooms |
