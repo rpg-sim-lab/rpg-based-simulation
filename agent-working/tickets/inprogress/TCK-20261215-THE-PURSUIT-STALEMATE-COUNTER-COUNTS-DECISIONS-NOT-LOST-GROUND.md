@@ -89,6 +89,9 @@ Grow the counter only when the pursuer made no progress since its last decision;
 One commit in tactical.py plus tests and docs; revert restores the per-decision counter.
 
 ## Implementation Notes
+Pursuit, intercept and bracketing now count decisions since a new nearest distance (`ApproachMemory.nearest`, `no_gain`; `tactical_approach.approach_now`). The limit 10 and the weight 5 are in the pursuit settings row. Digest scheme v10; older saves fill `nearest` = remembered distance, `no_gain` = 0. Divergence 2.361.
+ATTACK, SKILL and the held blow still write `stale_ticks: 0`; nothing reads it. The blocked-kite pursuit writes no memory, so it counts nothing, as before. `stale_ticks` of the curiosity settings is another thing (age of a known place).
+Parity rows (COMB-010, 274, 275, 368) are left for the closing run.
 
 ## Test Summary
 

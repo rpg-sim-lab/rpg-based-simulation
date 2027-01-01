@@ -30,7 +30,8 @@ from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: t
 from src.engine.observed_acts import attacking_me
 from src.engine.tactical_rest import Meal, food_at_hand, gear_at_hand, rest_in_place_update
 from src.engine.sleep_debt import COLLAPSE_LINE, SLEEP_DEBT, collapse_update, must_collapse
-from src.engine.tactical_approach import await_quarry_update, remember_approach, remember_chase, with_haste
+from src.content.pursuit_settings import pursuit_settings
+from src.engine.tactical_approach import approach_now, await_quarry_update, hasten_chase, remember_approach, with_haste
 from src.engine.tactical_hold import held_swing_update, leash_return_update, stalemate_break_update
 from src.engine.hostility import source_identity
 from src.engine.tactical_objective import arrived_meal, pursue_objective, step_aside_update
@@ -381,27 +382,23 @@ class TacticalDecisionSystem:
         # Logic ID: COMB-274 (Anti-stalemate handles chase loops)
         # Logic ID: COMB-275 (Anti-stalemate handles kite loops)
         # Logic ID: COMB-276 (Anti-stalemate handles repeated step-back loops)
-        stale_ticks = entity.task.payload.get("stale_ticks", 0)
         recent_positions = list(entity.task.payload.get("recent_positions", []))
-        
-        # Detect Oscillation: A-B-A-B
         curr_pos = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
-        if curr_pos in recent_positions:
-             # Oscillating: Break stalemate
-             stale_ticks += 5 
-
+        # 2.361: decisions since the chase last got nearer than ever; going back and forth (A-B-A-B) counts more
+        approach = approach_now(state, entity, target, came_back=curr_pos in recent_positions)
         recent_positions = ([curr_pos] + recent_positions)[:4]
 
         # CONFLICT-04: a pair trading blows is not a stalemate; the breaker is for chases and kites.
         fighting_adjacent = LegalityServiceV2.is_adjacent(entity.navigation.position, target.navigation.position)
 
-        if stale_ticks > 10 and not fighting_adjacent:
+        no_gain_limit = pursuit_settings().stalemate_no_gain_limit
+        if approach.no_gain > no_gain_limit and not fighting_adjacent:
              # Logic ID: COMB-277 (Anti-stalemate does not force illegal movement)
              purpose = purpose_of(entity, None, MovementMode.WANDER)
              wander_dest = _open_or_none(entity, wander_destination(state, entity), state.tick, purpose)
              wander_to = _destination_or_hold(entity, wander_dest)
              stored_for, gated = _purpose_and_gated(entity, wander_dest, purpose, MovementMode.WANDER)
-             return strike(note_reflex(state, entity, ReflexId.STALEMATE_BREAK, (ReflexInput("stale_ticks", stale_ticks, 10, ">"),), stalemate_break_update(entity, strat_up, wander_to, stored_for, gated)))
+             return strike(note_reflex(state, entity, ReflexId.STALEMATE_BREAK, (ReflexInput("no_gain", approach.no_gain, no_gain_limit, ">"),), stalemate_break_update(entity, strat_up, wander_to, stored_for, gated)))
 
         # 2.270: an approach that does not close is weighed: press on (below) or let the quarry come
         if (wait := await_quarry_update(state, entity, target, strat_up)) is not None:
@@ -453,14 +450,14 @@ class TacticalDecisionSystem:
                  is_walkable, _ = LegalityServiceV2.verify_occupancy(bracket_pos, state, ignore_entity_id=entity.id)
                  purpose = purpose_of(entity, None, MovementMode.REPOSITION)
                  if is_walkable and bracket_pos != entity.navigation.position and propose_target(entity, bracket_pos, state.tick, purpose) is not None:
-                     return strike(note_reflex(state, entity, ReflexId.BRACKETING, (ReflexInput("targeting_ally_id", targeting_ally.id, None, None),), remember_approach(entity, target, EntityUpdate(
+                     return strike(note_reflex(state, entity, ReflexId.BRACKETING, (ReflexInput("targeting_ally_id", targeting_ally.id, None, None),), remember_approach(EntityUpdate(
                          entity_id=entity.id,
                          navigation=NavigationUpdate(target_set=bracket_pos, movement_mode_set=MovementMode.REPOSITION, target_purpose_set=purpose, target_gated_set=True),
                          task=TaskUpdate(
                              work_kind_set="ENTITY_MOVE",
                              payload_set={"target_position": bracket_pos, "reason": "BRACKETING", "target_id": target.id}
                          )
-                     ))))
+                     ), approach)))
 
         # 5.3 Guarding Logic (Task 4.1 / 6.5)
         # PROTECTOR role prioritizes wounded allies over direct combat
@@ -510,14 +507,14 @@ class TacticalDecisionSystem:
              intercept_pos = PositioningService.find_intercept_position(entity, target, state)
              purpose = purpose_of(entity, None, MovementMode.INTERCEPT)
              if intercept_pos != target.navigation.position and propose_target(entity, intercept_pos, state.tick, purpose) is not None:
-                 return strike(note_reflex(state, entity, ReflexId.INTERCEPTING, (ReflexInput("dist_to_target", dist_to_target, 3, ">"),), remember_chase(entity, target, state.tick, strike_bid, EntityUpdate(
+                 return strike(note_reflex(state, entity, ReflexId.INTERCEPTING, (ReflexInput("dist_to_target", dist_to_target, 3, ">"),), hasten_chase(entity, target, state.tick, strike_bid, remember_approach(EntityUpdate(
                      entity_id=entity.id,
                      navigation=NavigationUpdate(target_set=intercept_pos, movement_mode_set=MovementMode.INTERCEPT, target_purpose_set=purpose, target_gated_set=True),
                      task=TaskUpdate(
                          work_kind_set="ENTITY_MOVE",
                          payload_set={"target_position": intercept_pos, "reason": "INTERCEPTING", "target_id": target.id}
                      )
-                 ))))
+                 ), approach))))
 
         if role == "VANGUARD" and dist_to_target <= 5:
              chokepoints = PositioningService.identify_chokepoints(entity, state)
@@ -644,7 +641,7 @@ class TacticalDecisionSystem:
             # CONFLICT-04: between blows the fighter holds (a queued swing), it does not step.
             held = held_swing_update(
                 state, entity, target, strat_up,
-                {"stale_ticks": stale_ticks, "recent_positions": recent_positions,
+                {"recent_positions": recent_positions,
                  "target_identity_source": _src_identity_source, **(blow.order() if blow else {})})
             if held is not None:
                 return strike(note_reflex(state, entity, ReflexId.HOLD_BETWEEN_BLOWS, (ReflexInput("readiness", entity.combat.readiness, full_readiness(), "<"),), held))
@@ -664,7 +661,7 @@ class TacticalDecisionSystem:
             purpose = purpose_of(entity, None, MovementMode.PURSUE)
             if propose_target(entity, target_pos, state.tick, purpose) is None:  # F2 v2.2a class C: the pursuit tile is suppressed and no branch follows, so the subject stands (idle, as a held swing does)
                 return strike(note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("pursuit_tile_suppressed", True, None, None),), EntityUpdate(entity_id=entity.id, strategic=strat_up)))
-            return strike(note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("dist_to_target", dist_to_target, entity.combat.range, ">"),), remember_chase(entity, target, state.tick, strike_bid, EntityUpdate(
+            return strike(note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("dist_to_target", dist_to_target, entity.combat.range, ">"),), hasten_chase(entity, target, state.tick, strike_bid, remember_approach(EntityUpdate(
                 entity_id=entity.id,
                 strategic=strat_up,
                 navigation=NavigationUpdate(target_set=target_pos, movement_mode_set=MovementMode.PURSUE, target_purpose_set=purpose, target_gated_set=True),
@@ -673,12 +670,11 @@ class TacticalDecisionSystem:
                     payload_set={
                         "target_position": target_pos,
                         "target_id": target.id,
-                        "stale_ticks": stale_ticks + 1,
                         "recent_positions": recent_positions,
                         "target_identity_source": _src_identity_source,
                     }
                 )
-            ))))
+            ), approach))))
 
     @staticmethod
     def _resolve_target_position(

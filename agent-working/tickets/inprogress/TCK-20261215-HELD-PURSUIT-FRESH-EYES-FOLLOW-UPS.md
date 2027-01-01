@@ -89,6 +89,7 @@ Narrow still_applies to closing moves, share legality's line-of-sight rule with 
 One commit per item; each reverts alone.
 
 ## Implementation Notes
+Item 3 done: a task update that writes a new payload and no memory drops the approach memory (`approach_after`), so kiting ends it. A re-aim writes no payload and keeps it. Items 4 and 5 go to a ticket of their own at the close.
 
 ## Test Summary
 

@@ -11,7 +11,7 @@ from src.core.state import AuthoritativeState, StatusEffectState
 from src.core.updates import EntityUpdate, NavigationUpdate
 from src.engine import walking_clock
 from src.engine.movement import MovementSystem
-from src.engine.tactical_approach import remember_chase, with_haste
+from src.engine.tactical_approach import hasten_chase, with_haste
 
 pytestmark = pytest.mark.domain("movement")
 
@@ -59,7 +59,7 @@ def _chase(quarry_x: float, previous_x: float, moved: int) -> float | None:
     quarry = _body(at=quarry_x)
     quarry = replace(quarry, id=2, navigation=replace(quarry.navigation, last_position=(previous_x, 0.0), last_moved_tick=moved))
     update = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(quarry_x, 0.0), movement_mode_set=MovementMode.INTERCEPT))
-    chase = remember_chase(_body(), quarry, 100, 50.0, update).navigation
+    chase = hasten_chase(_body(), quarry, 100, 50.0, update).navigation
     assert chase is not None
     return chase.haste_set
 

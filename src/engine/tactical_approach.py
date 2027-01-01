@@ -32,11 +32,25 @@ PRESS_ON_DRAW_SALT = 2  # Domain.TACTICAL draws of one entity and tick: 0 and 1 
 REASON_AWAIT_QUARRY = "AWAIT_QUARRY"
 
 
-def remember_approach(entity: "EntityState", quarry: "EntityState", update: EntityUpdate) -> EntityUpdate:
-    """``update`` (a move that closes on ``quarry``: pursuit, intercept or bracketing) with what the subject sees of the quarry now."""
-    memory = ApproachMemory(quarry_id=quarry.id, distance=manhattan_tile_distance(entity.navigation.position, quarry.navigation.position),
-                            quarry_position=(quarry.navigation.position[0], quarry.navigation.position[1]),
-                            own_position=(entity.navigation.position[0], entity.navigation.position[1]))
+def approach_now(state: "AuthoritativeState", entity: "EntityState", quarry: "EntityState", came_back: bool) -> ApproachMemory:
+    """The memory of a closing move decided now (divergence 2.361). A new quarry, or a new smallest distance, counts from 0. A decision in reach counts nothing. Any other
+    counts 1, and more when the subject has stepped since its last decision onto a tile of its last four (``came_back``): it goes back and forth."""
+    dist = manhattan_tile_distance(entity.navigation.position, quarry.navigation.position)
+    here = (entity.navigation.position[0], entity.navigation.position[1])
+    memory = entity.task.approach
+    nearest, no_gain = dist, 0
+    if memory is not None and memory.quarry_id == quarry.id and dist >= memory.nearest:
+        nearest, no_gain = memory.nearest, memory.no_gain
+        if not LegalityServiceV2.in_attack_reach(dist, LegalityServiceV2.effective_attack_range(entity, state)):
+            no_gain += 1
+            if came_back and here != memory.own_position:
+                no_gain += pursuit_settings().stalemate_back_and_forth_weight
+    return ApproachMemory(quarry_id=quarry.id, distance=dist, quarry_position=(quarry.navigation.position[0], quarry.navigation.position[1]),
+                          own_position=here, nearest=nearest, no_gain=no_gain)
+
+
+def remember_approach(update: EntityUpdate, memory: ApproachMemory) -> EntityUpdate:
+    """``update`` (a move that closes on a quarry: pursuit, intercept or bracketing) with what the subject sees of the quarry now (``approach_now``)."""
     task = update.task
     if task is None:  # no move task staged: nothing for the memory to live on
         return update
@@ -50,11 +64,11 @@ def with_haste(update: EntityUpdate, haste: float) -> EntityUpdate:
     return replace(update, navigation=replace(update.navigation, haste_set=haste))
 
 
-def remember_chase(entity: "EntityState", quarry: "EntityState", tick: int, strike_bid: float, update: EntityUpdate) -> EntityUpdate:
-    """``remember_approach`` for a chase after a strike won (pursuit or intercept): worth the strike's bid while the quarry moved lately and is not closing in, both as the danger reading sees them.
+def hasten_chase(entity: "EntityState", quarry: "EntityState", tick: int, strike_bid: float, update: EntityUpdate) -> EntityUpdate:
+    """``update`` (a chase after a strike won: pursuit or intercept) with its haste: worth the strike's bid while the quarry moved lately and is not closing in, both as the danger reading sees them.
     The quarry's destination is not read."""
     fleeing = is_walking(quarry.navigation, tick, closing_recent_ticks()) and not closed_the_distance(quarry, entity, tick)
-    return with_haste(remember_approach(entity, quarry, update), strike_bid if fleeing else 0.0)
+    return with_haste(update, strike_bid if fleeing else 0.0)
 
 
 def press_on_chance(bravery: float) -> float:

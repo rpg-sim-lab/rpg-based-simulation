@@ -4779,3 +4779,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**: health is not given free by place, and a rule's speed does not depend on the run profile.
 - **Limits**: fights in towns end sooner, and hurt townspeople stay hurt longer and rest more; the effect on deaths is unknown until the daily worlds show it. A paid treatment by a healer is not built.
 - **Verification**: `tests/mechanic_scenarios/test_town_ground_heals_nobody.py`.
+
+### 2.361 A Chase Is Broken Off When It Stops Gaining, Not After A Number Of Decisions (ch04; TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND, TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS item 3; amends 2.270)
+- **Legacy Behavior**: every decision of a plain pursuit added 1 to `stale_ticks`, also when the chaser gained, so a long chase that was closing was broken off; a body that stood on its last tile counted as going back and forth; intercept and bracketing wrote no count, so it fell to 0 there. A kiting move kept the approach memory of the chase before it.
+- **New Behavior**: pursuit, intercept and bracketing keep in `ApproachMemory` the smallest distance to the quarry (`nearest`) and a count (`no_gain`). A new nearest sets it to 0, a decision in reach counts nothing, any other adds 1, plus 5 when the body has stepped and stands on a tile of its last four. Past 10 the chase breaks off. Both numbers are data (`data/content/movement/pursuit_settings.yaml`). A new task payload that does not write the memory drops it. Proof digest `flat-sha256-v10`; an older save loads with `nearest` = the remembered distance and `no_gain` = 0.
+- **Limits**: the count is of decisions, so more wakes spend it faster. A blow, a wait and a kiting move start it again.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/unit/engine/test_held_pursuit_redecided.py`, `tests/unit/combat/test_anti_stalemate.py`.

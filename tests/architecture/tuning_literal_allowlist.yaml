@@ -283,7 +283,6 @@ rows:
 - {file: src/engine/tactical.py, symbol: SCAR_DISTRESS_HP_THRESHOLD_BUMP_PER_POINT, value: 0.01, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 0.7, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 0.8, count: 1, class: unruled}
-- {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 10, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 3, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 5, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent.target_score, value: 0.2, count: 1, class: unruled}

@@ -10,6 +10,7 @@ from dataclasses import replace
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.content.pursuit_settings import pursuit_settings
 from src.core.approach_memory import ApproachMemory, canonical_task
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
@@ -26,8 +27,11 @@ from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.legality import LegalityServiceV2
 from src.engine.patches import TaskPatch
-from src.engine.tactical_approach import await_quarry_update, press_on_chance, remember_approach
+from src.engine.tactical import TacticalDecisionSystem
+from src.engine.tactical_approach import approach_now, await_quarry_update, press_on_chance, remember_approach
 from src.platform.rng import DeterministicRNG
+from tests.helpers.chosen_fight import choosing
+from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.judgement import clock
 
@@ -54,6 +58,10 @@ def _fighter(eid, pos, faction, *, attack_range=1, bravery=0.5):
     return replace(entity, identity=replace(entity.identity, personality=replace(entity.identity.personality, bravery=bravery)))
 
 
+def _memory(quarry_id, distance, quarry_position, own_position, no_gain=0, nearest=None):
+    return ApproachMemory(quarry_id, distance, quarry_position, own_position, nearest=distance if nearest is None else nearest, no_gain=no_gain)
+
+
 def _pursuing(entity, quarry):
     """The held pursuit in the shape the tactical pass writes it (ReflexId.PURSUIT)."""
     pos = quarry.navigation.position
@@ -61,8 +69,8 @@ def _pursuing(entity, quarry):
     navigation = replace(entity.navigation, target=pos, movement_mode=MovementMode.PURSUE, target_purpose=purpose_of(entity, None, MovementMode.PURSUE), target_gated=True)
     task = TaskComponent(
         work_kind="ENTITY_MOVE",
-        payload={"target_position": pos, "target_id": quarry.id, "stale_ticks": 1, "recent_positions": [here], "target_identity_source": "legacy_fallback"},
-        approach=ApproachMemory(quarry.id, int(abs(here[0] - pos[0]) + abs(here[1] - pos[1])), pos, here),
+        payload={"target_position": pos, "target_id": quarry.id, "recent_positions": [here], "target_identity_source": "legacy_fallback"},
+        approach=_memory(quarry.id, int(abs(here[0] - pos[0]) + abs(here[1] - pos[1])), pos, here),
     )
     return replace(entity, navigation=navigation, task=task)
 
@@ -159,7 +167,7 @@ def _scene(quarry_pos, *, remembered, distance=2, moved=2, seed=42):
     me = _fighter(1, (10.0, 10.0), Faction.HERO_GUILD, bravery=0.0)
     quarry = _fighter(2, quarry_pos, Faction.MONSTER_HORDE)
     quarry = replace(quarry, navigation=replace(quarry.navigation, last_moved_tick=None if moved is None else 10 - moved))
-    me = replace(me, task=TaskComponent("ENTITY_MOVE", {"target_id": 2}, ApproachMemory(2, distance, remembered, (10.0, 10.0))))
+    me = replace(me, task=TaskComponent("ENTITY_MOVE", {"target_id": 2}, _memory(2, distance, remembered, (10.0, 10.0))))
     return AuthoritativeState(tick=10, seed=seed, entities={1: me, 2: quarry}), me, quarry
 
 
@@ -195,10 +203,65 @@ def test_otherwise_the_approach_goes_on(kwargs):
 def test_remembering_the_approach_keeps_everything_the_move_already_staged():
     state, me, quarry = _scene((11.0, 11.0), remembered=(11.0, 11.0))
     staged = EntityUpdate(entity_id=me.id, navigation=NavigationUpdate(target_clear=True), task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_id": quarry.id, "reason": "BRACKETING"}))
-    out = remember_approach(me, quarry, staged)
-    assert out.task.approach_set == ApproachMemory(quarry.id, 2, (11.0, 11.0), (10.0, 10.0))
+    memory = approach_now(state, me, quarry, came_back=False)
+    out = remember_approach(staged, memory)
+    assert out.task.approach_set == _memory(quarry.id, 2, (11.0, 11.0), (10.0, 10.0), no_gain=1)  # no nearer than before
     assert replace(out.task, approach_set=None) == staged.task and replace(out, task=staged.task) == staged
-    assert remember_approach(me, quarry, EntityUpdate(entity_id=me.id)).task is None
+    assert remember_approach(EntityUpdate(entity_id=me.id), memory).task is None
+
+
+# --- the count of a chase that does not get nearer (divergence 2.361) ---
+
+
+def _counted(*, here=(10.0, 10.0), there=(14.0, 10.0), came_back=False, attack_range=1, memory=None):
+    me = _fighter(1, here, Faction.HERO_GUILD, attack_range=attack_range)
+    quarry = _fighter(2, there, Faction.MONSTER_HORDE)
+    me = replace(me, task=TaskComponent("ENTITY_MOVE", {"target_id": 2}, memory))
+    state = AuthoritativeState(tick=10, seed=42, entities={1: me, 2: quarry})
+    return approach_now(state, me, quarry, came_back)
+
+
+def _remembered(*, quarry_id=2, nearest=4, no_gain=3, own=(10.0, 10.0)):
+    return _memory(quarry_id, nearest, (14.0, 10.0), own, no_gain=no_gain)
+
+
+@pytest.mark.parametrize("kwargs,nearest,no_gain", [
+    ({"memory": None}, 4, 0),
+    ({"memory": _remembered(quarry_id=3, nearest=1, no_gain=9)}, 4, 0),
+    ({"there": (13.0, 10.0), "memory": _remembered()}, 3, 0),
+    ({"memory": _remembered()}, 4, 4),
+    ({"there": (16.0, 10.0), "memory": _remembered()}, 4, 4),
+    ({"came_back": True, "memory": _remembered(own=(9.0, 10.0))}, 4, 9),
+    ({"came_back": True, "memory": _remembered()}, 4, 4),
+    ({"there": (13.0, 10.0), "came_back": True, "memory": _remembered(own=(9.0, 10.0))}, 3, 0),
+    ({"there": (11.0, 10.0), "memory": _remembered(nearest=1)}, 1, 3),
+    ({"attack_range": 4, "memory": _remembered()}, 4, 3),
+], ids=["first", "new_quarry", "new_nearest", "no_gain", "farther", "back_and_forth", "not_stepped", "new_nearest_clears_back_and_forth", "in_reach", "in_ranged_reach"])
+def test_the_count_is_of_decisions_without_a_new_nearest_distance(kwargs, nearest, no_gain):
+    out = _counted(**kwargs)
+    assert (out.nearest, out.no_gain) == (nearest, no_gain)
+
+
+def _chased(decisions, quarry_steps):
+    """Decide ``decisions`` times for a hunter that walks one tile between two decisions behind a quarry that walks ``quarry_steps[i % len]``. Returns the first reason of a break-off."""
+    memory, here, there, recent = None, 10.0, 30.0, []
+    for i in range(decisions):
+        me = _fighter(1, (here, 10.0), Faction.HERO_GUILD)
+        quarry = _fighter(2, (there, 10.0), Faction.MONSTER_HORDE)
+        payload = {"target_id": 2, "recent_positions": recent}
+        me = choosing(replace(me, task=TaskComponent("ENTITY_MOVE", payload, memory)), 2)
+        update = TacticalDecisionSystem.evaluate_entity_intent(AuthoritativeState(tick=1 + i, seed=42, world_time=DAY_WORLD_TIME, entities={1: me, 2: quarry}), me)
+        if update.task.payload_set.get("reason") == "STALEMATE_BREAK":
+            return i
+        memory, recent = update.task.approach_set, update.task.payload_set["recent_positions"]
+        here, there = here + 1.0, there + quarry_steps[i % len(quarry_steps)]
+    return None
+
+
+def test_a_chase_that_gains_slowly_is_never_broken_off_and_one_that_does_not_is():
+    limit = pursuit_settings().stalemate_no_gain_limit
+    assert _chased(19, (1.0, 1.0, 0.0)) is None  # gains a tile in every third decision
+    assert _chased(19, (1.0,)) == limit + 1  # never gains: broken off on the first decision past the limit
 
 
 def test_the_braver_presses_on_more_often_within_bounds():
@@ -230,8 +293,10 @@ def test_the_memory_lives_only_while_the_move_names_that_quarry():
         TaskPatch(entity_id=1, task=update).apply(me, changes)
         return changes.get("task", me.task).approach
 
-    assert after(TaskUpdate(payload_set={**me.task.payload, "stale_ticks": 2})) == me.task.approach
-    assert after(TaskUpdate(payload_set={**me.task.payload, "target_id": 3})) is None
+    assert after(TaskUpdate(work_kind_set="ENTITY_MOVE")) == me.task.approach  # a re-aim writes no payload
+    assert after(TaskUpdate(payload_set={**me.task.payload, "reason": "KITING"})) is None  # a new payload that does not write the memory
+    assert after(TaskUpdate(payload_set=me.task.payload, approach_set=me.task.approach)) == me.task.approach
+    assert after(TaskUpdate(payload_set={**me.task.payload, "target_id": 3}, approach_set=me.task.approach)) is None
     assert after(TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={})) is None
     assert "approach" not in canonical_task(TaskComponent()) and "approach" in canonical_task(me.task)
 

@@ -19,6 +19,7 @@ import pytest
 
 from src.config.profiles import PROD_SMALL
 from src.content.decision_settings import decision_settings
+from src.core.approach_memory import ApproachMemory
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, TaskComponent
@@ -68,10 +69,9 @@ def _stage(state: AuthoritativeState, *, h_pos, need_profile: str, readiness: fl
         props["need_profile_id"] = need_profile if eid == F else NON_CAUTIOUS  # only F's disposition varies
         props.pop("drive_profile_id", None)
         # Engaged: each names the other as its target (the combat-engaged state); the stall counter is staged when given.
-        payload = {"target_id": H if eid == F else F}
-        if stale:
-            payload["stale_ticks"] = stale
-        task = TaskComponent(work_kind="ENTITY_BRAIN", payload=payload)
+        other, here, there = (H, F_POS, h_pos) if eid == F else (F, h_pos, F_POS)
+        memory = ApproachMemory(other, 2, there, here, nearest=1, no_gain=stale) if stale else None
+        task = TaskComponent(work_kind="ENTITY_BRAIN", payload={"target_id": other}, approach=memory)
         entities[eid] = replace(
             e,
             navigation=replace(e.navigation, position=pos, target=None),
