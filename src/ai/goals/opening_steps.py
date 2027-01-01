@@ -20,7 +20,7 @@ from typing import List, Optional, Tuple
 from src.ai.goals.base import OpeningStepKind
 from src.content.actions import action_ticks, gather_ticks
 from src.content.perception_settings import perception_settings
-from src.core.cognition import KnownPlace
+from src.core.cognition import KnownPlace, RefusalPurpose
 from src.core.items import food_hunger_recovery
 from src.core.state import (
     AuthoritativeState,
@@ -28,7 +28,7 @@ from src.core.state import (
 )
 from src.core.strategic import SEARCH_TARGET_ID
 from src.engine import work_shift
-from src.engine.appraisal import Relation, can_eat_item
+from src.engine.appraisal import Relation, carries_food
 from src.engine.hostility import relation
 from src.engine.known_places import (
     CLASS_BUILDING,
@@ -42,6 +42,7 @@ from src.engine.known_places import (
     known_places_of,
     known_sale_place,
     known_work_place,
+    refused_for,
     search_probe,
 )
 from src.engine.perceived_neighbours import perceived_neighbours
@@ -110,11 +111,6 @@ SEARCHED_OUT = "searched out: every cell of its area is swept"  # the typed clos
 CAN_ALREADY_PAY = "it can already pay for a meal: it lacks a place that sells one, not coin"  # the typed close reason of EARN_THEN_BUY for a body the inn would serve
 CARRIES_FOOD_NO_EARN = "it carries food it can eat: it needs no coin for its next meal"  # the typed close reason of EARN_THEN_BUY for a body with its meal in its bag
 HUNT_RADIUS = 10.0
-
-
-def carries_food(entity: EntityState) -> bool:
-    """True when the body carries food it can eat. It eats that once hungry enough, so earning is then no way to food. Read by the sale half, the shift half, the earn step and the SEARCH blocker, so they cannot disagree."""
-    return any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items)
 
 
 def _within(entity: EntityState, position: Tuple[float, float], radius: float) -> Optional[float]:
@@ -215,8 +211,29 @@ def _seek_work_step(entity: EntityState, state: AuthoritativeState, earlier: Lis
     return OpeningStep(OpeningStepKind.SEEK_WORK, False, SEEK_WORK_CLOSED)
 
 
+_FOOD_SERVICES = (RefusalPurpose.SELL, RefusalPurpose.WORK, RefusalPurpose.MEAL)  # the services a hungry body's place is asked for
+
+
+def _can_help_now(state: AuthoritativeState, entity: EntityState, place: KnownPlace) -> bool:
+    """True unless the known place refused the body a sale, a shift or a meal inside the recheck time, or shows services of which none can help the body as it is now: a sale of goods it can spare,
+    a meal it would be served, a shift it could finish. A sign that shows no service stays."""
+    tick, settings = int(state.tick), perception_settings()
+    if any(refused_for(place, purpose, tick, settings) for purpose in _FOOD_SERVICES):
+        return False
+    sign = place.seen_state
+    if not sign.serves:
+        return True
+    if "EAT" in sign.serves and _can_already_pay(entity):
+        return True
+    if not keeps_coin(entity):
+        return False
+    if "SELL" in sign.serves and any(spare_quantity(entity, item) > 0 for item in entity.inventory.items):
+        return True
+    return sign.work_offered and shift_takeable(entity, state, _xy(place))
+
+
 def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntityState, here: Tuple[float, float]) -> Optional[Tuple[float, float]]:
-    """The position of the nearest known building (ties by place id) that stands in a settlement-type region, is more than one tile away and, for a homed body, inside its range (``LeashService.way_in_range``), or None."""
+    """The position of the nearest known building (ties by place id) that could help the body (``_can_help_now``), stands in a settlement-type region, is more than one tile away and, for a homed body, inside its range (``LeashService.way_in_range``), or None."""
     settings = perception_settings()
     best, best_key = None, None
     tiers = area_tiers(state, entity, settings)
@@ -224,6 +241,8 @@ def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntitySta
         region = containing_region(state, place.position)
         if region is None or not is_settlement(region, settings) or not LeashService.way_in_range(entity, place.position):
             continue   # a homed body keeps to its range (D57; designer ruling Q2): a place outside it is no rule-0 target
+        if not _can_help_now(state, entity, place):
+            continue   # it refused the body, or nothing it shows can help now: walking back would end the same way
         if not look_open(state, entity, settings, place.position, tiers):
             continue   # look near before far (designer 7ed44ebc): the place is in a farther tier whose nearer cells are not all swept, or in no tier
         dist = abs(place.position[0] - here[0]) + abs(place.position[1] - here[1])

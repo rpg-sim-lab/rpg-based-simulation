@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE
-phase: open
+phase: done
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Sleep and recover try only the nearest inn, so a farther usable inn is never chosen
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -92,9 +92,14 @@ Filter the inns that are a way, then take the nearest; one helper used by both s
 Revert the one commit.
 
 ## Implementation Notes
+Solved on main by #1407 (known places): both goals ask the one reader of known places, which passes over an inn the body cannot use and then takes the nearest by Manhattan distance. What was missing is the two-inn test, built on the branch of TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE, whose refusals the reader also passes over (divergence 2.354).
+Different from the scope: crowded_frontier is not measured again for this ticket. A world effect is read from the daily batch (#1093 8142474941), and the change that had the effect is long on main.
 
 ## Test Summary
+26 passed: `tests/unit/strategic/test_sleep_and_recover_take_the_nearest_usable_inn.py` (sleep and recover; the near inn refused, closed or out of range; control with both usable), `tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py` and `tests/mechanic_scenarios/test_sleep_pull_nearest_open_way.py`.
 
 ## Files Changed
+- tests/unit/strategic/test_sleep_and_recover_take_the_nearest_usable_inn.py (new)
 
 ## Completion Summary
+A tired or hurt body goes to the nearest inn it can use, also when a nearer one cannot serve it. Closed as solved by #1407 with its test added.

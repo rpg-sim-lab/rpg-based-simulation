@@ -24,7 +24,7 @@ from src.engine.starvation import STARVING_LINE
 from src.strategy.experience_due import due_reason, next_review_tick_of
 from src.systems.strategic_systems import navigation_experience_step as step
 
-S = NavigationExperienceSettings(oscillation_review_delay=100, bodies_review_delay=50, approach_change_radius=5, navigation_experience_cap=8, occupied_review_delay=10)
+S = NavigationExperienceSettings(oscillation_review_delay=100, bodies_review_delay=50, approach_change_radius=5, navigation_experience_cap=8, occupied_review_delay=10, usual_wait_ticks=30)
 P = TargetPurpose("hunger", "WANDER")
 
 
@@ -137,7 +137,7 @@ def test_a_reviewed_record_is_not_reviewed_again():
 
 
 def test_the_cap_evicts_the_oldest_reviewed_then_a_due_active_then_the_oldest_active_and_counts_only_that_last():
-    small = NavigationExperienceSettings(100, 50, 5, 2, 10)
+    small = NavigationExperienceSettings(100, 50, 5, 2, 10, 30)
     reviewed_old = _rec(1, 1, status=NavExperienceStatus.REVIEWED, reviewed=40, observed=1)
     reviewed_new = _rec(2, 2, status=NavExperienceStatus.REVIEWED, reviewed=60, observed=2)
     e = _subject(records=(reviewed_old, reviewed_new), giveups=(_giveup(),))
@@ -152,7 +152,7 @@ def test_the_cap_evicts_the_oldest_reviewed_then_a_due_active_then_the_oldest_ac
 
 
 def test_a_record_filed_this_pass_is_never_the_one_evicted():
-    small = NavigationExperienceSettings(100, 50, 5, 1, 10)
+    small = NavigationExperienceSettings(100, 50, 5, 1, 10, 30)
     e = _subject(records=(_rec(1, 1, status=NavExperienceStatus.REVIEWED, reviewed=40),), giveups=(_giveup(),))
     out = step.navigation_experience_update(e, 100, "", small)
     assert out.evictions == ("nx_1_1_hunger_WANDER",) and [r.experience_id for r in out.upserts] == ["nx_9_5_hunger_WANDER"]
@@ -168,7 +168,7 @@ def test_the_filed_record_keeps_the_needs_the_give_up_record_carries():
 
 def test_a_reviewed_record_is_evicted_before_a_due_active_one_even_when_the_active_one_is_older():
     """New with the #996 `_evictions` split: the reviewed-first preference holds against a due ACTIVE record that was observed earlier, and the eviction is not counted as a live one."""
-    small = NavigationExperienceSettings(100, 50, 5, 2, 10)
+    small = NavigationExperienceSettings(100, 50, 5, 2, 10, 30)
     NavigationExperienceCounts.reset()
     due_active = _rec(3, 3, observed=1, nxt=60)
     reviewed = _rec(2, 2, status=NavExperienceStatus.REVIEWED, reviewed=90, observed=50)
@@ -221,6 +221,46 @@ def test_six_occupied_give_ups_in_one_project_never_reach_the_limit_and_failures
         mixed, rec = _file(mixed, _giveup(tick=10 + 5 * k, cause=cause, ev=OCC_EV if cause == NavCause.OCCUPIED else ()), 10 + 5 * k)
         counts.append(rec.project_giveups)
     assert counts == [1, 2, 3, 3, 3, 4]  # 3 OSCILLATION + 2 OCCUPIED + 1 OSCILLATION reaches the limit 4 at the 4th failure
+
+
+# --- since when a body waits ------------------------------------------------------------------------------------------------------------------------------
+def _wait(entity, tick, project="p1"):
+    return _file(entity, _giveup(tick=tick, cause=NavCause.OCCUPIED, ev=OCC_EV), tick, project)
+
+
+def test_waiting_filings_in_a_row_keep_the_first_tick_and_the_due_tick_is_counted_from_the_last():
+    e, filed = _subject(), []
+    for tick in (10, 42, 72):
+        e, rec = _wait(e, tick)
+        filed.append((rec.observed_tick, rec.next_review_tick, rec.cycle))
+    assert filed == [(10, 20, 1), (10, 52, 2), (10, 82, 3)]
+
+
+@pytest.mark.parametrize("tick, since", [(220, 10), (221, 221)], ids=["the_longest_gap_of_one_pursuit", "one_tick_longer"])
+def test_a_filing_after_a_long_gap_is_a_new_wait(tick, since):
+    """The stored record was due at 20 and one pursuit allows 200 quiet ticks past that."""
+    e, _ = _wait(_subject(), 10)
+    _, rec = _wait(e, tick)
+    assert rec.observed_tick == since
+
+
+def test_a_wait_in_another_project_or_after_a_real_failure_starts_anew():
+    e, _ = _wait(_subject(), 10)
+    assert _wait(e, 40, project="p2")[1].observed_tick == 40
+    failed, _ = _file(e, _giveup(tick=40), 40)
+    assert failed.cognition.memory.navigation.records[0].observed_tick == 40   # a failure is dated when it happened
+    assert _wait(failed, 70)[1].observed_tick == 70
+
+
+@pytest.mark.parametrize("other_filed, gone", [(50, "other"), (200, "waiting")])
+def test_a_full_memory_orders_a_waiting_record_by_its_last_filing_not_by_since_when(other_filed, gone):
+    """The subject has waited since tick 10 and filed last at 100; a failure observed at 50 is older news, one at 200 is not."""
+    small = NavigationExperienceSettings(100, 50, 5, 2, 10, 30)
+    waiting = _rec(1, 1, observed=10, nxt=110, cause=NavCause.OCCUPIED, ev=OCC_EV)
+    other = _rec(2, 2, observed=other_filed, nxt=900)
+    e = _subject(records=(waiting, other), giveups=(_giveup(),))
+    evicted = step.navigation_experience_update(e, 105, "", small).evictions
+    assert evicted == ((waiting if gone == "waiting" else other).experience_id,)
 
 
 def test_a_fresh_occupied_cycle_replaces_an_oscillation_record_and_a_later_oscillation_replaces_it_and_counts():

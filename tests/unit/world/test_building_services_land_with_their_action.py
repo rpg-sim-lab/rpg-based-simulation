@@ -8,7 +8,7 @@ from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, P
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.domain.action_router import ActionRouter
 from src.engine.town_resolution import TownResolutionSystem
-from src.engine.building_arrival import finished_visit
+from src.engine.building_arrival import building_arrival_update
 from tests.unit.world.test_sell_is_a_chosen_act import _world
 
 
@@ -43,9 +43,11 @@ def test_a_shop_visit_stays_open_while_a_sale_remains_and_ends_when_nothing_is_l
     from dataclasses import replace
     state, ent, shop = _world([ItemStack("wood", 4)])
     project = _hunger_project(10)
-    assert finished_visit(state, ent, project, shop) is None  # still something to sell
+    # TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE: the arrival asks the door once; ``finished_visit`` and its second question are gone
+    remaining = building_arrival_update(state, ent, project, shop.id)
+    assert remaining.strategic is None and remaining.task.payload_set["action"] == "SELL"  # still something to sell
     empty = replace(ent, inventory=replace(ent.inventory, items=[]))
-    done = finished_visit(state, empty, project, shop).strategic
+    done = building_arrival_update(state, empty, project, shop.id).strategic
     assert done.projects_add_or_update[0].status == ProjectStatus.COMPLETED and done.current_project_id_set == ""
     assert done.projects_add_or_update[0].objectives[0].status == ObjectiveStatus.RESOLVED
 

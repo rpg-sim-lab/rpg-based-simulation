@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.content.navigation_experience_settings import NavigationExperienceSettings
+from src.content.wayround_settings import wayround_settings
 from src.core.navigation_experience import (
     ExperienceReview,
     NavCause,
@@ -19,7 +20,7 @@ from src.core.navigation_experience import (
     apply_experience_update,
     experience_id_of,
 )
-from src.strategy.experience_due import due_reason, next_review_tick_of
+from src.strategy.experience_due import due_reason, next_review_tick_of, waiting_since
 
 
 def _oldest_reviewed(pool: List[NavigationExperience]) -> List[NavigationExperience]:
@@ -27,19 +28,26 @@ def _oldest_reviewed(pool: List[NavigationExperience]) -> List[NavigationExperie
     return sorted((r for r in pool if r.status == NavExperienceStatus.REVIEWED), key=lambda r: (r.reviewed_tick if r.reviewed_tick is not None else -1, r.experience_id))
 
 
+def _last_filed(record: NavigationExperience, settings: NavigationExperienceSettings) -> int:
+    """The tick the record was last filed. An OCCUPIED record's ``observed_tick`` is since when the subject waits, so its last filing is read back from its due tick."""
+    if record.cause == NavCause.OCCUPIED and record.next_review_tick is not None:
+        return record.next_review_tick - settings.occupied_review_delay
+    return record.observed_tick
+
+
 def _oldest_due(pool: List[NavigationExperience], entity: Any, tick: int, settings: NavigationExperienceSettings) -> List[NavigationExperience]:
-    """The ACTIVE records that are due now, the oldest observed first (ties by id): their refusal is already over."""
-    return sorted((r for r in pool if r.status == NavExperienceStatus.ACTIVE and due_reason(r, entity, tick, settings) is not None), key=lambda r: (r.observed_tick, r.experience_id))
+    """The ACTIVE records that are due now, the oldest filed first (ties by id): their refusal is already over."""
+    return sorted((r for r in pool if r.status == NavExperienceStatus.ACTIVE and due_reason(r, entity, tick, settings) is not None), key=lambda r: (_last_filed(r, settings), r.experience_id))
 
 
-def _oldest_active(pool: List[NavigationExperience]) -> List[NavigationExperience]:
-    """The ACTIVE records, the oldest observed first (ties by id): the last resort, since evicting one ends a live refusal."""
-    return sorted((r for r in pool if r.status == NavExperienceStatus.ACTIVE), key=lambda r: (r.observed_tick, r.experience_id))
+def _oldest_active(pool: List[NavigationExperience], settings: NavigationExperienceSettings) -> List[NavigationExperience]:
+    """The ACTIVE records, the oldest filed first (ties by id): the last resort, since evicting one ends a live refusal."""
+    return sorted((r for r in pool if r.status == NavExperienceStatus.ACTIVE), key=lambda r: (_last_filed(r, settings), r.experience_id))
 
 
 def _evictions(entity: Any, memory: NavigationExperienceMemory, kept_ids: set, tick: int, settings: NavigationExperienceSettings) -> Tuple[str, ...]:
     """The ids to evict so the memory holds at most ``settings.navigation_experience_cap`` records, never one filed this pass: the REVIEWED record with the oldest reviewed tick (ties by id), else an ACTIVE record
-    that is due now (oldest observed first), else the oldest ACTIVE record, which is counted because it ends a live refusal."""
+    that is due now (oldest filed first), else the oldest filed ACTIVE record, which is counted because it ends a live refusal."""
     records = {r.experience_id: r for r in memory.records}
     out: List[str] = []
     while len(records) > settings.navigation_experience_cap:
@@ -47,7 +55,7 @@ def _evictions(entity: Any, memory: NavigationExperienceMemory, kept_ids: set, t
         if not pool:
             break
         reviewed, due = _oldest_reviewed(pool), _oldest_due(pool, entity, tick, settings)
-        victim = (reviewed or due or _oldest_active(pool))[0]
+        victim = (reviewed or due or _oldest_active(pool, settings))[0]
         if not (reviewed or due):
             NavigationExperienceCounts.note_live_eviction()
         out.append(victim.experience_id)
@@ -84,7 +92,7 @@ def navigation_experience_update(entity: Any, tick: int, project_id: str, settin
         filed[eid] = NavigationExperience(
             experience_id=eid, anchor=anchor, purpose=rec.purpose, cause=rec.cause, ring_evidence=tuple(rec.ring_evidence),
             from_position=rec.from_position if rec.from_position is not None else here, target_tile=rec.target_tile if rec.target_tile is not None else anchor,
-            need_services=rec.need_services, project_id=project_id, observed_tick=tick, cycle=(prev.cycle + 1) if prev is not None else 1,
+            need_services=rec.need_services, project_id=project_id, observed_tick=waiting_since(prev, rec, project_id, tick, wayround_settings()), cycle=(prev.cycle + 1) if prev is not None else 1,
             next_review_tick=next_review_tick_of(rec.cause, tuple(rec.ring_evidence), tick, settings), status=NavExperienceStatus.ACTIVE, reviewed_tick=None, review_reason=None,
             project_giveups=_project_giveups(prev, rec.cause, project_id))
     upserts = tuple(filed[k] for k in sorted(filed))

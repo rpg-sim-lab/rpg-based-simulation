@@ -403,7 +403,7 @@ class StrategicIntelligenceSystem:
             inferred_up = service_refusal_blockers(entity, inferred_up, state.tick)  # K2 fix B: the refusal rule, merged after the ordinary inference (its own function)
             
             strat_up = reinferred_blockers_update(entity, strat_up, inferred_up, state.tick)
-            strat_up, ent_upd = consume_giveup_records(entity, strat_up, ent_upd, state.tick)  # F2 (divergence 2.220), the #996 rework: file the give-up records as navigation experiences, end the project at the give-up limit, clear the records
+            strat_up, ent_upd = consume_giveup_records(entity, strat_up, ent_upd, state.tick, state)  # F2 (divergence 2.220), the #996 rework: file the give-up records as navigation experiences, end the project at the give-up limit or when a crowded place is left for another, clear the records
             removals = set(strat_up.blockers_remove)
             resolved_ids = set()
             for b_id, b in entity.strategic.blockers.items():
