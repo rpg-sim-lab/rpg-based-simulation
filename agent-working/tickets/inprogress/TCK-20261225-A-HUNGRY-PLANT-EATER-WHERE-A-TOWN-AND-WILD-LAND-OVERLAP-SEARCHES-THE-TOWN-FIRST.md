@@ -83,7 +83,11 @@ A design answer first, then one rule for every kind.
 Revert the PR.
 
 ## Implementation Notes
-
+No code landed. Both forms tried on a520bef76's parent (8911eb54d), in `src/engine/search_cells.py`, and both reverted; the row keeps its marker.
+- Tried 1, the plan as written (rings unchanged; for a body that does not keep coin, a cell whose centre a settlement region holds comes after the others of its tier): the cover is not taken by tick 900. The first tier of an unhomed body is built from the one region that holds it, here trading_hometown, so its cells are town cells and the order inside it barely moves.
+- Tried 2, tried 1 plus: for a body with no coin, the tiers start from a wild region that holds its tile (smallest id) in place of the town: the cover is taken before tick 600, so the row's night assertion (all night charges 2) fails. The investigation measured tick 468 for this form.
+- Open question for rpg-designer through rpg-planner: does the start region change for a body with no coin (the plan says the rings do not change, and then acceptance 1 is not met); and if it does, what should the row assert about ticks before 600.
+- Left: the whole of item 4 and its rows (wolf, human with coin, coinless body in a town-only region). Wiring that worked for the order: wrap the sort key of `next_search_target` (a caller's `rank` inside the town flag), with `keeps_coin` from `src.engine.serves` and `settings.settlement_region_types`.
 
 ## Test Summary
 
