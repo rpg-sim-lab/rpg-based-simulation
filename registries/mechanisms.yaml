@@ -1061,6 +1061,7 @@ mechanisms:
       - src/content/skills.py::skill_row
       - src/content/requirements.py::meets
       - src/content/requirements.py::body_facts
+      - src/content/skill_checks.py::check_skill_unlocks
     # Since TCK-20261227-SKILLS-BY-NATURE-AND-NEED the callers are `level_offers` and `learnable`, for every role; the note below describes the hero-only function it replaced (deleted).
     verified:
       instrument: code_trace
