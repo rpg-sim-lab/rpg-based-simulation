@@ -196,6 +196,35 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
     assert GoalKind.OWN_LAND in [kind for _, kind in walk(sated, sated_id)]   # the control: a fed one is called back at once
 
 
+def test_zz_temporary_trace_of_the_spiders_kill():
+    world = compile_world(WORLD, SEED)
+    spider = _of_kind(world, "spider")[0]
+    prey = _of_archetype(world, PREY["spider"])
+    spot = _away(spider, world)
+    spider = _put(spider, spot, hunger=HUNGRY, fed_tick=world.tick)
+    prey = replace(prey, navigation=replace(prey.navigation, position=(spot[0] + 1.0, spot[1]), target=None), combat=replace(prey.combat, hp=5, max_hp=5))
+    state = _bare(world, spider, prey)
+    carcass_id = f"carcass:{1_000_000 + prey.id}"
+
+    def read(s):
+        h, p = s.entities[spider.id], s.entities.get(prey.id)
+        record = None if p is None else p.lifecycle.death_record
+        project = h.strategic.projects.get(h.strategic.current_project_id or "")
+        return (s.tick, h.navigation.position, None if p is None else p.navigation.position, None if p is None else p.combat.hp,
+                None if record is None else (record.cause.value, record.tick, record.last_attacker_id),
+                carcass_id in h.cognition.memory.spatial.known_places, 1_000_000 + prey.id in s.corpses,
+                None if project is None else project.kind.value, h.task.payload.get("action"), h.task.work_kind)
+
+    trace = run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: None, trace=read).trace
+    rows, previous = [], None
+    for row in trace:
+        shown = (row[3], row[4], row[5], row[6], row[7], row[8], row[9])
+        if shown != previous:
+            rows.append(repr(row))
+        previous = shown
+    raise AssertionError("\n".join(rows[:60]))
+
+
 def test_danger_on_the_rounds_is_answered():
     """A wolf on its way round its land is struck by the goblin warlord beside it (the two typed records a landed hit writes); in the control the warlord comes to stand there and has not struck."""
     def walk(struck):
