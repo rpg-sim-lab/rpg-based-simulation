@@ -10,6 +10,9 @@ from src.core.treasury import treasury_key
 from src.progression.combat_xp import kill_xp
 from src.progression.leveling import LevelingService
 
+# These tests ask who is paid for a kill, not how long a blow takes: every blow lands in the tick it starts.
+pytestmark = pytest.mark.usefixtures("blows_land_at_once")
+
 # EXCH-02 (#536, divergences 2.108-2.112): a quest reward is never minted. It is paid by the treasury of the faction holding the ground of the
 # building the quest was posted at, or recorded as OWED when that treasury is short. The arena posts the quest at a shop standing on neutral ground.
 NEUTRAL_TREASURY = treasury_key(Faction.NEUTRAL)
