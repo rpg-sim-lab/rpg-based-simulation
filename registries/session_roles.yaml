@@ -112,10 +112,13 @@ domains:
       - docs/plans/test_architecture/**
       - tests/architecture/**
       - tests/mutation/**
+      - tests/conftest.py                     # how the whole suite runs (rpg-private#2 8280745333)
+      - docs/testing/**
       - tools/test_architecture/**
       - .github/workflows/test.yml            # owner 2026-10-08: testing holds the test CI workflows
       - .github/workflows/slow-regression*.yml   # includes slow-regression-watchdog.yml
       - .github/workflows/rpg-gate-report.yml
+      - .github/workflows/nightly-batch.yml
       - tools/ci_junit_*.py                      # ci_junit_merge.py, ci_junit_summary.py (read by test.yml)
       - tools/release/**                         # release_gate.py, generate_release_proof.py (owner 2026-10-21)
     owns_not: []
@@ -213,8 +216,8 @@ domains:
 # Intentional overlaps between domains (a path matched by two domains' owns is an error unless a
 # split here names both domains and covers it).
 ownership_splits:
-  - {paths: ["tests/architecture/**", "tests/mutation/**"], domains: [rpg, testing],
-     reason: "rpg owns tests/** generally; the testing domain owns the architecture and mutation suites"}
+  - {paths: ["tests/architecture/**", "tests/mutation/**", "tests/conftest.py"], domains: [rpg, testing],
+     reason: "rpg owns tests/** generally, behaviour tests included; testing owns the architecture and mutation suites and how the suite runs"}
   - {paths: ["tests/tools/**", "tests/docs/**"], domains: [rpg, agent-working],
      reason: "rpg owns tests/** generally; agent-working owns the tooling and docs suites"}
 
