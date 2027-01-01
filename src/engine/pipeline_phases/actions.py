@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Callable, Mapping, cast
 
 from src.content.blow_settings import full_readiness
 from src.content.recover_settings import is_recovered
+from src.core.action_record import ActionRecord
 from src.core.busy import landing_due, swinging
 from src.core.combat_constants import SINGLE_TARGET_BLOWS
 from src.core.enums import ReasonCode
@@ -235,7 +236,7 @@ def blows_by_readiness(actors: list, entities: Mapping[int, EntityState], full_b
             return (0.0, actor[0])
         over = entity.combat.readiness - full_bar
         if actor[1] is None:  # the bar was paid at the start and has filled since
-            over = round(entity.combat.readiness - bar_rate(entity) * (tick - entity.action.since_tick), 6)
+            over = round(entity.combat.readiness - bar_rate(entity) * (tick - cast(ActionRecord, entity.action).since_tick), 6)
         return (-max(0.0, over), actor[0])
 
     ordered = list(actors)
@@ -277,7 +278,7 @@ def _swing_turn(state: AuthoritativeState, sliding: _Sliding, entity: EntityStat
         if (ent_upd.task.payload_set or {}).get("action"):
             sliding.refined[entity.id] = replace(sliding.refined.get(entity.id, ent_upd), task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
         return
-    striker, record = sliding.working[entity.id], entity.action
+    striker, record = sliding.working[entity.id], cast(ActionRecord, entity.action)
     if not (striker.combat.alive and striker.lifecycle.active) or acts_refused(striker) or must_collapse(striker.biological.sleep_debt):
         return
     landed = land_swing(striker, sliding.working.get(record.target.number), record.what, sliding.state)

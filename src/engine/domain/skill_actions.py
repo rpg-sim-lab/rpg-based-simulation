@@ -20,11 +20,11 @@ from src.engine.rpg_depth import StaminaService
 from src.engine.swing import swing_of
 
 if TYPE_CHECKING:
-    from src.content.settings_schema import SkillDefinition
+    from src.content.skills import SkillRow
     from src.core.state import EntityState
 
 
-def _unusable_reason(entity: EntityState, skill: Optional[SkillDefinition], skill_id: str, current_tick: int) -> Optional[ReasonCode]:
+def _unusable_reason(entity: EntityState, skill: Optional[SkillRow], skill_id: str, current_tick: int) -> Optional[ReasonCode]:
     """Why the body may not use the skill at all now, or None."""
     if not skill or skill_id not in entity.identity.learned_skills:
         return ReasonCode.SKILL_NOT_LEARNED
@@ -60,8 +60,9 @@ class SkillActions:
 
         # 1-3. Skill exists and known, off cooldown, enough stamina?
         unusable = _unusable_reason(entity, skill, skill_id, current_tick)
-        if unusable is not None:
-            return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=-10.0, navigation=NavigationUpdate(failure_reason=unusable))}
+        if skill is None or unusable is not None:
+            failed = unusable or ReasonCode.SKILL_NOT_LEARNED
+            return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=-10.0, navigation=NavigationUpdate(failure_reason=failed))}
 
         target = None
         if neighbor_view:
