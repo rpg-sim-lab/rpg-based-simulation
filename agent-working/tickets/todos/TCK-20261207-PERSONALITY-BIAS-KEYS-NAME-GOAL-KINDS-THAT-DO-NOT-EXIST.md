@@ -35,6 +35,8 @@ Found by rpg-designer while drafting the cognition design (draft §10). The draf
 1. List every bias key in src/ai/personality.py and src/systems/strategic_systems/learning.py:13-45 (or src/systems/learning.py) against GoalKind.
 2. Get the designer's ruling on remapping or deleting each dead key.
 3. Add a test that every bias key names a real GoalKind.
+4. Added 2027-01-01 (found by testing-planner): the factors themselves are numbers in code. Move the ones that stay into the strategy data (#715 6997644382).
+5. Added 2027-01-01: bravery counts twice for starting a fight, once in the weights of the comparison (decision settings) and once in the factor on the goal's score. Ask rpg-designer whether the second one goes; the comparison of bids was meant to be the one place where bravery acts.
 
 ## Out of Scope
 - The cognition milestone's design (B1-B5). This ticket covers the defect only.
@@ -43,6 +45,7 @@ Found by rpg-designer while drafting the cognition design (draft §10). The draf
 ## Acceptance Criteria
 - The test fails on main and passes after the fix.
 - Each key is remapped or deleted per the ruling.
+- No factor is a number in code, and each trait acts on a choice in one place only, or the ticket says why in two.
 - Any behaviour change is read under an S9.
 
 ## Related Tickets
