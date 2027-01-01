@@ -190,17 +190,21 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
         _prey = [i for i in _s.entities if i != _b]
         rows = []
 
+        last = [None]
+
         def _see(s):
             h, v = s.entities[_b], s.entities.get(_prey[0])
-            rows.append((s.tick, h.navigation.position, h.task.work_kind, h.task.payload.get("action") or h.task.payload.get("reason"), h.action and (h.action.action, h.action.until_tick),
-                         v and (v.navigation.position, v.combat.hp, v.combat.alive), [c.position for c in s.corpses.values()]))
+            key = (h.action and (h.action.action, h.action.until_tick), v and (v.combat.hp, v.combat.alive), len(s.corpses), round(h.biological.hunger / 5.0))
+            if key != last[0]:
+                last[0] = key
+                rows.append((s.tick, h.navigation.position, v and v.navigation.position, [c.position for c in s.corpses.values()], key))
 
-        run_scenario(_s, ticks=8, seed=SEED, observe=lambda s: None, trace=_see)
+        run_scenario(_s, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: None, trace=_see)
         from tests.helpers.swing import one_tick_swings
-        rows.append("one tick swings")
+        real, rows, last[0] = rows[:14], [], None
         with one_tick_swings():
-            run_scenario(_s, ticks=8, seed=SEED, observe=lambda s: None, trace=_see)
-        raise AssertionError("\n".join(str(r) for r in rows))
+            run_scenario(_s, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: None, trace=_see)
+        raise AssertionError("\n".join(str(r) for r in ["real", *real, "one tick swings", *rows[:14]]))
     assert fed_at is not None, "the hunt ended in a meal"
     assert GoalKind.OWN_LAND not in [kind for _, kind in trace[:fed_at]]
 
