@@ -83,6 +83,14 @@ Revert the pull request. Nothing stored changes.
 
 ## Implementation Notes
 
+**Step 1 (table from today's code):** `tests/unit/content/test_normal_attack_table.py` with its expected text `normal_attack_table.txt`, committed before any data change; later steps leave it unchanged. It shows that today's gear choice swaps a mage's staff for the ember axe, which step 4 has to reckon with.
+
+**Step 2 (rows and load refusals):** `combat_profiles.yaml` became `normal_attacks.yaml` plus `weapon_types.yaml`; the archetype field is `special_attack` (may be empty); every weapon item names its `weapon_type`. The refusals are in `src/content/normal_attack_checks.py`, tested in `test_normal_attack_rows.py`. No `accuracy`, `crit_chance` or `crit_multiplier` existed on the old rows, so there was nothing to remove. A population without `archetype_id` and a role reach above 1 is refused; no shipped world has such a population. Only the load and the table read the rows so far.
+
+**Stored older form:** only the resolved worlds' `compile_context.json` files hold `combat_profile_id`; no entity or checkpoint does. The old files still load, because the extra key is ignored.
+
+**Own magic of a body (not done in this run):** the next run takes it. Today's base 8 is used in `src/engine/blow_numbers.py::attack_of`, and this run's ruling forbids editing `src/engine`; rpg-planner has to say which holds.
+
 ## Test Summary
 
 ## Files Changed

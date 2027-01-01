@@ -81,7 +81,8 @@ from src.content.schema import (
     DriveProfileDefinition,
     CognitionProfileDefinition,
     StatsProfileDefinition,
-    CombatProfileDefinition,
+    NormalAttackDefinition,
+    WeaponTypeDefinition,
     InventoryProfileDefinition,
     SkillProfileDefinition,
     SpeciesDefinition,
@@ -118,6 +119,7 @@ from src.content.schema import (
     BiomeDefinition,
     EcologyDefinition,
 )
+from src.content.normal_attack_checks import ATTACKS_FILE, check_normal_attacks
 from src.content.skill_checks import check_skill_unlocks
 from src.content.settings_schema import (
     AskSettingsDefinition,
@@ -200,7 +202,8 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
 
     # 4. Entities
     ContentFamilySpec("entities.stat_profiles", "entities/stat_profiles.yaml", StatsProfileDefinition, "stats_profiles"),
-    ContentFamilySpec("entities.combat_profiles", "entities/combat_profiles.yaml", CombatProfileDefinition, "combat_profiles"),
+    ContentFamilySpec("entities.weapon_types", "entities/weapon_types.yaml", WeaponTypeDefinition, "weapon_types"),
+    ContentFamilySpec("entities.normal_attacks", "entities/normal_attacks.yaml", NormalAttackDefinition, "normal_attacks"),
     ContentFamilySpec("entities.inventory_profiles", "entities/inventory_profiles.yaml", InventoryProfileDefinition, "inventory_profiles"),
     ContentFamilySpec("entities.skill_profiles", "entities/skill_profiles.yaml", SkillProfileDefinition, "skill_profiles"),
     ContentFamilySpec("entities.populations", "entities/populations.yaml", PopulationRecipeDefinition, "populations"),
@@ -514,7 +517,8 @@ class CatalogRepository(ProfileLookups):
         
         # Entity Profiles
         self.stats_profiles: Dict[str, StatsProfileDefinition] = {}
-        self.combat_profiles: Dict[str, CombatProfileDefinition] = {}
+        self.weapon_types: Dict[str, WeaponTypeDefinition] = {}
+        self.normal_attacks: Dict[str, NormalAttackDefinition] = {}
         self.inventory_profiles: Dict[str, InventoryProfileDefinition] = {}
         self.skill_profiles: Dict[str, SkillProfileDefinition] = {}
         self.populations: Dict[str, PopulationRecipeDefinition] = {}
@@ -740,6 +744,7 @@ class CatalogRepository(ProfileLookups):
                 raise ValueError(f"Schema validation errors found: {schema_errors}")
 
         check_species_declarations(self)
+        check_normal_attacks(self, schema_errors.get(ATTACKS_FILE))
 
         # Detect ignored files
         ignored_files = self._find_ignored_files()
@@ -808,9 +813,6 @@ class CatalogRepository(ProfileLookups):
 
     def get_species(self, def_id: str) -> Optional[SpeciesDefinition]:
         return self.species.get(def_id)
-
-    def get_body_model(self, def_id: str) -> Optional[BodyModelDefinition]:
-        return self.body_models.get(def_id)
 
     def get_population_recipe(self, def_id: str) -> Optional[PopulationRecipeDefinition]:
         return self.populations.get(def_id)
@@ -891,7 +893,8 @@ class CatalogRepository(ProfileLookups):
             "drive_profile": self.drive_profiles,
             "cognition_profile": self.cognition_profiles,
             "stats_profile": self.stats_profiles,
-            "combat_profile": self.combat_profiles,
+            "normal_attack": self.normal_attacks,
+            "weapon_type": self.weapon_types,
             "inventory_profile": self.inventory_profiles,
             "skill_profile": self.skill_profiles,
             "population": self.populations,

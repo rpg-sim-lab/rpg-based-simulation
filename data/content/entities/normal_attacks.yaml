@@ -1,0 +1,98 @@
+# The normal attacks (TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK).
+# A basic row per weapon type, for anybody. A special row is what a body has from what it is: its archetype names at most one (special_attack).
+# A row with no range reaches as far as the weapon. The special rows here only keep the reach a body has by itself today.
+
+- id: "fists"
+  display_name: "Fists"
+  weapon_types: ["none"]
+  special: false
+  sort: "physical"
+  range: 1
+  strength: 1.0
+  pace: 1.0
+  damage_tags: ["physical", "blunt"]
+
+- id: "sword_blow"
+  display_name: "Sword Blow"
+  weapon_types: ["sword"]
+  special: false
+  sort: "physical"
+  strength: 1.0
+  pace: 1.0
+  damage_tags: ["physical", "slashing"]
+
+- id: "dagger_blow"
+  display_name: "Dagger Blow"
+  weapon_types: ["dagger"]
+  special: false
+  sort: "physical"
+  strength: 1.0
+  pace: 1.0
+  damage_tags: ["physical", "piercing"]
+
+- id: "axe_blow"
+  display_name: "Axe Blow"
+  weapon_types: ["axe"]
+  special: false
+  sort: "physical"
+  strength: 1.0
+  pace: 1.0
+  damage_tags: ["physical", "slashing"]
+
+- id: "bow_shot"
+  display_name: "Bow Shot"
+  weapon_types: ["bow"]
+  special: false
+  sort: "physical"
+  strength: 1.0
+  pace: 1.0
+  damage_tags: ["physical", "piercing"]
+
+- id: "staff_blow"
+  display_name: "Staff Blow"
+  weapon_types: ["staff"]
+  special: false
+  sort: "physical"
+  strength: 1.0
+  pace: 1.0
+  damage_tags: ["physical", "blunt"]
+
+- id: "ranged_archer"
+  display_name: "Archer's Reach"
+  weapon_types: ["none"]
+  special: true
+  sort: "physical"
+  range: 3
+  strength: 1.0
+  pace: 1.0
+  damage_tags: ["physical", "piercing"]
+
+- id: "arcane_bolt"
+  display_name: "Arcane Bolt"
+  weapon_types: ["none"]
+  special: true
+  sort: "physical"
+  range: 3
+  strength: 1.0
+  pace: 1.0
+  damage_tags: ["arcane"]
+
+- id: "spirit_touch"
+  display_name: "Spirit Touch"
+  weapon_types: ["none"]
+  special: true
+  sort: "physical"
+  range: 2
+  strength: 1.0
+  pace: 1.0
+  damage_tags: ["arcane"]
+
+- id: "dragon_fire"
+  display_name: "Dragon Fire"
+  weapon_types: ["none"]
+  special: true
+  sort: "physical"
+  range: 3
+  strength: 1.0
+  pace: 1.0
+  damage_tags: ["fire", "arcane"]

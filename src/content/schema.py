@@ -204,9 +204,26 @@ class StatsProfileDefinition(CatalogBaseDefinition):
     attribute_bias: Dict[str, str] = Field(default_factory=dict, description="Attribute priority biases")
 
 
-class CombatProfileDefinition(CatalogBaseDefinition):
-    """Schema for extra combat-specific coefficients and parameters."""
-    damage_tags: List[str] = Field(default_factory=list, description="Damage type semantic tags")
+class WeaponTypeDefinition(CatalogBaseDefinition):
+    """A type of weapon; the row ``none`` is the body itself, with nothing in its hand."""
+
+
+class NormalAttackDefinition(CatalogBaseDefinition):
+    """One ordinary blow: the basic one of a weapon type, or a special one a body has from what it is, for the weapon types it lists."""
+    weapon_types: List[str] = Field(..., min_length=1, description="Referenced WeaponTypeDefinition IDs: a basic row names one, a special row one or more")
+    special: bool = Field(..., description="False for the basic blow of a weapon type, which anybody has")
+    sort: Literal["physical", "magical"] = Field(..., description="The attack the blow starts from and the defence it meets")
+    range: Optional[int] = Field(None, gt=0, description="Reach in tiles; not given, the weapon's")
+    strength: float = Field(..., gt=0.0, description="Multiplier of the attack of the row's sort")
+    pace: float = Field(..., gt=0.0, description="Multiplier of the time between two blows")
+    damage_tags: List[str] = Field(default_factory=list, description="Damage type marks; nothing reads them")
+
+    @model_validator(mode="after")
+    def check_basic_names_one_type(self) -> NormalAttackDefinition:
+        """A basic row is the blow of exactly one weapon type."""
+        if not self.special and len(self.weapon_types) != 1:
+            raise ValueError(f"basic normal attack {self.id!r} must name exactly one weapon type, not {self.weapon_types}")
+        return self
 
 
 class InventoryProfileDefinition(CatalogBaseDefinition):
@@ -431,7 +448,7 @@ class EntityArchetypeDefinition(CatalogBaseDefinition):
     faction: str = Field(..., description="Referenced FactionDefinition ID")
     role: str = Field(..., description="Referenced RoleDefinition ID")
     stat_profile: str = Field(..., description="Referenced StatsProfileDefinition ID")
-    combat_profile: str = Field(..., description="Referenced CombatProfileDefinition ID")
+    special_attack: Optional[str] = Field(None, description="Referenced NormalAttackDefinition ID of a special row; none for a body that has only the basic blows")
     cognition_profile: str = Field(..., description="Referenced CognitionProfileDefinition ID")
     drive_profile: str = Field(..., description="Referenced DriveProfileDefinition ID")
     inventory_profile: str = Field(..., description="Referenced InventoryProfileDefinition ID")
@@ -859,6 +876,7 @@ class ItemDefinition(CatalogBaseDefinition):
     use_kind: Optional[str] = Field(None, description="Explicit runtime usage kind")
     class_fit: List[str] = Field(default_factory=list, description="Explicit class fit tags")
     equipment_slot: Optional[str] = Field(None, description="Explicit equipment slot")
+    weapon_type: Optional[str] = Field(None, description="Referenced WeaponTypeDefinition ID; required on an item of category weapon (checked at load)")
     food_class: Optional[str] = Field(None, description="Food class of an edible item: plant, meat or prepared (decision 44); a food item that omits it counts as prepared")
     hunger_recovery: Optional[float] = Field(None, ge=0.0, description="Hunger this item removes when eaten; a food item that omits it removes the default meal")
     quantity_by_size: Optional[Dict[str, int]] = Field(None, description="Units a dead body of each size band yields of this item (only for an item a body model or species yields)")

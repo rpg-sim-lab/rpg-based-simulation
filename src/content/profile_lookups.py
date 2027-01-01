@@ -1,4 +1,4 @@
-"""The by-id getters of the profile families (need, risen, reproduction, sense, drive, cognition, stats, combat, inventory, skill), moved verbatim out of `CatalogRepository`
+"""The by-id getters of the profile families (need, risen, reproduction, sense, drive, cognition, stats, normal attack, inventory, skill, body model), moved verbatim out of `CatalogRepository`
 (code-health class-length ceiling; TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND). `CatalogRepository` inherits them and still owns and fills the index dicts.
 Also here: `drive_level`, the number behind the level words the need and drive profiles are written in."""
 from __future__ import annotations
@@ -6,11 +6,12 @@ from __future__ import annotations
 from typing import Dict, Optional
 
 from src.content.schema import (
+    BodyModelDefinition,
     CognitionProfileDefinition,
-    CombatProfileDefinition,
     DriveProfileDefinition,
     InventoryProfileDefinition,
     NeedProfileDefinition,
+    NormalAttackDefinition,
     ReproductionProfileDefinition,
     RisenProfileDefinition,
     SenseProfileDefinition,
@@ -40,6 +41,7 @@ def drive_level(word: Optional[str]) -> float:
 class ProfileLookups:
     """The by-id profile getters; the index dicts they read are declared here and owned and filled by `CatalogRepository`."""
 
+    body_models: Dict[str, BodyModelDefinition]
     need_profiles: Dict[str, NeedProfileDefinition]
     risen_profiles: Dict[str, RisenProfileDefinition]
     reproduction_profiles: Dict[str, ReproductionProfileDefinition]
@@ -47,9 +49,13 @@ class ProfileLookups:
     drive_profiles: Dict[str, DriveProfileDefinition]
     cognition_profiles: Dict[str, CognitionProfileDefinition]
     stats_profiles: Dict[str, StatsProfileDefinition]
-    combat_profiles: Dict[str, CombatProfileDefinition]
+    normal_attacks: Dict[str, NormalAttackDefinition]
     inventory_profiles: Dict[str, InventoryProfileDefinition]
     skill_profiles: Dict[str, SkillProfileDefinition]
+
+    def get_body_model(self, def_id: str) -> Optional[BodyModelDefinition]:
+        """The body model with this id, or None."""
+        return self.body_models.get(def_id)
 
     def get_need_profile(self, def_id: str) -> Optional[NeedProfileDefinition]:
         """The need profile with this id, or None."""
@@ -79,9 +85,9 @@ class ProfileLookups:
         """The stats profile with this id, or None."""
         return self.stats_profiles.get(def_id)
 
-    def get_combat_profile(self, def_id: str) -> Optional[CombatProfileDefinition]:
-        """The combat profile with this id, or None."""
-        return self.combat_profiles.get(def_id)
+    def get_normal_attack(self, def_id: str) -> Optional[NormalAttackDefinition]:
+        """The normal attack row with this id, or None."""
+        return self.normal_attacks.get(def_id)
 
     def get_inventory_profile(self, def_id: str) -> Optional[InventoryProfileDefinition]:
         """The inventory profile with this id, or None."""

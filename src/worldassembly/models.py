@@ -51,7 +51,7 @@ class ResolvedEntityProfile(BaseModel):
     traits: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
     stat_profile_id: Optional[str] = None
-    combat_profile_id: Optional[str] = None
+    special_attack_id: Optional[str] = None
     cognition_profile_id: Optional[str] = None
     drive_profile_id: Optional[str] = None
     need_profile_id: Optional[str] = None
