@@ -398,11 +398,10 @@ class EventRecorder:
             if event is not None:
                 self.record(event)
 
-        # 1. Stop background drain worker. This blocks (joins, timeout=1.0s) until the
-        # worker's thread has exited, so no further _run() loop iteration can race the
-        # final drain below or QualityPersistence.shutdown() in Kernel.shutdown() (which
-        # must run strictly after this method returns — see
-        # TCK-20260830-KERNEL-SHUTDOWN-PERSISTENCE-DRAIN-ORDERING-HAZARD).
+        # 1. Stop background drain worker. The join waits up to 1.0s for the worker's thread,
+        # so a function still running then can overlap the final drain below or an observer's
+        # close in Kernel.shutdown(), which runs after this method returns — see
+        # TCK-20260830-KERNEL-SHUTDOWN-PERSISTENCE-DRAIN-ORDERING-HAZARD.
         if self._worker:
             self._worker.stop()
 

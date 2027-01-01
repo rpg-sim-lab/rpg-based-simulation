@@ -180,9 +180,11 @@ class QualityFeedAdapter(ABC):
     def health(self) -> dict: ...                  # status, lag, dropped_count
 ```
 
-`InProcessQualityFeed.start()` stores the `QualityHub` reference for health/stop reporting;
-the actual envelope delivery is wired by the kernel injecting `quality_fn=hub.on_envelope`
-into `EventRecorder`'s `QueueDrainWorker` at kernel init time (`kernel.py`).
+`InProcessQualityFeed` names the in-process mode; nothing starts or stops it. Delivery is wired
+by the SimQ run observer (`src/simulation_quality/wiring.py::build_simq_observer`): a caller passes
+`STANDARD_RUN_OBSERVERS` to the kernel, which hands the observer's `on_envelope` (it calls
+`hub.on_envelope`) to `EventRecorder`'s `QueueDrainWorker` at kernel init. A kernel built without
+observers scores nothing.
 `BrokerQualityFeed.start()` instantiates a `RedisStreamConsumer` (from `src/observability/stream/consumer.py`)
 and calls `hub.on_envelope()` from its callback. No other code changes — `RedisStreamConsumer`
 is already built (M36).
@@ -1615,7 +1617,7 @@ verification trail (test commands run, live code reads performed).
 
 ### Performance
 
-- [x] Simulation tick timing is not measurably affected by quality scoring (< 1% overhead) — `src/observability/event_recorder.py::EventRecorder.record` (enqueues only, no scorer call on the tick thread) + `src/observability/queue.py::QueueDrainWorker._run` (invokes `quality_fn` on a separate daemon thread, `name="observability-drain-worker"`, fully decoupled from tick execution) — confirmed by direct code read 2026-07-11; **measured** 2026-08-04 (TCK-20260702-OBSISO-ISOLATION-PROOF, G5): `docs/performance/simq_isolation_overhead.md` — in-process mode showed no measurable engine-CPU overhead vs. the `QUALITY_SCORING_DISABLED=1` baseline (-8.4% on the committed run, i.e. within measurement noise, not a real cost), broker mode +0.6% — both consistent with the "< 1%" figure above; `tests/perf/test_simq_isolation_overhead.py`
+- [x] Simulation tick timing is not measurably affected by quality scoring (< 1% overhead) — `src/observability/event_recorder.py::EventRecorder.record` (enqueues only, no scorer call on the tick thread) + `src/observability/queue.py::QueueDrainWorker._run` (invokes each envelope function, the SimQ observer's among them, on a separate daemon thread, `name="observability-drain-worker"`, fully decoupled from tick execution) — confirmed by direct code read 2026-07-11; **measured** 2026-08-04 (TCK-20260702-OBSISO-ISOLATION-PROOF, G5): `docs/performance/simq_isolation_overhead.md` — in-process mode showed no measurable engine-CPU overhead vs. the `QUALITY_SCORING_DISABLED=1` baseline (-8.4% on the committed run, i.e. within measurement noise, not a real cost), broker mode +0.6% — both consistent with the "< 1%" figure above; `tests/perf/test_simq_isolation_overhead.py`
 - [x] `QUALITY_SCORING_DISABLED=1` produces bit-identical simulation output — `src/simulation_quality/feed.py::build_feed_from_env`, unconditional short-circuit re-read directly 2026-07-11 (`if os.environ.get("QUALITY_SCORING_DISABLED") == "1": return None`, checked before any mode branching) + `tests/simulation_quality/test_feed.py::test_build_feed_returns_none_when_disabled` — run this session, passes (see corrected `docs/parity_ledger/infrastructure.yaml` INFRA-233, whose `test_path` had gone stale)
 - [x] Scoring exceptions are caught and logged; they do not propagate to simulation — `src/simulation_quality/quality_hub.py::QualityHub.on_envelope` re-read directly 2026-07-11: disabled check at entry, then `try/except Exception` wraps every `scorer.score()` call individually, logging at `logger.warning(...)` — no exception can escape the loop + `tests/simulation_quality/test_quality_hub_integration.py::TestErrorIsolation::test_scorer_exception_does_not_propagate` — run this session, passes
 - [x] `scorer.score()` runs in < 0.1 ms per event — `tests/simulation_quality/test_performance.py::test_agency_scorer_median_under_0_1ms`, `::test_combat_scorer_median_under_0_1ms` — run with `pytest -m slow` this session, passes

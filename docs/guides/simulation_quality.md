@@ -61,8 +61,9 @@ flowchart LR
 
 ### 1. Enable (default — no configuration needed)
 
-SimQ is **on by default** in in-process mode. When the FastAPI server starts, the `QualityHub`
-is initialized via `src/api/dependencies.py:get_quality_hub()`. Events flow from the global
+SimQ is **on by default** in in-process mode. Each kernel given
+`STANDARD_RUN_OBSERVERS` builds its own `QualityHub` through the SimQ run observer; the FastAPI
+server publishes that hub, and `src/api/dependencies.py:get_quality_hub()` returns it. Events flow from the global
 observability queue through `InProcessQualityFeed → QualityHub.on_envelope()`.
 
 Check it's alive:

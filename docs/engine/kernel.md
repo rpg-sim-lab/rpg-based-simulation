@@ -188,17 +188,20 @@ After shutdown, `shutdown_report()` returns a cached `ShutdownReport` with:
 
 `BehaviorWorker` threads (named `"behavior-normalization-worker"`) are joined with a 1-second timeout during shutdown. Non-stop generates `outcome = "PARTIAL"` and a warning entry.
 
-**Shutdown ordering (EventRecorder before QualityPersistence)**: `EventRecorder.shutdown()`
-(which stops its `QueueDrainWorker` background thread and runs its own final synchronous drain)
-MUST complete before the SimQ `QualityHub`'s `QualityPersistence.shutdown()` runs. The drain
-worker calls `quality_fn` (`QualityHub.on_envelope` → `QualityPersistence.write()`) on a
-background thread; if `QualityPersistence.shutdown()` closed its file handle first, an in-flight
-write racing that teardown would previously find `self._file_handle is None` and silently no-op
-rather than persisting or erroring. `Kernel.shutdown()` now calls `_event_recorder.shutdown()`
-strictly before the `_quality_hub`/`_persistence` block; `EventRecorder.shutdown()`'s final manual
-drain also routes each remaining envelope through `quality_fn` (not just file/stream writes), and
-`QualityPersistence.write()` logs a loud warning (rather than staying silent) if a write is ever
-still attempted after its file handle has closed. See
+**Run observers.** The kernel does not import the quality layer. It takes `run_observers`, a
+sequence of factories (`src/engine/run_observer.py`). When observability is not OFF it builds them
+in `Kernel.__init__`, hands each observer's `on_envelope` to the `EventRecorder`, and closes each
+observer once at shutdown. A failing `close` is logged and the next one still runs. A normal run
+passes `STANDARD_RUN_OBSERVERS` (`src/observability/standard_run_observers.py`), which holds the
+SimQ observer; a kernel given none scores nothing.
+
+**Shutdown ordering (EventRecorder before the observers close)**: `Kernel.shutdown()` calls
+`_event_recorder.shutdown()` first, which stops its `QueueDrainWorker` thread and drains what is
+left through the file, the stream and every envelope function, and only then closes the observers.
+The SimQ observer's close writes the quality report and shuts down `QualityPersistence`. The order
+is not a hard guarantee: the worker is joined with a 1-second timeout, so an envelope function still
+running after that can be called after `close`. An observer must not raise then;
+`QualityPersistence.write()` logs a warning for a write after its file handle closed. See
 `TCK-20260830-KERNEL-SHUTDOWN-PERSISTENCE-DRAIN-ORDERING-HAZARD` and
 `docs/parity_ledger/infrastructure.yaml`'s `INFRA-249`.
 
