@@ -1,5 +1,5 @@
 """
-Interaction system and harvesting tests.
+Gathering laws through the full refinement.
 - RPG-0027: harvesting_channeling_success
 - RPG-0028: interaction_interrupted_by_movement
 - RPG-0029: interaction_inventory_pressure
@@ -9,95 +9,50 @@ Interaction system and harvesting tests.
 """
 from dataclasses import replace
 
-import pytest
+from src.core.action_record import (
+    ActionClearReason,
+    ActionRecord,
+    ActionTarget,
+    TargetSort,
+)
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, EntityState, InteractionComponent, InventoryComponent, ResourceNodeState, ItemStack
-from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate, InventoryUpdate, NavigationUpdate
-from src.core.state import TaskComponent
-from src.engine.interaction import InteractionSystem
+from src.core.state import AuthoritativeState, ItemStack, ResourceNodeState
+from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.engine.pipeline import AuthoritativeApplyPipeline
 
+
+def _state(*, until: int = 10, **inventory) -> AuthoritativeState:
+    """Body 10 gathering node 1, its last working tick ``until``; the state is at tick 10."""
+    node = ResourceNodeState(id=1, kind="herb", position=(0, 0), yields_item="herb", remaining_charges=3, max_charges=3, required_ticks=3)
+    builder = V2EntityBuilder(10).kind("human").location(0.0, 0.0).combat(readiness=100.0)
+    if inventory:
+        builder.inventory(**inventory)
+    entity = replace(builder.build(), action=ActionRecord("harvest_light", ActionTarget(TargetSort.NODE, 1), since_tick=8, until_tick=until))
+    return AuthoritativeState(tick=10, seed=42, entities={10: entity}, resource_nodes={1: node})
+
+
 def test_interaction_channeling_success():
-    # Setup state: Entity at progress 2/3 for node 1
-    node = ResourceNodeState(id=1, kind="herb", position=(0,0), yields_item="herb", remaining_charges=3, max_charges=3, required_ticks=3)
-    entity = (
-        V2EntityBuilder(1)
-        .kind("hero")
-        .location(0.0, 0.0)
-        .interaction(target_node_id=1, progress=2)
-        .build()
-    )
-    entity = replace(entity, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": 1}))  # progress counts only for held work
-    state = AuthoritativeState(tick=10, seed=42, 
-                               entities={10: entity}, 
-                               resource_nodes={1: node})
-    
-    # Proposal: Advance progress by 1
-    update = StateUpdate(entity_updates={
-        10: EntityUpdate(entity_id=10, interaction=InteractionUpdate(target_node_id=1, progress_delta=1))
-    })
-    
-    refined = AuthoritativeApplyPipeline.refine(state, update)
-    
-    # Verify: Successful harvest
+    refined = AuthoritativeApplyPipeline.refine(_state(), StateUpdate())
+
     ent_upd = refined.entity_updates[10]
-    assert ent_upd.interaction.reset == True
+    assert ent_upd.action.clear_reason is ActionClearReason.FINISHED
     assert any(stack.item_id == "herb" for stack in ent_upd.inventory.items_add)
-    
-    node_upd = refined.node_updates[1]
-    assert node_upd.charges_delta == -1
+    assert refined.node_updates[1].charges_delta == -1
+
 
 def test_interaction_interrupted_by_movement():
-    # Setup state: Progress 1/3
-    node = ResourceNodeState(id=1, kind="herb", position=(0,0), yields_item="herb", remaining_charges=3, max_charges=3, required_ticks=3)
-    entity = (
-        V2EntityBuilder(10)
-        .kind("hero")
-        .location(0.0, 0.0)
-        .interaction(target_node_id=1, progress=1)
-        .combat(readiness=100.0)
-        .build()
-    )
-    state = AuthoritativeState(tick=10, seed=42, 
-                               entities={10: entity}, 
-                               resource_nodes={1: node})
-    
-    # Proposal: Move and try to advance progress
-    update = StateUpdate(entity_updates={
-        10: EntityUpdate(entity_id=10, 
-                         navigation=NavigationUpdate(target_set=(1.0, 1.0)),
-                         interaction=InteractionUpdate(target_node_id=1, progress_delta=1))
-    })
-    
-    refined = AuthoritativeApplyPipeline.refine(state, update)
-    
-    # Verify: Progress reset due to movement
-    ent_upd = refined.entity_updates[10]
-    assert ent_upd.interaction.reset == True
+    update = StateUpdate(entity_updates={10: EntityUpdate(entity_id=10, navigation=NavigationUpdate(target_set=(5.0, 5.0)), new_position=(3.0, 3.0),
+                                                          moved_this_tick=True)})
+
+    ent_upd = AuthoritativeApplyPipeline.refine(_state(), update).entity_updates[10]
+
+    assert ent_upd.action.clear_reason is ActionClearReason.OUT_OF_REACH
     assert ent_upd.inventory is None  # No item awarded
 
+
 def test_interaction_inventory_pressure():
-    # Setup state: Entity inventory full
-    node = ResourceNodeState(id=1, kind="herb", position=(0,0), yields_item="herb", remaining_charges=3, max_charges=3, required_ticks=1)
-    entity = (
-        V2EntityBuilder(10)
-        .kind("hero")
-        .location(0.0, 0.0)
-        .inventory(max_slots=1, items=[ItemStack("iron_ore", 1)])
-        .build()
-    )
-    state = AuthoritativeState(tick=10, seed=42, 
-                               entities={10: entity}, 
-                               resource_nodes={1: node})
-    
-    # Proposal: Finish harvest
-    update = StateUpdate(entity_updates={
-        10: EntityUpdate(entity_id=10, interaction=InteractionUpdate(target_node_id=1, progress_delta=1))
-    })
-    
-    refined = AuthoritativeApplyPipeline.refine(state, update)
-    
-    # Verify: Reset but no item (inventory pressure)
+    refined = AuthoritativeApplyPipeline.refine(_state(max_slots=1, items=[ItemStack("iron_ore", 1)]), StateUpdate())
+
     ent_upd = refined.entity_updates[10]
-    assert ent_upd.interaction.reset == True
+    assert ent_upd.action.clear_reason is ActionClearReason.BAG_FULL
     assert ent_upd.inventory is None

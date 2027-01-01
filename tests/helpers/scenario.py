@@ -88,6 +88,24 @@ def empty_inventories(state: AuthoritativeState) -> AuthoritativeState:
     return replace(state, entities={i: replace(e, inventory=InventoryComponent()) for i, e in state.entities.items()})
 
 
+def scenario_kernel(
+    state: AuthoritativeState,
+    *,
+    seed: int = DEFAULT_SEED,
+    profile: RuntimeProfile = PROD_SMALL,
+    flags: Optional[Dict[str, Any]] = None,
+    governor: Optional[GovernorFactory] = PinnedNormalGovernor,
+    executor: Optional[ExecutorFactory] = LocalSequentialExecutor,
+) -> Kernel:
+    """The kernel `run_scenario` runs, for a scene that changes something between two ticks and so steps it itself. The caller shuts it down.
+
+    `governor` and `executor` are as in `run_scenario`."""
+    return Kernel(profile=profile, state=state, rng=DeterministicRNG(seed),
+                  flags=dict(DEFAULT_FLAGS if flags is None else flags),
+                  governor=None if governor is None else governor(),
+                  executor=None if executor is None else executor())
+
+
 def run_scenario(
     state: AuthoritativeState,
     *,
@@ -112,10 +130,7 @@ def run_scenario(
     if ticks < 0:
         raise ValueError("ticks must be >= 0")
     staged = stage(state) if stage is not None else state
-    kernel = Kernel(profile=profile, state=staged, rng=DeterministicRNG(seed),
-                    flags=dict(DEFAULT_FLAGS if flags is None else flags),
-                    governor=None if governor is None else governor(),
-                    executor=None if executor is None else executor())
+    kernel = scenario_kernel(staged, seed=seed, profile=profile, flags=flags, governor=governor, executor=executor)
     entries = []
     ran = 0
     first_tick = None

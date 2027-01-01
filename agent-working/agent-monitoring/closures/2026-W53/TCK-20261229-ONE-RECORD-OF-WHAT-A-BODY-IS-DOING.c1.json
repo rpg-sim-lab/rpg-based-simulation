@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "83f5f19940787a2043740bdffdac7a079b44a19f",
+  "close_ts": "2027-01-01T05:08:00Z",
+  "closure_id": "TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING",
+    "claude-TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING-1798780074527"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -32,7 +32,7 @@ from src.core.treasury import total_coin, treasury_key
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.tactical_destinations import retreat_destination
-from src.engine.work_shift import SHIFT_START, WAGE_GOLD
+from src.engine.work_shift import WAGE_GOLD
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
@@ -101,7 +101,7 @@ def _after_a_shift(holder, species, faction_id, inn_gold):
     inn = BuildingState(id=INN, kind="inn", position=(5.0, 5.0), functional=True, inventory=InventoryComponent(gold=inn_gold), hires_for_pay=True,
                         maintenance_shifts_needed=1)
     worker = replace(_body(1, species, faction_id, (5.0, 6.0)),
-                     task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "WORK", "target_id": INN, SHIFT_START: 1}))
+                     task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "WORK", "target_id": INN}))  # a request: the action step starts the shift
     state = AuthoritativeState(tick=0, seed=1, entities={1: worker}, buildings={INN: inn}, regions={TOWN: town}, town_tiles={(5, 5), (5, 6)},
                                global_resources={COUNCIL_KEY: PURSE, GUILD_KEY: PURSE})
     kernel = _kernel(state)

@@ -15,7 +15,7 @@ This document defines the official support boundary for gameplay logic within `s
 | Gameplay Slice | Support Level | Path | Determinism Proof | Concurrency Proof |
 | :--- | :--- | :--- | :--- | :--- |
 | **Grid Movement** | OFFICIAL | Authoritative Apply | HASH_MATCH | EQUIVALENT |
-| **Resource Interaction**| OFFICIAL | InteractionSystem | HASH_MATCH | EQUIVALENT |
+| **Resource Interaction**| OFFICIAL | BodyActionPhase | HASH_MATCH | EQUIVALENT |
 | **Inventory (Bounded)** | OFFICIAL | InventoryComponent | HASH_MATCH | PROTECTED |
 | **Blacksmithing** | SUPPORTED | BlacksmithSystem | EQUIVALENT | PROTECTED |
 | **Progression Loop** | OFFICIAL | RedirectionSystem | HASH_MATCH | PROTECTED |

@@ -55,7 +55,7 @@ def test_a_child_newborn_in_a_live_group_runs_w_plus_one_ticks_with_no_c3_and_th
 
 def _body(hunger, record=None):
     return SimpleNamespace(
-        strategic=SimpleNamespace(current_objective_id=None, current_project_id=None), interaction=SimpleNamespace(kind=None, target_node_id=None),
+        strategic=SimpleNamespace(current_objective_id=None, current_project_id=None), action=None,
         inventory=SimpleNamespace(gold=0, items=[]), navigation=SimpleNamespace(position=(0.0, 0.0)), biological=SimpleNamespace(hunger=hunger),
         lifecycle=SimpleNamespace(death_record=record),
     )

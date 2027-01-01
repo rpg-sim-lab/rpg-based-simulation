@@ -108,7 +108,7 @@ from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
 from src.strategy.resting_in_place import end_walk, staged_current_step, stays_where_it_sleeps, walk_left_over
 from src.core.navigation_purpose import purpose_of, stored_purpose, walk_is_orphaned
-from src.core.updates import NavigationUpdate, InteractionUpdate
+from src.core.updates import NavigationUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
 from src.ai.goals import GoalRegistry
@@ -131,6 +131,7 @@ from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, interrupted_by_a_done_detour, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
 from src.systems.strategic_systems.goal_end import behind_suspension, choose_after_end, goal_pass_view, without_repeat
+from src.systems.strategic_systems.work_and_plan import ended_this_tick, stop_work_for_a_new_plan
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
@@ -266,9 +267,10 @@ class StrategicIntelligenceSystem:
         fast_hits = 0
         fast_misses = 0
         policy = getattr(update, "current_policy_set", None) or GovernorPolicy()
+        woken = woken | ended_this_tick(update)
         candidate_ids = StrategicWorkQueue.build(
-            state, update, get_dirty_set(update), 
-            budget=policy.strategic_budget, 
+            state, update, get_dirty_set(update),
+            budget=policy.strategic_budget,
             sweep_interval=policy.background_sweep_interval,
             due_cadence=cad_val, woken=woken
         )
@@ -288,7 +290,10 @@ class StrategicIntelligenceSystem:
                 pending_inventory = InventoryService.apply_update(entity.inventory, ent_upd.inventory)
             
             eval_concerns = should_run(state.tick, e_id, cadence.concern_evaluation)
-            eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence) or weighs_now(entity, state.tick, woken) or sights_a_fight(entity, state, update.current_policy_set)
+            if entity.action is not None:   # a body at work weighs its plan on an event only, and looks for no fight
+                eval_intents = e_id in woken
+            else:
+                eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence) or weighs_now(entity, state.tick, woken) or sights_a_fight(entity, state, update.current_policy_set)
             
             if not eval_concerns and not eval_intents and strat_up is None and not entity.strategic.blockers and not entity.strategic.leads and not entity.navigation.giveup_records:  # F2 v2.2a C(a): a pending give-up record takes the slow pass (the one consume site)
                 nav_changed = False
@@ -542,8 +547,8 @@ class StrategicIntelligenceSystem:
                         has_nav_update = True  # F2: a suppressed tile is no destination; held too, so the project's creation-time target_position does not pull the walk back
                         if entity.navigation.target != goal:
                             existing_nav = ent_upd.navigation or NavigationUpdate()
-                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
-            
+                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
+
             if not has_nav_update and active_obj is not None:
                 # Entity-typed objective (TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK):
                 # strategy names WHICH entity; the tactical pass resolves WHERE to step this tick. Writing the
@@ -556,14 +561,16 @@ class StrategicIntelligenceSystem:
                     filed = stored_purpose(entity)  # a walk filed with no purpose is left as it is: it has no owner to hand over
                     if target_pos and (entity.navigation.target != target_pos or filed not in (None, purpose) or walk_is_orphaned(entity)) and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target
                         ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, haste_set=None, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
-            
+
+            ent_upd = stop_work_for_a_new_plan(entity, ent_upd, strat_up, current_project_id)
+
             # Finalize entity update - only if changed
             if strat_up is not None and strat_up.is_noop():
                 strat_up = None
             if final_identity_upd is not None and final_identity_upd.is_noop():
                 final_identity_upd = None
 
-            if final_identity_upd is not ent_upd.identity or strat_up is not ent_upd.strategic or ent_upd.navigation is not None or ent_upd.interaction is not None or has_existing_upd:
+            if final_identity_upd is not ent_upd.identity or strat_up is not ent_upd.strategic or ent_upd.navigation is not None or has_existing_upd:
                 # TCK-20260813-ADVENTURE-ROUTE-LAST-ROUTING-FAMILY-RESTORE: this is the live
                 # pipeline's actual strategic-intelligence merge site (fused_strategic_pass(),
                 # wired via src/engine/pipeline.py:333) -- copy-then-set, not a wholesale

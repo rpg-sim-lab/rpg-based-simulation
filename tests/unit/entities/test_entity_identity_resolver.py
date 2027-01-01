@@ -169,7 +169,6 @@ def test_missing_faction_role_fails_clearly():
         attributes=entity.attributes,
         aptitude=entity.aptitude,
         equipment=entity.equipment,
-        interaction=entity.interaction,
         task=entity.task,
         stamina=entity.stamina,
         self_model=entity.self_model,

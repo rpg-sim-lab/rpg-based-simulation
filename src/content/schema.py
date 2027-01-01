@@ -470,6 +470,7 @@ class ResourceDefinition(CatalogBaseDefinition):
     runtime_kind: Optional[str] = Field(None, description="Explicit runtime resource type")
     legacy_id: Optional[str] = Field(None, description="Explicit legacy ID mapping")
     required_tool: Optional[str] = Field(None, description="Explicit required tool")
+    harvest_action: Optional[str] = Field(None, description="The action row gathering this kind runs on (data/content/actions); None: the shared default")
     regrowth_mode: Literal["none", "regrow"] = Field(
         "none",
         description=(
@@ -581,26 +582,6 @@ class EngagementSettingsDefinition(CatalogBaseDefinition):
     The values are range-checked here (integers >= 1); the hold is checked against the attack-interval constants at load by `src.engine.engagement_hold` (the schema layer cannot import the engine)."""
     engagement_hold_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a hit between two bodies that the pair still counts as engaged (the held stored step beside an adjacent hostile); an integer >= 1, at least the longest default attack interval")
     closing_recent_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a body's last move that its closing step still counts as an act (a hostile that closed and then stands still or sleeps stops acting on the subject); an integer >= 1")
-
-
-class StimulusSpec(BaseModel):
-    """One stimulus of the interruption rule."""
-    model_config = ConfigDict(extra="forbid")
-    check_every_ticks: int = Field(..., ge=1, strict=True, description="ticks between checks, staggered by entity id")
-    strength: Optional[float] = Field(None, ge=0.0, description="the stimulus's strength, for one that is not read as a value off the body")
-
-
-class InterruptionSettingsDefinition(CatalogBaseDefinition):
-    """Schema for the interruption rule's numbers: a one-record family, so they are part of the catalog fingerprint."""
-    holds: Dict[str, float] = Field(..., description="held action -> the strength a stimulus needs to interrupt it")
-    stimuli: Dict[str, StimulusSpec] = Field(..., description="stimulus name -> how it is checked")
-
-    @model_validator(mode="after")
-    def a_hit_has_a_strength(self) -> "InterruptionSettingsDefinition":
-        """A hit stimulus must carry its own strength."""
-        if "hit" in self.stimuli and self.stimuli["hit"].strength is None:
-            raise ValueError("the hit stimulus needs a strength: it is not a value read off the body")
-        return self
 
 
 class GoalRhythm(BaseModel):

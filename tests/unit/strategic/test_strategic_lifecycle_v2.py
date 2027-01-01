@@ -4,7 +4,7 @@ from src.core.state import (
     AuthoritativeState, EntityState, IdentityComponent, 
     CombatComponent, InventoryComponent, StrategicComponent, 
     BiologicalComponent, SocialComponent, NavigationComponent,
-    LifecycleComponent, EntityRole, AttributeComponent, TaskComponent, InteractionComponent
+    LifecycleComponent, EntityRole, AttributeComponent, TaskComponent
 )
 from src.core.enums import Faction, EntityRole, ReasonCode
 from src.core.strategic import (

@@ -7,6 +7,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from src.content.blow_settings import full_readiness
+from src.engine.action_apply import apply_action_update, bar_waits, costs_stamina
 from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
 
@@ -62,7 +63,6 @@ from src.core.state import (
     GroupRecord,
     IdentityComponent,
     IntentResult,
-    InteractionComponent,
     InventoryComponent,
     LifecycleComponent,
     LocalScarState,
@@ -261,9 +261,10 @@ class ApplyPath:
             rbio = changes["biological"] if "biological" in changes else entity.biological
             rscale = min(recovery_scale(rbio.hunger), sleep_recovery_scale(rbio.sleep_debt))  # the worse of the hunger and sleep stages
 
-            # Stamina Regen
+            # Stamina Regen (none while an action that is paid in stamina runs)
             stamina = entity.stamina
-            if stamina.current < stamina.max_stamina:
+            action = entity.action or (u_ent.action.set_record if u_ent is not None and u_ent.action is not None else None)  # from the tick it starts
+            if stamina.current < stamina.max_stamina and not costs_stamina(action):
                 stam_regen = StaminaService.tick_regen(stamina, is_resting=_rests_for_stamina(entity)) * rscale
                 if stam_regen > 0:
                     new_stam = min(stamina.max_stamina, stamina.current + stam_regen)
@@ -277,7 +278,7 @@ class ApplyPath:
             comb = changes.get("combat", entity.combat)
             # Below the full bar the whole gain is added and nothing is cut, so what is left over counts towards the next blow; at or above it nothing is
             # gained, so what is left over stays under one tick's gain and nobody saves up a second blow.
-            if comb.readiness < full_readiness() and comb.readiness_speed > 0:
+            if comb.readiness < full_readiness() and comb.readiness_speed > 0 and not bar_waits(action):
                 new_readiness = comb.readiness + comb.readiness_speed * rscale
                 if new_readiness != comb.readiness:
                     changes["combat"] = replace(comb, readiness=new_readiness)
@@ -712,6 +713,7 @@ class ApplyPath:
         patches = extract_patches(entity.id, update)
         for patch in patches:
             patch.apply(entity, changes)
+        apply_action_update(entity, update.action, changes)
 
         # PH8 Derived Stats Re-calc
         curr_id = changes.get("identity", entity.identity)
@@ -841,7 +843,6 @@ class ApplyPath:
         res = object.__new__(EntityState)
         object.__setattr__(res, "id", entity.id)
         object.__setattr__(res, "kind", changes.get("kind", entity.kind))
-        object.__setattr__(res, "interaction", changes.get("interaction", entity.interaction))
         object.__setattr__(res, "identity", changes.get("identity", entity.identity))
         object.__setattr__(res, "attributes", changes.get("attributes", entity.attributes))
         object.__setattr__(res, "inventory", changes.get("inventory", entity.inventory))
@@ -857,6 +858,7 @@ class ApplyPath:
         object.__setattr__(res, "stamina", changes.get("stamina", entity.stamina))
         object.__setattr__(res, "self_model", changes.get("self_model", getattr(entity, "self_model", None)))
         object.__setattr__(res, "cognition", changes.get("cognition", getattr(entity, "cognition", None)))
+        object.__setattr__(res, "action", changes.get("action", entity.action))
 
         
         timeline = getattr(entity, "timeline", None)

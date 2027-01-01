@@ -25,7 +25,6 @@ from src.core.state import (
     EntityState,
     EquipmentComponent,
     IdentityComponent,
-    InteractionComponent,
     InventoryComponent,
     ItemStack,
     LifecycleComponent,

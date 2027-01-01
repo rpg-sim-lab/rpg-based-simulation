@@ -52,6 +52,20 @@ class ContentHotPathViolation(RuntimeError):
 # CatalogRepository.load_all() checks this to enforce WORLD-CAT-004.
 _tick_context_active: threading.local = threading.local()
 
+from src.content.action_schema import (
+    ACTION_ROWS_FILE,
+    ACTION_SETTINGS_FILE,
+    FROM_TARGET,
+    ROWS_THE_CODE_NAMES,
+    ActionContentError,
+    ActionRowDefinition,
+    ActionSettingsDefinition,
+    action_error_text,
+)
+from src.content.interruption_schema import (
+    InterruptionSettingsDefinition,
+    InterruptionSettingsError,
+)
 from src.content.profile_lookups import ProfileLookups
 from src.content.guild_schema import GuildSettingsDefinition, QuestTemplateDefinition
 from src.content.schema import (
@@ -92,7 +106,6 @@ from src.content.schema import (
     BlockerSettingsDefinition,
     EngagementSettingsDefinition,
     ActivitySettingsDefinition,
-    InterruptionSettingsDefinition,
     NavigationExperienceSettingsDefinition,
     OwnLandSettingsDefinition,
     PerceptionSettingsDefinition,
@@ -239,6 +252,8 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("progression.attribute_uses", "progression/attribute_uses.yaml", AttributeUsesDefinition, "attribute_uses", required=False),  # what a point gives, one record of rows; in the catalog fingerprint
     ContentFamilySpec("combat.blow_settings", "combat/blow_settings.yaml", BlowSettingsDefinition, "blow_settings", required=False),  # the numbers of a blow, one record; in the catalog fingerprint
     ContentFamilySpec("progression.skills", "progression/skills.yaml", SkillDefinition, "skills", required=False),  # one row per skill; in the catalog fingerprint
+    ContentFamilySpec("actions.action_rows", "actions/action_rows.yaml", ActionRowDefinition, "action_rows", required=False),  # one row per action; in the catalog fingerprint
+    ContentFamilySpec("actions.action_settings", "actions/action_settings.yaml", ActionSettingsDefinition, "action_settings", required=False),  # what the rows share, one record; in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("spawn_tables", "spawn_tables.yaml", SpawnTableDefinition, "spawn_tables", required=False,
                       schema_version_map={"spawntabledefinition.v1": SpawnTableDefinition, "classtable.v1": ClassTableDefinition}),
@@ -256,6 +271,11 @@ def _schema_error_text(family: str, item: dict, err: Exception) -> str:
     """The schema error to record for a rejected record. Three omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
     (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``), a species with no usable ``walk_ticks`` (``WalkTicksError``; missing, null, zero or below, or no number) and an entity archetype with no ``defend_weight``
     (``DefendWeightError``). A wrong name or number of the attribute table stops every load (``AttributeUsesError``, naming the file and the row)."""
+    if family.startswith("actions."):
+        path = ACTION_ROWS_FILE if family == "actions.action_rows" else ACTION_SETTINGS_FILE
+        raise ActionContentError(action_error_text(path, item, err)) from err
+    if family == "strategy.interruption_settings":
+        raise InterruptionSettingsError(f"data/content/strategy/interruption_settings.yaml: {err}") from err
     if family == "progression.attribute_uses":
         raise AttributeUsesError(attribute_uses_error_text(item, err)) from err
     if family == "combat.blow_settings":
@@ -307,6 +327,34 @@ def check_reproduction_profiles(repo: "CatalogRepository") -> None:
             raise ReproductionProfileError(f"species {species_id!r} declares reproduction profile {declared_profile!r} but its need profile {species.need_profile!r} has hunger 'none': a kind that does not eat has no births")
         _check_newborn_archetype(repo, species_id, species)
     _check_newborn_roles(repo)
+
+
+def _check_action_rows(repo: "CatalogRepository") -> None:
+    """The action rows that data and code name can be used. Skipped for a catalog with no action rows."""
+    if not repo.action_rows:
+        return
+    _check_harvest_actions(repo)
+    _check_rows_the_code_names(repo)
+
+
+def _check_harvest_actions(repo: "CatalogRepository") -> None:
+    """A resource row, and the shared default, name a gathering row that exists; an unknown name stops the load."""
+    named = [(f"resource {res_id!r}", res.harvest_action) for res_id, res in repo.resources.items() if res.harvest_action is not None]
+    named += [(f"record {key!r}", record.default_harvest_action) for key, record in repo.action_settings.items()]
+    for where, action_id in named:
+        row = repo.action_rows.get(action_id)
+        if row is None or row.sort != "take":
+            raise ActionContentError(f"{ACTION_ROWS_FILE}: {where} names {action_id!r}, which is no row of sort 'take'")
+
+
+def _check_rows_the_code_names(repo: "CatalogRepository") -> None:
+    """Every row the code names exists, has the sort the code expects and states its own length."""
+    for action_id, sort in ROWS_THE_CODE_NAMES.items():
+        row = repo.action_rows.get(action_id)
+        if row is None or row.sort != sort:
+            raise ActionContentError(f"{ACTION_ROWS_FILE}: row {action_id!r} is named by the code and must be a row of sort {sort!r}")
+        if row.ticks == FROM_TARGET:
+            raise ActionContentError(f"{ACTION_ROWS_FILE}: row {action_id!r}: ticks must be a number, the code has no length to give it")
 
 
 def _check_newborn_roles(repo: "CatalogRepository") -> None:
@@ -538,6 +586,8 @@ class CatalogRepository(ProfileLookups):
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.attribute_uses: Dict[str, AttributeUsesDefinition] = {}
         self.blow_settings: Dict[str, BlowSettingsDefinition] = {}
+        self.action_rows: Dict[str, ActionRowDefinition] = {}
+        self.action_settings: Dict[str, ActionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
         self.walking_settings: Dict[str, WalkingSettingsDefinition] = {}
@@ -706,7 +756,7 @@ class CatalogRepository(ProfileLookups):
         # Detect ignored files
         ignored_files = self._find_ignored_files()
 
-        # Generate unique content fingerprint
+        _check_action_rows(self)  # before the content fingerprint
         self._compute_fingerprint()
 
         empty_required_families = []
@@ -893,6 +943,7 @@ class CatalogRepository(ProfileLookups):
             "progression_settings": self.progression_settings,
             "attribute_uses": self.attribute_uses,
             "blow_settings": self.blow_settings,
+            "action_rows": self.action_rows, "action_settings": self.action_settings,
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
             "body_states": self.body_states,

@@ -1,7 +1,7 @@
 import pytest
-from src.core.state import AuthoritativeState, EntityState, ResourceNodeState, InventoryComponent, ItemStack, InteractionComponent, GroundItemState, CorpseState
-from src.systems.harvest_system import HarvestSystem
-from src.core.updates import EntityUpdate, InteractionUpdate, StateUpdate
+from src.core.state import AuthoritativeState, EntityState, ResourceNodeState, InventoryComponent, ItemStack, GroundItemState, CorpseState
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 
 @pytest.fixture
@@ -23,11 +23,8 @@ def base_state():
         .kind("HERO")
         .location(0, 0)
         .inventory(max_slots=1)
-        .interaction(target_node_id=101, progress=0)
-        .properties({"harvest_duration": 1})
         .build()
     )
-    entity = replace(entity, interaction=replace(entity.interaction, kind="harvest"))
 
     return AuthoritativeState(
         tick=1,
@@ -45,13 +42,13 @@ def test_harvest_full_inventory_does_not_deplete_node(base_state):
     from dataclasses import replace
     base_state = replace(base_state, entities={1: replace(base_state.entities[1], inventory=full_inventory)})
     
-    # 2. Run HarvestSystem
-    # Entity is at (0,0), node is at (1,0), dist=1. Progress 0, required 1.
-    update = HarvestSystem.update(base_state)
-    
+    # 2. The body is in the last tick of its gathering (entity at (0,0), node at (1,0))
+    record = ActionRecord("harvest_light", ActionTarget(TargetSort.NODE, 101), since_tick=1, until_tick=1)
+    base_state = replace(base_state, entities={1: replace(base_state.entities[1], action=record)})
+
     # 2.5 Refine (Enforce Conservation)
     from src.engine.pipeline import AuthoritativeApplyPipeline
-    update = AuthoritativeApplyPipeline.refine(base_state, update)
+    update = AuthoritativeApplyPipeline.refine(base_state, StateUpdate())
     
     # 3. Apply updates
     final_state = ApplyPath.apply_generation(base_state, update)
@@ -69,23 +66,19 @@ def test_loot_ground_item_full_inventory_does_not_remove_item(base_state):
     # 1. Setup ground item
     ground_item = GroundItemState(id=201, item_id="iron_ore", quantity=1, position=(1, 0))
     from dataclasses import replace
+    record = ActionRecord("pick_up", ActionTarget(TargetSort.GROUND_ITEM, 201), since_tick=1, until_tick=1)
     base_state = replace(base_state,
         ground_items={201: ground_item},
-        entities={1: replace(base_state.entities[1],
-            interaction=replace(base_state.entities[1].interaction, target_node_id=201, progress=9, kind="ground_item")
-        )}
+        entities={1: replace(base_state.entities[1], action=record)}
     )
-    
+
     # 2. Fill inventory
     full_inventory = InventoryComponent(max_slots=1, items=[ItemStack("wood", 1)])
     base_state = replace(base_state, entities={1: replace(base_state.entities[1], inventory=full_inventory)})
-    
-    # 3. Propose one more tick of channel progress (the live path: InteractionSystem.enforce completes it)
-    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=1.0))})
-    
-    # 3.5 Refine (Enforce Conservation)
+
+    # 3. Refine (Enforce Conservation): the last tick of picking it up
     from src.engine.pipeline import AuthoritativeApplyPipeline
-    update = AuthoritativeApplyPipeline.refine(base_state, update)
+    update = AuthoritativeApplyPipeline.refine(base_state, StateUpdate())
     
     # 4. Apply updates
     final_state = ApplyPath.apply_generation(base_state, update)
@@ -99,23 +92,19 @@ def test_loot_corpse_full_inventory_does_not_remove_corpse(base_state):
     # 1. Setup corpse
     corpse = CorpseState(id=301, original_entity_id=99, position=(1, 0), items=[ItemStack("iron_ore", 1)], decay_tick=100)
     from dataclasses import replace
+    record = ActionRecord("loot", ActionTarget(TargetSort.CORPSE, 301), since_tick=1, until_tick=1)
     base_state = replace(base_state,
         corpses={301: corpse},
-        entities={1: replace(base_state.entities[1],
-            interaction=replace(base_state.entities[1].interaction, target_node_id=301, progress=9, kind="corpse")
-        )}
+        entities={1: replace(base_state.entities[1], action=record)}
     )
-    
+
     # 2. Fill inventory
     full_inventory = InventoryComponent(max_slots=1, items=[ItemStack("wood", 1)])
     base_state = replace(base_state, entities={1: replace(base_state.entities[1], inventory=full_inventory)})
-    
-    # 3. Propose one more tick of channel progress (the live path: InteractionSystem.enforce completes it)
-    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=1.0))})
-    
-    # 3.5 Refine (Enforce Conservation)
+
+    # 3. Refine (Enforce Conservation): the last tick of looting it
     from src.engine.pipeline import AuthoritativeApplyPipeline
-    update = AuthoritativeApplyPipeline.refine(base_state, update)
+    update = AuthoritativeApplyPipeline.refine(base_state, StateUpdate())
     
     # 4. Apply updates
     final_state = ApplyPath.apply_generation(base_state, update)

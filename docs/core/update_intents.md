@@ -35,7 +35,7 @@ Intents exist to decouple intent expression (decision logic) from intent applica
 | `new_position` | `tuple[float, float]` (inline) | updates.py:608 | Raw position override (sets movement dirty) |
 | `navigation` | `NavigationUpdate` | updates.py:155–196 | Path, target, movement mode, congestion counters, region ID |
 | `combat` | `CombatUpdate` | updates.py:94–153 | HP delta, attacker, outcome, simultaneous intents, wounds, durability |
-| `interaction` | `InteractionUpdate` | updates.py:64–81 | Multi-tick harvest progress delta and reset flag |
+| `action` | `ActionUpdate` | action_record.py | Sets or clears the record of what the body is doing |
 | `inventory` | `InventoryUpdate` | update_models/inventory.py:8–29 | Items add/remove, gold delta — **result type only; see law below** |
 | `resource_transfers` | `List[ResourceTransferIntent]` | update_models/resources.py:12–38 | Atomic transfer proposals with conservation enforcement |
 | `identity` | `IdentityUpdate` | updates.py:218–262 | Role, faction, recipes, skills, traits, evolution level, cooldowns |

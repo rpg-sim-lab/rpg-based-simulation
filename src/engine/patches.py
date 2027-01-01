@@ -17,7 +17,7 @@ from src.core.navigation_experience import with_navigation_experience
 if TYPE_CHECKING:
     from src.core.state import EntityState, IntentResult
     from src.core.updates import (
-        EntityUpdate, InteractionUpdate, IdentityUpdate, NavigationUpdate,
+        EntityUpdate, IdentityUpdate, NavigationUpdate,
         CombatUpdate, StaminaUpdate, InventoryUpdate, EquipmentUpdate,
         StrategicUpdate, QuestUpdate, SocialUpdate, TaskUpdate,
         AttributeUpdate, RewardUpdate, WoundUpdate
@@ -146,35 +146,6 @@ class BiologicalPatch(ComponentPatch):
                 last_sleep_tick=u_bio.last_sleep_tick_set if u_bio.last_sleep_tick_set is not None else new_bio.last_sleep_tick,
                 well_rested_until=u_bio.well_rested_until_set if u_bio.well_rested_until_set is not None else new_bio.well_rested_until
             )
-
-
-@dataclass(frozen=True, slots=True)
-class InteractionPatch(ComponentPatch):
-    interaction: Optional[Any] = None # InteractionUpdate
-
-    def is_noop(self) -> bool:
-        return self.interaction is None or self.interaction.is_noop()
-
-    def merge(self, other: InteractionPatch) -> InteractionPatch:
-        if not other or other.is_noop():
-            return self
-        merged_int = self.interaction.merge(other.interaction) if self.interaction and other.interaction else (other.interaction or self.interaction)
-        return InteractionPatch(entity_id=self.entity_id, interaction=merged_int)
-
-    def apply(self, entity: EntityState, changes: Dict[str, Any]) -> None:
-        from src.engine.apply import replace
-        from src.core.state import InteractionComponent
-        if self.interaction:
-            u_int = self.interaction
-            if u_int.reset:
-                changes["interaction"] = InteractionComponent()
-            else:
-                new_int = changes.get("interaction", entity.interaction)
-                changes["interaction"] = replace(new_int,
-                    target_node_id=u_int.target_node_id if u_int.target_node_id is not None else new_int.target_node_id,
-                    progress=new_int.progress + u_int.progress_delta,
-                    kind=u_int.kind if u_int.kind is not None else new_int.kind
-                )
 
 
 def _set_or_stored(set_value: Any, stored: Any) -> Any:
@@ -939,9 +910,6 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
         if not p.is_noop(): patches.append(p)
     if update.biological is not None:
         p = BiologicalPatch(entity_id, biological=update.biological)
-        if not p.is_noop(): patches.append(p)
-    if update.interaction is not None:
-        p = InteractionPatch(entity_id, interaction=update.interaction)
         if not p.is_noop(): patches.append(p)
     if update.identity is not None or update.group_id_set is not None or update.intent_results or update.property_updates:
         p = IdentityPatch(entity_id, identity=update.identity, group_id_set=update.group_id_set, intent_results=list(update.intent_results), property_updates=dict(update.property_updates))

@@ -187,7 +187,7 @@ class MovementCandidateSelector:
         if task is not None and task.payload_set:
             return step
         held_action = entity.task.payload.get("action") if entity.task.work_kind == "ENTITY_ACT" else None
-        if task is None and held_action not in (None, "ATTACK", "SKILL", "EAT"):
+        if task is None and (held_action not in (None, "ATTACK", "SKILL", "EAT") or entity.action is not None):
             return step
         payload = {"target_position": nav.target_set, "reason": CARRY_ON_DECIDED, "weighed_ids": sorted(weighed_ids)}
         return replace(step, task=replace(task or TaskUpdate(), work_kind_set="ENTITY_MOVE", payload_set=payload))
@@ -326,13 +326,13 @@ class MovementCandidateSelector:
 
     @staticmethod
     def holds_action_task(entity: "EntityState") -> bool:
-        """True when ``entity`` is holding an action task (``ENTITY_ACT`` with a payload: ATTACK, SKILL, INTERACT, HOLD, ...).
+        """True when ``entity`` is holding an action task (``ENTITY_ACT`` with a payload: ATTACK, SKILL, INTERACT, HOLD, ...) or has a running action record.
 
         An entity under an action does not move because of a navigation target left behind by an earlier decision: it moves
         only on a tick that sets a target of its own. Without this an ATTACK holder kept walking onto its target's tile, and
         sidestepped off adjacency every time the step was refused
         (TCK-20261007-A-WALKER-BESIDE-A-PERCEIVED-HOSTILE-KEEPS-STEPPING-AND-EATS-AN-OPPORTUNITY-ATTACK-PER-STEP)."""
-        return entity.task.work_kind == "ENTITY_ACT" and bool(entity.task.payload)
+        return entity.action is not None or (entity.task.work_kind == "ENTITY_ACT" and bool(entity.task.payload))
 
     @staticmethod
     def tracked_move_complete(entity: "EntityState", entities: Mapping[int, "EntityState"], context: Any = None) -> bool:
@@ -485,7 +485,7 @@ class MovementCandidateSelector:
             tile_blocked = MovementCandidateSelector.is_static_position_blocked(state, entity.navigation.position)
 
             # 4. Interaction requires movement
-            interaction_req = (ent_upd and ent_upd.interaction is not None) or (entity.interaction and entity.interaction.target_node_id is not None)
+            interaction_req = (ent_upd and ent_upd.action is not None) or entity.action is not None
 
             # 5. Strategic project requires movement
             strategic_req = (ent_upd and ent_upd.strategic is not None) or (entity.strategic and entity.strategic.current_project_id is not None)

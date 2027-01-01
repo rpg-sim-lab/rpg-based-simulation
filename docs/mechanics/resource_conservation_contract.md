@@ -271,7 +271,7 @@ Result: accepted=False, reason=INSUFFICIENT_GOLD
 | Module | Role |
 |---|---|
 | `src/core/conservation.py` | `ResourceTransactionResolver.resolve()` — primary gate logic |
-| `src/engine/interaction.py` | `InteractionSystem.enforce()` — builds the loot transfer before the conservation call |
+| `src/engine/pipeline_phases/body_actions.py` | `BodyActionPhase.run()` — builds the pick-up, loot or harvest transfer at an action's end, before the conservation call |
 | `src/systems/economy_systems/market.py` | `MarketSystem`, `DynamicPriceService` — pricing |
 | `src/core/models/inventory.py` | `InventoryService.can_add_items_with_removals` |
 

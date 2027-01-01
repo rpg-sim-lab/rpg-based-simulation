@@ -70,7 +70,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 # Gating: code run while an entity's action is chosen or resolved. ``src/domains`` is every subpackage of it.
 SCAN: Tuple[str, ...] = (
-    "ai", "cognition", "strategy", "actions", "engine", "systems", "domains", "economy", "town", "quests", "progression", "entities", "content_semantics", "world", "core",
+    "ai", "cognition", "strategy", "engine", "systems", "domains", "economy", "town", "quests", "progression", "entities", "content_semantics", "world", "core",
 )
 # Reported, never failing. Empty since rpg-planner ruled all 15 src/world rows gating (#918 6889044816); the list and its machinery stay for the next package that needs a first look.
 REPORT_ONLY: Tuple[str, ...] = ()

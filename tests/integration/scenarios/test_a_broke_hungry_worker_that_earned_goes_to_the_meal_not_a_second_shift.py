@@ -57,8 +57,8 @@ def test_a_worker_that_earned_at_the_hall_goes_to_the_inn_and_starts_no_second_s
             ent = kernel._state.entities[WHO]
             if not ent.combat.alive:
                 break
-            if ent.task.payload.get("action") == "WORK":
-                (shift_starts_after_wage if wage_tick is not None else shift_starts_before_wage).add(ent.task.payload.get("shift_start"))
+            if ent.action is not None and ent.action.action == "paid_shift":
+                (shift_starts_after_wage if wage_tick is not None else shift_starts_before_wage).add(ent.action.since_tick)
             peak = max(peak, ent.inventory.gold)
             if wage_tick is None and ent.inventory.gold >= WAGE_GOLD:
                 wage_tick = kernel._state.tick

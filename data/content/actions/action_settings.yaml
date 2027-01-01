@@ -1,0 +1,14 @@
+# data/content/actions/action_settings.yaml
+# The values every action row shares unless it names its own (catalog family `action_settings`, schema ActionSettingsDefinition): a one-record family, in the catalog fingerprint.
+#   counted_from  the attribute value up to which a point saves nothing
+#   default_harvest_action  the row for gathering a node whose kind has no resource row naming one (world/resources.yaml)
+#   per_point   share of the length each point of `quicker_with` above `counted_from` saves
+#   most        the largest share of the length saved
+#   head_start  how much better something else must be to stop a running action (the same value the decision rules give a held action)
+- id: action_settings
+  display_name: Action settings
+  per_point: 0.01
+  most: 0.25
+  head_start: 15.0
+  counted_from: 5
+  default_harvest_action: harvest_light

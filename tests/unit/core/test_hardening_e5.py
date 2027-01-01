@@ -9,7 +9,7 @@ from src.core.state import AuthoritativeState, EntityState, IdentityComponent, C
 from src.core.enums import EntityRole, ReasonCode, Faction
 from src.engine.pipeline import AuthoritativeApplyPipeline
 from src.engine.apply import ApplyPath
-from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate, ResourceTransferIntent, NavigationUpdate
+from src.core.updates import StateUpdate, EntityUpdate, ResourceTransferIntent, NavigationUpdate
 from src.engine.pipeline_phases.actor_validity import ActorValidityPhase
 from src.engine.pipeline_phases.occupancy import OccupancyPhase
 

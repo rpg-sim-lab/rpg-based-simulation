@@ -83,13 +83,12 @@ def _pass(entity, cadence, earlier=None, town_center=TOWN, town_tiles=None):
 
 
 def _outcome(result):
-    """What the pass decided for entity 1's walk: (target, movement mode, interaction reset). None = no walk decision."""
+    """What the pass decided for entity 1's walk: (target, movement mode). None = no walk decision."""
     upd = result.entity_updates.get(1)
     nav = upd.navigation if upd is not None else None
-    reset = bool(upd is not None and upd.interaction is not None and upd.interaction.reset)
-    if nav is None and not reset:
+    if nav is None:
         return None
-    return (nav.target_set if nav else None, nav.movement_mode_set if nav else None, reset)
+    return (nav.target_set, nav.movement_mode_set)
 
 
 def _run(entity, cadence, **kw):
@@ -149,7 +148,7 @@ def test_row2_an_item_added_by_an_earlier_phase_this_tick_counts_as_held():
 # ------------------------------------------------------------------------------- row 3: nav_changed (:392-394)
 def test_row3_objective_position_differing_from_the_nav_target_sets_the_walk_target_off_cadence():
     entity = _entity(objective=_objective(target_position=(20.0, 20.0)), target=(5.0, 5.0))
-    assert _run(entity, OFF_CADENCE) == ((20.0, 20.0), None, False)
+    assert _run(entity, OFF_CADENCE) == ((20.0, 20.0), None)
 
 
 # ------------------------------------------------------------------------------- row 4: lodged_stayer suppression
@@ -172,7 +171,7 @@ def test_row4_a_lodged_entity_whose_task_is_not_a_rest_is_given_no_town_walk_in_
 @pytest.mark.parametrize("cadence", [OFF_CADENCE, DUE_CADENCE])
 def test_row6_an_earlier_phase_target_set_is_kept_on_either_path(cadence):
     earlier = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(30.0, 30.0)))
-    assert _run(_entity(), cadence, earlier=earlier) == ((30.0, 30.0), None, False)
+    assert _run(_entity(), cadence, earlier=earlier) == ((30.0, 30.0), None)
 
 
 # ------------------------------- row 7: material-blocker lead redirection (slow path only) and the malformed row
@@ -184,8 +183,8 @@ def _material_blocker_entity(detail):
     )
 
 
-def test_row7_material_blocker_with_a_location_lead_redirects_to_the_lead_and_resets_the_interaction():
-    assert _run(_material_blocker_entity("40.0,41.0"), OFF_CADENCE) == ((40.0, 41.0), None, True)
+def test_row7_material_blocker_with_a_location_lead_redirects_to_the_lead():
+    assert _run(_material_blocker_entity("40.0,41.0"), OFF_CADENCE) == ((40.0, 41.0), None)
 
 
 def test_row7_malformed_lead_detail_redirects_nowhere_and_does_not_raise():

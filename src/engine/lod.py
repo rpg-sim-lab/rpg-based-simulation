@@ -25,7 +25,7 @@ class LODService:
         Entities in combat or with active tasks are always LOD 0.
         """
         # Active tasks force LOD 0 (full frequency)
-        if entity.task.payload:
+        if entity.task.payload or entity.action is not None:
             return 0
             
         # Optional: Add wounded check if we want entities in combat to be LOD 0

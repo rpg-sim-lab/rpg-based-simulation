@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from src.engine.action_apply import idle_unknown_actions
 from src.engine.checkpoint_fields import check_group_counter, fill_missing_fields
 from src.engine.checkpoint_schema import (
     check_schema,
@@ -94,6 +95,7 @@ class ScenarioCheckpointer:
 
         fill_missing_fields(state)  # the one post-unpickle step: fill a field the checkpoint predates (only where a ruling derives it) or refuse with a typed error
         check_group_counter(state)  # after the fill: the counter must be above every non-squad stored group id (GroupCounterBehindStoreError)
+        idle_unknown_actions(state)  # an action name the current data no longer has loads as idle, with a note
         check_restored_body_senses(state, path)  # every body's species must resolve a sense profile under the CURRENT content (RestoredBodySenseProfileError), before any tick
 
         # Reconstruct RNG from the checkpoint embedded in state.
