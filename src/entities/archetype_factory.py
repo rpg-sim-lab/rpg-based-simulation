@@ -5,7 +5,7 @@ from dataclasses import replace as dc_replace
 from typing import Any, Optional, Protocol, Tuple
 
 from src.content.attribute_uses import attribute_uses
-from src.content.blow_settings import graze_rule, readiness_gain
+from src.content.blow_settings import attack_numbers, graze_rule, readiness_gain
 from src.content.common_knowledge_seed import default_self_model
 from src.content.home_range import default_leash, keeps_a_home
 from src.content.life_stages import start_of
@@ -188,7 +188,7 @@ class ArchetypeEntityFactory:
                 alive=spawn.initial_alive,
                 action_style=get_action_style_for_bravery(personality.bravery),
             )
-            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule).replace_self_model(default_self_model())
+            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule, attack_numbers).replace_self_model(default_self_model())
             .life(start_of(contract.kind, origin, f"spawn of entity {entity_id}"))
             .begins_with_skills(skills_at_the_start(contract.kind, natural_offers(contract.kind)))
         )
@@ -242,7 +242,7 @@ class ArchetypeEntityFactory:
             .navigation(home_position=anchor, leash_radius=leash)
             .strategic(home_region_id=birth.home_region_id)
             .birth_record(parent_a_entity_id=mother.id, parent_b_entity_id=mate.id, birth_tick=birth.tick)
-            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule)
+            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule, attack_numbers)
             .replace_self_model(default_self_model())
             .life(start_of(contract.kind, LifeOrigin.NEWBORN, f"birth of entity {entity_id}"))
             .begins_with_skills(skills_at_the_start(contract.kind, natural_offers(contract.kind)))

@@ -329,7 +329,8 @@ class SkillScalingService:
         active_breakthroughs: Optional[Set[str]] = None,
         class_id: Optional[str] = None,
         permanent_max_hp_bonus: int = 0,
-        base_range: int = 1
+        base_range: int = 1,
+        archetype_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Full effective stat recomputation:
@@ -348,7 +349,8 @@ class SkillScalingService:
             base_hp=base_hp, base_atk=base_atk, base_def=base_def,
             base_evasion=base_evasion,
             permanent_max_hp_bonus=permanent_max_hp_bonus,
-            base_range=base_range
+            base_range=base_range,
+            archetype_id=archetype_id
         )
 
         base_stats["max_stamina"] = largest_stamina(effective_attributes.endurance)

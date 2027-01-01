@@ -4,10 +4,12 @@ Read from the WARMED catalog, so there is no file read at tick time; the values 
 naming the file: there is no number in code."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional, Set, Tuple
 
 from src.content.attribute_uses import attribute_uses
 from src.content.common_knowledge_seed import warmed_catalog
+from src.content.normal_attack_checks import BARE_TYPE
 from src.content.settings_schema import (
     BLOW_SETTINGS_FILE,
     BlowSettingsDefinition,
@@ -21,9 +23,12 @@ from src.core.derived_stats import (
 )
 from src.core.items import ItemRegistry
 from src.core.skills import SkillEffect
+from src.core.state import EquipSlot
 
 if TYPE_CHECKING:
-    from src.core.state import AttributeComponent, EquipmentComponent
+    from src.content.schema import NormalAttackDefinition
+    from src.core.items import ItemDefinition
+    from src.core.state import AttributeComponent, EntityState, EquipmentComponent
 
 BLOW_SETTINGS_ID = "blow_settings"
 
@@ -52,9 +57,70 @@ def full_readiness() -> float:
     return blow_settings().full_readiness
 
 
-def readiness_gain(attributes: AttributeComponent) -> float:
-    """The readiness a body with these attributes gains a tick: the plain gain times its quickness. The one function for every body, however it is made."""
-    return without_float_noise(blow_settings().readiness_per_tick * quickness_factor(attribute_uses(), attributes))
+def readiness_gain(attributes: AttributeComponent, pace: float = 1.0) -> float:
+    """The readiness a body with these attributes gains a tick: the plain gain times its quickness, over the ``pace`` of its normal attack. The one function for every body, however it is made."""
+    return without_float_noise(blow_settings().readiness_per_tick * quickness_factor(attribute_uses(), attributes) / pace)
+
+
+def _weapon_in_hand(equipment: Optional[EquipmentComponent]) -> Optional[ItemDefinition]:
+    """The weapon or other item in the main hand; None when the hand is empty or what it holds is broken."""
+    if equipment is None:
+        return None
+    item_id = equipment.slots.get(EquipSlot.MAIN_HAND)
+    if not item_id or equipment.durability.get(EquipSlot.MAIN_HAND, 100.0) <= 0:
+        return None
+    return ItemRegistry.get(item_id)
+
+
+def _weapon_type(item: Optional[ItemDefinition], cat: Any) -> Optional[str]:
+    """The weapon type of the item in hand: ``none`` for an empty hand, None for an item the catalog gives no type."""
+    if item is None:
+        return BARE_TYPE
+    row = getattr(cat, "items", {}).get(item.id)
+    return None if row is None else row.weapon_type
+
+
+def _attack_row(archetype_id: Optional[str], weapon_type: str, cat: Any) -> Optional[NormalAttackDefinition]:
+    """The special attack the archetype names, if its row lists ``weapon_type``, else the basic row of that type; None in a catalog with no such rows."""
+    rows = getattr(cat, "normal_attacks", {})
+    archetype = getattr(cat, "entity_archetypes", {}).get(archetype_id) if archetype_id else None
+    special = rows.get(archetype.special_attack) if archetype is not None and archetype.special_attack else None
+    if special is not None and weapon_type in special.weapon_types:
+        return special
+    return next((rows[key] for key in sorted(rows) if not rows[key].special and weapon_type in rows[key].weapon_types), None)
+
+
+def normal_attack_of(entity: EntityState, weapon_type: Optional[str] = None) -> Optional[NormalAttackDefinition]:
+    """The body's normal attack with the weapon in its hand, or, with ``weapon_type`` given, with a weapon of that type."""
+    cat = warmed_catalog()
+    if weapon_type is None:
+        weapon_type = _weapon_type(_weapon_in_hand(entity.equipment), cat) or BARE_TYPE
+    return _attack_row(entity.identity.properties.get("archetype_id"), weapon_type, cat)
+
+
+@dataclass(frozen=True)
+class AttackNumbers:
+    """What a body's normal attacks give it: its own reach (``base_range``), its reach with what it holds, and the pace."""
+    base_range: int
+    reach: int
+    pace: float
+
+
+def attack_numbers(archetype_id: Optional[str], equipment: Optional[EquipmentComponent], own_range: int) -> AttackNumbers:
+    """Reach and pace from the rows. The own reach is that of the row for an empty hand; a body of no known archetype keeps ``own_range``.
+    With a weapon in hand the reach is the row's, else the weapon's."""
+    cat = warmed_catalog()
+    bare = _attack_row(archetype_id, BARE_TYPE, cat)
+    known = bool(archetype_id) and archetype_id in getattr(cat, "entity_archetypes", {})
+    base = bare.range if known and bare is not None and bare.range is not None else own_range
+    weapon = _weapon_in_hand(equipment)
+    if weapon is None:
+        return AttackNumbers(base, base, 1.0 if bare is None else bare.pace)
+    weapon_type = _weapon_type(weapon, cat)
+    row = None if weapon_type is None else _attack_row(archetype_id, weapon_type, cat)
+    reach = row.range if row is not None and row.range is not None else weapon.properties.get("range", base)
+    pace_row = row or bare
+    return AttackNumbers(base, reach, 1.0 if pace_row is None else pace_row.pace)
 
 
 def _gear_graze_chance(equipment: Optional[EquipmentComponent]) -> float:

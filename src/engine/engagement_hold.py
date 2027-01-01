@@ -35,8 +35,11 @@ def attack_interval(readiness_speed: Optional[float] = None, recovery_scale: flo
 
 
 def longest_default_attack_interval(catalog: Optional[Any] = None) -> int:
-    """The longest interval, in ticks, between the blows of a body that is weakened: ``ceil(full_readiness / (readiness_per_tick x MIN_RECOVERY_SCALE)) + 1``."""
-    return attack_interval(recovery_scale=MIN_RECOVERY_SCALE, catalog=catalog)
+    """The longest interval, in ticks, between the blows of a body that is weakened: ``ceil(full_readiness / (readiness_per_tick / largest pace x MIN_RECOVERY_SCALE)) + 1``.
+    The largest pace is that of the normal attack rows: a slow weapon or way of striking must still lie inside the hold."""
+    cat = warmed_catalog() if catalog is None else catalog
+    pace = max([1.0, *(row.pace for row in getattr(cat, "normal_attacks", {}).values())])
+    return attack_interval(blow_settings(cat).readiness_per_tick / pace, MIN_RECOVERY_SCALE, cat)
 
 
 def swing_spread(interval: int, catalog: Optional[Any] = None) -> int:

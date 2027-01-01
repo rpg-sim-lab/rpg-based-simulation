@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, List, Optional
 
+from src.content.blow_settings import attack_numbers
 from src.content_semantics.birth_talent import require_known_rank
 from src.core.birth_gift import BirthGift
 from src.core.cognition import (
@@ -218,6 +219,12 @@ def _none_on_unbound_group(state: Any, owner: Any) -> None:
 _GROUP_RULING = "rpg-designer 2026-11-01, checkpoint restore (TCK-20261031-A-PAIR-RE-FORMS-AND-LEAVES-A-GROUP-EVERY-TWO-TICKS)"
 
 # F3 (2.155): a pre-F3 state never lodged anyone, so the field is None. ``beds`` is content (per building spec) that a restore cannot reach: refuse.
+def _own_reach(state: Any, owner: Any) -> int:
+    """The own reach of the body that carries ``owner``, from its normal attack row; 1 when it names no known archetype."""
+    body = next(e for e in state.entities.values() if e.combat is owner)
+    return attack_numbers(body.identity.properties.get("archetype_id"), None, 1).base_range
+
+
 FIELD_RULES: List[FieldRule] = [
     # 2.213 (COMB-356): a state that predates the way-round give-up had no way-round count open.
     FieldRule("wayround_count", _navigations, "wayround_count", fill=lambda state, owner: 0, ruling="2.213: a state that predates the way-round give-up had no count open", record="NavigationComponent"),
@@ -264,8 +271,8 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("pregnancy", _lifecycles, "pregnancy", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, Q-G1: a state that predates gestation had no pregnancy", record="LifecycleComponent"),
     # Levelling step 2 (fight XP): a state that predates the fight record had no fight open, so None is exactly that state.
     FieldRule("fight_record", _combats, "fight_record", fill=lambda state, owner: None, ruling="rpg-planner ruling 1 on levelling step 2 (owner #1045 7367991071, Q1 A): a state that predates the fight record had no fight open", record="CombatComponent"),
-    # Own reach: a state that predates it recomputed every body from reach 1, so 1 is exactly that state.
-    FieldRule("base_range", _combats, "base_range", fill=lambda state, owner: 1, ruling="TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH: a state that predates the own-reach field recomputed every body from reach 1", record="CombatComponent"),
+    # Own reach: that of the body's normal attack row for an empty hand; 1 for a body that names no known archetype (such a state recomputed every body from reach 1).
+    FieldRule("base_range", _combats, "base_range", fill=_own_reach, ruling="TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK: reach has one source, the rows of normal attacks, read from the archetype id the body keeps", record="CombatComponent"),
     # M1 item 4 S1 (the known-places writer): a state that predates it remembered no place, so an empty mapping is exactly that state (a pure function of the loaded state).
     FieldRule("known_places", _spatial_memories, "known_places", fill=lambda state, owner: {}, ruling="rpg-planner ruling 4 on the M1 item 4 S1 plan: a state that predates the known-places writer remembered no place", record="SpatialMemory"),
     # M1 item 4 S2a (the SEARCH cell rule): a state that predates it had swept no cell, so an empty mapping is exactly that state.

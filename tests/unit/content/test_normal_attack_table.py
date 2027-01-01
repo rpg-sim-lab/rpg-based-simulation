@@ -1,7 +1,10 @@
 """What every body's ordinary blow is, as the game's own code answers it (TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK, step 1).
 
 Written from the code before the rows of normal attacks existed; the later steps of the ticket must leave it unchanged. One line a body: ``reach/base reach``, the damage of a
-plain blow on defence 4 (``d``), the ticks between two blows (``t``) and the weapon it would put on if it carried every weapon (``p``). Nothing here copies a formula."""
+plain blow on defence 4 (``d``), the ticks between two blows (``t``) and the weapon it would put on if it carried every weapon (``p``). Nothing here copies a formula.
+
+One line was changed on purpose, with step 3: ``carried goblin_archer`` read reach 1 bare and base reach 1 armed, because the rebuild of a survivor knew no reach of its own. Reach now comes
+from the row of its normal attack, so an archer carried to the next world has its 3 back."""
 from __future__ import annotations
 
 from collections.abc import Iterator

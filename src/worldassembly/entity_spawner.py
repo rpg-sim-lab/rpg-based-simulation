@@ -4,7 +4,7 @@ from typing import Dict, Optional, Tuple
 
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
 from src.content.attribute_uses import attribute_uses
-from src.content.blow_settings import graze_rule, readiness_gain
+from src.content.blow_settings import attack_numbers, graze_rule, readiness_gain
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.life_stages import start_of
 from src.content.progression_settings import largest_stamina
@@ -178,7 +178,7 @@ class WorldEntitySpawner:
                 alive=True,
                 action_style=get_action_style_for_bravery(personality.bravery),
             )
-            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule)
+            .spawn_combat_stats_are_final(attribute_uses(), largest_stamina, readiness_gain, graze_rule, attack_numbers)
             .replace_self_model(default_self_model())
             .life(start_of(profile.species_id, LifeOrigin.FOUNDER, f"spawn of entity {entity_id}"))
             .begins_with_skills(skills_at_the_start(profile.species_id, natural_offers(profile.species_id)))

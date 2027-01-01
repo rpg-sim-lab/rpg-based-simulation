@@ -751,6 +751,7 @@ class ApplyPath:
                 base_def=new_com.base_def,
                 base_evasion=new_com.base_evasion,
                 permanent_max_hp_bonus=new_com.permanent_max_hp_bonus, base_range=new_com.base_range,
+                archetype_id=new_id.properties.get("archetype_id"),
             )
             
             new_com = replace(new_com,
@@ -761,6 +762,7 @@ class ApplyPath:
                 readiness_speed=derived.get("readiness_speed", new_com.readiness_speed),
                 move_cost=derived.get("move_cost", new_com.move_cost),
                 range=derived.get("range", new_com.range),
+                base_range=derived.get("base_range", new_com.base_range),
                 tactical_role=derived.get("tactical_role", new_com.tactical_role)
             )
             

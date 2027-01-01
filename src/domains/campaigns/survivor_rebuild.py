@@ -149,6 +149,8 @@ def _recomputed_combat(base: EntityState, equipment: Any) -> Any:
         active_breakthroughs=base.identity.active_breakthroughs,
         class_id=base.identity.class_id,
         base_evasion=first_graze_chance,
+        base_range=base.combat.base_range,
+        archetype_id=base.identity.properties.get("archetype_id"),
     )
     combat = dc_replace(
         base.combat,
@@ -160,6 +162,7 @@ def _recomputed_combat(base: EntityState, equipment: Any) -> Any:
         base_evasion=first_graze_chance,
         readiness_speed=derived_stats.get("readiness_speed", base.combat.readiness_speed),
         range=derived_stats.get("range", base.combat.range),
+        base_range=derived_stats.get("base_range", base.combat.base_range),
         tactical_role=derived_stats.get("tactical_role", base.combat.tactical_role),
     )
     return combat

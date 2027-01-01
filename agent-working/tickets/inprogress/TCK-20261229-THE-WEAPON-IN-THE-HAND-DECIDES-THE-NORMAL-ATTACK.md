@@ -95,6 +95,16 @@ Revert the pull request. Nothing stored changes.
 
 **To settle in step 4:** today's gear choice takes the ember axe over a mage's staff.
 
+**Step 3, reach and speed (run 3):** `normal_attack_of` and `attack_numbers(archetype_id, equipment, own_range)` are in `src/content/blow_settings.py`. Places that pass or set a range:
+- Makers of bodies (the row decides for a known archetype, through `attack_rule` of `spawn_combat_stats_are_final`): `archetype_factory` (spawn and newborn), `entity_spawner`, `worldbuilding/compiler`, `systems/world_systems/generator` (four).
+- Restore: the `base_range` field rule in `checkpoint_fields`.
+- Survivor rebuild and stat recompute: `survivor_rebuild`, `apply` through `get_effective_stats` and `recalculate_combat_stats`.
+- Still hand over a number that the row now overrides or that a body without archetype keeps: `stat_profiles.yaml` `attack_range`, `schema`, `contract_builder`, `runtime_contract`, `worldassembly/{resolver, models}`, `content_semantics/defaults`, the compiler's default 1.
+
+Speed: `readiness_gain(attributes, pace)`; the engagement hold reckons with the largest pace. The table's one changed line is the carried goblin archer (3 back, bare and armed).
+
+**Open:** `attack_range` has not left the stat profiles. The table's lines "no archetype, role hunter/mage/ranger/shaman/dragon_champion/guardian" take their reach of 2 or 3 from it, so removing it moves lines that must not move; rpg-planner to decide. **Not started:** the blow's sort and strength, the swing record's attack id, `swing_spread` over attack rows.
+
 ## Test Summary
 
 So far (the ticket stays in progress). Run 1's queued check q1462: 6676 passed, 5 failed (mended in run 2), mypy clean, the table of ordinary blows green. Run 2: ruff clean on the new test, code health 0 new and 0 worse, import contracts 17 kept. Queued check q1466 on ba8ca59fcf (the unit, integration, scene and architecture folders, mypy on the changed `src` files): result not yet known.
