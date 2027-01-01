@@ -161,8 +161,8 @@ domain-refined content, not a restatement of ENV-02/ENV-03 (which deliberately l
 question open rather than answering it).
 
 **Repository evidence: SUPPORTED, reusing Batch 04's own evidence from this domain's side.**
-`EnvironmentService.calculate_hazard_drain()`'s immunity check
-(`get_faction_semantics_service().get_hazard_immunities(faction_id)`) is exactly the
+the tolerance of the body's species
+(`hazard_tolerance_of`, `src/content_semantics/land_hazard.py`, BODY-08) is exactly the
 "subject-specific protection" step; the resulting drain, when nonzero, is committed via
 `CombatUpdate(hp_delta=..., alive_set=...)` in `WorldDynamicsSystem.resolve_dynamics()` — a
 Life/Body-relevant update path (`combat.hp`, this family's own BODY-01 abstraction), confirming
@@ -185,9 +185,11 @@ Milestone 1's hazard-tolerance item.**
 - **Amendment, the tolerances (decided by the owner, 2026-11-17, Q6(a), owner answers #715 6937049127 (recommended option on every question)).** People bodies
   resist natural terrain (half harm); creature bodies whose factions endure it today endure it;
   undead endure undead corruption; arcane bodies endure arcane corruption.
-- **Repository evidence: CONFLICTING (2026-11-17).** Tolerance is a whole immunity per faction
-  (`FactionDefinition.hazard_immunities`, read at `src/world/environment.py:31`), so merchants and
-  bandits are immune to natural terrain while town folk and heroes are not. Fixed in Milestone 1:
+- **Repository evidence: SUPPORTED since divergence 2.370 (2027-01-01).** `hazard_tolerance` on the
+  species row gives the share of the damage the body takes (0 endures, 0.5 resists, 1 or not named no
+  protection); the faction's list is gone. The values by kind, ruled by rpg-designer, are in Bible
+  ch05, "Hazard Tolerance". Before it, merchants and bandits were immune to natural terrain while
+  town folk and heroes were not. Source of the rule:
   M1 items 2-6 rule text, drafts/rpg-designer-m1-items-2-6-rule-text.md sha256 800027b5; kernel spec docs/plans/systemic_world/m1_kernel_spec_items_2_6.md.
 
 ---
