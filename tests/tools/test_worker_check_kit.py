@@ -285,6 +285,21 @@ def test_the_planner_path_reader_accepts_the_kit():
     assert {"python3", "pytest", "mypy", "ruff"} <= inner  # read behind bwrap, not skipped
 
 
+@pytest.mark.parametrize("old, new", [
+    ("set -u\n", "set -u\nMEM_WANT=9G\n"),
+    ("set -u\n", "set -u\nexport MEM_WANT=9G\n"),
+    ("set -u\n", "set -u\nread -r MEM_WANT <<<9G\n"),
+    ("WCK_INNER=1 timeout", "WCK_INNER=1 MEM_WANT=9G timeout"),
+    ("set -u\n", "set -u\n# any other text\n"),
+])
+def test_a_changed_copy_of_the_kit_has_no_readable_memory_limit(old: str, new: str) -> None:
+    """A copy could set MEM_WANT itself, in more ways than a reader can list."""
+    text = KIT.read_text(encoding="utf-8")
+    assert old in text
+    analysis = classify.analyze(text.replace(old, new, 1), CFG, REPO)
+    assert any("MemoryMax" in r for r in analysis.refusals), analysis.refusals
+
+
 # ---- worker_tests.sh ---------------------------------------------------------------------------------
 
 @pytest.fixture

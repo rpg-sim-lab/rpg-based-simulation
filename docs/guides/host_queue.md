@@ -49,6 +49,8 @@ finding about a test. `MEM_WANT=3G` gives the test step 3 GB. Ask with it for th
 job, such as all of `tests/unit/engine`, `combat`, `content` and `kernel` with `tests/architecture` (2.3 GB at its peak). Single
 files, all scenes or all integration tests stayed between 0.4 and 1.2 GB.
 A job asked with `MEASURE_WANT` or `MEM_WANT` counts as a measure job: only rpg-planner approves it.
+The kit's memory limit is a variable, and it is read only when the installed kit equals the one in the repository. After a change to
+the kit, planners' own approvals of its jobs are refused until the new copy is installed; rpg-planner can still approve them.
 
 ## What a job inherits
 

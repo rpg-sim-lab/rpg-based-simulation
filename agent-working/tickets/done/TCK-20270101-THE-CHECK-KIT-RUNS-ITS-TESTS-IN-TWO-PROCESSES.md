@@ -80,10 +80,10 @@ Revert the commit and install the kit again.
 
 ## Implementation Notes
 - Out of memory is read from the exit code of the step (143: stopped by systemd through `OOMPolicy=stop`; 137: killed by the kernel), not from `memory.events`, which is gone when the step has ended. Tried by hand with a 60 MB limit: a killed child process ended the step at once with 143.
-- The reader of kits (`classify.py`) refused every variable memory limit. It now reads one, `${MEM_WANT:-2G}`, as its default, because `approve.py` sends every job asked with a `MEM_WANT` value to rpg-planner.
+- The reader of kits (`classify.py`) refused every variable memory limit. It now reads `${MEM_WANT:-2G}` as 2 GB, and only when the kit's text equals the repository's own: agent-working-planner-u24 showed in review that any other kit could set the variable itself. `approve.py` sends every job asked with a `MEM_WANT` value to rpg-planner.
 
 ## Test Summary
-Host queue job q1522 on 3ddf300204, run with the new kit itself: 480 passed, mypy passed on `approve.py` and `classify.py`. The tests of the kit, the approval and the reader: 208 passed.
+Host queue job q1522 on 3ddf300204, run with the new kit itself: 480 passed, mypy passed on `approve.py` and `classify.py`. The tests of the kit, the approval and the reader: 213 passed.
 Trials: q1460 (one process) and q1479 (two), same commit and paths: 1,259 s and 701 s, both 8,984 passed and 4 skipped; peak memory 2,256 MB for both processes together. Running out of memory was tried by hand at 60 MB and with a stand-in for `systemd-run`, not in a real queue job.
 
 ## Files Changed

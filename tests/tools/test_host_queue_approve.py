@@ -21,7 +21,7 @@ from tests.tools.host_queue_support import (
     write_kit,
 )
 from tools.sessions import roster as roster_mod
-from tools.sessions.host_queue import approve, ext, identity, ledger, prune, standing
+from tools.sessions.host_queue import approve, classify, ext, identity, ledger, prune, standing
 from tools.sessions.host_queue.identity import Approver, Refusal
 
 ROSTER = roster_mod.load_roster(REPO)
@@ -77,7 +77,7 @@ def test_a_job_asked_with_a_measurement_script_is_rpg_planners(tmp_path: Path) -
 def test_a_job_asked_with_more_memory_is_rpg_planners(tmp_path: Path) -> None:
     """The kit's text shows its default limit; the job's own value raises it."""
     root = make_root(tmp_path)
-    kit = write_kit(tmp_path, "kit.sh", GOOD_KIT.replace("MemoryMax=2G", "MemoryMax=${MEM_WANT:-2G}"))
+    kit = write_kit(tmp_path, "kit.sh", (REPO / classify.CHECK_KIT).read_text(encoding="utf-8"))
     add_row(root, "q1", ASKER, kit, extra={6: "TESTS_WANT=tests/tools"})
     add_row(root, "q2", ASKER, kit, extra={6: "TESTS_WANT=tests/tools MEM_WANT=3G"})
     with pytest.raises(Refusal, match="MEM_WANT=3G") as err:
@@ -90,7 +90,7 @@ def test_a_job_asked_with_more_memory_is_rpg_planners(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("text, rule", [
-    (GOOD_KIT.replace("MemoryMax=2G", "MemoryMax=${MEM_WANT:-9G}"), "planner-path"),
+    (GOOD_KIT.replace("MemoryMax=2G", "MemoryMax=${MEM_WANT:-2G}"), "planner-path"),
     (GOOD_KIT.replace("MemoryMax=2G", "MemoryMax=${OTHER:-2G}"), "planner-path"),
     (GOOD_KIT.replace("MemoryMax=2G", "MemoryMax=9G"), "planner-path"),
     (GOOD_KIT.replace("-p MemoryMax=2G ", ""), "planner-path"),
