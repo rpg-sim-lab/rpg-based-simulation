@@ -151,7 +151,7 @@ fixed rule from the numbers, then five sections. A number that cannot be compute
 |---|---|
 | 1. What changed | one table of the items (at most five), the owner's answer or the reply words, what moved too little to be an item (⚪), "still so" lines, hidden and watched items; each item in full is folded under it |
 | 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world with its Danger column, and how the score works |
-| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do, rest, levels, money and inns, how far creatures of one kind grow apart |
+| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do, rest, levels, money and inns, how far creatures of one kind grow apart, how strong they are, who stands still for long |
 | 4. History | one row per batch: total, Life, Land and towns, starved, hazard and combat deaths |
 | 5. Can you trust this run? | hard checks, runs completed, the duration, both runs and the merges between them, what could not be read, days without a report |
 
@@ -276,6 +276,16 @@ attacker writes a second one). It ends after more than `gap_ticks` ticks without
 helpers when a third body struck or was struck by either in that time; the winner is the one the death row names as the killer. A fight can be judged
 only with a `combat_engagement_started` event on its first tick, so only when it begins with a hit on an unhurt body. The record keeps one attacker
 per struck body and tick, so a helper whose every blow lands on the same tick as a partner's is not seen.
+
+### Who stands still for long?
+
+One table over all runs of today's batch, one row per goal and kind: the stands, how many were mostly at night, the longest and where to find it. Each
+run's numbers are made by `nightly_batch_stand.py` from the review record and travel in the `stands` key of its `activity` block; the limits
+(`longer_than`, `rows_shown`) and the row whose goals are rest (`rest_row`) are in `stands` of `nightly_batch/daily_report_activity.yaml`. A stand is a
+living body on one tile that holds a goal not of rest and is not lodged; a step, no goal, a rest goal, a bed, a hit given or taken, death and the end
+of the run close it. It is counted above `longer_than` ticks, under the goal held for most of it. The record does not show whether a body works or eats
+where it stands, so such a body counts while it holds its goal. A search for food pauses in the dark on purpose: read the night column. Never an alarm
+and no part of the stability score. A run without the numbers is left out and counted.
 
 ### The items
 

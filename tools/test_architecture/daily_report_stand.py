@@ -1,0 +1,54 @@
+"""The "Who stands still for long?" table of the daily report, from the ``stands`` block of each run of today's batch (``nightly_batch_stand``),
+all runs added together by goal and shown kind. No ``src`` import and no yaml. A run without the block is left out and counted.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable, Dict, List, Mapping, Tuple
+
+# ``Any`` below: cells of summary.json, a serialization boundary
+Cells = Mapping[Tuple[str, int], Mapping[str, Any]]
+TITLE = "### Who stands still for long?"
+FOOT = ("<sub>Not counted: creatures without a goal, resting, in a bed, or in a fight. A search for food pauses at night on purpose. The record "
+        "does not show whether a creature works or eats where it stands.</sub>")
+
+
+def _rows(blocks: Mapping[Tuple[str, int], Mapping[str, Any]], label_of: Callable[[str], str]) -> List[Tuple[str, str, int, int, Tuple[Any, ...]]]:
+    """``(goal, kind, stands, mostly at night, (-longest, world, seed, first tick, body))`` per goal and shown kind, in the order shown."""
+    found: Dict[Tuple[str, str], Tuple[int, int, Tuple[Any, ...]]] = {}
+    for (world, seed), block in blocks.items():
+        for goal, species, stands, night, longest, first, body in block["groups"]:
+            key = (goal.replace("_", " "), label_of(species))
+            where = (-longest, world, seed, first, body)
+            before_stands, before_night, before_where = found.get(key, (0, 0, where))
+            found[key] = (before_stands + stands, before_night + night, min(before_where, where))
+    rows = [(goal, kind, stands, night, where) for (goal, kind), (stands, night, where) in found.items()]
+    return sorted(rows, key=lambda row: (-row[2], row[4][0], row[0], row[1]))
+
+
+def _table(rows: List[Tuple[str, str, int, int, Tuple[Any, ...]]], rows_shown: int) -> List[str]:
+    lines = ["| Goal | Kind | Stands | Mostly at night | Longest (ticks) | Where the longest is |", "|---|---|---|---|---|---|"]
+    for goal, kind, stands, night, (longest, world, seed, first, body) in rows[:rows_shown]:
+        lines.append(f"| {goal} | {kind} | {stands:,} | {night:,} | {-longest:,} | {world}, seed {seed}, body {body}, from tick {first:,} |")
+    lines.append("")
+    hidden = rows[rows_shown:]
+    if hidden:
+        lines += [f"Not shown: {len(hidden):,} more rows with {sum(row[2] for row in hidden):,} stands.", ""]
+    return lines
+
+
+def lines(cells: Cells, label_of: Callable[[str], str], rows_shown: int) -> List[str]:
+    """The sub-section for the runs of today's batch."""
+    head = [TITLE, ""]
+    blocks = {key: block for key, cell in cells.items() if (block := (cell.get("activity") or {}).get("stands"))}
+    if not blocks:
+        return head + ["Not measured: no run has these numbers.", ""]
+    left_out = len(cells) - len(blocks)
+    if left_out:
+        head += [f"Left out, because these numbers could not be read: {left_out} of {len(cells)} runs.", ""]
+    first_key = next(iter(blocks))
+    longer_than, per_day = blocks[first_key]["longer_than"], cells[first_key]["ticks_per_day"]
+    rows = _rows(blocks, label_of)
+    total = sum(row[2] for row in rows)
+    head += [f"{total:,} {'time' if total == 1 else 'times'} a creature held a goal and stayed on one tile for more than {longer_than:,} ticks "
+             f"({24 * longer_than / per_day:g} hours).", ""]
+    return head + (_table(rows, rows_shown) if rows else []) + [FOOT, ""]

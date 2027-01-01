@@ -82,13 +82,22 @@ N/A: no game state; the numbers live in one run's summary.
 Revert the pull request.
 
 ## Implementation Notes
-Not started.
+- `nightly_batch_stand.StandSum` holds one open stand per body; `Activity` feeds it each living tick and both bodies of a `fight` mark. The block is the `stands` key of `activity`, made only when `is_night` is handed over; the shard hands over `src.core.calendar.is_night`.
+- A step closes the stand and the next begins on the tick of the step; the same holds for the tick of a blow.
+- One change to the plan: the sentence above the table says "N times a creature held a goal and stayed on one tile ..." and not "N creatures", because N counts stands and one creature can have several.
+- Acceptance criterion 2 (stored records of batch 53050047176) is testing-planner's check and was not run here. Criterion 3 is rpg-designer's reading.
 
 ## Test Summary
-Not started.
+- New `tests/unit/tools/test_nightly_batch_stand.py` and `test_daily_report_stand.py`, with hand-worked numbers.
+- `tests/static`: 254 passed. Code health check and import contracts: pass.
+- Unit tests and mypy: queued check, not yet run.
 
 ## Files Changed
-None.
+- `tools/test_architecture/nightly_batch_stand.py` (new), `daily_report_stand.py` (new)
+- `tools/test_architecture/nightly_batch_activity.py`, `nightly_batch_record.py`, `daily_report_sections.py`
+- `tools/test_architecture/nightly_batch/daily_report_activity.yaml`
+- `docs/testing/nightly_batch_runbook.md`
+- `tests/unit/tools/test_nightly_batch_stand.py` (new), `test_daily_report_stand.py` (new)
 
 ## Completion Summary
 Not started.

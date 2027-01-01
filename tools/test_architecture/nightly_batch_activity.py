@@ -5,17 +5,21 @@ is a tick row or key row from tick 1 on in which the body is alive, so the death
 living ticks; ``bodies`` species -> one ``[living ticks, tiles walked, different goals]`` per body; ``other`` and ``unlisted`` raw goal name ->
 ticks (in the "Other" row, and in no row's list); ``last_tick``; ``danger`` ``{"span_ticks": n, "spans": [[blows, living ticks], ...]}``, one
 pair per ``n`` ticks from tick 1 up to ``last_tick``, where a blow is one ``fight`` mark; ``growth`` (``nightly_batch_growth``), made from the last
-level and full health of every body ever seen, the dead ones too (a body that never had both is left out); and, only when a bed price is given and
-the record has its header row, ``town`` (``nightly_batch_town``).
+level and full health of every body ever seen, the dead ones too (a body that never had both is left out); only when a bed price is given and
+the record has its header row, ``town`` (``nightly_batch_town``); and, only when ``is_night`` is given, ``stands`` (``nightly_batch_stand``).
 """
 from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from tools.test_architecture import nightly_batch_growth, nightly_batch_town
+from tools.test_architecture import (
+    nightly_batch_growth,
+    nightly_batch_stand,
+    nightly_batch_town,
+)
 
 CONFIG = Path(__file__).with_name("nightly_batch") / "daily_report_activity.yaml"
 
@@ -51,6 +55,15 @@ class Power:
 
 
 @dataclass(frozen=True)
+class Stands:
+    """The settings of the long stands (``nightly_batch_stand``, ``daily_report_stand``)."""
+
+    longer_than: int
+    rest_row: str
+    rows_shown: int
+
+
+@dataclass(frozen=True)
 class Settings:
     """The content of the settings file."""
 
@@ -66,6 +79,7 @@ class Settings:
     danger: Danger
     growth: Growth
     power: Power
+    stands: Stands
 
 
 def load_settings(path: Path = CONFIG) -> Settings:
@@ -76,6 +90,7 @@ def load_settings(path: Path = CONFIG) -> Settings:
     data["danger"] = Danger(**data["danger"])
     data["growth"] = Growth(**data["growth"])
     data["power"] = Power(**data["power"])
+    data["stands"] = Stands(**data["stands"])
     return Settings(**data)
 
 
@@ -98,9 +113,12 @@ class _Body:
 class Activity:
     """The running sum over one record."""
 
-    def __init__(self, settings: Settings, bed_price: Optional[int] = None) -> None:
+    def __init__(self, settings: Settings, bed_price: Optional[int] = None, is_night: Optional[Callable[[int], bool]] = None) -> None:
         self.settings = settings
         self.bed_price = bed_price
+        self.stands: Optional[nightly_batch_stand.StandSum] = None
+        if is_night is not None:
+            self.stands = nightly_batch_stand.StandSum(settings.stands.longer_than, settings.rows[settings.stands.rest_row], is_night)
         self.town: Optional[nightly_batch_town.TownSum] = None
         self.row_of = {name: row for row, names in settings.rows.items() for name in names}
         self.species: Dict[int, str] = {}
@@ -127,6 +145,7 @@ class Activity:
             self.followed.pop(row["body"], None)
         elif kind == "mark" and row["kind"] == "fight" and row["t"] >= 1:
             self.blows[self._span(row["t"])] += 1
+            self._hit(row)
         elif kind in ("key", "tick"):
             self._tick(row)
 
@@ -149,7 +168,20 @@ class Activity:
                 self._count(eid, body)
             if self.town is not None:
                 self.town.tick(tick, ((self.species[eid], body.fields) for eid, body in self.followed.items()))
+            self._stand(tick)
         self.last_tick = tick
+
+    def _hit(self, mark: Mapping[str, Any]) -> None:
+        """A blow ends the stands of both; its mark comes before the tick's row, so that tick can begin the next one."""
+        if self.stands is not None:
+            self.stands.hit(mark["attacker"])
+            self.stands.hit(mark["victim"])
+
+    def _stand(self, tick: int) -> None:
+        if self.stands is None:
+            return
+        self.stands.tick(tick, ((eid, self.species[eid], None if (goal := body.fields.get("goal")) is None else goal_name(goal, self.settings),
+                                 body.fields) for eid, body in self.followed.items()))
 
     def _span(self, tick: int) -> int:
         """The span of a tick from 1 on: ticks 1 to ``span_ticks`` are span 0."""
@@ -190,6 +222,8 @@ class Activity:
                "danger": {"span_ticks": span, "spans": spans}, "growth": grown}
         if self.town is not None:
             out["town"] = self.town.summary()
+        if self.stands is not None:
+            out["stands"] = self.stands.summary()
         return out
 
 
