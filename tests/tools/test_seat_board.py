@@ -79,9 +79,12 @@ def test_a_question_is_the_last_paragraph_ending_with_a_question_mark(text: str,
 
 
 def test_a_merge_command_is_an_ask_for_its_pr() -> None:
-    """The command inside a fence is found."""
-    (ask,) = sb.asks_in("Ready.\n\n```\ngh pr merge 41 --squash\n```\n\nIt was checked on the head.")
-    assert ask == {"text": "gh pr merge 41 --squash", "pr": 41}
+    """The command inside a fence is found; a message that does not end with a question gives the one naming the PR."""
+    end = "\n\n```\ngh pr merge 41 --squash\n```\n\nIt was checked on the head."
+    assert sb.asks_in("Ready." + end) == [{"text": "Merge PR #41?", "pr": 41}]
+    assert sb.asks_in("Is #410 next?\n\nReady." + end) == [{"text": "Merge PR #41?", "pr": 41}]
+    assert sb.asks_in("Can you merge #41 and #40?\n\nBoth are green." + end) == [
+        {"text": "Can you merge #41 and #40?", "pr": 41}]
 
 
 def test_a_merge_command_with_a_question_is_one_ask_with_the_question_as_text() -> None:

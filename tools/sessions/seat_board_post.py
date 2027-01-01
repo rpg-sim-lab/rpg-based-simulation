@@ -5,9 +5,9 @@
 
 `seat_board.hook` starts it after a record changed. It waits a few seconds, reads this host's records, the open worker
 runs and the test queue, and replaces this host's one comment on the page issue. The target is `target.json` beside the
-records: `{"repo": "owner/name", "issue": 1, "comment": 2, "queue": "<host queue folder>"}` (`queue` optional, else
-`$HOST_QUEUE_ROOT`). Without that file it does nothing. Nothing is sent unless the repository is private and is not
-the source repository.
+records: `{"repo": "owner/name", "issue": 1, "comment": 2, "queue": "<host queue folder>"}` (`queue` else
+`$HOST_QUEUE_ROOT`; a host without a test queue sets neither). Without that file it does nothing. Nothing is sent
+unless the repository is private and is not the source repository.
 """
 from __future__ import annotations
 
@@ -167,7 +167,6 @@ def _workers(root: Path, reach: Reach, unread: list[str]) -> list[dict]:
 def _queue(folder: str | None, reach: Reach, unread: list[str]) -> list[dict]:
     """The jobs of the test queue that have not ended."""
     if not folder:
-        unread.append("the test queue: no folder is set")
         return []
     try:
         path = Path(folder)

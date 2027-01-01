@@ -235,3 +235,10 @@ def test_open_runs_and_jobs_are_listed_and_broken_ones_are_named(root: Path, tmp
     ledger.write_text("one\ttwo\n", encoding="utf-8")
     post.write_once(root, _reach(gh), NOW)
     assert "the test queue: its format is not known" in _page(gh)["unread"] and _page(gh)["queue"] == []
+
+
+def test_a_host_without_a_test_queue_reports_nothing_unread(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No folder in the setting file and none in the environment: this host has no queue."""
+    monkeypatch.delenv("HOST_QUEUE_ROOT", raising=False)
+    page = post.gather(root, _reach(FakeGh()), {}, NOW)
+    assert (page["queue"], page["unread"]) == ([], [])
