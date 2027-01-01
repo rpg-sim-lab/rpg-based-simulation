@@ -18,14 +18,11 @@ from src.engine.action_apply import idle_unknown_actions
 from src.engine.action_wake import action_woken
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.checkpoint_schema import dump_with_schema
-from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.sleep_debt import SLEEP_DEBT
-from src.platform.rng import DeterministicRNG
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.entities import make_entity
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
-from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED
+from tests.helpers.scenario import scenario_kernel
 from tests.mechanic_scenarios import test_a_shift_stopped_halfway_pays_its_part as shift
 from tests.mechanic_scenarios import test_gathering_takes_the_rows_ticks as gather
 from tests.unit.engine.test_checkpoint_old_interaction import _load
@@ -36,8 +33,7 @@ NODE_ID = gather.NODE_ID
 
 
 def _kernel(state: AuthoritativeState) -> Kernel:
-    return Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(DEFAULT_SEED),
-                  flags=dict(DEFAULT_FLAGS), governor=PinnedNormalGovernor(), executor=LocalSequentialExecutor())
+    return scenario_kernel(state, profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}))
 
 
 def _wood(state: AuthoritativeState, who: int = 1) -> int:
