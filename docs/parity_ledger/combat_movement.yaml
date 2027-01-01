@@ -147,18 +147,14 @@
   evidence_kind: null
 - id: COMB-010
   text: Anti-stalemate logic handles repeated chase/kite/step-back loops.
-  status: missing
+  status: verified
   priority: P0
   legacy_evidence: null
   v2_evidence: '`src/engine/tactical_approach.py` (`approach_now` counts decisions since a new nearest distance; `STALEMATE_BREAK` reads that count, divergence 2.361)'
   proof_type: parity
   test_path: tests/unit/combat/test_anti_stalemate.py
   divergence_note: null
-  support_boundary: Cited `tests_v2/parity/test_tactical_parity.py` (containing `test_retreat_threshold_divergence`)
-    was deleted in commit 6e5c2899 ('Implement resource v2 enhanced phases') with
-    no successor found anywhere in the current tree (TCK-20260904-PARITY-TESTPATH-STALE-CITATIONS-AUDIT).
-    `missing` here means unverified, not known-broken -- the engine likely still implements
-    anti-stalemate logic; what is missing is test evidence.
+  support_boundary: The count follows lost ground in a pursuit and in the other ways to close in; a chase that still gains goes on.
   evidence_kind: null
 - id: COMB-011
   text: Movement intentions exist as semantic modes (pursue, retreat, hold, reposition,
