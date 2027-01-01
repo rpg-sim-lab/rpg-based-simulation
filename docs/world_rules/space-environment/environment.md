@@ -419,7 +419,7 @@ read-only, relayed by rpg-planner; kept as found).
   foragers and errand-walkers crossing `trading_hometown`, not residents.
 - **Drain path:** `EnvironmentService.calculate_hazard_drain` (`src/world/environment.py`), applied
   every tick by `WorldDynamicsSystem.resolve_dynamics` (`src/engine/world_dynamics.py`). The only
-  offset is the +1 HP per tick heal on town tiles (`src/engine/town_resolution.py`).
+  offset then was the heal on town tiles, since removed (divergence 2.360).
 - **The fix is content data** in Lane B's decision-27 batch: `trading_hometown` and
   `survivor_outpost` from 0.5 to 0, and `near_forest` from 1.0 to 0, with deeper and cursed land
   unchanged.

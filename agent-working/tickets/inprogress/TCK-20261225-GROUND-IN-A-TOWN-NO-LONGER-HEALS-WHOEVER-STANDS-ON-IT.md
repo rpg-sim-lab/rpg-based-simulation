@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: [determinism]
 ---
@@ -15,7 +15,7 @@ tags: [determinism]
 Ground in a town no longer heals whoever stands on it
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard

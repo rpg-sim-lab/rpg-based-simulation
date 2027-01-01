@@ -1237,7 +1237,8 @@ overcome it), estimated from senses and wits, serves hunting, fleeing and warine
    every change traced to a cause.
 3. **Bodies heal, food ends, fire cooks.**
    - Ways to recover per kind (treatment, potions consumed; rest and time already heal at a
-     placeholder rate since decision 65). Decide whether a town tile should heal for free.
+     placeholder rate since decision 65). Town ground no longer heals for free
+     (TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT, divergence 2.360); a paid treatment by a healer is the later item.
    - Corpse fate: butchery, scavenging, rot, burial.
    - Spoilage by food type, with cooking and drying to preserve.
    - Fire needs fuel and a place.
