@@ -49,7 +49,7 @@ def _restore_the_old_rule(monkeypatch: pytest.MonkeyPatch, arm: str) -> None:
     if arm == "old_rule":
         real = LevelingService.recalculate_combat_stats
         monkeypatch.setattr(LevelingService, "recalculate_combat_stats",
-                            staticmethod(lambda *args, **kwargs: real(*args, **{**kwargs, "base_range": 1})))
+                            staticmethod(lambda *args, **kwargs: real(*args, **{**kwargs, "base_range": 1, "archetype_id": None})))  # no row either
 
 
 def _placed(body: EntityState, spot: tuple[float, float]) -> EntityState:
