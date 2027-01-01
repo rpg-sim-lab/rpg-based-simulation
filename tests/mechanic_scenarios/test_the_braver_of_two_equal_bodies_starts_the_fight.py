@@ -77,9 +77,9 @@ class _UnweightedRules(BidRules):
         object.__setattr__(self, "engage_motive_bravery_weight", 0.0)
 
 
-def _body(eid: int, kind: str, faction_id: str, x: float, *, bravery: float, atk: int = 20) -> EntityState:
+def _body(eid: int, kind: str, faction_id: str, *, bravery: float, atk: int = 20) -> EntityState:
     bucket = get_faction_semantics_service().get_legacy_faction_bucket(faction_id)
-    body = (V2EntityBuilder(eid).kind(kind).location(x, HERE[1])
+    body = (V2EntityBuilder(eid).kind(kind).location(HERE[0] + (APART if eid == FOE else 0.0), HERE[1])
             .identity(faction=bucket, properties={"species_id": kind, "faction_id": faction_id}, personality=PersonalityComponent(bravery=bravery))
             .lifecycle(active=True).inventory(gold=0)
             .combat(hp=100, max_hp=100, atk=atk, def_stat=0, attack_range=1, alive=True, readiness=100.0).build())  # atk 20 is power band 1: room for a weaker foe and two stronger
@@ -92,9 +92,9 @@ def _foe(foe_kind: str, level: str) -> EntityState:
     cuts = power_settings().band_cuts
     rank = COMMON_KNOWLEDGE_DANGER_LEVELS.index(level)
     edges = (0.0, *cuts, 2 * cuts[-1])
-    rest = true_power(_body(FOE, foe_kind, FACTION_OF[foe_kind], HERE[0] + APART, bravery=0.5, atk=0))  # what its health alone is worth
+    rest = true_power(_body(FOE, foe_kind, FACTION_OF[foe_kind], bravery=0.5, atk=0))  # what its health alone is worth
     atk = max(1, round((edges[rank] + edges[rank + 1]) / 2 - rest))
-    foe = _body(FOE, foe_kind, FACTION_OF[foe_kind], HERE[0] + APART, bravery=0.5, atk=atk)
+    foe = _body(FOE, foe_kind, FACTION_OF[foe_kind], bravery=0.5, atk=atk)
     assert band_of(true_power(foe), cuts) == rank, f"no attack puts the foe in band {rank}: {true_power(foe)} against {cuts}"
     return neither_steps_nor_strikes(foe)
 
@@ -103,7 +103,7 @@ def _scene(kind: str, level: str, bravery: float) -> AuthoritativeState:
     """The two bodies, the foe as dangerous as ``level`` says, and the observer believing so of its kind."""
     side, foe_kind = SIDES[kind]
     foe = _foe(foe_kind, level)
-    me = _body(SUBJECT, kind, side, HERE[0], bravery=bravery)
+    me = _body(SUBJECT, kind, side, bravery=bravery)
     rating = LearnedRating("danger", species_of(foe), "hurt_by", START, level)
     me = replace(me, self_model=me.self_model.with_learned({rating.key: rating}))
     return AuthoritativeState(tick=START, seed=42, entities={FOE: foe, SUBJECT: me}, world_time=DAY_WORLD_TIME,
