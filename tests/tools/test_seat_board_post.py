@@ -15,6 +15,7 @@ import pytest
 
 from tools.sessions import seat_board as sb
 from tools.sessions import seat_board_post as post
+from tools.sessions.host_queue.ledger import CLOSED_STATUSES
 
 PLANNER = "agent-working-planner-u24"
 NOW = dt.datetime(2027, 1, 1, 12, 0, tzinfo=dt.timezone.utc)
@@ -214,7 +215,7 @@ def test_prs_of_bots_are_left_out_and_titles_with_a_secret_are_too(root: Path) -
 
 
 def test_open_runs_and_jobs_are_listed_and_broken_ones_are_named(root: Path, tmp_path: Path) -> None:
-    """Ended runs and jobs are left out."""
+    """Ended runs are left out, and jobs in every closed state of the queue."""
     run = {"ticket_id": "TCK-X", "role": PLANNER, "started_at": "2027-01-01T11:00:00Z", "ended_at": None}
     for name, text in (("r1", json.dumps(run)), ("r2", json.dumps({**run, "ended_at": "x"})), ("r3", "{broken")):
         folder = root / "_runs" / "TCK-X" / name
@@ -222,9 +223,9 @@ def test_open_runs_and_jobs_are_listed_and_broken_ones_are_named(root: Path, tmp
         (folder / "run.json").write_text(text, encoding="utf-8")
     job = ["q1", PLANNER, "kit", "sha", "head", "-", "running", "-", "-", "-", "2027-01-01T11:00:00Z", "-",
            "2027-01-01T11:05:00Z", "-"]
-    done = ["q2", *job[1:6], "ended", *job[7:]]
+    done = [[f"q-{state}", *job[1:6], state, *job[7:]] for state in sorted(CLOSED_STATUSES)]
     ledger = tmp_path / "queue" / post.QUEUE_LEDGER
-    ledger.write_text("#header\n" + "\t".join(job) + "\n" + "\t".join(done) + "\n", encoding="utf-8")
+    ledger.write_text("#header\n" + "".join("\t".join(row) + "\n" for row in (job, *done)), encoding="utf-8")
     gh = FakeGh()
     post.write_once(root, _reach(gh), NOW)
     page = _page(gh)

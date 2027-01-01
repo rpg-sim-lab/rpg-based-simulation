@@ -31,6 +31,7 @@ import daily_report_post as posting  # noqa: E402
 
 from tools.delivery.host_test_caps import host_tag  # noqa: E402
 from tools.sessions import seat_board as sb  # noqa: E402
+from tools.sessions.host_queue.ledger import CLOSED_STATUSES  # noqa: E402
 from tools.sessions.resolve import role_of  # noqa: E402
 from tools.sessions.roster import Roster, load_roster  # noqa: E402
 
@@ -180,7 +181,7 @@ def _queue(folder: str | None, reach: Reach, unread: list[str]) -> list[dict]:
         return []
     found = []
     for row in rows:
-        if row[6] != "ended":
+        if row[6] not in CLOSED_STATUSES:
             role = role_of(row[1], reach.roster)
             found.append({"domain": role.domain if role else "", "status": row[6], "asked": sb._local(row[10]),
                           "started": sb._local(row[12]), "host": reach.host})
