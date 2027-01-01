@@ -141,7 +141,7 @@ A formula enters the game with the part that gives its attribute a use. Percepti
 
 The body places them like all others. So the gift is small in a child and large in its prime.
 
-**Kinds grow at their own pace** (owner, #1093 8138986648: a kind may have a higher average than another). *Points a level* is a field in the kind's row; 12 is normal and holds where a row says nothing. First values: goblin and wolf 11, human 12, elf and orc 13, troll 15, a later dragon 20. Endurance keeps its 2, the body places the rest.
+**Kinds grow at their own pace** (owner, #1093 8138986648: a kind may have a higher average than another). *Points a level* is a field in the kind's row; 12 is normal and holds where a row says nothing. First values: goblin and wolf 11, human 12, elf and orc 13, troll 15, dragonkin 20. The body places all of them.
 *Paper (`kind_growth.py`, today's base bodies, no gear):* with 12 for all, the kinds become alike at high levels: a troll's edge over a town guard falls from 9 times to 1.8 times by level 30, and a goblin comes up from a fifth of the guard to three quarters. With their own numbers it is 3.2 times and about half: a troll stays a troll.
 
 **2. The family** (owner, #1093 8138898721). A child takes after **one** parent, the better one in 7 of 10 births. Half the time it has at least that parent's rank, otherwise at most one rank lower. Its own roll may still give more: *rank = the better of its own roll and what the parent hands on*. **Legendary is only ever rolled:** a legendary parent hands on "excellent". A body without parents has only its own roll.

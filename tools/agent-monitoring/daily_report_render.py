@@ -49,7 +49,8 @@ def _planners(runs: list[dict]) -> str:
 def _reason(run: dict) -> str:
     """Why one stopped run stopped, in plain words."""
     if run["status"] == "question":
-        return "had a question"
+        asked = run.get("question_for")
+        return f"had a question for {_clean(asked)}" if asked else "had a question"
     if run["denials"]:
         return "had a refused command"
     return "could not go on" if run["status"] == "blocked" else "ended with an error"
@@ -72,13 +73,36 @@ def _titles(record: dict) -> dict[str, str]:
 Row = tuple[str, str, str, str]
 
 
+def _still_waiting(run: dict) -> bool:
+    """Nobody went on with the run's ticket yet."""
+    return not (run["ticket_done"] or run["taken_up"])
+
+
+def _since(stopped: list[dict]) -> str:
+    """What became of the stopped runs' tickets; nothing for a day file made before 2027-01-01, which does not know."""
+    if any("ticket_done" not in r for r in stopped):
+        return ""
+    found = (("finished", sum(r["ticket_done"] for r in stopped)),
+             ("in a new run", sum(r["taken_up"] and not r["ticket_done"] for r in stopped)),
+             ("still waiting", sum(_still_waiting(r) for r in stopped)))
+    return ". Their tickets since then: " + ", ".join(f"{n} {what}" for what, n in found if n)
+
+
+def _who_goes_on(stopped: list[dict]) -> str:
+    """The planners whose tickets still wait, and nobody when each one went on."""
+    if any("ticket_done" not in r for r in stopped):
+        return _planners(stopped)
+    waiting = [r for r in stopped if _still_waiting(r)]
+    return _planners(waiting) if waiting else "nobody, all went on"
+
+
 def _stopped_runs(record: dict, rules: Rules) -> list[Row]:
     runs = _host(record)[1].get("worker_runs") or []
     stopped = [r for r in runs if stopped_early(r)]
     if not stopped:
         return []
-    return [(ORANGE, f"**{len(stopped)} of {len(runs)} worker runs stopped early:** {_reasons(runs)}",
-             "Each stop needs the planner and a new run", _planners(stopped))]
+    return [(ORANGE, f"**{len(stopped)} of {len(runs)} worker runs stopped early:** {_reasons(runs)}{_since(stopped)}",
+             "Each stop needs the planner and a new run", _who_goes_on(stopped))]
 
 
 _ENDS = {"ok": "finished their step", "waiting_host": "ended while a test waited", "question": "had a question",

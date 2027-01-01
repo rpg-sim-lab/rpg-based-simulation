@@ -104,6 +104,15 @@ def judge(wt: Path, entries: Iterable[str], since: datetime) -> tuple[Output, li
     return Output(len(files), sum((wt / f).lstat().st_size for f in files), tuple(sorted(runs))), unknown
 
 
+def unsaved(wt: Path, entries: Iterable[str]) -> list[str]:
+    """The ignored entries that are no test output. Every run counts, because no worker's start time says whose it is."""
+    found: list[str] = []
+    for entry in entries:
+        _, in_run, strange = _sort_entry(files_under(wt, entry), entry)
+        found += sorted({f"{RUNS}{_run_of(path)}" for path in in_run}) + strange
+    return found
+
+
 def _checked_out(repo: Path) -> list[str]:
     out = subprocess.run(["git", "-C", str(repo), "worktree", "list", "--porcelain"], capture_output=True, text=True,
                          timeout=60)

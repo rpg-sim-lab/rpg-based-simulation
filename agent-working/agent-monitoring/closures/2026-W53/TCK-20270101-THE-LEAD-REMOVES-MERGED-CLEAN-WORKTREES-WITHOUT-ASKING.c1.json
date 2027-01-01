@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "f5b617053bd99663183f7793a7109ce10e71326e",
+  "close_ts": "2027-01-01T02:21:57Z",
+  "closure_id": "TCK-20270101-THE-LEAD-REMOVES-MERGED-CLEAN-WORKTREES-WITHOUT-ASKING#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270101-THE-LEAD-REMOVES-MERGED-CLEAN-WORKTREES-WITHOUT-ASKING",
+    "claude-TCK-20270101-THE-LEAD-REMOVES-MERGED-CLEAN-WORKTREES-WITHOUT-ASKING-1798770115878"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270101-THE-LEAD-REMOVES-MERGED-CLEAN-WORKTREES-WITHOUT-ASKING",
+  "tier": "hotfix",
+  "writer": "hand"
+}

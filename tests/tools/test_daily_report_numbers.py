@@ -219,12 +219,20 @@ def test_a_file_older_than_the_day_is_not_read(tmp_path: Path, rules: dict) -> N
 def test_worker_runs_of_the_day(tmp_path: Path, rules: dict) -> None:
     """Runs started in the day, with their denials counted."""
     _run(tmp_path, "r1")
-    _run(tmp_path, "r2", status="question", denials=[{}, {}], started_at=BEFORE_EDGE)
+    _run(tmp_path, "r2", status="question", denials=[{}, {}], started_at=BEFORE_EDGE, question_for="a-planner")
     _run(tmp_path, "r3", started_at=AT_EDGE)
     found = numbers.worker_runs(tmp_path, DAY, rules)
     assert [(r["status"], r["denials"], r["stopped_early"]) for r in found] == [("ok", 0, False), ("question", 2, True)]
+    assert [(r["question_for"], r["taken_up"]) for r in found] == [(None, True), ("a-planner", True)]
     ends = {"ok": 1, "question": 1}  # the next day's run is not yet one
     assert [(r["planner"], r["ticket_run_ends"]) for r in found] == [("p", ends), ("p", ends)]
+
+
+def test_only_the_form_of_a_seat_name_passes_as_the_one_asked(tmp_path: Path, rules: dict) -> None:
+    """A worker writes the field itself; the last run of a ticket was not taken up."""
+    _run(tmp_path, "r1", status="question", question_for=f"the planner: {MARKER}")
+    (found,) = numbers.worker_runs(tmp_path, DAY, rules)
+    assert (found["question_for"], found["taken_up"]) == (None, False)
 
 
 def test_prices_are_per_model_version(rules: dict) -> None:
@@ -322,11 +330,12 @@ def test_the_day_holds_every_part_and_no_transcript_text(tmp_path: Path, rules: 
     here = record["hosts"]["u24desktop"]
     assert here["transcripts"]["cost_usd"]["groups"]["workers"] == 4.0
     assert [r["ticket"] for r in here["worker_runs"]] == ["TCK-MOVES", "TCK-X"]
+    assert [r["ticket_done"] for r in here["worker_runs"]] == [True, False]
     assert here["disk"][0]["free_gb"] >= 0
     assert here["worker_built"] == ["TCK-MOVES"]
     assert record["project"]["closing_checks"]["closed_failed"] == ["TCK-MOVES"]
     assert record["project"]["closing_checks"]["unresolved"] == [{"id": "open-1", "ticket": "TCK-MOVES", "old": False}]
-    assert not {"ids_on_main", "done_long_ago"} & set(record["project"]["tickets"])
+    assert not {"ids_on_main", "done_long_ago", "done_by_now"} & set(record["project"]["tickets"])
     assert record["project"]["pull_requests"]["merged"] == 1
     assert MARKER not in json.dumps(record)
     usual = numbers.usual([record], "u24desktop")

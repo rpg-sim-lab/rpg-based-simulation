@@ -4700,3 +4700,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change** (rpg-designer's ruling, 2026-12-31; owner, #1093 8243248614).
 - **Limits**: a level still places the same number of points, so a point gained by one attribute is lost by another in that level. Points already placed are not moved. All numbers are first values.
 - **Verification**: `tests/unit/progression/test_level_up_rounding.py`, `tests/mechanic_scenarios/test_bodies_of_one_kind_round_their_points_apart.py`.
+
+### 2.332 Each Kind Grows At Its Own Pace (ch01, Level Up Rewards; owner #1093 8138986648, 8142743587; TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE; amends 2.326, 2.351 and 2.352)
+- **Legacy Behavior**: every body got the same points a level, the sum of the gains (12).
+- **New Behavior**: a species row may say what a level is worth (`points_a_level`): goblin and wolf 11, elf and orc 13, troll 15, dragonkin 20; a row that says nothing has the general number. The body places all of them itself. A number that leaves nothing to place is refused at load. The level_up event names a reason against the usual share of the kind's own points, not of 12.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: fights between kinds shift with level, listed and not tuned. Points already placed are not redone. For a kind with fewer than 12 points the usual share of an attribute is a fraction, so a reason may name an attribute that got only its usual whole point.
+- **Verification**: `tests/mechanic_scenarios/test_each_kind_grows_at_its_own_pace.py`, `tests/unit/progression/test_points_a_level.py`.

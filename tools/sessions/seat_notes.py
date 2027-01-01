@@ -372,9 +372,12 @@ def precompact_text(payload: dict) -> str | None:
     from tools.sessions.stop_advisory import role_of  # noqa: PLC0415 - fail-open
 
     role = role_of(seat, load_roster())
+    if role is None:
+        return None
     rel = handover_rel(role, seat)
     lines = [f"Keep in the summary: the handover note path ({rel}), open items, branch heads, PR, ticket and job ids."]
-    state, reasons = "unknown", []
+    state = "unknown"
+    reasons: list[str] = []
     try:
         root = Path((_git(Path(cwd), "rev-parse", "--show-toplevel") or cwd).strip())
         state, reasons = _checked_state(handover_base(root) / rel, root, payload.get("transcript_path"), seat)
@@ -564,7 +567,8 @@ def main(argv: list[str] | None = None) -> int:
         return max([_check_page(root / rel, rel, a.fetch) for rel in (RULES_REL, GAME_RULES_REL)])
     try:
         roster = load_roster()
-        pages = {seen: load_page(root, seen) for seen in ((RULES_REL,), (RULES_REL, GAME_RULES_REL))}
+        both: tuple[tuple[Path, ...], ...] = ((RULES_REL,), (RULES_REL, GAME_RULES_REL))
+        pages = {seen: load_page(root, seen) for seen in both}
         for seat, path in seat_notes(root, roster):
             flags = note_flags(path.read_text(encoding="utf-8", errors="replace"), pages[rule_pages(seat, roster)], root)
             print(f"{seat}: {'; '.join(flags) if flags else 'ok'}")

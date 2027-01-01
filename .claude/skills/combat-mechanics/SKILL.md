@@ -67,7 +67,7 @@ Applied to base `Atk`/`Def` before damage calculation:
 | Cover | `+0.30` Def | Target behind environmental cover relative to attacker |
 | Shatter | `x1.50` Atk | Target is currently `Frozen` |
 | Exhaustion | `x0.80` Atk | Attacker's Sleep Debt > 80 |
-| Bond Synergy | `+0.10` Atk | Adjacent ally has >0.5 Familiarity with attacker |
+| Bond Synergy | `+0.10` Atk | Adjacent ally has >0.5 Familiarity with attacker. An ally is a living body of the attacker's party or side, never the target or a body the attacker fights now (its own target, or a recent hit either way) |
 
 ## Durability, Wounds, Kill Rewards
 

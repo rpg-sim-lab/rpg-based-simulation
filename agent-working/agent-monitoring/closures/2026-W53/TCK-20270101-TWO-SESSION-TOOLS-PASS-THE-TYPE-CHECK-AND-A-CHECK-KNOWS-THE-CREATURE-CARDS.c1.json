@@ -1,0 +1,35 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "22543aab0f6e3143e95622855b9bd064da0d2917",
+  "close_ts": "2027-01-01T02:53:26Z",
+  "closure_id": "TCK-20270101-TWO-SESSION-TOOLS-PASS-THE-TYPE-CHECK-AND-A-CHECK-KNOWS-THE-CREATURE-CARDS#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-490ee899a0164ce0",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-9b3bef6e10f34794",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20270101-TWO-SESSION-TOOLS-PASS-THE-TYPE-CHECK-AND-A-CHECK-KNOWS-THE-CREATURE-CARDS",
+    "claude-TCK-20270101-TWO-SESSION-TOOLS-PASS-THE-TYPE-CHECK-AND-A-CHECK-KNOWS-THE-CREATURE-CARDS-1798772004311"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270101-TWO-SESSION-TOOLS-PASS-THE-TYPE-CHECK-AND-A-CHECK-KNOWS-THE-CREATURE-CARDS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

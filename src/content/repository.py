@@ -140,6 +140,8 @@ from src.content.settings_schema import (
     ItemSortWeightsDefinition,
     ProgressionSettingsDefinition,
     WalkingSettingsDefinition,
+    PROGRESSION_SETTINGS_ID,
+    ProgressionSettingsError,
     RecoverSettingsDefinition,
     SkillDefinition,
     StrengthSettingsDefinition,
@@ -388,6 +390,7 @@ def check_species_declarations(repo: "CatalogRepository") -> None:
     check_skill_unlocks(repo)
     check_skill_elements(repo.skills, repo.elements)
     check_kind_words(repo)
+    check_points_a_level(repo)
 
 
 def check_kind_words(repo: "CatalogRepository") -> None:
@@ -407,6 +410,18 @@ def check_skill_unlocks(repo: "CatalogRepository") -> None:
             for skill_id in skill_ids:
                 if skill_id not in repo.skills:
                     raise SkillUnlockError(f"the level {level} unlock names skill {skill_id!r}, for which progression/skills.yaml has no valid row")
+
+
+def check_points_a_level(repo: "CatalogRepository") -> None:
+    """A kind's ``points_a_level`` must leave points to place: more than the gains of the attributes that are not open to choice."""
+    record = repo.progression_settings.get(PROGRESSION_SETTINGS_ID)
+    if record is None:
+        return
+    fixed = sum(gain for attribute, gain in record.attribute_gain_per_level.items() if attribute not in record.level_up_choice.open_attributes)
+    for species_id, species in repo.species.items():
+        if species.points_a_level is not None and species.points_a_level <= fixed:
+            raise ProgressionSettingsError(
+                f"data/content/living/species.yaml: species {species_id!r} points_a_level {species.points_a_level} leaves nothing to place; it must be at least {fixed + 1}")
 
 
 def check_hunt_targets(repo: "CatalogRepository") -> None:
