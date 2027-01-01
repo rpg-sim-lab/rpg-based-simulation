@@ -14,10 +14,12 @@ from src.content.repository import CatalogRepository
 from src.content.resolver import EntityArchetypeResolver
 from src.content.skill_checks import SkillUnlockError
 from src.content.skills import skill_row
+from src.core.items import ItemRegistry
 from src.core.models.inventory import InventoryComponent, ItemStack
 from src.core.state import AuthoritativeState, EntityState, EquipSlot
 from src.core.updates import EntityUpdate, EquipmentUpdate, StateUpdate
 from src.engine.apply import ApplyPath
+from src.engine.blow_numbers import weapon_terms
 from src.engine.checkpoint_fields import fill_missing_fields
 from src.engine.checkpoint_schema import dump_with_schema, load_payload
 from src.engine.wear import wear_choice
@@ -34,7 +36,7 @@ SPECIALS = {
     "forest_druid": ("wooden_staff", "thorn_shot", "magical", 3, 1.3),
     "lizardfolk_shaman": ("apprentice_staff", "water_jet", "magical", 3, 1.0),
     "spirit_guardian": (None, "cold_touch", "magical", 1, 1.25),
-    "dragon_cult_champion": (None, "dragon_fire", "magical", 2, 1.65),
+    "dragon_cult_champion": (None, "dragon_fire", "magical", 2, 1.35),
     "frontier_guard": ("iron_sword", "slash", "physical", 1, 1.15),
     "adventurer_hero": ("ember_axe", "slash", "physical", 1, 1.15),
     "town_hero": ("iron_sword", "slash", "physical", 1, 1.15),
@@ -85,6 +87,14 @@ def test_a_weapon_the_special_attack_does_not_list_gives_the_basic_blow(archetyp
 def test_a_caster_keeps_its_staff_over_an_iron_sword(archetype_id: str) -> None:
     choice = wear_choice(_body(archetype_id, "wooden_staff", ("iron_sword",)))
     assert choice is None
+
+
+@pytest.mark.parametrize("archetype_id", ["apprentice_mage", "arcane_mage", "moon_cult_sorcerer", "lizardfolk_shaman"])
+def test_a_magic_user_takes_its_staff_in_hand_by_itself(archetype_id: str) -> None:
+    body = _body(archetype_id, None, ("wooden_staff", "iron_sword"))
+    staff, sword = (weapon_terms(body, ItemRegistry.get(item_id)).worth for item_id in ("wooden_staff", "iron_sword"))
+    assert staff > sword and staff > 0.0  # the empty hand is worth 0
+    assert wear_choice(body) == (EquipSlot.MAIN_HAND, "wooden_staff")
 
 
 def test_a_guard_keeps_its_sword_over_a_staff() -> None:

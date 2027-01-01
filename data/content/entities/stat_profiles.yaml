@@ -150,7 +150,7 @@
 - id: "apprentice_mage_base"
   hp: 70
   max_hp: 70
-  atk: 14
+  atk: 8
   def: 1
   attack_range: 3
   readiness: 100.0
@@ -161,7 +161,7 @@
 - id: "full_mage_base"
   hp: 70
   max_hp: 70
-  atk: 14
+  atk: 8
   def: 1
   attack_range: 3
   readiness: 100.0

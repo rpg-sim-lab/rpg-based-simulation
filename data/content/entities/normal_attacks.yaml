@@ -144,6 +144,6 @@
   special: true
   sort: "magical"
   range: 2
-  strength: 1.65
+  strength: 1.35
   pace: 1.0
   damage_tags: ["fire", "arcane"]

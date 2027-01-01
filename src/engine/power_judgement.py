@@ -13,14 +13,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
 
 from src.cognition.common_knowledge import believed_danger_rank
+from src.content.blow_settings import normal_attack_row
 from src.content.power_settings import PowerSettings, band_of, power_settings
 from src.content.schema import DANGER_BANDS, PROPERTY_BANDS
 from src.core.calendar import is_night
+from src.core.skills import SkillCategory
 from src.core.species import species_of
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.power import true_power
 from src.domains.combat_engagement.schema import PowerBasis, PowerJudgement
 from src.engine.behavior_consumers import get_kind_properties
+from src.engine.blow_numbers import defence_against, ordinary_blow
 from src.engine.body_verdicts import (
     can_eat,
     faction_hostile_in,
@@ -60,7 +63,7 @@ def judge_power(
     seen = _gated(observer, other, night, tick, perceived)
 
     basis = _basis(observer, other, known_now=seen or attacked_me_recently(other, observer, tick))
-    base = believed_danger_rank(observer, other) if basis is PowerBasis.KIND_BELIEF else band_of(true_power(other), rules.band_cuts)
+    base = believed_danger_rank(observer, other) if basis is PowerBasis.KIND_BELIEF else band_of(fighting_power(other, observer), rules.band_cuts)
     # What is not perceived is not read: neither the other's hp nor who stands near it. No company of the observer's own counts against it either.
     condition = -1 if seen and _is_worn(other, rules) else 0
     company = own_company = 0
@@ -71,7 +74,7 @@ def judge_power(
         own_company = _own_company(observer, other, state, rules, perceived)
 
     perceived_band = _clamp(base + condition + (1 if company >= rules.company_min_bodies else 0))
-    own_power = true_power(observer)
+    own_power = fighting_power(observer, other if seen else None)  # what an unperceived body strikes with is not read
     own_base = band_of(own_power, rules.band_cuts)
     own_condition = -1 if _is_worn(observer, rules) else 0
     own_company_delta = 1 if own_company >= rules.company_min_bodies else 0
@@ -86,6 +89,15 @@ def judge_power(
         base_band=base, condition_delta=condition, company_count=company, own_base_band=own_base, own_condition_delta=own_condition,
         own_power=own_power, own_company_count=own_company, own_company_delta=own_company_delta,
     )
+
+
+def fighting_power(body: "EntityState", foe: Optional["EntityState"] = None) -> float:
+    """The true power of ``body`` by the normal attack it really has (sort and strength, over its pace), with the defence it has against the sort ``foe``
+    strikes with (physical with no foe)."""
+    blow = ordinary_blow(body)
+    row = normal_attack_row(blow.row_id)
+    sort = SkillCategory.PHYSICAL if foe is None else ordinary_blow(foe).sort
+    return true_power(body, attack=blow.attack / (1.0 if row is None else row.pace), defence=defence_against(body, sort))
 
 
 def _clamp(band: int) -> int:

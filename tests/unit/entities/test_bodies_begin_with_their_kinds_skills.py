@@ -119,6 +119,19 @@ def test_a_kind_offering_what_it_cannot_use_is_refused_naming_the_file_and_row(t
     assert str(refused.value) == f"living/species.yaml: species '{kind}' offers skill '{skill}', {problem}"
 
 
+def test_a_newborn_begins_with_its_kinds_skills_and_none_of_its_archetypes(tmp_path, monkeypatch):
+    root = _content_where(tmp_path, "wolf", [])
+    path = root / "entities/entity_archetypes.yaml"
+    records = yaml.safe_load(path.read_text())
+    next(record for record in records if record["id"] == "hungry_wolf")["starting_skills"] = ["bite"]
+    path.write_text(yaml.safe_dump(records))
+    changed = _shipped(root)
+    monkeypatch.setattr(seed, "_warm_catalog_provider", lambda: changed)
+
+    assert set(WAYS["catalog_spawn"]().identity.learned_skills) == {"bite"}
+    assert set(_newborn().identity.learned_skills) == set()
+
+
 def test_a_troll_gets_heavy_strike_by_rows_alone(tmp_path, monkeypatch):
     changed = _shipped(_content_where(tmp_path, "troll", ["HEAVY_STRIKE"], ["heavy_arms"]))
     monkeypatch.setattr(seed, "_warm_catalog_provider", lambda: changed)

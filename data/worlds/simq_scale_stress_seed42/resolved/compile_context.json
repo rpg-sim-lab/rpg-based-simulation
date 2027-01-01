@@ -1348,7 +1348,7 @@
         "sacred"
       ],
       "stat_profile_id": "spirit_guardian_base",
-      "special_attack_id": "spirit_touch",
+      "special_attack_id": "cold_touch",
       "cognition_profile_id": "arcane_scholar",
       "drive_profile_id": "ritual_fixated",
       "need_profile_id": "spirit_anchor",
