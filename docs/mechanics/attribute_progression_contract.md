@@ -60,7 +60,7 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
 6. **Skills are offered by level and learned by requirement** (`01_entity_anatomy.md` "Level Up Rewards"; divergence 2.331). Any body that meets the skill row's `requires` learns it at a level-up at or above the offering level:
    - From level 2: `power_strike` (medium wits, strength 7)
    - From level 5: `swift_reflexes` (medium wits)
-   - From level 10: `fireball` (medium wits)
+   - From level 10: `fireball` (medium wits, trait `magic_sensitive`)
 
 7. **Stat recalculation is triggered** whenever attributes or equipment change (level-up, AP spend, item equip/unequip, durability break).
 
