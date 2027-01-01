@@ -1,6 +1,6 @@
 """Real kernel: a body that gathers one thing after another becomes hungry and goes to eat, although nothing hits it (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING).
 
-It carries its food. STAGED: after each thing brought in the next request is written between two ticks, for as long as the body's plan is not its hunger."""
+It carries its food. Only its first request is written by hand; after that it decides for itself whenever a piece of work ends: to gather on, or to eat."""
 from dataclasses import replace
 
 import pytest
@@ -26,14 +26,9 @@ def _run(kind: str, *, hunger: float) -> tuple:
     one = replace(one, biological=replace(one.biological, hunger=hunger), inventory=replace(one.inventory, items=[ItemStack(item_id=FOOD, quantity=3)]))
     node = replace(state.resource_nodes[gather.NODE_ID], remaining_charges=50, max_charges=50)
     kernel = work._kernel(replace(state, entities={1: one}, resource_nodes={gather.NODE_ID: node}))
-    request = one.task
     try:
         for _ in range(TICKS):
             kernel.tick_once()
-            body = kernel.state.entities[1]
-            plan = body.strategic.projects.get(body.strategic.current_project_id or "")
-            if body.action is None and body.task.payload.get("action") != "EAT" and (plan is None or plan.kind != "hunger"):
-                work._change(kernel, task=request)
         return work._wood(kernel.state), 3 - _carried(kernel.state, FOOD)
     finally:
         kernel.shutdown()
