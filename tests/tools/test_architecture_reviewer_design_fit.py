@@ -83,7 +83,7 @@ def test_guide_limits_the_review_to_src_plans() -> None:
     """A tooling-only plan is not triggered, and the merge-command lead seat checks it ran."""
     assert "when a plan that changes `src/` adds a durable record or field" in _RULE
     assert "a plan whose files are all outside `src/`" in _RULE
-    assert "the lead seat that hands the owner its merge command checks that it ran" in _RULE
+    assert "the planner that asks for the merge makes sure that the review ran" in _RULE
 
 
 def test_mode_is_a_separate_run_from_the_rule_review() -> None:
