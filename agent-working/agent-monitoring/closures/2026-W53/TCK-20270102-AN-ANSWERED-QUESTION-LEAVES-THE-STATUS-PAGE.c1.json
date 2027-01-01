@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a70e81f1a141d8a6ed46f55b8441f423a36633db",
+  "close_ts": "2027-01-01T18:33:26Z",
+  "closure_id": "TCK-20270102-AN-ANSWERED-QUESTION-LEAVES-THE-STATUS-PAGE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-AN-ANSWERED-QUESTION-LEAVES-THE-STATUS-PAGE",
+    "claude-TCK-20270102-AN-ANSWERED-QUESTION-LEAVES-THE-STATUS-PAGE-1798828404784"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-AN-ANSWERED-QUESTION-LEAVES-THE-STATUS-PAGE",
+  "tier": "hotfix",
+  "writer": "hand"
+}
