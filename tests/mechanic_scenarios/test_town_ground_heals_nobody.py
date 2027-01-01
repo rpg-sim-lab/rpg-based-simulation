@@ -14,11 +14,9 @@ from src.core.enums import Faction
 from src.core.lodging_rules import is_resting_awake
 from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.engine.cadence import SystemCadence
-from src.engine.kernel import Kernel
 from src.engine.sleep_debt import is_asleep
-from src.platform.rng import DeterministicRNG
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
-from tests.unit.engine.lodging_kernel import hero, profile, run
+from tests.helpers.scenario import run_scenario
+from tests.unit.engine.lodging_kernel import hero, profile
 
 SPOT = (20.0, 20.0)
 TICKS = 200
@@ -48,18 +46,14 @@ def _gain(body: EntityState, town_cadence: int, on_town_ground: bool) -> tuple[i
     state = AuthoritativeState(tick=1, seed=1, entities={1: body}, regions={"r1": region}, town_center=(0.0, 0.0), next_entity_id=2, next_node_id=1000,
                                terrain={(x, y): "plain" for x in range(30) for y in range(30)},
                                town_tiles={tile} if on_town_ground else set(), town_entity_ids={1} if on_town_ground else set())
-    k = Kernel(profile().model_copy(update={"cadence": SystemCadence(town_resolution=town_cadence)}), state, DeterministicRNG(1), governor=PinnedNormalGovernor(),
-               flags={"no_frame_pacing": True})
-    try:
-        resting = []
-        for _ in range(TICKS):
-            run(k, 1)
-            now = k._state.entities[1]
-            assert now.navigation.position == SPOT, "the body stays on the tile it was placed on"
-            resting.append(is_resting_awake(now.task) or is_asleep(now))
-        return k._state.entities[1].combat.hp - body.combat.hp, resting
-    finally:
-        k.shutdown()
+    def look(now: AuthoritativeState) -> bool:
+        here = now.entities[1]
+        assert here.navigation.position == SPOT, "the body stays on the tile it was placed on"
+        return is_resting_awake(here.task) or is_asleep(here)
+
+    done = run_scenario(state, ticks=TICKS, seed=1, profile=profile().model_copy(update={"cadence": SystemCadence(town_resolution=town_cadence)}),
+                        observe=lambda now: now.entities[1].combat.hp, trace=look)
+    return done.observed - body.combat.hp, list(done.trace)
 
 
 @pytest.mark.parametrize("town_cadence", [1, 10])
