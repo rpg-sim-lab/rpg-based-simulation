@@ -7,9 +7,11 @@ import pytest
 
 from src.content.actions import swing_length
 from src.content.common_knowledge_seed import warmed_catalog
+from src.content.resolver import EntityArchetypeResolver
 from src.content.skills import skill_of_record
 from src.core.state import EquipSlot
 from src.core.updates import StateUpdate
+from src.engine.apply import ApplyPath
 from src.engine.blow_choice import choose_blow
 from src.engine.domain.combat_actions import CombatActions
 from src.engine.engagement_hold import (
@@ -21,6 +23,9 @@ from src.engine.engagement_hold import (
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.swing import BLOW_ROW
+from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnContext
+from src.entities.contract_builder import resolved_archetype_to_contract
+from src.observability.review_record import _fight_marks
 from src.observability.shapers.combat import CombatShaper
 from tests.helpers.entities import make_entity, make_state
 
@@ -100,6 +105,25 @@ def test_a_lost_ordinary_swing_names_no_skill() -> None:
     state, update = _landing(me, dead)
     lost = [event.payload for event in CombatShaper().shape(state, update, state.tick) if event.event_type == "swing_lost"]
     assert lost == [{"reason": "target_dead"}]
+
+
+def test_the_landed_blow_and_the_fight_mark_name_the_row_it_was_struck_by_not_the_weapon_of_the_moment() -> None:
+    me = _mid_swing(_me())
+    broken = dataclasses.replace(me, equipment=dataclasses.replace(me.equipment, durability={EquipSlot.MAIN_HAND: 0.0}))  # bare hands now
+    state, update = _landing(broken)
+    assert [blow.normal_attack_id for blow in update.entity_updates[FOE].combat.fight_blows] == ["sword_blow"]
+    (mark,) = _fight_marks(state, ApplyPath.apply_generation(state, update), update)
+    assert (mark["normal_attacks"], "skills" in mark) == (["sword_blow"], False)
+
+
+def test_a_pace_of_one_and_a_half_slows_the_body_by_as_much(monkeypatch: pytest.MonkeyPatch) -> None:
+    def speed() -> float:
+        contract = resolved_archetype_to_contract(EntityArchetypeResolver(warmed_catalog()).resolve("village_worker"))
+        return ArchetypeEntityFactory().build_entity(ME, contract, EntitySpawnContext(position=(0.0, 0.0)), 42).combat.readiness_speed
+
+    plain = speed()
+    _change_row(monkeypatch, "fists", pace=1.5)
+    assert speed() == pytest.approx(plain / 1.5)
 
 
 def test_no_normal_attack_row_has_the_id_of_a_skill() -> None:

@@ -4710,6 +4710,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: area spells and the blow around a body stay instant. The decision after a swing reads the last damaging hit only, which counts as an act for 10 ticks, so on a swing longer than that an earlier hit is not weighed. A guard hurt in the middle of a swing weighs its chosen fight against its flight, and may stay. A runner that no longer perceives its pursuer, and was not hit, may end its flight while a swing is still under way: an old limit of the flight.
 - **Verification**: `tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py`, `tests/mechanic_scenarios/test_a_stranger_that_swings_is_answered_through_kernel.py`, `tests/unit/combat/test_swing_start_and_landing.py`, `tests/unit/combat/test_swing_end_and_order.py`, `tests/unit/engine/decision/test_flight_hold.py`.
 
+### 2.364 The Weapon In The Hand Decides The Normal Attack (ch02 "The ordinary blow", ch01 Derived Combat Stats; owner #1093 8190377175, 8190560943, 8190733119; TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK)
+- **Legacy Behavior**: every ordinary blow was the same physical blow, reach came from the stat profile, and the attack names in the data were read by nothing.
+- **New Behavior**: the weapon type in the hand and the archetype's one special attack give the ordinary blow's sort, strength, reach and pace; the gear choice weighs a weapon by what that blow would do; the records name the attack that landed.
+- **Rationale**: **Unified**.
+- **Limits**: the shipped rows keep every reach, damage and time between blows as before, and no special attack differs from the basic blow. Area blows strike with the plain physical attack.
+- **Verification**: `tests/unit/content/test_normal_attack_table.py`, `tests/mechanic_scenarios/test_the_weapon_in_the_hand_decides_the_normal_attack_through_kernel.py`.
+
 ### 2.332 Each Kind Grows At Its Own Pace (ch01, Level Up Rewards; owner #1093 8138986648, 8142743587; TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE; amends 2.326, 2.351 and 2.352)
 - **Legacy Behavior**: every body got the same points a level, the sum of the gains (12).
 - **New Behavior**: a species row may say what a level is worth (`points_a_level`): goblin and wolf 11, elf and orc 13, troll 15, dragonkin 20; a row that says nothing has the general number. The body places all of them itself. A number that leaves nothing to place is refused at load. The level_up event names a reason against the usual share of the kind's own points, not of 12.

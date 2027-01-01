@@ -54,7 +54,7 @@ def _biological_attack_modifiers(bio: Any) -> Dict[str, float]:
     return out
 
 
-def _fight_blows(attacker: Any, defender: Any, landed: Tuple[int, bool], tick: int, skill_id: Optional[str] = None) -> Tuple[Any, ...]:
+def _fight_blows(attacker: Any, defender: Any, landed: Tuple[int, bool], tick: int, strike: Optional[_Strike] = None) -> Tuple[Any, ...]:
     """The landed blow for the defender's CombatUpdate.fight_blows (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES):
     one FightBlow with both bodies' level, power band and species at the blow, or none when no damage landed. ``landed`` is (damage done, grazed)."""
     damage, grazed = landed
@@ -63,7 +63,8 @@ def _fight_blows(attacker: Any, defender: Any, landed: Tuple[int, bool], tick: i
     return (FightBlow(attacker_id=attacker.id, defender_id=defender.id, damage=int(damage), tick=tick,
                       attacker_level=attacker.identity.evolution_level, attacker_band=power_band(attacker),
                       defender_level=defender.identity.evolution_level, defender_band=power_band(defender),
-                      attacker_species=recognised_species(attacker), defender_species=recognised_species(defender), skill_id=skill_id, grazed=grazed),)
+                      attacker_species=recognised_species(attacker), defender_species=recognised_species(defender), grazed=grazed,
+                      skill_id=None if strike is None else strike.skill_id, normal_attack_id=None if strike is None else strike.normal_attack_id),)
 
 
 def _stands_with(attacker: Any, ally: Any, defender: Any, tick: int) -> bool:
@@ -94,6 +95,7 @@ class _Strike:
     reach: Optional[float] = None
     sort: SkillCategory = SkillCategory.PHYSICAL
     is_lethal: bool = True
+    normal_attack_id: Optional[str] = None  # the row an ordinary blow is struck by
 
 
 def _blow_social(attacker: Any, defender: Any, damage: int, alive: bool, tick: int) -> SocialUpdate:
@@ -109,7 +111,7 @@ def _blow_social(attacker: Any, defender: Any, damage: int, alive: bool, tick: i
 def _ordinary_strike(attacker: Any, row_id: str = "", is_lethal: bool = True) -> _Strike:
     """An ordinary blow, with the attack and the sort of its row (``ordinary_blow``)."""
     blow = ordinary_blow(attacker, row_id)
-    return _Strike(atk=blow.attack, sort=blow.sort, is_lethal=is_lethal)
+    return _Strike(atk=blow.attack, sort=blow.sort, is_lethal=is_lethal, normal_attack_id=blow.row_id)
 
 
 class CombatResolutionSystem:
@@ -335,7 +337,7 @@ class CombatResolutionSystem:
             wound_update=wound_upd,
             social_upd=social_upd,
             resource_transfers=resource_transfers,
-            fight_blows=_fight_blows(attacker, defender, landed, state.tick, strike.skill_id),
+            fight_blows=_fight_blows(attacker, defender, landed, state.tick, strike),
             trace=trace
         )
 

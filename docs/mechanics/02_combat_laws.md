@@ -23,8 +23,24 @@ Damage = Atk * (Atk / (Atk + Def * 2.0 + 1.0))
 *   **Minimum Damage**: Every successful hit deals at least **1 damage**, regardless of Defense.
 *   **Rounding**: Damage is always cast to an integer (`int`) after calculations. Atk and Def may hold fractions (ch01 section 2); this is the only cut (3.9 becomes 3).
 
+### The ordinary blow
+A body's ordinary blow is its **normal attack**: a row of data, chosen by the type of the weapon in its hand. A body has one of:
+
+1. its **special attack**, the one its archetype names (at most one), if that row lists the weapon type in the hand;
+2. else the **basic attack** of that weapon type (each type has exactly one);
+3. with an empty hand or a broken weapon, the same two rules for the bare body.
+
+The row gives the blow four things:
+
+*   **Sort**: physical or magical. It decides which Atk goes in and which Def the blow meets, as for a skill.
+*   **Strength**: the Atk of that sort is multiplied by it. The weapon's Attack is part of the physical Atk only.
+*   **Reach**: the row's, if it names one, else the weapon's; a body's own reach is that of its row for the empty hand.
+*   **Pace**: the time between two blows is multiplied by it (the readiness gained a tick is divided by it). It holds for the body's skills too: one rhythm per body.
+
+A swing lands with the row it began with, whatever the body holds when it lands. A magical ordinary blow wears neither the weapon nor the armour. Every type is named and every weapon has one; the load stops, naming the row, at a weapon without a type, a type without exactly one basic attack, an unknown attack, or a strength, pace or reach of 0.
+
 ### Skill Blows
-A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). A blow is physical or magical, by the skill's row; a plain blow, a free swing, a group blow and a splash are physical. The sort decides which Atk goes in and which Def it meets. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
+A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). A blow is physical or magical: a skill blow by the skill's row; a plain blow, a free swing and a group blow by the row of the body's normal attack (below, "The ordinary blow"); an area blow and a splash are physical. The sort decides which Atk goes in and which Def it meets. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
 
 *   **Physical skills**: `Atk * skill power`, not rounded before the formula. Strength is not added again, because Atk already holds it. Power Strike is 150% attack and Heavy Strike 200% attack. At power 1 a skill blow equals a plain blow.
 *   **A heavy blow is better against armour**: for Atk 12, Power Strike does 17 against Def 0 (plain 11) and 12 against Def 4 (plain 6).

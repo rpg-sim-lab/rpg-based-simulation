@@ -45,14 +45,16 @@ Max_Stamina = 100.0 + 5.0 * max(0, endurance - 5)
 Attack = base_atk + (strength * 0.5) + gear_atk
 Defense = base_def + (vitality * 0.3) + gear_def
 Evasion = clamp(base_evasion + 0.01 * max(0, agility - 5) + gear_evasion + skills + traits, 0, 0.40)   # chance to be only grazed (ch02 section 1)
-Readiness_Speed = 10 * min(2, 1 + p / (p + 49))   # p = max(0, agility - 5)
+Readiness_Speed = 10 * min(2, 1 + p / (p + 49)) / pace   # p = max(0, agility - 5); pace: of the body's normal attack
 
 # Movement: nothing reads Move_Cost any more; it stays in the saved form until a later change of that form. Walking time is the walking clock (ch02 section 8).
 Move_Cost = 10.0
 
 # Reach
-Range = worn, unbroken MAIN_HAND weapon's range, else base_range
+Range = with a worn, unbroken MAIN_HAND weapon: the reach of the normal attack's row, else the weapon's; with none: base_range
 ```
+
+**Normal attack rows** (which row a body strikes with, and what it does: chapter 02, "The ordinary blow"). A row holds an id and a display name; the weapon types it is for (a basic row one, a special row one or more; `none` is the bare body); whether it is special; its sort; an optional reach; strength; pace; and damage tags, which are a mark with no effect. An archetype names its special attack or none, and nothing about it is stored on a body.
 
 **The senses** (divergence 2.350; owner #1093 8171585807). One more row of the same table, from perception above 5; it takes nothing away:
 
@@ -75,19 +77,23 @@ Attack, Defense and their two base terms hold fractions: nothing on the way from
 always 0.5 more attack and a point of vitality 0.3 more defence. Only the final damage is cut to a whole number (ch02 section 1). The derivation ends
 with one rounding to six decimals against computer noise. Health stays whole. Pages and the hit report show one decimal at most; the review record keeps the full number.
 
-`base_range` is the body's own reach, written once at spawn beside the base terms below (the reach its stat
-profile declares; 1 for a body built without one) and never mutated afterwards. A worn weapon that states a
-range replaces it only while worn; taking it off, or the weapon breaking, gives the own reach back. It is left
-out of the canonical dict when it is 1. A state restored from before the field reads 1.
+`base_range` is the body's own reach, written once at spawn beside the base terms below and never mutated afterwards:
+the reach of its normal attack's row for the empty hand. Only a body without an archetype takes the reach its stat
+profile declares, 1 if none. A worn weapon's reach replaces it only while worn; taking it off, or the weapon
+breaking, gives the own reach back. It is left out of the canonical dict when it is 1. A state restored from before
+the field takes the row's reach, 1 for a body without an archetype.
 
 **Putting on carried gear.** A worn slot is a reference to an item in the bag, so wearing adds and removes no item. A body with nothing to
 compare (no danger, no chosen fight in view) and no meal at hand puts on the one carried weapon or armour that gains most over what is worn
 there, one item per turn, at the cost of a turn (reflex `EQUIP_CARRIED`; no goal bids on it). Who can is the body model's `equipment_slots`;
 the gain must exceed its `wear_min_gain` (`data/content/living/body_models.yaml`). An empty slot scores 0, so equal items never trade places.
 A broken slot takes nothing, because durability belongs to the slot. The change is applied only if the item is in the bag at apply, and a slot
-is cleared when the last unit of its item leaves the bag. A weapon whose reach is shorter than the body's own reach loses the body model's
-`wear_reach_loss` in score per tile lost, carried or worn alike: at 6, a reach-3 body leaves a sword worth 12 or less in the bag. A longer
-reach than the body's own earns nothing.
+is cleared when the last unit of its item leaves the bag.
+
+**What a weapon is worth** in that score is what the body's normal attack with it would do: the Atk of the row's sort (with the weapon's own
+Attack, if physical) times strength over pace, less the same number for the empty hand. A plain weapon is so worth its Attack. A weapon whose
+reach is shorter than the longer of the body's own reach and its special attack's loses the body model's `wear_reach_loss` per tile lost,
+carried or worn alike: at 6, a reach-3 body leaves a plain sword worth 12 or less in the bag. A longer reach earns nothing.
 
 `base_hp`, `base_atk`, `base_def` and `base_evasion` are per-entity durable state on the combat
 component, written once at spawn and never mutated afterwards. A stat profile declares the FINAL
