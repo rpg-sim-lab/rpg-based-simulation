@@ -98,6 +98,8 @@ def test_switched_off_in_data_a_busy_body_goes_on_and_a_free_one_is_still_woken(
     settings = interruption_settings()
     off = settings.model_copy(update={"busy_wakes": {**settings.busy_wakes, "swing_seen": False}})
     monkeypatch.setattr(action_wake, "interruption_settings", lambda: off)
+    assert _turns(_body(ME, record=WORK)) == ["ENTITY_BRAIN"], "the swing is also a present threat, which its own line wakes for"
+    off = off.model_copy(update={"busy_wakes": {**off.busy_wakes, "threat": False}})
     assert _turns(_body(ME, record=WORK)) == []
     walking = _with(_body(ME), "task", work_kind="ENTITY_MOVE", payload={"target_position": (9.0, 0.0)})
     assert _turns(walking) == ["ENTITY_BRAIN"]

@@ -241,11 +241,11 @@ class CombatResolutionSystem:
         # 0. Legality Check
         is_legal, reason = LegalityServiceV2.verify_attack_legality(attacker, defender, state, reach=strike.reach)
         if not is_legal:
-            return CombatResolutionSystem._refused(attacker, reason)
+            return CombatResolutionSystem._refused_blow(attacker, reason)
         return CombatResolutionSystem._work_out_hit(attacker, defender, state, strike)
 
     @staticmethod
-    def _refused(attacker: EntityState, reason: ReasonCode) -> CombatUpdate:
+    def _refused_blow(attacker: EntityState, reason: ReasonCode) -> CombatUpdate:
         """A blow that does nothing to the defender."""
         return CombatUpdate(attacker_id=attacker.id, outcome_kind="REJECTED", failure_reason=reason)
 
@@ -258,7 +258,7 @@ class CombatResolutionSystem:
 
         lands, reason = LegalityServiceV2.verify_blow_landing(defender)
         if not lands:
-            return CombatResolutionSystem._refused(attacker, reason)
+            return CombatResolutionSystem._refused_blow(attacker, reason)
         strike = _Strike() if skill_atk is None else CombatResolutionSystem._skill_strike(skill_atk, skill_id)
         return CombatResolutionSystem._work_out_hit(attacker, defender, state, strike)
 

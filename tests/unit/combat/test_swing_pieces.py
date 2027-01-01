@@ -60,7 +60,7 @@ def test_a_wrong_strike_row_is_refused(changes) -> None:
 
 @pytest.mark.parametrize("share", [0.0, 1.0])
 def test_a_skills_own_share_is_above_none_and_below_the_whole(share: float) -> None:
-    row = {"id": "x", "display_name": "X", "description": "X", "effect": "blow", "category": "physical", "power": 1.0, "cost": 1, "cooldown": 1, "range": 1}
+    row = {"id": "x", "display_name": "X", "description": "X", "effect": "blow", "category": "physical", "power": 1.0, "cost": 1, "cooldown": 1, "range": 1, "requires": []}
     assert SkillDefinition(**row).swing_share is None
     assert SkillDefinition(**row, swing_share=0.9).swing_share == 0.9
     with pytest.raises(ValidationError):

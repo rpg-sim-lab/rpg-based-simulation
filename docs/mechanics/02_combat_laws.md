@@ -243,7 +243,8 @@ perceive it. When there is no attack target, a posture and posture target stored
     closing step, so a need that is pressing gives way to it. On the tick after the swing starts its target decides, once,
     also a body with a running action (`busy_wakes.swing_seen` in `data/content/strategy/interruption_settings.yaml`; a
     body with no running action whatever that line says). Not a sleeper, a body that does not perceive the striker, a dead
-    or collapsing body, one in its own swing, or one already holding STRIKE on the striker.
+    or collapsing body, one in its own swing, or one already holding STRIKE on the striker. The swing is also a present
+    threat (next bullet), so `busy_wakes.threat` can wake a busy body for it as for any threat.
 *   **A seen swing counts as a hit would**, also from a striker that was no enemy: the body it is aimed at, when it perceives
     the striker, may strike back before the hit lands, is engaged with it, reads it as a present threat (within the
     striker's reach, as for a hit) and ranks it as attacking it. It permits the one swung at only: an own swing permits the
