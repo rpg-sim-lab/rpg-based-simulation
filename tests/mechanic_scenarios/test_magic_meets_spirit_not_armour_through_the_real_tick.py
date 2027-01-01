@@ -12,7 +12,7 @@ from src.engine.power_judgement import judge_power
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]  # a cast is told by its cooldown rising in the tick of the hit
 
 SEED = 42
 FLAGS = {"no_frame_pacing": True, "no_replay": True}
