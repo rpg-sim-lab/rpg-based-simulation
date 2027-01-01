@@ -718,18 +718,21 @@ def supersede_record(project: ProjectState, tick: Optional[int] = None) -> Proje
 
 #: The project kinds of the standing needs (the values of GoalKind.HUNGER and GoalKind.FATIGUE).
 NEED_PROJECT_KINDS = frozenset({"hunger", "fatigue"})
+#: The project kinds of which one live project stands outside the capacity trims: the needs, and the walk off land that takes health from the body.
+KINDS_OUTSIDE_THE_TRIM = NEED_PROJECT_KINDS | {GoalKind.LEAVE_LAND.value}
 
 
 def live_projects_in_the_trim(projects: Mapping[str, ProjectState], current_project_id: Optional[str] = None) -> Dict[str, ProjectState]:
-    """The live projects the capacity trims count and may remove: every live project except ONE hunger and ONE sleep project (SURV-07).
+    """The live projects the capacity trims count and may remove: every live project except ONE hunger and ONE sleep project (SURV-07) and ONE walk off
+    harmful land (``KINDS_OUTSIDE_THE_TRIM``).
 
-    The exempt project of a need kind is the current project when it is of that kind, otherwise the newest live one by `created_tick` (ties: the
+    The exempt project of such a kind is the current project when it is of that kind, otherwise the newest live one by `created_tick` (ties: the
     greater id). It is keyed on the KIND and not on the need's level, so it does not re-enter the count when the need falls below its onset mid-meal
     and a suspended project is never evicted for it. Every other live need project counts and is trimmed like any project, so an entity switching
     between hunger and sleep holds at most the cap plus two. Admission is `ai.goals.escalation.escalated_need_wins`."""
     live = live_projects(projects)
     exempt: set = set()
-    for kind in NEED_PROJECT_KINDS:
+    for kind in KINDS_OUTSIDE_THE_TRIM:
         of_kind = [p for p in live.values() if getattr(p.kind, "value", p.kind) == kind]
         if not of_kind:
             continue

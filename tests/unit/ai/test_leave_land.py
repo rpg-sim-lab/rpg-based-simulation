@@ -21,8 +21,11 @@ from src.core.strategic import (
     ProjectKind,
     ProjectState,
     ProjectStatus,
+    live_projects_in_the_trim,
     with_live_current_score,
 )
+from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
+from src.engine.pipeline_phases.capacity_enforcement import CapacityEnforcementPhase
 from src.engine.tactical_objective import _walk_or_use
 from src.systems.strategic_systems.intelligence import (
     StrategicIntelligenceSystem,
@@ -108,6 +111,43 @@ def test_a_body_with_no_project_place_free_still_takes_it() -> None:
     update = StrategicIntelligenceSystem.evaluate_strategic_intent(_state(body), body, force=True)
 
     assert [p.kind for p in update.projects_add_or_update if p.id == update.current_project_id_set] == [GoalKind.LEAVE_LAND]
+
+
+def _full_body() -> EntityState:
+    """Both project places are taken: a waiting harvest and an accepted contract."""
+    body = _body(places=2)
+    waiting = [replace(_leaving(body, pid), kind=kind, status=ProjectStatus.SUSPENDED, objectives=[], active_objective_id="", score=score, suspended_since=500)
+               for pid, kind, score in (("harvest", GoalKind.HARVESTING, 50.0), ("contract", GoalKind.SOCIAL_CONTRACT, 40.0))]
+    return replace(body, strategic=replace(body.strategic, projects={p.id: p for p in waiting}))
+
+
+def _trimmed(body: EntityState, strategic: StrategicUpdate) -> StrategicUpdate:
+    update = StateUpdate(entity_updates={body.id: EntityUpdate(entity_id=body.id, strategic=strategic)})
+    return CapacityEnforcementPhase.enforce(_state(body), update).entity_updates[body.id].strategic
+
+
+def test_the_trim_keeps_the_walk_off_and_everything_that_waits() -> None:
+    body = _full_body()
+    chosen = StrategicIntelligenceSystem.evaluate_strategic_intent(_state(body), body, force=True)
+    refined = _trimmed(body, chosen)
+
+    assert [p.kind for p in refined.projects_add_or_update if p.id == refined.current_project_id_set] == [GoalKind.LEAVE_LAND]
+    assert not refined.projects_remove
+
+
+def test_another_goal_at_the_floor_is_trimmed_as_any_project() -> None:
+    body = _full_body()
+    other = replace(_leaving(body, "gear"), kind=GoalKind.GEAR)
+    refined = _trimmed(body, StrategicUpdate(projects_add_or_update=[other], current_project_id_set="gear"))
+
+    assert list(refined.projects_remove) == ["gear"]
+
+
+def test_only_one_walk_off_stands_outside_the_trim() -> None:
+    body = _body()
+    walks = {p.id: p for p in (_leaving(body, "a"), _leaving(body, "b"))}
+
+    assert list(live_projects_in_the_trim(walks, "b")) == ["a"]
 
 
 def _switches_from(running_kind: GoalKind | ProjectKind, score: float, lock_until: int = 0, hp: int = 100) -> bool:
