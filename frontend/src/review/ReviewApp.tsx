@@ -70,9 +70,11 @@ function BodyPanel({ record, tick, bodyId }: { record: ReviewRecord; tick: numbe
   const lines = useMemo(() => itinerary(record, bodyId, tick), [record, bodyId, tick])
   const fields = record.states.get(tick)?.get(bodyId)
   const death = record.marks.find((m) => m.kind === 'death' && m.body === bodyId && m.t <= tick)
+  const born = record.talents.get(bodyId)
   return (
     <div>
       <h2>{heading(record, bodyId)}</h2>
+      {born && <p data-testid="talent">birth talent {born.talent}, potential {born.potential}</p>}
       {death && <p data-testid="death">died at tick {death.t}: {death.cause}</p>}
       {fields && !death && (
         <ul>

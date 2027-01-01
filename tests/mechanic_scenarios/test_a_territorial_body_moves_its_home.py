@@ -25,7 +25,6 @@ from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.known_places import is_settlement, node_sign
 from src.engine.own_land import land_of
 from src.engine.spatial_query import SpatialQueryService
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.scenario import compile_world, run_scenario
 
@@ -234,8 +233,7 @@ def test_danger_on_the_rounds_is_answered():
 def test_a_newborn_wolf_walks_the_rounds_of_its_family_land():
     world = compile_world(WORLD, SEED)
     mother, father = _wolves(world)[:2]
-    pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=world.tick, due_tick=world.tick + 1, litter_size=1,
-                               father_genetic_profile=GeneticsSystem.generate_profile_from_seed(father.id))
+    pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=world.tick, due_tick=world.tick + 1, litter_size=1, father_gift=None)
     mother = replace(mother, lifecycle=replace(mother.lifecycle, pregnancy=pregnancy))
     state = _bare(world, mother, father)
     first_new = max(world.entities) + 1

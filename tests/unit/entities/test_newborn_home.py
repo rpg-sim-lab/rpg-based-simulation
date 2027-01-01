@@ -12,7 +12,6 @@ from src.core.enums import EntityRole, Faction
 from src.entities import archetype_factory
 from src.entities.archetype_factory import ArchetypeEntityFactory, NewbornBirth, newborn_home
 from src.entities.contract_builder import resolved_archetype_to_contract
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 
 HOMED, UNHOMED = "troll", "human"   # species.yaml: troll home_range medium, human none
 BIRTH_TILE = (30.0, 40.0)
@@ -68,7 +67,7 @@ def test_build_newborn_applies_the_rule(catalog):
     contract = resolved_archetype_to_contract(EntityArchetypeResolver(catalog).resolve(catalog.species[HOMED].newborn_archetype))
     mother = V2EntityBuilder(1).kind(contract.species_id).location(31.0, 41.0).identity(role=EntityRole.CITIZEN, faction=Faction.MONSTER_HORDE).navigation(home_position=MOTHERS_HOME, leash_radius=0.0).build()
     mate = V2EntityBuilder(2).kind(contract.species_id).location(31.0, 41.0).identity(role=EntityRole.CITIZEN, faction=Faction.MONSTER_HORDE).build()
-    birth = NewbornBirth(mother, mate, BIRTH_TILE, 120, 42, GeneticsSystem.generate_profile_from_seed(1), GeneticsSystem.generate_profile_from_seed(2), "r1")
+    birth = NewbornBirth(mother, mate, BIRTH_TILE, 120, 42, None, "r1")
     child = ArchetypeEntityFactory().build_newborn(900, contract, birth)
     assert child.navigation.home_position == MOTHERS_HOME   # the mother's home, with the birth set off it
     assert child.navigation.position == BIRTH_TILE

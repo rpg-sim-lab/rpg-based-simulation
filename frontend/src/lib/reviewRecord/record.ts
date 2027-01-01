@@ -20,6 +20,7 @@ export interface BodyFields {
   work_kind?: string
   goal?: Goal | null
 }
+export interface Talent { talent: string; potential: number }
 export interface Mark {
   t: number
   kind: string
@@ -45,6 +46,8 @@ export interface ReviewRecord {
   /** faction id -> name, from the header; empty in a record written before it */
   peoples: Record<string, string>
   kinds: Map<number, string>
+  /** birth rank and potential score of a body; a body whose row carries neither or no rank has no entry */
+  talents: Map<number, Talent>
   /** recorded tick -> every followed body's fields */
   states: Map<number, Map<number, BodyFields>>
   marks: Mark[]
@@ -106,7 +109,7 @@ export function parseRecord(text: string): ReviewRecord {
   const record: ReviewRecord = {
     runId: String(header.run_id), seed: (header.seed as number | undefined) ?? null, world: (header.world as WorldHeader | undefined) ?? {},
     peoples: (header.peoples as Record<string, string> | undefined) ?? {},
-    kinds: new Map(), states: new Map(), marks: [], problems: [], firstTick: 0, lastTick: 0,
+    kinds: new Map(), talents: new Map(), states: new Map(), marks: [], problems: [], firstTick: 0, lastTick: 0,
   }
   let footer: Row | null = null
   let seq = header.seq ?? 0
@@ -117,8 +120,11 @@ export function parseRecord(text: string): ReviewRecord {
     if (row.seq !== seq + 1) stale = true // rows are lost: deltas mean nothing until the next full key
     seq = row.seq ?? seq + 1
     if (row.type === 'footer') footer = row
-    else if (row.type === 'body') record.kinds.set(row.id as number, row.kind as string)
-    else if (row.type === 'mark') record.marks.push(row as unknown as Mark)
+    else if (row.type === 'body') {
+      record.kinds.set(row.id as number, row.kind as string)
+      const { talent, potential } = row
+      if (typeof talent === 'string' && typeof potential === 'number') record.talents.set(row.id as number, { talent, potential })
+    } else if (row.type === 'mark') record.marks.push(row as unknown as Mark)
     else if (row.type === 'key' || row.type === 'tick') {
       const tick = row.t as number
       if (ticks.length && tick !== ticks[ticks.length - 1] + 1) stale = true

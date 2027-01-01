@@ -220,7 +220,7 @@ RULE_SETTINGS_MATRIX: Dict[str, ContentFamilyMatrixEntry] = {
         file_path="progression/progression_settings.yaml",
         schema_class="ProgressionSettingsDefinition",
         repository_index="progression_settings",
-        validator_coverage="the schema (number ranges; the power bands and wits rows exactly; attribute names of the attribute component, a gain for each open one, the name each kind's word is read under; skill-unlock levels >= 1)",
+        validator_coverage="the schema (number ranges; the power bands and wits rows exactly; attribute names of the attribute component, a gain for each open one, the name each kind's word is read under; skill-unlock levels >= 1; the talent ranks: one name a row, extra points rising from 0, some rank with odds, a known highest handed on)",
         resolver_component="None (read through the warmed catalog by src.content.progression_settings)",
         compile_runtime_consumer="LevelingService (the XP curve, skill unlocks), EvolutionSystem.evaluate (the curve, attribute gains, skill unlocks), choose_level_up_growth (the level-up choice), combat_xp (kill XP and fight XP), CombatResolutionSystem (the KILL_REWARD transfer's xp_reward)",
         test_coverage="tests/unit/progression/test_progression_settings_in_data.py",

@@ -5,10 +5,12 @@ navigation fields are rebuilt, and the body is placed on a legal tile. The step 
 from __future__ import annotations
 
 from dataclasses import replace as dc_replace
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from src.content.blow_settings import blow_settings
 from src.content.progression_settings import largest_stamina
+from src.content_semantics.birth_talent import require_known_rank, with_birth_gift
+from src.core.birth_gift import BirthGift
 from src.core.models.inventory import EquipSlot
 from src.core.self_model import LearnedRating
 from src.core.species import SpeciesNotDeclaredError
@@ -81,7 +83,16 @@ def _base_body(eid: int, cf: Any) -> EntityState:
         )
         .build()
     )
-    return _with_learned(base, cf)
+    return with_birth_gift(_with_learned(base, cf), _carried_gift(eid, cf))
+
+
+def _carried_gift(eid: int, cf: Any) -> Optional[BirthGift]:
+    """The survivor's own gift, never rolled anew: none for an empty rank, refused for a rank the settings have no row for."""
+    if not cf.birth_rank:
+        return None
+    gift = BirthGift(cf.birth_rank)
+    require_known_rank(gift, f"the carry-forward record of entity {eid}")
+    return gift
 
 
 def _with_learned(base: EntityState, cf: Any) -> EntityState:

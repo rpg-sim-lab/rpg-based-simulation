@@ -983,17 +983,17 @@ mechanisms:
         test_natural_aging_death_is_recorded_as_old_age_and_dispatches_succession`.
   - id: genetics_aptitude
     layer: entity
-    summary: "Offspring inherit a blend of their parents' natural aptitudes."
+    summary: "A child is born with a talent rank and takes after one of its parents."
     systems: [progression]
     depends_on: []
-    state: partial
-    implemented_by: [src/systems/lifecycle_systems/genetics.py::GeneticsSystem]
+    state: done
+    implemented_by: [src/content_semantics/birth_talent.py::child_gift, src/content_semantics/birth_talent.py::own_gift, src/core/birth_gift.py::BirthGift]
     verified:
-      instrument: code_trace
+      instrument: scenario
       verdict: observed
-      date: "2026-11-18"
+      date: "2026-12-29"
       note: >-
-        TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND: no longer gated. Births (src/world/births.py::BirthService, unflagged) give a parent with no genetic profile a fallback from GeneticsSystem.generate_profile_from_seed keyed by (world seed, parent id), and combine the two profiles through V2EntityBuilder.birth_record (src/core/builder.py, GeneticsSystem.combine_profiles). Code trace only; the births own-job is the runtime evidence, so the state is `partial`, not `done`. Effect size on aptitudes is not measured.
+        TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND: births (src/world/births.py::BirthService, unflagged) give every newborn a rank through child_gift. The rank adds points to every level the body gains (src/engine/level_up_choice.py::choose_level_up_growth). Seen through the real kernel for a human and a wolf family (tests/mechanic_scenarios/test_a_child_takes_after_a_parent.py) and for the points of a level (tests/mechanic_scenarios/test_a_gifted_body_grows_faster_than_its_brother.py), each with a control.
         Superseded (2026-09-16, TCK-20260916-MECHANISM-ORPHAN-STATE-BATCH-VERIFICATION): `gated`, because the only caller then was src/world/reproduction_humanoid.py behind ENABLE_REPRODUCTION_HUMANOID_PATH (default OFF); before that it was mis-registered `orphan`.
   - id: evolution
     layer: entity
@@ -1001,7 +1001,7 @@ mechanisms:
     systems: [progression]
     depends_on: []
     state: partial
-    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/engine/level_up_choice.py::choose_level_up_growth, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
+    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/engine/level_up_choice.py::choose_level_up_growth, src/content_semantics/level_points.py::level_points, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
     verified:
       instrument: scenario
       verdict: observed

@@ -212,7 +212,7 @@ XP_Required = int(100 * (level ** 1.5))
 *   **Health**: a level-up raises maximum health by what the level gives and current health by the same amount, so missing health stays missing. Every kind, every way of gaining a level; several levels at once give the sum. A body that the tick's losses end gains nothing, and a level that adds no maximum health changes no health (divergence 2.323; owner #1093 8083793468).
 *   **Stamina**: a level-up refills stamina in full.
 *   **XP alone** restores nothing. An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
-*   **Attribute growth**: each level gives a body its kind's *points a level*, times its aptitude, and the body places them itself on strength, vitality, endurance, agility, perception and spirit (divergences 2.326, 2.348, 2.350, 2.351, 2.352 and 2.332; owner #1093 8119554379, 8138986648, 8171585807). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`, the species row's `points_a_level`); a kind whose row says nothing has the general number, the sum of the gains (3, 3, 2, 2, 1, 1). A number that leaves nothing to place is refused at load.
+*   **Attribute growth**: each level gives a body its kind's *points a level* plus its birth rank's extra points (Birth talent), times its aptitude, and the body places them itself on strength, vitality, endurance, agility, perception and spirit (divergences 2.326, 2.348, 2.350, 2.351, 2.352, 2.332 and 2.333; owner #1093 8119554379, 8138986648, 8171585807). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`, the species row's `points_a_level`); a kind whose row says nothing has the general number, the sum of the gains (3, 3, 2, 2, 1, 1). A number that leaves nothing to place is refused at load.
 
     | Kind | Points a level |
     |---|---|
@@ -322,35 +322,37 @@ feelings at or above the profile's `min_mutual_sentiment`, passes the gate.
 This reverses the 2026-08-29 decoupling of Reproduction (idea 32) from Marriage (idea 33);
 see `docs/guidelines/intentional_divergences.md` 2.225.
 
-### Genetic Inheritance (Combination)
+### Birth talent
 
-`LifecycleComponent.genetic_profile: Optional[GeneticProfile]` carries the entity's permanent
-genetic multipliers (see Section 4's Genetics rules — same `GeneticProfile` type, same
-0.8–1.3 per-attribute range). Like the birth-record fields above, it is populated only at
-entity-construction time and never mutated afterward.
+Every body is born with a rank, once, and keeps it (divergence 2.333). The rank is a row of data
+and only adds points to each level (see Level Up Rewards). The data holds the ranks, their order,
+the odds and every number below:
 
-`GeneticsSystem.combine_profiles(parent_a, parent_b, *, seed: int) ->
-GeneticProfile` (`src/systems/lifecycle_systems/genetics.py`) derives the child's profile from
-both parents', without a stored parent profile requiring a backfill: any `None` parent profile
-falls back to `generate_profile_from_seed()` seeded on that parent's entity id. Per attribute:
+| Rank | Odds of 1,000 | Extra points a level |
+|---|---|---|
+| common | 600 | 0 |
+| promising | 250 | 1 |
+| gifted | 110 | 2 |
+| excellent | 35 | 3 |
+| legendary | 5 | 5 |
 
-1. `avg = (parent_a.attr + parent_b.attr) / 2` — a convex combination of two values already in
-   `[0.8, 1.3]`, so `avg` stays in range.
-2. `blended = 0.6 * avg + 0.4 * perturbation.attr`, where `perturbation` is a
-   `generate_profile_from_seed(seed)` draw providing deterministic per-birth variance — still a
-   convex combination, still in range.
-3. The result is clamped to `[0.8, 1.3]` and rounded to 3 decimals (defense-in-depth; steps 1–2
-   cannot leave that range by construction).
+The odds are the same for every kind.
 
-The parents' occupations do not shape the child's genetics (divergence 2.285, TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED).
+- **Own roll:** every body draws once against the odds. The draw follows from the world's seed and
+  the body's number alone. A body without parents has only this.
+- **The family:** a child takes after one parent, the better one in 7 of 10 births. That parent
+  hands on its rank, but never more than excellent, so legendary is only ever rolled. Half the time
+  the child gets that rank, otherwise one rank less, never below common.
+- **The child's rank** is the better of its own roll and what the parent handed on. A parent
+  without a rank counts as common.
+- The parents' occupations do not shape the rank (divergence 2.285).
 
-`V2EntityBuilder.birth_record()` wires this: passing `parent_a_genetic_profile`/
-`parent_b_genetic_profile` triggers
-`combine_profiles()` and writes the result via `.lifecycle(genetic_profile=...)` — the same
-typed `LifecycleUpdate.genetic_profile_set` → `LifecyclePatch.apply()` authoritative path as
-every other `LifecycleComponent` field. Omitting both parent profiles (the natural-creature and
-magical/demonic parentless paths) leaves `genetic_profile` at its `None` default — those paths
-never call `GeneticsSystem`.
+No creature knows its own rank or another's, and no decision reads it. People who watch see it,
+with a **potential score**: the kind's points a level and the rank's extra points, each as a
+percentage of the general points a level. Nothing stores the score. A common human is 100, a gifted
+one 117, a common troll 125.
+
+A body from a save made before ranks has none and grows as common.
 
 ### Reputation Seed
 
@@ -365,20 +367,18 @@ mechanism).
 (`src/systems/social_systems/reputation.py`) is a pure `@staticmethod`: `max(0.0, min(2.0,
 (parent_a + parent_b) / 2.0))` — a simple arithmetic mean, clamped to `public_reputation`'s
 authoritative `[0.0, 2.0]` range as defense-in-depth (two in-range inputs averaged cannot leave
-range by construction, matching the genetics clamp's own reasoning above).
+range by construction).
 
-Unlike Genetic Inheritance's `OR`-gate (either parent profile present triggers a fallback-filled
-combine), the reputation-seed trigger is an `AND`-gate: `V2EntityBuilder.birth_record()` only
+The reputation-seed trigger is an `AND`-gate: `V2EntityBuilder.birth_record()` only
 seeds when **both** `parent_a_public_reputation` and `parent_b_public_reputation` are supplied.
-There is no equivalent to `generate_profile_from_seed()`'s missing-value fallback here, because
+There is no missing-value fallback here, because
 every entity's `public_reputation` always holds a real value (default `1.0` at minimum, never
 `None`) — supplying only one parent value is simply "not enough to seed," not "one value needs
 backfilling," so `birth_record()` falls back to the class default rather than partially seeding
 from a single parent.
 
 When triggered, the combined value is written via the pre-existing `.social(public_reputation=
-...)` construction-time kwarg — the same direct-construction pattern `genetic_profile` uses via
-`.lifecycle(genetic_profile=...)` above, already inside the architecture guard's allowlisted
+...)` construction-time kwarg — direct construction, already inside the architecture guard's allowlisted
 `builder.py` exception (`tests/architecture/test_social_write_paths.py`). Omitting both
 reputation kwargs (the natural-creature and magical/demonic parentless paths) leaves
 `public_reputation` at its `1.0` class default — those paths never call `ReputationService`.

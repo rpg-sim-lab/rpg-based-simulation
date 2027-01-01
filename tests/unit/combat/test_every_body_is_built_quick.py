@@ -12,7 +12,6 @@ from src.core.state import AuthoritativeState
 from src.core.updates import AttributeUpdate, EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.entities.archetype_factory import ArchetypeEntityFactory, NewbornBirth
-from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from src.systems.world_systems.generator import EntityGenerator
 from tests.helpers.changed_blow_data import USES_FILE, warm_changed_content
 from tests.helpers.scenario import compile_world
@@ -53,8 +52,7 @@ def test_bodies_spawned_during_a_run():
 def test_a_spawned_archetype_and_a_newborn():
     factory, contract = ArchetypeEntityFactory(), _contract()
     body = factory.build_entity(1, contract, _spawn())
-    profile = GeneticsSystem.generate_profile_from_seed(1)
-    child = factory.build_newborn(2, contract, NewbornBirth(body, body, (3.0, 4.0), 1, 42, profile, profile, "r1", EntityRole.CITIZEN))
+    child = factory.build_newborn(2, contract, NewbornBirth(body, body, (3.0, 4.0), 1, 42, None, "r1", EntityRole.CITIZEN))
 
     _assert_quick([body, child])
 

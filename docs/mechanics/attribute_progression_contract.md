@@ -55,7 +55,7 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
 
 4. **Level-ups chain.** The evolution phase grants every level the accumulated XP pays for in one evaluation; XP applied outside it is only counted.
 
-5. **Attribute points per level** are the kind's `points_a_level`, or the general number 12 (the sum of the gains), times aptitude, spent as given (`unspent_ap` is unchanged). The body places all of them itself on strength, vitality, endurance, agility, perception and spirit (base weights 3, 3, 2, 2, 1, 1), by its kind, temperament, taste, remembered fights and flights, recorded wounds and chance, scaled by its wits (`01_entity_anatomy.md` "Level Up Rewards"; divergences 2.326, 2.348, 2.350, 2.351, 2.352 and 2.332). No role or kind name is read.
+5. **Attribute points per level** are the kind's `points_a_level`, or the general number 12 (the sum of the gains), plus the extra points of the body's birth rank (`01_entity_anatomy.md` "Birth talent"), times aptitude, spent as given (`unspent_ap` is unchanged). The body places all of them itself on strength, vitality, endurance, agility, perception and spirit (base weights 3, 3, 2, 2, 1, 1), by its kind, temperament, taste, remembered fights and flights, recorded wounds and chance, scaled by its wits (`01_entity_anatomy.md` "Level Up Rewards"; divergences 2.326, 2.348, 2.350, 2.351, 2.352, 2.332 and 2.333). No role or kind name is read.
 
 6. **Skill unlocks are level-gated** and, until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE, go to hero-role bodies only:
    - Level 2: `power_strike`

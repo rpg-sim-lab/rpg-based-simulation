@@ -449,6 +449,42 @@ class LevelUpChoiceValues(BaseModel):
         return self
 
 
+class BirthRankValues(BaseModel):
+    """One rank of talent a body can be born with."""
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(..., min_length=1, description="The rank's name, as a saved body and the birth event carry it")
+    odds: int = Field(..., ge=0, strict=True, description="This rank's weight in a body's own roll")
+    extra_points: int = Field(..., ge=0, strict=True, description="Attribute points it adds to every level")
+
+
+class BirthTalentValues(BaseModel):
+    """The ranks of talent and the family rule (src/content_semantics/birth_talent.py)."""
+    model_config = ConfigDict(extra="forbid")
+    ranks: List[BirthRankValues] = Field(..., min_length=1, description="The ranks, lowest first")
+    takes_after_better: Share = Field(..., description="The chance that a child takes after its better parent, else the other one")
+    keeps_rank: Share = Field(..., description="The chance that the child gets the rank that parent hands on, else one rank less")
+    highest_handed_on: str = Field(..., description="The highest rank a parent hands on")
+
+    @model_validator(mode="after")
+    def validate_ranks(self) -> "BirthTalentValues":
+        """One name a row, the first row adds nothing, extra points rise, some rank can be rolled, the highest handed on is a row."""
+        names = [row.name for row in self.ranks]
+        repeated = sorted({name for name in names if names.count(name) > 1})
+        if repeated:
+            raise ValueError(f"ranks has two rows of one name: {repeated}")
+        first = self.ranks[0]
+        if first.extra_points:
+            raise ValueError(f"the first rank {first.name!r} has extra_points {first.extra_points}; a body without a gift reads as it, so it adds nothing")
+        for lower, higher in zip(self.ranks, self.ranks[1:]):
+            if higher.extra_points <= lower.extra_points:
+                raise ValueError(f"rank {higher.name!r} has extra_points {higher.extra_points}, not above the {lower.extra_points} of {lower.name!r} before it")
+        if not any(row.odds for row in self.ranks):
+            raise ValueError(f"no rank has odds above 0: {names}")
+        if self.highest_handed_on not in names:
+            raise ValueError(f"highest_handed_on {self.highest_handed_on!r} is none of the ranks {names}")
+        return self
+
+
 #: The one record of the progression settings family.
 PROGRESSION_SETTINGS_ID = "progression_settings"
 
@@ -476,6 +512,7 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     band_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of band_weight[opp] / band_weight[own]")
     band_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of band_weight[opp] / band_weight[own]")
     level_up_choice: LevelUpChoiceValues = Field(..., description="How a body places the points of its open attributes")
+    birth_talent: BirthTalentValues = Field(..., description="The ranks of talent a body is born with and how a child takes after a parent")
     attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: any attribute names, each an integer >= 0; their sum is the points a level of a kind without its own points_a_level")
     skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
     largest_stamina_base: float = Field(..., gt=0.0, strict=True, description="The largest stamina of a body with no endurance above the counted-from point")
