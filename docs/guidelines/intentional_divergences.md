@@ -4800,3 +4800,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: any kind of killer learns it. A death from a later wound or hunger out of sight teaches nobody. Area attacks teach no place. The usual limit on known places per kind and their usual replacement apply.
 - **Rationale**: **Bug Fix**.
 - **Verification**: `tests/mechanic_scenarios/test_a_hunter_goes_to_the_prey_its_blow_killed.py`.
+
+### 2.367 Work Costs Stamina, And None Comes Back Between Two Blows (ch01 Stamina, ch02 section 7; TCK-20261229-WORK-COSTS-STAMINA-AND-A-BLOW-LEAVES-NO-REST; owner #1093 8171370268)
+- **Legacy Behavior**: harvest and paid work cost no stamina, and 2 a tick (8 at rest or holding a tile) came back to every body with a pool short of full, also between two blows.
+- **New Behavior**: heavy harvest and the paid shift cost 0.2 a tick, and none comes back while they run. None comes back either while the readiness bar, filling, is not full: the whole time between two blows or skills, asked before the rate. A running action whose row keeps the bar standing does not count the bar. The return rates and the choice (`stamina_between_blows`) are content.
+- **Limits**: no foe is looked for, so a body that ate, changed gear or failed an act also gets nothing back until its bar is full. A short free row between two blows gives a few points back.
+- **Rationale**: **Intentional Gameplay Change**: hard work tires a body, and a long fight slows its fighters.
+- **Verification**: `tests/mechanic_scenarios/test_hard_work_costs_stamina.py`, `tests/mechanic_scenarios/test_a_fight_leaves_no_rest_between_blows.py`, `tests/unit/engine/test_stamina_return.py`.
