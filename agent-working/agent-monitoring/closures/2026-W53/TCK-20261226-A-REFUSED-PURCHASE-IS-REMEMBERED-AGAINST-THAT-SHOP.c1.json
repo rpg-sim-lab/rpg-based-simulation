@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "55f50d528fa7b83c4c10ec35dc5c344068c2e6cf",
+  "close_ts": "2027-01-01T11:16:27Z",
+  "closure_id": "TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-b2e5fbdf8ebe429c",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP",
+    "claude-TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP-1798802185568"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81899860-f69c-4da0-a486-bce16580e8ee": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "81899860-f69c-4da0-a486-bce16580e8ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP",
+  "tier": "standard",
+  "writer": "hand"
+}

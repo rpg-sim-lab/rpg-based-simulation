@@ -13,7 +13,6 @@ rows:
 - {file: src/ai/goals/occupation_change_scorer.py, symbol: OccupationChangeGoalScorer.score, value: 5, count: 1, class: unruled}
 - {file: src/ai/goals/opening_steps.py, symbol: HUNT_RADIUS, value: 10.0, count: 1, class: unruled}
 - {file: src/ai/goals/opening_steps.py, symbol: SCAVENGE_RADIUS, value: 20.0, count: 1, class: unruled}
-- {file: src/ai/goals/scorers.py, symbol: EatScorer.score, value: 20.0, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 0.2, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 0.25, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 50.0, count: 1, class: unruled}
@@ -188,7 +187,6 @@ rows:
 - {file: src/engine/biological_needs.py, symbol: BASE_HUNGER_RATE, value: 0.1, count: 1, class: unruled}
 - {file: src/engine/biological_needs.py, symbol: BASE_SLEEP_DEBT_RATE, value: 0.05, count: 1, class: unruled}
 - {file: src/engine/blow_choice.py, symbol: _FLOAT_SLACK, value: 1.0e-09, count: 1, class: not_tuning, reason: "rounding tolerance of a float sum, no game choice"}
-- {file: src/engine/building_arrival.py, symbol: HUNGER_NEED_FLOOR, value: 20.0, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.EXACT_DIRTY_STARVED_CADENCE_MODULO, value: 20, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.unengaged_adjacent_hostile, value: 1.5, count: 1, class: unruled}
 - {file: src/engine/checkpoint.py, symbol: CANONICAL_MEMO_AUDIT_PERIOD, value: 100, count: 1, class: unruled}

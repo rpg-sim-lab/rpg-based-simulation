@@ -68,8 +68,7 @@ from src.engine.search_cells import (
     walks_cells,
     with_marks,
 )
-from src.engine.serves import controlling_faction, keeps_coin, serves
-from src.engine.service_admission import no_bed_for
+from src.engine.serves import controlling_faction, keeps_coin, sign_serves
 from src.engine.spatial_query import SpatialQueryService
 from src.strategy.errand import walking_errand
 
@@ -686,19 +685,6 @@ def known_place_of(state: Any, subject: Any, place_class: str, accept: Optional[
     return best
 
 
-def _refused_at_the_door(state: Any, subject: Any, building: Any) -> bool:
-    """True when ARRIVING at ``building`` shows it cannot hire or buy from ``subject``'s KIND now (M1 item 4 S2b-i; spec 6, "the purse and pay are read only on arrival"): it does not serve the subject (owner decision 43), or it neither buys (a
-    functional shop whose purse holds a coin and whose shelves do not turn away everything the subject can spare) nor pays a wage (``shift_payable``). The verdict judges the BUILDING, the subject's kind and whether the shelves can take any of what it can spare; a body with nothing to spare is never refused
-    for it: one that has just sold everything must not mark the shop refused for the whole window (the gatherer's sale loop). A building that is neither (an inn for a meal, a bed) is never refused here: its own admission rules run at its own arrival action."""
-    from src.engine.shop_sale import shelves_take_nothing  # noqa: PLC0415
-    from src.engine.work_shift import shift_payable  # noqa: PLC0415
-    if not serves(state, subject, building):
-        return True
-    can_buy = building.kind == "shop" and building.functional and int(building.inventory.gold) > 0 and not shelves_take_nothing(subject, building)
-    can_work = offers_work(building) and shift_payable(state, building)
-    return not (can_buy or can_work)   # a hiring shop is judged on BOTH ways: it refuses only when it would neither buy nor pay a wage
-
-
 def _errand_building(state: Any, subject: Any, project_kind: str) -> Optional[Any]:
     """The building the subject's current ``project_kind`` project is walking to, when the subject has ARRIVED at it (the one arrival predicate, ``has_arrived``, that ``tactical_objective`` uses to dispatch
     the arrival action), else None. The objective's target is read as the resolver reads it: a resource node id wins over a building id. A lodged body is at no door."""
@@ -719,29 +705,42 @@ def _errand_building(state: Any, subject: Any, project_kind: str) -> Optional[An
     return building if building is not None and has_arrived(subject.navigation.position, building.position) else None
 
 
-def _earn_door(state: Any, subject: Any) -> Optional[Any]:
-    """The shop or employer the subject's HUNGER project has arrived at, else None. A subject that keeps no coin earns nothing at a door and is never judged."""
-    if not keeps_coin(subject):
-        return None
-    building = _errand_building(state, subject, "hunger")
-    return building if building is not None and (building.kind == "shop" or offers_work(building)) else None
+def _arrived_door(state: Any, subject: Any) -> Tuple[Optional[Any], str]:
+    """(the building the subject has arrived at on its errand, the need it came with), or (None, "")."""
+    hall = _errand_building(state, subject, "guild_join")
+    if hall is not None and is_guild_hall(state, hall):
+        return hall, "guild_join"
+    for need in ("hunger", "fatigue", "recover"):
+        building = _errand_building(state, subject, need)
+        if building is not None:
+            return building, need
+    return None, ""
 
 
 def arrival_refusals(state: Any, subject: Any) -> Dict[Tuple[str, RefusalPurpose], Optional[int]]:
-    """The verdict of the ONE building the subject has arrived at on its errand: ``(place_id, purpose) -> tick`` when the door refused it, ``-> None`` when it did not (this clears an older refusal). TRADE_OR_WORK is judged
-    on the earn errand (``_earn_door``), BED on a fatigue or recover project's arrival (``no_bed_for``, the arrival's own predicate), MEMBERSHIP on a guild_join project's arrival at a guild hall (``serves``, the door's own
-    predicate). A subject only passing a building, and one whose project is not walking to it, get no verdict.
-    Read-only, no RNG, indexed lookups."""
-    hall = _errand_building(state, subject, "guild_join")
-    if hall is not None and is_guild_hall(state, hall):
-        return {(f"building:{hall.id}", RefusalPurpose.MEMBERSHIP): None if serves(state, subject, hall) else int(state.tick)}
-    shop = _earn_door(state, subject)
-    if shop is not None:
-        return {(f"building:{shop.id}", RefusalPurpose.TRADE_OR_WORK): int(state.tick) if _refused_at_the_door(state, subject, shop) else None}
-    inn = _errand_building(state, subject, "fatigue") or _errand_building(state, subject, "recover")
-    if inn is None:
+    """The verdicts of the ONE building the subject has arrived at on its errand, one per service its need asks (``door_answer.visit_answers``, the arrival's own answers): ``(place_id, purpose) -> tick`` when the place refused it,
+    cannot do it now or is full, ``-> None`` when it would do it (this clears an older refusal). The body's own matter, a service not offered here and a wait write nothing. A subject only passing a building, and one whose project
+    is not walking to it, get no verdict. Read-only, no RNG, indexed lookups."""
+    from src.engine.door_answer import DoorAnswer, visit_answers  # noqa: PLC0415  # lazy: door_answer reads work_shift, which reads this module
+    building, need = _arrived_door(state, subject)
+    if building is None:
         return {}
-    return {(f"building:{inn.id}", RefusalPurpose.BED): int(state.tick) if no_bed_for(state, subject, inn) else None}
+    said_no = (DoorAnswer.REFUSED, DoorAnswer.CANNOT_NOW, DoorAnswer.FULL)
+    return {(f"building:{building.id}", purpose): None if answer is DoorAnswer.YES else int(state.tick)
+            for purpose, answer in visit_answers(state, subject, building, need) if answer is DoorAnswer.YES or answer in said_no}
+
+
+def crowd_refusals(state: Any, subject: Any) -> Dict[Tuple[str, RefusalPurpose], Optional[int]]:
+    """What a body that leaves a crowded place for another holds against the place it leaves (``wait_or_go.leaves_crowd``): ``(place_id, purpose) -> tick`` for every service its project could choose that place
+    for, so the ordinary choice passes it over for ``place_recheck_ticks``. Empty while the body waits. Read-only, no RNG."""
+    from src.engine.wait_or_go import leaves_crowd  # noqa: PLC0415  # lazy: wait_or_go reads this module
+    strategic = subject.strategic
+    project = strategic.projects.get(strategic.current_project_id or "")
+    if project is None or not subject.navigation.giveup_records:
+        return {}
+    services = leaves_crowd(state, subject, project)
+    building = next(o.target for o in project.objectives if o.id == project.active_objective_id) if services else None
+    return {(f"building:{building}", purpose): int(state.tick) for purpose in services}
 
 
 def _same_door_inside_window(held: Optional[int], verdict: Optional[int], window: int) -> bool:
@@ -766,8 +765,8 @@ def with_refusals(spatial: SpatialMemory, verdicts: Dict[Tuple[str, RefusalPurpo
 
 def refused_for(place: KnownPlace, purpose: RefusalPurpose, tick: int, settings: PerceptionSettings) -> bool:
     """True when the place was refused for ``purpose`` within ``place_recheck_ticks`` of ``tick`` (an older refusal is tried again; one dated after ``tick``, a hand-built or loaded state, locks nothing)."""
-    refused = place.refusal_tick(purpose)
-    return refused is not None and 0 <= tick - refused < settings.place_recheck_ticks
+    joint = (RefusalPurpose.TRADE_OR_WORK,) if purpose in (RefusalPurpose.SELL, RefusalPurpose.WORK) else ()   # an older save's one refusal of both
+    return any(refused is not None and 0 <= tick - refused < settings.place_recheck_ticks for refused in map(place.refusal_tick, (purpose, *joint)))
 
 
 def _nearest_known_building(state: Any, subject: Any, purpose: Optional[RefusalPurpose], sign_test: Callable[[PlaceSign], bool], reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
@@ -786,13 +785,13 @@ def known_building_of_kind(state: Any, subject: Any, kind: str, purpose: Optiona
 
 
 def known_work_place(state: Any, subject: Any, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
-    """The nearest building the subject knows that showed it offers a shift (M1 item 4 S2b-i, KNOW-05): by the sign only, never the purse. None when it knows none, or each was refused within the recheck window or fails ``reachable``."""
-    return _nearest_known_building(state, subject, RefusalPurpose.TRADE_OR_WORK, lambda sign: sign.work_offered, reachable)
+    """The nearest building the subject knows that showed it offers a shift (M1 item 4 S2b-i, KNOW-05) under a holder that would hire it, as last seen: by the sign only, never the purse. None when it knows none, or each was refused within the recheck window or fails ``reachable``."""
+    return _nearest_known_building(state, subject, RefusalPurpose.WORK, lambda sign: sign.work_offered and sign_serves(subject, sign), reachable)
 
 
 def known_sale_place(state: Any, subject: Any, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
-    """The nearest building the subject knows that showed it serves SELL, a shop that buys (S2b-i). By the sign only; whether it would buy THIS subject's goods is read at the door. ``reachable`` as for ``known_work_place``."""
-    return _nearest_known_building(state, subject, RefusalPurpose.TRADE_OR_WORK, lambda sign: "SELL" in sign.serves, reachable)
+    """The nearest building the subject knows that showed it serves SELL, a shop that buys (S2b-i), under a holder that would serve it, as last seen. By the sign only; whether it would buy THIS subject's goods is read at the door. ``reachable`` as for ``known_work_place``."""
+    return _nearest_known_building(state, subject, RefusalPurpose.SELL, lambda sign: "SELL" in sign.serves and sign_serves(subject, sign), reachable)
 
 
 def known_nodes_view(state: Any, subject: Any) -> Dict[int, Any]:
@@ -855,7 +854,7 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     gone = gone_places(state, e, settings, due)
     base = read_through_cognition(e.cognition, existing)
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
-    new_spatial = with_refusals(new_spatial, arrival_refusals(state, e), settings)   # S2b-i: the door's verdict on a hiring or buying place the subject stands at (sets or clears its refusal)
+    new_spatial = with_refusals(new_spatial, {**arrival_refusals(state, e), **crowd_refusals(state, e)}, settings)   # the door's verdict where the subject stands, and a crowded place it leaves
     # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, for a body that walks cells its position, and on a hunger project its arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
     sight, area_sight = _search_sight(state, e, new_spatial, settings, due)

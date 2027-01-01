@@ -173,6 +173,8 @@ ALLOWLIST = {
     ('src/observability/review_record_rows.py', 'static_world', 'buildings'): 'OBSERVER',
     ('src/observability/review_record_rows.py', 'static_world', 'resource_nodes'): 'OBSERVER',
     ('src/observability/run_ledger.py', 'RunLedger._count_meat', 'corpses'): 'OBSERVER',
+    ('src/observability/extraction/strategy.py', '_visited_building', 'buildings'): 'OBSERVER',  # the event visit_ended_unserved names the building; no subject reads it
+    ('src/observability/extraction/strategy.py', '_visited_building', 'resource_nodes'): 'OBSERVER',
     ('src/observability/tick_facts.py', 'items_that_left', 'corpses'): 'OBSERVER',
     ('src/ai/goals/food_observation.py', '_objective_corpse', 'corpses'): 'OBSERVER',
     ('src/ai/goals/food_observation.py', 'hunger_corpse_target', 'corpses'): 'OBSERVER',

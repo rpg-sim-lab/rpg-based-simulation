@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P2
 audience: agent
 ticket_id: TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP
-phase: open
+phase: done
 date: 2026-12-26
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A refused purchase is remembered against that shop
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -75,9 +75,14 @@ Use the existing refusal memory; add the buy refusal as a writer and the buy-sho
 Revert the PR.
 
 ## Implementation Notes
+Solved on main by #1467 (2ce92d372, TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR), which gave bodies their first errand to buy. No separate memory was needed: a refused buy ends the gear errand with its typed reason, and the errand's own record rests that shop, so the next errand goes to another one. That record bars neither selling nor working there; since TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE those have refusals of their own (divergence 2.355).
+Different from the scope: `service_refusals` is not the store, and no reason list in data is needed, because every refusal of the buy ends the errand.
 
 ## Test Summary
+`tests/mechanic_scenarios/test_a_body_buys_better_gear.py`, real kernel, two kinds: 9 passed on the branch of TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE, merged with main 14ed16c06. `test_refused_at_the_nearer_of_two_shops_it_buys_at_the_farther` is the criterion; `test_a_body_with_the_coin_buys_one_piece_and_wears_it_and_one_that_knows_no_shop_stays` is the unrefused control.
 
 ## Files Changed
+None for this ticket: no code was needed.
 
 ## Completion Summary
+A body refused at one shop buys at another. Closed as solved by #1467 after running its scene again.
