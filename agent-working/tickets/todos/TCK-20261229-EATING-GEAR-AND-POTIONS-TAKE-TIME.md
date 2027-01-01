@@ -39,7 +39,7 @@ A body eats, changes gear or drinks at once today. Each becomes a row of the com
 1. The sorts consume and wear; an item's row names the action that uses it.
 2. Eating and changing gear no longer need or empty the bar.
 3. Hunger never wakes a body from its meal.
-4. A place to stand while eating, so that nobody blocks the inn's door.
+4. A body eats at the inn's door for the length of its meal and leaves (rpg-designer, 2027-01-01). The potion's row comes with TCK-20261228-A-HEALING-POTION-HEALS-NOBODY.
 
 ## Out of Scope
 Trade, work, sleep.
@@ -49,7 +49,7 @@ Trade, work, sleep.
 - Every length, price, limit and attribute is a value of the action's row; changing the row alone changes the game, and a wrong value stops the load.
 - The PR body has the Watch / Wrong if line, the SimQ coverage line and the design-fit line.
 - A very hungry body finishes its meal; a stopped meal leaves the food in the bag.
-- A body that eats at an inn does not hold the door tile.
+- All four door tiles of an inn are held for less than 10% of the day in the daily report.
 
 ## Related Tickets
 - TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC
