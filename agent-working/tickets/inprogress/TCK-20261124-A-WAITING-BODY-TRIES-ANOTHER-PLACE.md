@@ -96,6 +96,32 @@ Real kernel, 3000 ticks each of crowded_frontier 43 and 45 and urban_political 4
 - The project kinds are hunger and fatigue at an inn; one was the guild at the town hall.
 - Limit: three worlds, one seed each, humans only. The scenes show a second kind.
 
+**Run 5 (step 4 built: 4a, 4b, 4c and the scenes).**
+
+Decided, where the build differs from the plan's text:
+- The project end is `ai/goals/crowd_route.crowded_out_update`, not in `blocker_lifecycle`: `systems` may not import `engine` directly.
+- `consume_giveup_records` takes `state` as a new optional last argument; with none it ends no crowded project.
+- `carries_food` moved to `engine/appraisal`, so `wait_or_go` and the opening steps read one test.
+- Another inn is chosen with `known_building_of_kind`, and the crowded place is matched from memory and the step's own target position, so `wait_or_go` looks up no live building.
+- `waiting_since` takes the way-round settings (the quiet gap).
+
+Scenes: with `leaves_crowd` switched off, the two near-shop scenes (human, orc) failed, the body still at the shop on tick 301; the four control scenes passed, as controls do. The far-shop control takes the crowd out of the world on tick 70, as frozen bodies do not walk away when their state ends.
+
+Changed old tests, each for step 4's rule:
+- `test_project_end_record.py`: `CROWDED_OUT` in the closed list.
+- `test_project_end_sites.py`: `ai/goals/crowd_route.py` ends a project.
+- `test_navigation_experience_settings.py` and `test_navigation_experience_step.py`: the new value `usual_wait_ticks`.
+- `test_mechanism_registry_completeness_check.py`: unbound files 299 to 301 (`wait_or_go.py`, `crowd_route.py`; rpg-planner binds).
+
+Moved pins: none seen in the files run; the wide runs were not made. A second OCCUPIED filing now keeps the older `observed_tick`, which is hashed.
+
+Open:
+- `test_true_map_place_lookups_have_an_allowlist.py` fails on `observability/extraction/strategy._visited_building` (`buildings`, `resource_nodes`), from commit 75b341f6e of this branch. Not changed.
+- No test for "both places full: one try each, then it stays".
+- `docs/simulation_quality/event_type_coverage.md` still says the event is for `refused` or `way_closed` only.
+
+Left: docs, divergence 2.358, parity and closing.
+
 ## Test Summary
 
 ## Files Changed
