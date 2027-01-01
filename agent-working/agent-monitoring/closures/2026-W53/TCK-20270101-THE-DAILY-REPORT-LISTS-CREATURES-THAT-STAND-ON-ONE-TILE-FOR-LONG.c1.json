@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e05455a2b79844e90760348c1bcf64129756b183",
+  "close_ts": "2027-01-01T10:31:50Z",
+  "closure_id": "TCK-20270101-THE-DAILY-REPORT-LISTS-CREATURES-THAT-STAND-ON-ONE-TILE-FOR-LONG#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270101-THE-DAILY-REPORT-LISTS-CREATURES-THAT-STAND-ON-ONE-TILE-FOR-LONG",
+    "claude-TCK-20270101-THE-DAILY-REPORT-LISTS-CREATURES-THAT-STAND-ON-ONE-TILE-FOR-LONG-1798799507416"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ade367f0-6584-4667-b145-613483bb3382": "testing-planner"
+  },
+  "session_ids": [
+    "ade367f0-6584-4667-b145-613483bb3382"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270101-THE-DAILY-REPORT-LISTS-CREATURES-THAT-STAND-ON-ONE-TILE-FOR-LONG",
+  "tier": "standard",
+  "writer": "hand"
+}
