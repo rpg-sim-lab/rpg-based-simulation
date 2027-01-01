@@ -69,7 +69,7 @@ def _pair(kind: str) -> AuthoritativeState:
                            properties={"faction_id": faction, "archetype_id": archetype})
         if _profile(kind).mate_gate == "bond":
             body = with_social(body, cards=[CreatureCard(subject_id=other_id, feeling=1.0)])
-        lifecycle = dataclasses.replace(body.lifecycle, age_ticks=_adult_ticks(kind),birth_gift=GIFTS[body_id])
+        lifecycle = dataclasses.replace(body.lifecycle, age_ticks=_adult_ticks(kind), birth_gift=GIFTS[body_id])
         bodies.append(dataclasses.replace(body, lifecycle=lifecycle))
     return make_state(entities=bodies, tick=_conception_tick(kind) - 1, seed=SEED, world_time=1200, next_entity_id=FIRST_YOUNG)
 
@@ -99,7 +99,7 @@ def test_a_staged_pair_conceives_carries_and_bears_young_that_take_after_it_and_
         assert mother.lifecycle.pregnancy is None and not _young(state)
         assert abs(mate.navigation.position[0] - mother.navigation.position[0]) <= profile.mate_radius_tiles
         assert passes_mate_gate(mother, mate, profile)
-        assert _adult_ticks(kind) > ticks,"a child of the control must stay a child for the whole run"
+        assert _adult_ticks(kind) > ticks, "a child of the control must stay a child for the whole run"
         assert mate.identity.life_stage == (LifeStage.ADULT if arm == "treatment" else LifeStage.CHILD)
         return True
 
