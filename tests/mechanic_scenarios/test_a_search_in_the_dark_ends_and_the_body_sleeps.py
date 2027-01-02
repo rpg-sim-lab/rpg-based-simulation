@@ -79,7 +79,7 @@ def test_a_search_that_cannot_see_ends_and_the_body_sleeps_and_eats_in_the_morni
     trace = _run(state, 2600)
     assert _ate(trace), f"it never ate: {trace[-1]}"
     # A meat eater at the starving line searches on in the dark by any one food it can make out; below the line it waits for the day.
-    assert not is_night(trace[-1][0]) or any(r[3] >= perception_settings().search_night_hunger_line for r in trace), f"it ate in the night before it was starving: {trace[-1]}"
+    assert not is_night(trace[-1][0]) or trace[-2][3] >= perception_settings().search_night_hunger_line, f"it ate in the night before it was starving: {trace[-2:]}"
     assert _longest_stand(trace) <= 100, f"it stood {_longest_stand(trace)} ticks"
     night = [r for r in trace if is_night(r[0])]
     rested = [r for r in night if r[2]]

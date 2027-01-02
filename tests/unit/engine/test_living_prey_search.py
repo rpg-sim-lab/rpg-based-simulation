@@ -77,6 +77,12 @@ def test_game_opens_a_search_by_day_for_a_meat_eater_that_can_search_for_nothing
     assert _probes("wolf", FED, DAY_WORLD_TIME) == (PROBE_NONE_SEARCHABLE, PROBE_OK)
 
 
+def test_a_body_that_can_search_only_for_game_is_in_the_dark_at_night_below_the_line(monkeypatch):
+    _only_game(monkeypatch)
+
+    assert _probes("wolf", FED, NIGHT_WORLD_TIME) == (PROBE_NONE_SEARCHABLE, PROBE_TOO_DARK)
+
+
 def test_game_is_nothing_to_a_plant_eater(monkeypatch):
     _only_game(monkeypatch)
 

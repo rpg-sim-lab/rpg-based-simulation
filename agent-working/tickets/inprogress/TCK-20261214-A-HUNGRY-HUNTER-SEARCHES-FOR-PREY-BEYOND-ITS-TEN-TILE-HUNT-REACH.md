@@ -153,6 +153,23 @@ Left to do: plan section 5; the wide test check; docs (ch02 and ch04 hunt switch
 
 Moved pins: none seen. Changed old tests: none for the correction.
 
+### Run 5: review findings F1 to F3 (plan section 6)
+
+Decided:
+- F1: the sighting is read and dropped by one test, `hungry_enough_to_hunt` (`src/engine/huntable_prey.py`), used by the search step, the writer's forgetting and `huntable_prey`.
+- F2: a sighting is dropped from within `search_mark_tiles` of it (`manhattan_tile_distance`), on a perception tick.
+- F3: `_night_probe` with nothing to look for in the dark answers `PROBE_TOO_DARK`; the caller has already found something to search for by day.
+
+Tried and failed: a second herd layout for the wolf scene (three eaters spread around the wolf) passed without the change, so only the line herd is kept.
+
+Left to do: docs are rpg-planner's. Time per tick is still not measured (no measurement form).
+
+Moved pins: none seen. Changed old tests, each with plan section 6:
+- `test_prey_sighting_places.py`: "stands at it" is now "has come within `search_mark_tiles`".
+- `test_a_search_in_the_dark_ends_and_the_body_sleeps.py`: the night-meal assertion reads the hunger just before the meal, not any time in the run (it passes before and after the change).
+
+Test results: `tests/unit/ai`, `strategic`, `engine`, `content` and 16 hunt, hungry, search and carcass scenarios: 6790 passed, 3 skipped, 1 xpassed. mypy: no new errors. Import contracts: 18 kept. Code health: 0 new, 0 worse.
+
 ## Test Summary
 
 - `tests/unit/engine`: 4035 passed, 3 skipped.

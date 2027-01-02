@@ -32,7 +32,7 @@ from src.core.strategic import SEARCH_TARGET_ID, GoalKind, same_kind
 from src.engine import work_shift
 from src.engine.appraisal import carries_food
 from src.engine.decision.strike_candidates import chosen_target
-from src.engine.huntable_prey import huntable_prey
+from src.engine.huntable_prey import hungry_enough_to_hunt, huntable_prey
 from src.engine.known_places import (
     CLASS_BUILDING,
     CLASS_CARCASS,
@@ -303,9 +303,9 @@ def food_search_probe(entity: EntityState, state: AuthoritativeState) -> str:
 
 
 def _remembered_game(entity: EntityState) -> Optional[Tuple[float, float]]:
-    """Where the body last saw game, while that is inside its range and it has not searched that cell since (a mark older than the sighting does not count), or None."""
+    """Where the body last saw game, while it is hungry enough to hunt, that is inside its range and it has not searched that cell since (a mark older than the sighting does not count), or None."""
     place = known_place(entity, PREY_SIGHTING_ID)
-    if place is None or not LeashService.way_in_range(entity, place.position):
+    if place is None or not hungry_enough_to_hunt(entity) or not LeashService.way_in_range(entity, place.position):
         return None
     searched = entity.cognition.memory.spatial.swept_cells.get(cell_of(place.position, perception_settings().search_cell_tiles))
     if searched is not None and searched > place.last_seen_tick:

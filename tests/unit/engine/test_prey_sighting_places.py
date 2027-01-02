@@ -12,7 +12,7 @@ from src.content.curiosity_settings import curiosity_settings
 from src.content.perception_settings import perception_settings
 from src.content.settings_schema import ERRAND_PLACE_CLASSES
 from src.core.cognition import CLASS_SIGHTING, PREY_SIGHTING_ID, KnownPlace, PlaceSign, known_place
-from src.core.state import AuthoritativeState, EntityState, RegionState
+from src.core.state import AuthoritativeState, EntityState, RegionState, TaskComponent
 from src.core.updates import StateUpdate
 from src.engine.ground_walk import least_known_order
 from src.engine.huntable_prey import huntable_prey
@@ -81,10 +81,20 @@ def test_a_sighting_is_kept_for_the_days_of_data_and_no_longer():
     assert _after(_world(_wolf(held=_held(far, TICK - limit - 1)))) is None
 
 
-def test_a_body_that_stands_at_the_sighting_and_finds_no_game_drops_it():
+def test_a_body_that_has_come_to_the_sighting_and_finds_no_game_drops_it():
+    near = SETTINGS.search_mark_tiles
     assert _after(_world(_wolf(held=_held(AT)))) is None
-    assert _after(_world(_wolf(held=_held((AT[0] + 3.0, AT[1]))))) is not None, "not there yet"
+    assert _after(_world(_wolf(held=_held((AT[0] + near, AT[1]))))) is None
+    assert _after(_world(_wolf(held=_held((AT[0] + near + 1.0, AT[1]))))) is not None, "not there yet"
     assert _after(_world(_wolf(held=_held(AT)), tick=TICK + 1)) is not None, "a tick on which it did not look says nothing"
+
+
+def test_a_sighting_on_a_tile_a_resting_body_holds_is_dropped_from_beside_it():
+    beside = (AT[0] + 1.0, AT[1])
+    resting = _body(3, beside, "wolf", "wild_beast_pack", "hungry_wolf", hp=300)
+    resting = replace(resting, task=TaskComponent(payload={"action": "REST"}))
+
+    assert _after(_world(_wolf(held=_held(beside)), resting)) is None
 
 
 def test_a_sighting_is_dropped_when_the_game_there_is_now_judged_too_strong():
@@ -98,6 +108,12 @@ def test_a_sighting_is_dropped_when_the_game_there_is_now_judged_too_strong():
 
 def test_a_fed_body_that_stands_at_a_sighting_keeps_it():
     assert _after(_world(_wolf(hunger=0.0, held=_held(AT)))) == _held(AT), "it is not looking for game"
+
+
+def test_a_search_of_a_body_not_hungry_enough_to_hunt_passes_the_sighting_by():
+    game = (AT[0] + 13.0, AT[1])
+
+    assert _search_target(_wolf(hunger=30.0, held=_held(game))) != game
 
 
 # --- the readers -----------------------------------------------------------------------------------------------------------------------

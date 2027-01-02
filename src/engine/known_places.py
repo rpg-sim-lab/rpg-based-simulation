@@ -50,7 +50,6 @@ from src.core.species import species_of
 from src.core.state import PlaceKind
 from src.core.updates import EntityUpdate
 from src.engine.appraisal import (
-    HUNT_HUNGER,
     can_eat_item,
     can_use_inn_meal,
     first_meal,
@@ -60,7 +59,7 @@ from src.engine.appraisal import (
 from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.carcass import CORPSE_ID_BASE, body_meat
-from src.engine.huntable_prey import huntable_prey
+from src.engine.huntable_prey import hungry_enough_to_hunt, huntable_prey
 from src.engine.news import heard_place
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.perception_signals import body_presence_signals
@@ -76,6 +75,7 @@ from src.engine.search_cells import (
 )
 from src.engine.serves import controlling_faction, keeps_coin, sign_serves
 from src.engine.spatial_query import SpatialQueryService
+from src.engine.tile_distance import manhattan_tile_distance
 from src.strategy.errand import walking_errand
 
 logger = logging.getLogger(__name__)
@@ -269,7 +269,7 @@ def _night_probe(subject: Any, settings: PerceptionSettings, searchable: Tuple[s
     hungry = float(subject.biological.hunger) >= settings.search_night_hunger_line
     foods = (*searchable, SEARCH_PREY) if game and hungry else searchable
     if not foods:
-        return PROBE_NONE_SEARCHABLE
+        return PROBE_TOO_DARK   # the caller has found something to search for by day: only living game, which this body does not search for in the dark yet
     if all(_class_perceived(subject, settings, cls, True) for cls in foods):
         return PROBE_OK
     enough = any if game else all
@@ -892,8 +892,8 @@ def _walk_sight(state: Any, e: Any, settings: PerceptionSettings) -> Optional[st
 
 def _prey_sighting(state: Any, e: Any, settings: PerceptionSettings, tick: int, due: bool) -> Tuple[Optional[KnownPlace], Tuple[str, ...]]:
     """``(written, gone)`` for the one place where the body last saw game. On a perception tick it is written where the nearest prey it would hunt stands now. A sighting not written this
-    tick is gone once it is older than ``prey_sighting_ticks``, or once a body hungry enough to hunt stands at it and perceives none there or elsewhere that it would hunt (none at all, or only
-    prey it now judges too strong). A fed body is not looking for game, so its standing there says nothing. Read-only, no RNG."""
+    tick is gone once it is older than ``prey_sighting_ticks``, or once a body hungry enough to hunt has come within ``search_mark_tiles`` of it (so a tile it cannot stand on holds nothing) and
+    perceives nothing it would hunt (none at all, or only prey it now judges too strong). A body below that line is not looking for game, so its being there says nothing. Read-only, no RNG."""
     prey = huntable_prey(e, state) if due else ()
     if prey:
         position = prey[0].navigation.position
@@ -901,8 +901,8 @@ def _prey_sighting(state: Any, e: Any, settings: PerceptionSettings, tick: int, 
     held = known_place(e, PREY_SIGHTING_ID)
     if held is None:
         return None, ()
-    stands = (int(e.navigation.position[0]), int(e.navigation.position[1])) == (int(held.position[0]), int(held.position[1]))
-    if tick - held.last_seen_tick > settings.prey_sighting_ticks or (due and stands and e.biological.hunger >= HUNT_HUNGER):
+    there = manhattan_tile_distance(e.navigation.position, held.position) <= settings.search_mark_tiles
+    if tick - held.last_seen_tick > settings.prey_sighting_ticks or (due and there and hungry_enough_to_hunt(e)):
         return None, (PREY_SIGHTING_ID,)
     return None, ()
 

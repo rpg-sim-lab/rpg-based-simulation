@@ -17,7 +17,7 @@ from src.core.fight import FightOpponent, FightRecord
 from src.core.models.inventory import ItemStack
 from src.core.models.world_records import CorpseState
 from src.core.state import AuthoritativeState, EntityState, RegionState
-from src.core.strategic import ObjectiveStatus
+from src.core.strategic import SEARCH_TARGET_ID, ObjectiveStatus
 from src.engine.hostility import attack_allowed, has_reason_to_fight_wild
 from src.engine.huntable_prey import huntable_prey
 from src.engine.power_judgement import judge_power
@@ -298,3 +298,27 @@ def test_the_equal_a_starving_wolf_goes_after_may_strike_back_and_has_a_reason_t
 
 def test_a_starving_person_does_not_hunt_a_person():
     assert _blows_on_the_other(*_equals(_hunting_person_of, _person_of, 95.0)) is None
+
+
+def _standing_while_searching(trace) -> int:
+    """The most ticks in a row the hunter stood on one tile while its current step was a search."""
+    longest = run = 0
+    for before, row in zip(trace, trace[1:]):
+        run = run + 1 if row[0] and row[1] == before[1] else 0
+        longest = max(longest, run)
+    return longest
+
+
+def test_a_wolf_partly_fed_by_its_kill_searches_on_and_does_not_stand_where_it_saw_game():
+    game = (_body(2 + i, (AT[0] + east, AT[1]), "small_plant_eater", "wild_fauna", "wild_small_plant_eater", hp=20, atk=1) for i, east in enumerate((6.0, 9.0, 12.0)))
+
+    def searching_at(s: AuthoritativeState):
+        hunter = s.entities[HUNTER]
+        project = hunter.strategic.projects.get(hunter.strategic.current_project_id or "")
+        objective = None if project is None else next((o for o in project.objectives if o.id == project.active_objective_id), None)
+        return objective is not None and objective.target == SEARCH_TARGET_ID, hunter.navigation.position, hunter.biological.hunger
+
+    run = run_scenario(_world(_wolf(), *game), ticks=900, observe=searching_at, trace=searching_at)
+
+    assert any(searching and 20.0 <= hunger < 40.0 for searching, _, hunger in run.trace), "it searched again partly fed"
+    assert _standing_while_searching(run.trace) <= 40, _standing_while_searching(run.trace)
