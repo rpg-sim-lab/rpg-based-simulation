@@ -61,10 +61,22 @@ Found by rpg-implementer on 2026-11-09 while naming the meal writers for TCK-202
 
 ## Implementation Notes
 - 2026-11-19 SEQUENCING RULING (rpg-planner): the inn-meal last_meal_tick stamp is OUT of #781 (TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1). The field is in the state digest, and #781's W read must attribute the world change to D73 alone. TCK-20261109-AN-INN-MEAL-DOES-NOT-STAMP-LAST-MEAL-TICK lands AFTER #781, on #781's rewritten inn writer, and both cite TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL. Note: #781 removes the eat_update free meal, one of the three writers that stamp today.
-Not started.
+
+2027-01-02, built with TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME. Not closed.
+
+Reader survey: no game rule read `biological.last_meal_tick`. The measuring tools only copied it; the starvation record keeps its
+own observed tick. Choice: the field is retired. Old checkpoints load and drop it (the removed-field rule of the checkpoint
+schema). The proof digest is v14.
 
 ## Test Summary
+`test_v13_is_v14_with_the_last_meal_tick` (the digest change is only this field). The removed-field rule is covered by the generic
+tests of the checkpoint schema; no test loads an old checkpoint with this field by name.
 
 ## Files Changed
+See TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME.
 
 ## Completion Summary
+Per acceptance criterion:
+1. Reader survey written down: **met**.
+2. Choice made and recorded, with the checkpoint rule: **met** (retired).
+3. Hash movement measured in a behaviour batch: **not met**, not measured.

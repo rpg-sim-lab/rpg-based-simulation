@@ -90,9 +90,26 @@ Name the cause first. Then gate the paid meal on the eating start line and end t
 Revert the fix commit. The behaviour goes back to buying meals without a hunger gate.
 
 ## Implementation Notes
+Built with TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME (divergence 2.381). Not closed.
+
+Cause: the meal did not end the visit. The hunger project stayed, and the arrival step ends it as fed only below the need floor of
+20, so the body was served again in the same visit. The inn meal now completes the current hunger project at that inn.
+
+The start lines 50, 60 and 80 only set urgency or queue order and start no meal; nothing was moved.
 
 ## Test Summary
+`test_a_meal_takes_time`: `test_a_visit_to_an_inn_is_one_meal` and
+`test_a_body_still_hungry_after_its_visit_chooses_again_and_eats_a_second_meal`.
 
 ## Files Changed
+See TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME.
 
 ## Completion Summary
+Per acceptance criterion:
+1. Cause named with the code path: **met** (above).
+2. At most one meal per crossing of the eating start line: **not met as written**. It holds as one meal per visit (per hunger
+   project). In the scene a guard at hunger 83 bought a meal, its visit ended, and about 20 ticks later it chose hunger again at
+   about 24 (above the floor of 20) and bought a second one, wasting about 36 relief. The designer's ruling of 2027-01-02 allows
+   this: after each meal the body asks again whether it is hungry enough to begin; no number moves and no rule is made for inns.
+3. Start-line question answered: **met**; no value moved.
+4. Per-day hunger rows before merge: **not done**.

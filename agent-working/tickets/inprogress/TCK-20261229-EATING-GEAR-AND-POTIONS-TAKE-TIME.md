@@ -87,8 +87,8 @@ Rows and two sorts on the record that exists.
 Revert the PR.
 
 ## Implementation Notes
-Steps B1, B2 and B4 of delivery B are built. B3 (all three meals take the 20 ticks of the `eat` row) is built but **not
-finished**: one scene waits on a ruling (see Test Summary). B5 is not built (its divergence 2.381 is written).
+Steps B1 to B5 of delivery B are built. All three meals take the 20 ticks of the `eat` row; B5 added the proof scenes and the
+documents and changed no behaviour.
 
 - **B4:** `last_meal_tick` is gone from the state, the update, the builder and the two measuring tools that copied it; an old
   checkpoint loads and drops it. Proof digest `flat-sha256-v14`; new pins `FIXTURE_DIGEST_V14` and `_V14_WOUNDED`.
@@ -109,43 +109,89 @@ finished**: one scene waits on a ruling (see Test Summary). B5 is not built (its
   walked back by its project before the brain's next turn, and never ate.
 
 ## Test Summary
-Expectations changed, because no meal begins while an enemy that can strike the body from where it stands acts against it (the rule of
-SURV-07 stays):
-- `test_low_hp_retreat_gate`: the cornered body beside a closing hostile waits, and eats once the hostile stands still.
-- `test_surv07_precedence_grid`: the two presence-skip rows "hostile closing, no way out" (pressing and calm) wait, then eat;
-  `starving_equal_closer` keeps its two bids with the enemy closing from outside its own reach, and there the body still eats.
+Queued run on commit c5b7414fe8 (the touched scene files, `tests/unit/world`, `content`, `systems`, `tools`, `tests/architecture`,
+`tests/static`, `tests/simulation_quality`): 5393 passed, 67 skipped, 1 xfailed, mypy clean on the one file asked. The other unit
+and integration folders were not run again on that commit; no file under `src/` changed in B5. Code-health check: nothing new or
+worse. Import contracts: 18 kept, 0 broken. Known red, left: `test_bravery_quartile_combat_rate_2x` (0.2621 against 0.2001), which
+fails without the branch too.
 
-B3, changed because a meal is an action of the `eat` row (no test dropped):
-- `test_held_eat_failure_ends_task`: the action step refuses or ends the meal; the routing phase has no EAT rule left.
-- `test_free_meal_removed`, `test_biological_needs`: the meal is asked of the action step (`tests/helpers/meal.py`); a meal spends no
-  readiness; the inn meal stamps `last_meal_tick`.
-- `test_carcass_and_meat`, `test_loot_respects_the_food_taboos`, `test_service_admission`, `test_own_land`,
-  `test_no_meat_decay_record_for_a_readded_carcass`: ask `meals` (the router's meal functions are gone).
-- `test_act_table`, `test_action_step_shared_parts`, `test_true_map_place_lookups_have_an_allowlist`, `test_meals`: EAT is an act of
-  the table, the row has its stamina answer, moved lookups, the offer takes the tick.
+### Tests changed on purpose
+Every old test this delivery changed against main. None was dropped.
+
+**New length of a meal**
+- `test_a_broke_hungry_worker_earns_and_then_eats`: the window holds two meals.
+- `test_a_helper_walks_to_the_told_place`: the meal at the place takes its ticks.
+- `test_a_near_beast_that_did_nothing_starts_no_fight`: the meal lasts into the watched window.
+- `test_hunting_kill_to_meat`: the window ended before the second meal.
 - `test_lodging_leave_and_indexes`: the lodger's meal is waited for.
-- New: `test_meal_action`, scene file `test_a_meal_takes_time`.
+- `test_act_proposal_services_once_through_the_real_tick`: the meal is read on its last tick.
+- `test_a_carcass_eaten_on_its_decay_tick_leaves_on_time`: the meal is staged to end on the decay tick.
+- `test_the_heir_gets_what_the_dying_body_still_holds`: the meal is staged to end on the death tick.
 
-The later part of B3 changed more old tests; the list is in `plan_build_notes.md`.
+**Argument or name only**
+- Price and relief of an inn meal are read from `tests/meal_values`: `test_starving_subject_eats_past_a_hitter_left_behind_through_the_real_kernel`,
+  `test_starving_wounded_merchant_eats_through_the_real_kernel`, `test_a_broke_hungry_worker_that_earned_goes_to_the_meal_not_a_second_shift`,
+  `test_a_non_coin_body_is_never_sent_to_an_inn_it_is_refused_at`, `test_a_question_with_nobody_to_ask_takes_no_place`,
+  `test_hunger_satiation`, `test_a_hungry_body_with_coin_looks_for_an_inn`, `test_an_idle_body_leaves_the_door`,
+  `test_need_scorers`, `test_coin_settings`, `test_hiring_and_shop_places_are_known_places`, `test_held_panic_falls_through`,
+  `test_objective_pursuit_coverage`.
+- The corpse reach moved: `test_a_hungry_body_eats_food_in_reach`; `tuning_literal_allowlist` (renamed row, price rows removed,
+  one `not_tuning` row for the two ticks before a meal).
+- The meal functions are in `meals` and take no tick: `test_carcass_and_meat`, `test_loot_respects_the_food_taboos`,
+  `test_no_meat_decay_record_for_a_readded_carcass`, `test_own_land`, `test_admission_includes_keeps_coin`,
+  `test_building_services_serve_only_people`, `test_service_admission`.
+- Digest scheme v14: `test_canonical_digest_equals_reference`, `test_fight_record`, `test_hash_scheduler`,
+  `test_proof_digest_contract`, `test_proof_digest_populated_parity`, `test_benchmark_record`, `test_long_run_record`.
+- The removed last-meal field: `test_wolf_starve_kit`.
 
-Changed later (causes in `plan_build_notes.md`): `test_a_decaying_body_leaves_its_goods`, `test_hunting_kill_to_meat` (window),
-`test_a_body_that_backs_off_keeps_its_course`, `test_lodging_no_bed_and_arrival`, and for B4 `test_wolf_starve_kit`,
-`test_carcass_and_meat`, `test_meals`, `test_own_land`, `test_free_meal_removed`,
-`test_no_meat_decay_record_for_a_readded_carcass`, and the digest tests (scheme v14).
+**Stage moved**
+- `test_a_hungry_hunter_goes_after_the_prey_it_senses`: the prey stands at -26, so it does not strike during a 20-tick meal.
+- `test_a_walk_step_ends_a_held_sleep`: the sleep debt leaves room for a meal.
+- `test_a_held_action_is_interrupted_at_its_hold`: a real body.
+- `test_biological_needs` (engine and strategic), `test_free_meal_removed`, `test_service_refusal_blocker`,
+  `test_building_services_land_with_their_action`: the meal is asked of the action step (`tests/helpers/meal.py`).
+- `test_a_new_plan_stops_the_work`: a sale stands where a meal stood.
 
-Queued runs on commit 57dcb8da97: scenes, unit core, strategic, perf, observability, architecture, static
-"8 failed, 6264 passed, 3 skipped, 3 xfailed" with 2 mypy errors; unit engine and tools "13 failed, 6346 passed, 3 skipped".
-The mypy errors, the digest reds and the four reds of the reverted lodger mend are fixed after that commit; **the final head has
-had no full run**.
+**Expectation changed**
+- `test_low_hp_retreat_gate`, `test_surv07_precedence_grid`: no meal begins under blows; the body waits, then eats.
+- `test_a_body_that_backs_off_keeps_its_course`: the hungry arm begins a meal and has left; the peckish one begins none.
+- `test_a_decaying_body_leaves_its_goods`: meat on a decaying body never lies on the ground; hunger is read instead.
+- `test_a_hungry_sleeper_gets_up_to_eat`: an inn guest that gets up to eat pays the meal and then the bed again.
+- `test_held_eat_failure_ends_task`: the action step refuses or ends the meal; the routing phase has no EAT rule.
+- `test_act_table`: EAT is an act of the table and is not released by a report.
+- `test_action_step_shared_parts`: the `eat` row has its stamina answer.
+- `test_action_rows`: `consume` is a valid sort; the wrong values the load refuses changed.
+- `test_free_meal_removed`: a meal spends no readiness.
+- `test_hunger_wakes_a_sleeper`: no wake without room to finish the meal.
+- `test_lodging_no_bed_and_arrival`: the order of decisions and the number of meals are compared.
+- `test_true_map_place_lookups_have_an_allowlist`: moved lookups.
 
-Still red, on purpose:
-- `test_a_woken_lodger_with_gold_is_charged_only_when_it_lies_down_again[inn]`: needs a ruling (`plan_build_notes.md`, 11).
-- `test_every_tuning_literal_in_a_gating_package_has_an_allowlist_row`: `interruption._TICKS_TO_START` = 2 needs rpg-planner's
-  ruling (law, move or not_tuning) before a row is added.
-- `test_bravery_quartile_combat_rate_2x`: fails without the branch too.
+**Changed by the two riding tickets** (not this ticket): `test_review_record`, `test_the_review_record_through_the_real_kernel`,
+`test_daily_report_stand`.
+
+**New test files:** `test_meal_action`, `test_meals`, `test_a_meal_begins_off_the_door_and_not_under_blows`, the scene file
+`test_a_meal_takes_time`; for the riding tickets `test_the_record_shows_needs_and_the_running_action`, `test_daily_report_restarts`.
 
 ## Files Changed
-B3: `git diff c337447f08..HEAD`.
+`git diff --stat` of the branch against main.
 
 ## Completion Summary
-Not started.
+Built, not closed. Per acceptance criterion:
+1. Real kernel, two kinds, control, effect only after the last tick, a hard hit stops it: **met** (`test_a_meal_takes_time`: carcass
+   meal, hard hit from bag and carcass, inn paid on the last tick, closed inn).
+2. Values are rows, a changed row changes the game, a wrong value stops the load: **met**
+   (`test_the_length_and_the_price_of_an_inn_meal_follow_their_changed_rows`, `test_action_rows`, `test_meals`).
+3. PR body lines: the planner writes the PR. Watch: meals a day, starved, wages, sales, all four door tiles held. Wrong if: a body
+   begins and stops the same act three times in a row, a tick holds two meals of one body, or starvation rises.
+4. A very hungry body finishes; a stopped meal leaves the food: **met** (the hunger-95 scenes, bag and carcass).
+5. Never two meals in one tick, no second inn meal in the same visit: **met** (the visit scenes, `test_meal_action`).
+6. All four door tiles held less than 10% of the day: **not measured** (needs a batch run).
+
+Known limits:
+- An inn guest woken by hunger pays its meal and then a bed again.
+- The "under blows" check does not read a skill's longer range or a wall between.
+- Only the inn door is held for the meal.
+- An inn serves fewer guests per hour.
+- A meal asked for and not yet started is dropped by an ordinary new plan.
+- After a visit a body may choose hunger again at about 24 and buy a second meal (the ruled "ask again"; see
+  TCK-20261205-A-RAIDER-BUYS-A-SECOND-INN-MEAL-AT-HUNGER-24).
