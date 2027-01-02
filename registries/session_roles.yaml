@@ -524,7 +524,16 @@ roles:
     placement: {worktree: hud-designer, max_sessions: 1}
     handover: .claude/handover/hud-designer.md
     card_note: "Host ubuntu. Your part is the HUD; the live map is viewer-designer's."
-  - role: viewer-planner   # setup only until the owner opens the building; its implementer and worker rights come then
+  - role: viewer-implementer   # background workers only; the owner opened the building (rpg-private#2 8303924550)
+    identity: {domain: viewer, function: implementer, session_name: viewer-implementer,
+               legacy_session_name: null, seat_status: staffed}
+    responsibility:
+      accepts_dispatch_from: [user, viewer-planner]
+    capability: {may_write: ["**"]}
+    placement: {worktree: viewer, max_sessions: 2}  # slot 2 is for headless workers
+    handover: .claude/handover/viewer-implementer.md
+    card_note: "Host ubuntu, no twin."
+  - role: viewer-planner
     identity: {domain: viewer, function: planner, session_name: viewer-planner,
                legacy_session_name: null, seat_status: staffed}
     responsibility:
@@ -612,6 +621,7 @@ worktrees:
   viewer-designer: {writer: viewer-designer}
   hud-designer: {writer: hud-designer}
   viewer-planner: {writer: viewer-planner}
+  viewer: {writer: viewer-implementer}
   platform-u24: {writer: platform-implementer-u24}
   platform-planner-u24: {writer: platform-planner-u24}
   agent-working-u24: {writer: agent-working-implementer-u24}

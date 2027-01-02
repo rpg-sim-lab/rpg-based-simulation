@@ -60,13 +60,18 @@ hosts:
         - `/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_tests.sh <worktree> <test paths>`
         - `/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_mypy.sh <worktree>` after a change under src/ (types of all of src/, only new errors shown;
           rc 2 = not checked, say so in the report). It shares a lock with the tests: let your own test run end before you start it
-      - Both scripts answer `REFUSED` with `another worker test run holds` or `another worker check holds` while another worker's check runs on
+        - only for viewer-implementer: `/data/vboxuser/Work/rpg-based-simulation/tools/sessions/worker_godot.sh <worktree> test [res://test/<path>]` (the Godot
+          tests; rc 100 = a test failed) or, with `run res://tools/<script>.gd [words]` in place of `test`, one script of the Godot project, for example to
+          save a picture. Give that Bash call a 600000 ms timeout
+      - These scripts answer `REFUSED` with `another worker test run holds` or `another worker check holds` while another worker's check runs on
         this host. That means busy, not a refused command: call `sleep 60`, then run the same command again, up to 15 times. If it is still
         busy, name the checks that did not run in the report. Any other `REFUSED` is a refused command.
       - There is no form for measurements on this host: say in the report that they were not run.
     worker_env:
       PY: /data/vboxuser/Work/rpg-based-simulation/.venv/bin/python
       WORKER_TEST_TMP: /data/vboxuser/pt-tmp  # /tmp is a RAM disk there
+      GODOT: /data/vboxuser/tools/godot-4.8/godot  # worker_godot.sh: the engine and a virtual screen
+      XVFB: /data/vboxuser/tools/godot-4.8/Xvfb
     writable:
       - ~/.claude
       - ~/.cache/claude-cli-nodejs

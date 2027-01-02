@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c6793a280954bd1f243e25dec5f8a4499fb30603",
+  "close_ts": "2027-01-02T10:18:27Z",
+  "closure_id": "TCK-20270102-THE-VIEWER-PLANNER-CAN-START-BACKGROUND-WORKERS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-VIEWER-PLANNER-CAN-START-BACKGROUND-WORKERS",
+    "claude-TCK-20270102-THE-VIEWER-PLANNER-CAN-START-BACKGROUND-WORKERS-1798885105064"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "259fabd8-2614-4389-9882-e8e97164250f": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "259fabd8-2614-4389-9882-e8e97164250f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-VIEWER-PLANNER-CAN-START-BACKGROUND-WORKERS",
+  "tier": "standard",
+  "writer": "hand"
+}
