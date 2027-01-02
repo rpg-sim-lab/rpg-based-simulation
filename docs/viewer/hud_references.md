@@ -33,6 +33,12 @@ Good references for the viewer's HUD, kept for reading and for later design work
 - [Victoria 3 diary 29](https://admin-forum.paradoxplaza.com/forum/developer-diary/victoria-3-dev-diary-29-user-experience.1506484): hints inside hints instead of one huge text. Seen (page was down).
 - [Spectator interfaces, Chalmers thesis](https://publications.lib.chalmers.se/records/fulltext/224247/224247.pdf): chapter 8.2, pages 88-92: show little always, tell in time, keep the tension, state clear at a glance. Read (that chapter).
 
+## Navigation map and priority
+- [Object-oriented UX](https://alistapart.com/article/object-oriented-ux/): list the things, nest them in each other, and those links are the navigation; then force everything into one ranking. Read.
+- [Actions on objects](https://alistapart.com/article/ooux-a-foundation-for-interaction-design/): for each thing, what can one do with it, why, and how important. Read.
+- [Priority guides](https://alistapart.com/article/priority-guides-a-content-first-alternative-to-wireframes/): rank real content by the user's goal before any layout. Read.
+- [NN/g: tree testing](https://www.nngroup.com/articles/tree-testing/): test whether people find the way, with tasks that do not name the button. Read.
+
 ## Watching a world
 - [WorldBox changelog](https://superworldbox.com/changelog): back through what you looked at, favourites, world history. Read (top part).
 - [Dota 2 watching guide](https://teamsmurf.com/how-to-spectate-ti-games-dota-2-client/): time bar with "live" and "where I am", one click back. Third-party blog. Read.
