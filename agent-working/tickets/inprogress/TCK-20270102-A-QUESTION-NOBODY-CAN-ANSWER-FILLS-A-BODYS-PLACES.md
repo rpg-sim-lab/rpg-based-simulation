@@ -65,6 +65,36 @@ agent-working/stored_artifacts/TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A
 
 ## Implementation Notes
 
+### Decided
+- `people_to_ask` lives in `src/core/creature_cards.py`, not beside the detector: `systems` may not import `engine` (import contract). The informant must be carded, registered, alive and active; `knowledge_domains` is not read, because nothing in `src` maps it to a question.
+- **Differs from plan point 3:** an answer no longer removes the project, it ends it COMPLETED / `ANSWERED`. Nothing removes the open question, so a removed record left no end tick and the body would ask and pay again at once (against criterion 2).
+- New `ProjectEnd` values `ANSWERED` and `NOBODY_TO_ASK`. The time limit uses `TIME_SPENT`, a refusal `REFUSED`. Ends by clock are `expire_asking` in `src/core/strategic.py`, merged into the suspension expiry update.
+- The access-audit declaration of the strategic pass is unchanged: it pins static reads of the entry function only, and the pass now reads `information_providers` through a callee.
+
+### Changed old tests, each with its rule
+- `test_information_seeking.py`, `test_information_seeking_wiring.py`: the body gets a card of an informant (rule 1); cases on `seeking_project_id` removed (rule 3); the answer ends the record (rule 2); the registry is never sorted (rule 1: own cards only).
+- `test_project_end_record.py`: two new end values (rule 2).
+- `test_project_end_sites.py`: `paid_information.py` now ends projects (rule 2).
+- `test_creature_cards_are_read_in_one_place.py`: `people_to_ask` added to the functions that walk every card (rule 1).
+
+### Tried and failed
+- `people_to_ask` in `cognition_extras.py` broke the systems-to-engine import contract.
+
+### Other project kinds that can start and might not end (named, not repaired)
+| kind | who starts it | what ends it | can it fill a place for good |
+|---|---|---|---|
+| EXPLORATION (`project_investigate_scar_*`) | `EventInterpreter.interpret_scar_detection` | nothing found | not today: no caller in `src` |
+| INFORMATION (adventure route) | `ADVENTURE_ROUTE` goal, ASK_INFORMATION family (weak weapon; needs a town centre, no informant) | not traced | not traced |
+| other route, quest, contract, detour and goal projects | their own writers | not traced in this change | not traced |
+
+### Moved pins
+None moved in the folders run. Only bodies with an open question change their state hash. SimQ, slow worlds and `tests/tools` were not run; no measurement was run.
+
+### Left to do
+- `docs/mechanics/04_strategic_cognition.md` and parity STRAT-229 are not updated (docs were outside this step).
+- After an answer the question stays noted, so the body asks and pays again once the quiet spell is over.
+- `test_bravery_quartile_combat_rate_2x` fails (top 0.3456, bottom 0.2811, ratio 1.23 against 1.5). No body in its world ever held an open question (temporary assertion over 24 seeds, same numbers), so this change does not move it.
+
 ## Validation Plan
 
 ## Docs Update Checklist

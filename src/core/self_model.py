@@ -90,7 +90,6 @@ class UnknownFact:
     reason: str             # why this is unknown ("provider_partial", "never_queried", etc.)
     recorded_tick: int = 0
     priority: float = 0.0   # 0.0–1.0; >0.5 triggers information-seeking project generation
-    seeking_project_id: Optional[str] = None  # ID of the project created to resolve this unknown
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -219,7 +218,6 @@ class KnowledgeModelComponent:
                     "reason": v.reason,
                     "recorded_tick": v.recorded_tick,
                     "priority": round(v.priority, 4),
-                    "seeking_project_id": v.seeking_project_id,
                 }
                 for k, v in sorted(self.unknowns.items())
             },
