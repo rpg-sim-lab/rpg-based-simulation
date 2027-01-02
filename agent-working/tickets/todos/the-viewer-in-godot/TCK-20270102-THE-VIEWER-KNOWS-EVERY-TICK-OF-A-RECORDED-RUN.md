@@ -1,0 +1,95 @@
+---
+status: active
+layer: viewer
+authority: P1
+audience: agent
+ticket_id: TCK-20270102-THE-VIEWER-KNOWS-EVERY-TICK-OF-A-RECORDED-RUN
+phase: open
+date: 2027-01-02
+tags: [live-map]
+---
+
+# TCK-20270102-THE-VIEWER-KNOWS-EVERY-TICK-OF-A-RECORDED-RUN
+
+## Title
+The viewer knows every tick of a recorded run
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 12; src 0; layers 1
+
+## Request Summary
+The core that map and HUD share: it reads a review record and can say, for any tick, where every body is and what is true of it.
+
+## Scope
+1. The Godot project under `viewer/` with the folders of the wiring plan, the pinned engine version and one command that runs its tests without a screen.
+2. Reader: all row types, unknown ones ignored, a cut last line and a missing footer accepted, a record with another `schema` refused with a clear message.
+3. World picture of one tick: bodies, marks, static world; gaps shown as gaps. Jumping to any tick starts at the key before it, so a jump does not replay the run.
+4. Clock: play, pause, step, speed, jump; end of file is `now` for a file that still grows.
+5. Shared state, owned by neither map nor HUD: the clock, the LIST of opened things (today always one), the back list, the filters. A thing is a pair (kind, id), unique within one run: creature, event, people, world, building. The map's selection is worked out from it: the opened creature or building, else nothing. Map and HUD ask for a change and are told when it changed.
+6. Named values for what must be worked out (who killed whom, a fight from many blows, change in a day), each with its status: known or not recorded; later also believed.
+7. One rule for a finished action: while the clock plays it stays visible for a short real time (a setting, start value half a second), marked as over; a new action or the body's death replaces it; paused or stepping gives exactly the tick.
+8. One key list (a data file) for both sides.
+
+## Out of Scope
+Drawing, panels, reading from the server.
+
+## Acceptance Criteria
+- The timelines of `tests/fixtures/review_record/timelines_expected.json` come out the same as on the web page and in the text reader.
+- Every tick read in order equals the same tick reached by a jump.
+- The same tick from a closed file and from a growing one gives the same picture.
+- Two sources (two records) can be open beside each other; nothing in the core assumes that there is only one.
+- The records with a hole, a size cap, no footer and a wrong schema behave as the record's document says.
+- A nightly record (7200 ticks) opens in under 5 seconds on the seats' host; the memory used is written in the ticket.
+
+## Related Tickets
+- TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT
+
+## Related Docs
+- docs/viewer/live_map_design.md (section 4)
+- docs/viewer/hud_design.md (section 5: F1 to F3)
+- docs/viewer/viewer_wiring_plan.md
+- docs/observability/review_record.md
+
+## Related Stored Artifacts
+none yet
+
+## Related Code Areas
+viewer/ (new); to follow: frontend/src/lib/reviewRecord/, frontend/src/visualAssets/
+
+## Assumptions / Open Questions
+Language GDScript. Tests with gdUnit4 if it runs on the pinned engine, tried first; otherwise a small script runner. The record is parsed in GDScript; if opening is too slow, the picture of a tick is built on demand from the keys.
+
+## Durable state, lifecycle and clocks
+none saved. The opened things, the back list and the filters live as long as the program runs.
+
+## Problem
+Map and HUD would each read the file in their own way and disagree.
+
+## Approach
+Follow the web page's reader rule by rule; its expected results are the test.
+
+## Revert Path
+Revert the commit. The viewer is a program of its own: no simulation code reads it.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

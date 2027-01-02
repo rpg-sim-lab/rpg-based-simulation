@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5ebbfd2769141f295f62daf4cb56c4656026af35",
+  "close_ts": "2027-01-02T09:19:53Z",
+  "closure_id": "TCK-20270102-THE-VIEWER-PLAN-TAKES-IN-THE-APPROVED-HUD-DESIGN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-VIEWER-PLAN-TAKES-IN-THE-APPROVED-HUD-DESIGN",
+    "claude-TCK-20270102-THE-VIEWER-PLAN-TAKES-IN-THE-APPROVED-HUD-DESIGN-1798881590554"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "f06a3fef-c507-4a4c-b501-441b721cff7c": "viewer-planner"
+  },
+  "session_ids": [
+    "f06a3fef-c507-4a4c-b501-441b721cff7c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-VIEWER-PLAN-TAKES-IN-THE-APPROVED-HUD-DESIGN",
+  "tier": "hotfix",
+  "writer": "hand"
+}

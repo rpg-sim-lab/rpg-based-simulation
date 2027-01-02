@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "94ef939c2d462e5732290bcde53f31eee083a2da",
+  "close_ts": "2027-01-02T08:21:14Z",
+  "closure_id": "TCK-20270102-THE-VIEWER-PLAN-FOLLOWS-THE-APPROVED-LIVE-MAP-DESIGN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-VIEWER-PLAN-FOLLOWS-THE-APPROVED-LIVE-MAP-DESIGN",
+    "claude-TCK-20270102-THE-VIEWER-PLAN-FOLLOWS-THE-APPROVED-LIVE-MAP-DESIGN-1798878070203"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "f06a3fef-c507-4a4c-b501-441b721cff7c": "viewer-planner"
+  },
+  "session_ids": [
+    "f06a3fef-c507-4a4c-b501-441b721cff7c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-VIEWER-PLAN-FOLLOWS-THE-APPROVED-LIVE-MAP-DESIGN",
+  "tier": "hotfix",
+  "writer": "hand"
+}
