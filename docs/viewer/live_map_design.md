@@ -56,6 +56,11 @@ Lines marked (proposal) were chosen by the seats and not put to the owner.
 ## 5. Later, not in the first version
 Focus on one entity (the camera follows it), an automatic camera, seeing through one creature's eyes, animation, more facings, silhouettes for the far step. The design only keeps room for them.
 
+Later plan, noted only (rpg-private#2 8311329370): a more modern look. What makes the first version look old, as material for that plan:
+- Possible in Godot with few new pictures: a soft shadow under each thing, light by time of day and lights at night, a calmer ground (less contrast, more variants, large soft patches), soft borders between terrains, slight movement of plants and water, a short smooth zoom.
+- Needs new pictures: walking figures, houses instead of signs for buildings.
+- The map is drawn in layers, so that the style can change without a rebuild.
+
 ## 6. Still open
 - Crowds: in one full nightly run (frontier_living_world, seed 45, 7200 ticks, sampled every 50 ticks; measured by viewer-planner) no two bodies shared a tile outside, and up to 10 were inside one building. Other worlds are not measured; if two bodies do share a tile outside, show one figure and a number.
 - In the same run a body stood directly behind another in 8 of 100 cases, so that the head of the front one covers its feet. Judge it in the first running version.
