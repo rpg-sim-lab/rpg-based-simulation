@@ -27,7 +27,7 @@ HEAL_TICKS = {"bruise": 12, "cut": 24, "deep_wound": 48}
 STRIKER = 9002  # above every id the world compiles
 HERE, BESIDE = (20.0, 20.0), (21.0, 20.0)
 BLOWS = (("wooden_staff", 0.35), ("iron_sword", 0.35), ("iron_sword", 0.65))
-WHO = {"human": "goblin_warband", "wolf": "town_council"}  # the victim's kind -> the faction that strikes it
+WHO = {"human": "goblin_warband", "wolf": "bandit_company"}  # the victim's kind -> a faction the attack law lets strike it
 
 
 @pytest.fixture(scope="module")
@@ -112,8 +112,9 @@ def test_each_wound_leaves_in_its_own_time_and_the_deep_one_leaves_a_scar(bodies
     assert ("cut", "deep_wound") in kinds and ("deep_wound",) in kinds, f"they did not leave one after another: {sorted(set(kinds))}"
     assert [s.wound_kind for s in healed.scars] == ["deep_wound"]
     scar = healed.scars[0]
-    assert healed.atk == pytest.approx(whole.atk - scar.atk_penalty)
-    assert healed.def_stat == pytest.approx(whole.def_stat - scar.def_penalty)
+    # The stats have a floor of 1 (a compiled person holds 0 defence until its first recompute).
+    assert healed.atk == pytest.approx(max(1.0, whole.atk - scar.atk_penalty))
+    assert healed.def_stat == pytest.approx(max(1.0, whole.def_stat - scar.def_penalty))
     assert healed.max_hp == whole.max_hp - int(scar.max_hp_penalty)
     assert healed.hp <= victim.combat.hp + 1, "healing a wound gives no health; only the natural heal may add a point"
 
