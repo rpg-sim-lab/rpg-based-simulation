@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Sequence, Tuple
 from src.content.actions import action_row, wear_row_of
 from src.content.activity_settings import sleep_numbers
 from src.content.decision_settings import decision_settings
-from src.core.danger_report_objective import is_report_objective
+from src.core.danger_report_objective import answering_step
 from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.items import food_hunger_recovery
 from src.core.lodging_rules import REST_AWAKE, is_resting_awake
@@ -165,18 +165,11 @@ def _under_blows(state: AuthoritativeState, entity: EntityState) -> bool:
     return bool(near) and under_blows(entity, perceived_threats(entity, near, state), state.tick)
 
 
-def _answers_a_report(entity: EntityState) -> bool:
-    """Whether the step the body is on is the answer to a heard or reported danger."""
-    project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
-    step = None if project is None else next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    return project is not None and step is not None and is_report_objective(project, step)
-
-
 def gear_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[EntityUpdate]:
     """The EQUIP task of a body that carries something better than what it wears, or None. No goal bids on it: the body stands where it is and puts the named item on."""
     choice = wear_choice(entity)
     # A body answers a danger report first and changes what it has on afterwards.
-    if choice is None or _answers_a_report(entity) or may_not_begin(state, entity, action_row(wear_row_of(choice[1]))) is not None:
+    if choice is None or answering_step(entity) is not None or may_not_begin(state, entity, action_row(wear_row_of(choice[1]))) is not None:
         return None
     return _act_here_update(entity, {"action": "EQUIP", "what": choice[1], "reason": "EQUIP_CARRIED"})
 

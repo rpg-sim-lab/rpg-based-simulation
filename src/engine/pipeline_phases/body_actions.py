@@ -47,6 +47,7 @@ from src.core.updates import (
 )
 from src.engine.appraisal import can_gather_item
 from src.engine.carcass import corpse_offer
+from src.engine.domain.core_actions import interact_target_unavailable
 from src.engine.interaction import (
     CANNOT_GATHER_REJECTION_KEY,
     note_unknown_corpse_item,
@@ -228,9 +229,8 @@ def _find_take(state: AuthoritativeState, update: StateUpdate, entity: EntitySta
         return None
     position, items = offer
     if items is None:
-        node = state.resource_nodes.get(target.number) if target.sort is TargetSort.NODE else None
-        barred = node is not None and not can_gather_item(entity, node.yields_item)
-        return _Thing(position, ReasonCode.CANNOT_GATHER if barred else ReasonCode.SOURCE_DEPLETED, source_kind=target.sort.value)
+        reason = interact_target_unavailable(state, entity, target.number) if target.sort is TargetSort.NODE else None  # None: others of this tick took the rest
+        return _Thing(position, reason or ReasonCode.SOURCE_DEPLETED, source_kind=target.sort.value)
     return _Thing(position, None, InventoryService.can_add_items(entity.inventory, items), target.sort.value, tuple(items))
 
 

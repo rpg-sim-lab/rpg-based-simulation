@@ -27,7 +27,12 @@ from src.core.calendar import is_night
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.cognition_write import read_through_cognition
 from src.core.combat_constants import WITNESSED_COMBAT_RADIUS
-from src.core.danger_report_objective import is_report_objective, report_target_id
+from src.core.danger_report_objective import (
+    answering_step,
+    current_step,
+    is_report_objective,
+    report_target_id,
+)
 from src.core.lodging_rules import is_lodged
 from src.core.movement_modes import MovementMode
 from src.core.species import species_of
@@ -156,24 +161,9 @@ def _hit_between(holder_id: int, source_id: int, attacks: Sequence[_Attack]) -> 
     return any((a.victim.id == source_id and holder_id in a.attacker_ids) or (a.victim.id == holder_id and source_id in a.attacker_ids) for a in attacks)
 
 
-def _current_step(holder: "EntityState") -> Optional[Tuple["ProjectState", "ObjectiveState"]]:
-    """The holder's current project and the step it is on, or None."""
-    project = holder.strategic.projects.get(holder.strategic.current_project_id or "")
-    if project is None:
-        return None
-    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    return None if objective is None else (project, objective)
-
-
-def _answering_step(holder: "EntityState") -> Optional["ObjectiveState"]:
-    """The report step the holder's current project is on, or None when it answers no report now."""
-    step = _current_step(holder)
-    return step[1] if step is not None and is_report_objective(*step) else None
-
-
 def _acted_on(reports: Sequence[DangerReport], holder: "EntityState") -> Optional[DangerReport]:
     """The one report ``holder`` acts on: the one it walks to answer, else the newest that names the body it is fighting. One at most, so another can always be dropped."""
-    current = _current_step(holder)
+    current = current_step(holder)
     step = None if current is None else current[1]
     answered = [] if step is None else [r for r in reports if report_target_id(r) == step.target]
     fought = _fought_body(holder, step)
@@ -392,7 +382,7 @@ def report_wants_brain(entity: "EntityState") -> bool:
     A body whose report did not win the switch keeps working."""
     if entity.task.work_kind not in ("ENTITY_ACT", "ENTITY_MOVE"):
         return False
-    step = _answering_step(entity)
+    step = answering_step(entity)
     return step is not None and _held_task_ignores(entity, step)
 
 

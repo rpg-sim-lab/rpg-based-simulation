@@ -9,7 +9,7 @@ from src.core.busy import ask_stop
 from src.core.danger_report_objective import is_report_objective
 from src.core.strategic import ObjectiveState, is_rest_here
 from src.core.updates import StrategicUpdate
-from src.strategy.resting_in_place import staged_current_step
+from src.strategy.resting_in_place import staged_current_step, staged_project
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -52,7 +52,7 @@ def _goes_on(entity: "EntityState", ent_upd: "EntityUpdate") -> bool:
 
 def _answers_a_report(entity: "EntityState", strat_up: StrategicUpdate, project_id: Optional[str], step: ObjectiveState) -> bool:
     """Whether ``step`` of the project as staged this tick is the answer to a heard or reported danger."""
-    project = next((p for p in strat_up.projects_add_or_update if p.id == project_id), None) or entity.strategic.projects.get(project_id or "")
+    project = staged_project(entity, strat_up, project_id)
     return project is not None and is_report_objective(project, step)
 
 
