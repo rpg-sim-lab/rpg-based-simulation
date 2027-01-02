@@ -17,6 +17,9 @@ from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.pipeline_phases.actions import ActionRoutingPhase, _is_unrecoverable_action_failure
 
+# Blows land at once: these ask what becomes of the task, not when the blow lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
+
 PAYLOAD = {"action": "ATTACK", "target_id": 2}
 
 

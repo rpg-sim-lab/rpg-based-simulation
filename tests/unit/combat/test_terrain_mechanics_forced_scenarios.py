@@ -30,6 +30,10 @@ WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 F, H = 2, 1  # F is the one that acts (attacker, or the vanguard); H is the other body
 
 
+# Blows land at once: these ask what the ground does to a blow, not when it lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
+
+
 def _stage(f_pos: Tuple[float, float], h_pos: Tuple[float, float], *, f_task: Dict[str, Any], rng_range: int = 3,
            terrain: Optional[Dict[Tuple[int, int], str]] = None, blocked: Optional[Set[Tuple[int, int]]] = None,
            vanguard: bool = False, target_medium: bool = False) -> AuthoritativeState:

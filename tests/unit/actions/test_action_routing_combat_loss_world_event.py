@@ -8,12 +8,17 @@ defender dies -- a dead entity has no future to receive a memory update.
 """
 from __future__ import annotations
 
+import pytest
+
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
+
+# Blows land at once: these ask what a blow reports, not when it lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _attacker_entity(entity_id: int, atk: int = 10, readiness: float = 100.0, attack_range: int = 10, pos=(10.0, 10.0)):

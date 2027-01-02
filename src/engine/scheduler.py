@@ -18,7 +18,8 @@ from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.danger_reports import report_wants_brain
-from src.engine.interruption import fight_was_started, hit_wakes, swing_is_over, wakes_now, woke_last_tick
+from src.engine.interruption import fight_was_started, hit_wakes, swing_is_over, swing_seen_wakes, wakes_now, woke_last_tick
+from src.engine.observed_acts import swings_begun_last_tick
 from src.engine.tactical_hold import in_swing_reach, just_left_swing_reach, swing_target_left
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
@@ -71,9 +72,11 @@ class DeterministicScheduler:
         # cadence, every ADJACENCY_WAKE_COOLDOWN ticks while that holds. Stateless: the wake needs only this tick's positions.
         wake_index = MovementCandidateSelector.position_index(state.entities)
 
+        swung_at = swings_begun_last_tick(state.entities, state.tick)  # once per tick; who swings at whom
+
         critical_items: List[WorkItem] = []
         for ent in state.entities.values():
-            item = self._critical_item(ent, state, policy, focus_points, wake_index)
+            item = self._critical_item(ent, state, policy, focus_points, wake_index, swung_at.get(ent.id, ()))
             if item is not None:
                 critical_items.append(item)
 
@@ -197,8 +200,9 @@ class DeterministicScheduler:
             return True
         return is_brain and not should_run(state.tick, ent.id, policy.system_cadence.strategic_intelligence)
 
-    def _critical_item(
-        self, ent: "EntityState", state: AuthoritativeState, policy: "GovernorPolicy", focus_points: List[Tuple[float, float]], wake_index: Dict[Any, List[int]]
+    def _critical_item(  # noqa: PLR0913 -- one entity's inputs of this tick, one call site
+        self, ent: "EntityState", state: AuthoritativeState, policy: "GovernorPolicy", focus_points: List[Tuple[float, float]], wake_index: Dict[Any, List[int]],
+        strikers: Tuple[int, ...] = (),
     ) -> Optional[WorkItem]:
         """The CRITICAL work item for one entity this tick, or None when it is not scheduled (inactive, readiness, LOD, brain cadence)."""
         if not ent.lifecycle.active:
@@ -214,7 +218,8 @@ class DeterministicScheduler:
         # A body whose action has just ended is idle, whether or not that event wakes it.
         is_idle_act = (work_kind == "ENTITY_ACT" and ent.action is None and (not ent.task.payload or ENDED_ACTION_KEY in ent.task.payload))
         # A running action has one list of wakes (`action_wake`); the others are for bodies without one.
-        woken = action_woken(ent, state, threat_every=ADJACENCY_WAKE_COOLDOWN) or (ent.action is None and self._is_free_body_woken(ent, state, work_kind, wake_index))
+        woken = action_woken(ent, state, threat_every=ADJACENCY_WAKE_COOLDOWN, strikers=strikers) or (
+            ent.action is None and (swing_seen_wakes(ent, state, strikers) or self._is_free_body_woken(ent, state, work_kind, wake_index)))
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
 
         # A body with a running action is not scheduled to act or walk: the action step carries it on.

@@ -183,6 +183,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
 - **Verification**: `tests/parity/test_movement_parity.py`
 
 ### 2.20 Hazard-Kind Faction Endurance (TCK-20260701-HAZARD-NATIVE-IMMUNITY)
+- **Ended by 2.370 (2027-01-01)**: the body's kind, not its faction, says what it endures. Kept as the record of the time before.
 - **Subsystem**: World / Environment
 - **Old Behavior**: `EnvironmentService.calculate_hazard_drain(region, entity)` accepted an
   `entity` parameter but never read it — every entity standing in a region took identical
@@ -557,6 +558,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
   consumer of the same coverage data).
 
 ### 2.30 Non-Native Faction Hazard Exposure — `town_council` at `bandit_road` (TCK-20260710-TOWN-COUNCIL-HAZARD-DA)
+- **Ended by 2.370 (2027-01-01)**: a human guard and a human bandit on that road take the same, and the road itself carries no standing hazard any more.
 - **Subsystem**: World / Environment — Content Disposition
 - **Situation**: `town_council`'s 2 `merchant_caravan_frontier_guard` entities are stationed at
   `bandit_road` (`hazard_level: 2.0`, `hazard_kind: "NATURAL_TERRAIN"`) in both `urban_political`
@@ -4703,6 +4705,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: a level still places the same number of points, so a point gained by one attribute is lost by another in that level. Points already placed are not moved. All numbers are first values.
 - **Verification**: `tests/unit/progression/test_level_up_rounding.py`, `tests/mechanic_scenarios/test_bodies_of_one_kind_round_their_points_apart.py`.
 
+### 2.353 A Blow Takes A Swing: The Body Stands Still And The Hit Lands At Its End (ch02 "The swing of a blow", ch04 "The flight"; owner #1093 8178806107; TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING)
+- **Legacy Behavior**: a melee blow, a shot and a direct spell hit in the tick they were made, and a pursuer could strike and step in the same breath, so a body walking away was hit as often as one that stood.
+- **New Behavior**: a blow is a swing of half the time between two blows (a skill's row may name its own share below 1), and an entry of the common action record. Bar, stamina and the skill's rest are paid at the start; reach, sight and permission are asked at the start only. The striker stands still and nothing but its death or collapse ends the swing. The hit lands at the end, also on a target that walked away; on a dead target or one inside a building it lands on nobody (event `swing_lost`). The striker then decides at once and waits the other half. A swing under way can be seen: it counts for its target as a hit would, and a decided flight holds against a pursuer that is attacking the runner (its swing, or a hit within 10 ticks), at any distance it is perceived at. Blows of exactly equal leftover are parted by a seeded draw, not by the lower id. A body keeps the strength of a foe it has met while it carries a fresh hit of it, also out of sight; before, one that ran with its back turned took its pursuer for an average one of its kind and turned round.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: area spells and the blow around a body stay instant. The decision after a swing reads the last damaging hit only, which counts as an act for 10 ticks, so on a swing longer than that an earlier hit is not weighed. A guard hurt in the middle of a swing weighs its chosen fight against its flight, and may stay. A runner that no longer perceives its pursuer, and was not hit, may end its flight while a swing is still under way: an old limit of the flight.
+- **Verification**: `tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py`, `tests/mechanic_scenarios/test_a_stranger_that_swings_is_answered_through_kernel.py`, `tests/unit/combat/test_swing_start_and_landing.py`, `tests/unit/combat/test_swing_end_and_order.py`, `tests/unit/engine/decision/test_flight_hold.py`.
+
 ### 2.332 Each Kind Grows At Its Own Pace (ch01, Level Up Rewards; owner #1093 8138986648, 8142743587; TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE; amends 2.326, 2.351 and 2.352)
 - **Legacy Behavior**: every body got the same points a level, the sum of the gains (12).
 - **New Behavior**: a species row may say what a level is worth (`points_a_level`): goblin and wolf 11, elf and orc 13, troll 15, dragonkin 20; a row that says nothing has the general number. The body places all of them itself. A number that leaves nothing to place is refused at load. The level_up event names a reason against the usual share of the kind's own points, not of 12.
@@ -4772,3 +4781,31 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**: health is not given free by place, and a rule's speed does not depend on the run profile.
 - **Limits**: fights in towns end sooner, and hurt townspeople stay hurt longer and rest more; the effect on deaths is unknown until the daily worlds show it. A paid treatment by a healer is not built.
 - **Verification**: `tests/mechanic_scenarios/test_town_ground_heals_nobody.py`.
+
+### 2.370 A Body Endures A Hazard By Its Own Kind, And Nobody's Home Harms Him (ch05, "Hazard Tolerance"; BODY-08, ENV-08; TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE; ends 2.20 and 2.30)
+- **Legacy Behavior**: a faction listed the hazards its members were wholly immune to. A human bandit stood unharmed on land that killed a human guard beside him.
+- **New Behavior**: each species row gives the share of a hazard's damage its bodies take (0, 0.5, or 1 when not named). Faction, role and side change nothing. Four homes that harmed their own people were changed in content: `bandit_road` 2 to 0, `sacred_grove` to 0 and its outline off the old mine, `moon_cave` 4 to 1 around a harmless hollow where its mages start.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: equipment and shelter do not protect against land. First values, not balanced.
+- **Verification**: `tests/unit/world/test_hazard_tolerance.py`, `tests/unit/worldassembly/test_home_land.py`, `tests/mechanic_scenarios/test_land_takes_by_the_kind_that_stands_on_it.py`.
+
+### 2.371 What Land Costs The Body Is Taken Off Every Goal That Leads There (ch04, "The Price Of Land"; owner #1093 8152485659; TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT)
+- **Legacy Behavior**: no goal knew what its target's land does. A body worked, shopped or looked around on land that was killing it.
+- **New Behavior**: a goal's score is lowered by 80 times the share of the health the body has left that the way there and the stay would take. A retreat is not priced.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: unseen land on the way is not priced, the route does not go round harmful land, places of one goal are not compared by their land (ch04 has the full list).
+- **Verification**: `tests/unit/engine/test_land_cost.py`, `tests/unit/ai/test_land_price.py`.
+
+### 2.372 A Body Walks Off Land That Harms It (ch04, "Leaving Land That Harms"; owner #1093 8152485659; TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT; amends 2.137)
+- **Legacy Behavior**: only a body that went to rest left such land. Any other stood on it until it died.
+- **New Behavior**: a goal `leave_land` at exactly the winner floor, in the last place, so it wins when nothing else is worth the harm. It ends on a harmless tile and records `left_harmful_land`. One live project of it stands outside the capacity trims, as one hunger and one sleep project do.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: with no harmless tile or place known the body stays as before. Whether leaving was wise is not measured.
+- **Verification**: `tests/unit/ai/test_leave_land.py`, `tests/mechanic_scenarios/test_a_body_leaves_land_that_harms_it.py`.
+
+### 2.373 A Body Takes Up No Unneeded Fighting Place On Worse Land (ch04, "No Fighting Place On Worse Land"; TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER)
+- **Legacy Behavior**: the bracketing place, the point to intercept at, cover and the group's gathering point were picked with no look at the land, so a body stepped from harmless ground onto land that harms it.
+- **New Behavior**: such a place is left alone when its land takes more health from the body than the land it stands on; cover is looked for on the other tiles, and the walk to the group is judged where it ends. A body that endures the land takes it.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: the enemy's own place, guarding an ally and a flight are not covered; kiting, the vanguard's charge point and a strike in defence do not look at the land yet.
+- **Verification**: `tests/unit/engine/test_fighting_place_on_worse_land.py`, `tests/mechanic_scenarios/test_no_step_onto_worse_land_for_a_better_fighting_place.py`.

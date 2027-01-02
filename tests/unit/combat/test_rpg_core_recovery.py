@@ -7,6 +7,10 @@ from src.platform.rng import DeterministicRNG
 from src.config.loader import ConfigLoader
 from src.engine.pipeline import AuthoritativeApplyPipeline
 
+# Blows land at once: these ask what a blow does, not when it lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
+
+
 def test_combat_progression_rewards():
     """
     Verifies that killing a monster grants XP and Gold, and spawns a corpse.

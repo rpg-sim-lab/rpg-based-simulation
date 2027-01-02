@@ -75,6 +75,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Attribute 'vitality' is active but never consumed by any downstream component",
+      "target": "vitality"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Attribute 'intelligence' is active but never consumed by any downstream component",
       "target": "intelligence"
     },

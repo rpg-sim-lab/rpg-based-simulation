@@ -20,6 +20,7 @@ from src.engine.observed_acts import (  # noqa: F401
     closed_the_distance,
     coming_for,
     distance_to,
+    swinging_at,
 )
 from src.engine.perceived_neighbours import noticing_context_for
 from src.engine.starvation import STARVING_LINE
@@ -54,9 +55,10 @@ def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
 
 
 def hostile_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
-    """True when `hostile` acts on `subject` by what the subject can observe: its last step closed the distance within `closing_recent_ticks`, or it hit the subject within the window (PERC-02b: the hostile's task is
-    never read). A hostile that stands still and has not struck is not acting on the subject yet, adjacent or not, and one that closed and has stood or slept longer than the window stops acting (the known limit, divergence 2.211)."""
-    return closed_the_distance(hostile, subject, tick) or _hit_acts_on(hostile, subject, tick)
+    """True when `hostile` acts on `subject` by what the subject can observe: a swing of it at the subject is under way, its last step closed the distance within `closing_recent_ticks`, or it hit the subject within the
+    window (PERC-02b: the hostile's task is never read). A hostile that stands still and neither swings nor has struck is not acting on the subject yet, adjacent or not, and one that closed and has stood or slept longer
+    than the window stops acting (the known limit, divergence 2.211). The caller passes only bodies the subject perceives."""
+    return swinging_at(hostile, subject) or closed_the_distance(hostile, subject, tick) or _hit_acts_on(hostile, subject, tick)
 
 
 def need_yields(entity: EntityState, hostiles: Sequence[EntityState], tick: int) -> bool:

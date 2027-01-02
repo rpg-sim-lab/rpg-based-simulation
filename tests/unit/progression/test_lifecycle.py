@@ -10,6 +10,7 @@ from src.core.enums import EntityRole, Faction
 from src.core.creature_cards import card_of, cards_of
 from src.core.models.social import CreatureCard, RelationshipRole
 from src.domains.world_emergence.schema import WorldEventCategory
+from tests.helpers.swing import one_tick_swings
 
 HUMAN = life_stages("human")
 
@@ -649,7 +650,8 @@ def test_near_death_hardening_logic():
     task_upd = TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "ATTACK", "target_id": 1})
     update = StateUpdate(entity_updates={2: EntityUpdate(entity_id=2, task=task_upd)})
     
-    refined = AuthoritativeApplyPipeline.refine(state, update)
+    with one_tick_swings():
+        refined = AuthoritativeApplyPipeline.refine(state, update)
     
     # Hero should have a combat update with max_hp_delta
     hero_upd = refined.entity_updates[1]

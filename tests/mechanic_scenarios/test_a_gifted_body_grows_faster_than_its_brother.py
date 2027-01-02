@@ -16,7 +16,7 @@ from src.core.state import AuthoritativeState, TaskComponent
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
 
-pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario")]
+pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 TARGET = 2
 #: Kind: (the striker's side), (the struck body's kind and side).

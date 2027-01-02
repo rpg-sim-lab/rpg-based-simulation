@@ -37,6 +37,7 @@ SEARCH_TARGET_ID = "search"  # the SEARCH opening step's objective target (S2a, 
 REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open, and each to the other on the same project.
 REST_SPOT_TARGET_ID = "rest_spot"  # the walk of those goals to the tile the body will rest on when its own is not allowed (`rest_tile`): `target_position` IS the destination, unlike rest_here
 RESTING_TARGET_IDS = frozenset({REST_HERE_TARGET_ID, REST_SPOT_TARGET_ID})
+LEAVE_SPOT_TARGET_ID = "leave_spot"  # the walk off land that harms the body (`rest_tile.harmless_tile_near`): `target_position` IS the destination, and no rest is meant by it
 UNEXPLORED_TARGET_ID = "unexplored"  # the ground errand's objective target: no known place, its position is the current leg of the walk over unseen cells
 OWN_LAND_TARGET_ID = "own_land"  # the own-land goal's objective target; its position is the current point of the rounds
 
@@ -227,6 +228,7 @@ class GoalKind(str, Enum):
     QUEST = "quest_pursuit"  # pursuing a held quest; never equal to ProjectKind.QUEST
     GEAR = "better_gear"  # an errand that gets a better piece of gear; the ways are data (gear settings)
     STRENGTH = "strength"  # an errand that makes the body stronger; the ways are data (strength settings)
+    LEAVE_LAND = "leave_land"  # the walk off land that takes health from the body; it stands in the last place of the competition
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"
@@ -716,18 +718,21 @@ def supersede_record(project: ProjectState, tick: Optional[int] = None) -> Proje
 
 #: The project kinds of the standing needs (the values of GoalKind.HUNGER and GoalKind.FATIGUE).
 NEED_PROJECT_KINDS = frozenset({"hunger", "fatigue"})
+#: The project kinds of which one live project stands outside the capacity trims: the needs, and the walk off land that takes health from the body.
+KINDS_OUTSIDE_THE_TRIM = NEED_PROJECT_KINDS | {GoalKind.LEAVE_LAND.value}
 
 
 def live_projects_in_the_trim(projects: Mapping[str, ProjectState], current_project_id: Optional[str] = None) -> Dict[str, ProjectState]:
-    """The live projects the capacity trims count and may remove: every live project except ONE hunger and ONE sleep project (SURV-07).
+    """The live projects the capacity trims count and may remove: every live project except ONE hunger and ONE sleep project (SURV-07) and ONE walk off
+    harmful land (``KINDS_OUTSIDE_THE_TRIM``).
 
-    The exempt project of a need kind is the current project when it is of that kind, otherwise the newest live one by `created_tick` (ties: the
+    The exempt project of such a kind is the current project when it is of that kind, otherwise the newest live one by `created_tick` (ties: the
     greater id). It is keyed on the KIND and not on the need's level, so it does not re-enter the count when the need falls below its onset mid-meal
     and a suspended project is never evicted for it. Every other live need project counts and is trimmed like any project, so an entity switching
-    between hunger and sleep holds at most the cap plus two. Admission is `ai.goals.escalation.escalated_need_wins`."""
+    between hunger and sleep holds at most the cap plus two, and one more while it walks off harmful land. Admission is `ai.goals.escalation.escalated_need_wins`."""
     live = live_projects(projects)
     exempt: set = set()
-    for kind in NEED_PROJECT_KINDS:
+    for kind in KINDS_OUTSIDE_THE_TRIM:
         of_kind = [p for p in live.values() if getattr(p.kind, "value", p.kind) == kind]
         if not of_kind:
             continue

@@ -5043,3 +5043,23 @@
   test_path: tests/unit/engine/test_wait_or_go.py, tests/mechanic_scenarios/test_a_body_kept_from_a_crowded_place_goes_to_another.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.358.
   support_boundary: 'Unit rows and hand-built kernel scenes. No world-scale measurement.'
+- id: STRAT-384
+  text: 'A goal is worth less when its land harms the body (TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT): 80 times the share of the health the body has left that the seen way there and the stay would take comes off the score, once, before the modifiers, never below 0. Every goal kind has a data row, priced or not; a retreat is not priced. In a fight, and when it closes up to its group, a place the body does not need (bracketing, intercept, cover, regroup) is left alone when its land takes more than the land underfoot (TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER, divergence 2.373, tests/unit/engine/test_fighting_place_on_worse_land.py).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/land_cost.py (land_cost, goal_land_rows), src/ai/goals/land_price.py (price_land), data/content/world/hazard_settings.yaml, docs/mechanics/04_strategic_cognition.md (The Price Of Land).'
+  proof_type: regression
+  test_path: tests/unit/engine/test_land_cost.py, tests/unit/ai/test_land_price.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.371.
+  support_boundary: 'Unit rows and hand-built kernel scenes. Unseen land on the way is not priced and the route does not go round harmful land.'
+- id: STRAT-385
+  text: 'A body on land that takes health from it is offered the goal leave_land, the walk to a harmless tile, at exactly the winner floor and in the last place, so it wins when nothing else is worth the harm (TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT). It needs no free project place, one live project of it stands outside the capacity trims, and it ends once the land takes nothing.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/leave_land_scorer.py, src/engine/rest_tile.py (harmless_tile_near, land_harms), src/core/strategic.py (live_projects_in_the_trim), docs/mechanics/04_strategic_cognition.md (Leaving Land That Harms).'
+  proof_type: regression
+  test_path: tests/unit/ai/test_leave_land.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.372.
+  support_boundary: 'Unit rows and hand-built kernel scenes. With no harmless tile or place known the body stays.'

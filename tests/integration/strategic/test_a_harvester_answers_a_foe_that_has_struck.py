@@ -17,6 +17,8 @@ from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
 
+pytestmark = pytest.mark.usefixtures("blows_land_at_once")  # the question is the answer to a hit, not the time of a swing
+
 SEED = 42
 FOE_OF = {"human": "goblin", "goblin": "human"}
 

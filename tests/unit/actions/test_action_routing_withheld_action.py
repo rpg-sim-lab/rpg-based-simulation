@@ -22,6 +22,10 @@ from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.domain.action_router import ActionRouter
 from src.engine.pipeline_phases.actions import ActionRoutingPhase
 
+# Blows land at once: these ask who may strike, not when the blow lands.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
+
+
 REJECTED_POSTURES = ["watch", "avoid", "panic_flee", "retreat"]
 FORBIDDING = [(HeldAction.FLEE, 2), (HeldAction.KEEP_AWAY, 2), (HeldAction.EAT_HERE, 2), (HeldAction.STRIKE, 99)]
 

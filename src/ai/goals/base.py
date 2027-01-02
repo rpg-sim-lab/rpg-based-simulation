@@ -58,6 +58,14 @@ class GoalScore:
     unfactored_utility: Optional[float] = None
     # The live record this goal pursues, set by a scorer that already holds it.
     project_id: Optional[str] = None
+    # How long the goal keeps the body at its target, set by a scorer that knows the act; None = the goal's data row (`hazard_settings.yaml`).
+    stay_ticks: Optional[int] = None
+    # Where the land is priced for a goal whose `target_pos` is None but whose target names a place; nothing walks to it.
+    land_pos: Optional[tuple[float, float]] = None
+    # What the land took off `utility` (`ai.goals.land_price`), for the goal-choice trace.
+    land_price: float = 0.0
+    # The goal stands after every other one: no boost or modifier touches its `utility`, and it is never left out for want of a free project place.
+    last_resort: bool = False
 
     @property
     def floor_utility(self) -> float:

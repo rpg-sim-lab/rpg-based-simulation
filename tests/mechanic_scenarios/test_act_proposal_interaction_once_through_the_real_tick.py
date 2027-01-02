@@ -14,7 +14,7 @@ import pytest
 
 from tests.helpers import act_proposal_scenes as S
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _run_gatherer(route, monkeypatch, *, is_stunned=False, working=True):

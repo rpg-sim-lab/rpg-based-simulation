@@ -28,7 +28,7 @@ from tests.helpers import act_proposal_scenes as S
 from src.core.state import TaskComponent
 from src.engine.scheduler import DeterministicScheduler
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES)]
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES), pytest.mark.usefixtures("blows_land_at_once")]
 
 ATK = {"action": "ATTACK", "target_id": 10}
 SKILL = {"action": "SKILL", "skill_id": "power_strike", "target_id": 10}

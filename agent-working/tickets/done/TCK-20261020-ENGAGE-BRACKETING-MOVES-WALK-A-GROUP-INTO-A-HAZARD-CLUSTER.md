@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER
-phase: open
+phase: done
 date: 2026-10-20
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER
 
 ## Title
-Seven people under combat-engage projects die to HAZARD in one cluster within 8 ticks: do BRACKETING moves path into hazard tiles?
+A body takes up no unneeded fighting place on worse land
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -32,6 +32,18 @@ Of the 10, seven (ids 8, 10, 1, 2, 4, 11, 9) die by HAZARD in ticks 1281-1288 in
 Files:
 - /mnt/data/scratch-rpg-implementer/v3proof2/trace_b.json, trace_ii.json
 - script /mnt/data/scratch-rpg-implementer/v3_trace_an.py
+
+## Problem
+A body in a fight stepped from harmless ground onto land that harms it, only for a better place: the place was picked with no look at the land.
+
+## Approach
+One question before such a step: does that land take more health from this body than the land it stands on? If so, it goes on to the next thing it would do.
+
+## Durable state, lifecycle and clocks
+None.
+
+## Revert Path
+Revert its commits.
 
 ## Scope
 - Name the hazard at (42-45, 43-45) on frontier and its declared damage.
@@ -52,6 +64,7 @@ Files:
 ## Related Tickets
 - V3 step (ii) ticket on rpg-v3-starvation-threat
 - D72 terrain cost
+- TCK-20261101-A-LOW-HP-VANGUARD-TAKES-ROLE-GATED-MOVES-INTO-CONTACT and TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH: read for overlap, related and not the same
 - H1 TCK-20261006-COMBAT-ENGAGEMENT-HOSTILITY-PROJECTION-COST-STEP (measure together)
 - the owner's after-v1 hazard-avoidance item (D75 gap)
 - disclosure N3 (designer 8e4071cc2) carries this attribution
@@ -73,11 +86,35 @@ Files:
 ## Implementation Notes
 After v1.
 
+- **Fault shown first (2027-01-02):** on the code before this change, the real-kernel scene had a human of a group step from harmless ground to (21,31) on level 2 NATURAL_TERRAIN while bracketing; the level 0 control offered the same place.
+- **Decided:** a body does not take up an unneeded fighting place on land that takes more health from it per tick than the land it stands on (`rest_tile.harms_more_than_here`, which reads `hazard_rate`). It covers BRACKETING, INTERCEPTING, SEEK_COVER and REGROUP; the pass then goes on to the next thing it would do. Going at the enemy, guarding an ally and flight are not covered. A body that takes none of the land takes the place as before.
+- **Tried and failed:** the first scenes (foe hp 400, then 60, then bravery 1.0) had the human keep away instead of striking, so the place was never offered; the foe's `atk=1.0` fixed the stage.
+- **Left to do:** ch04 and divergence 2.373 (planner). Not covered by the rule, seen by reading: the vanguard's charge-limit point in PURSUIT and the skirmisher's KITING tile are also picked with no look at the land. The second finding (a group fights on after its leader left) is not touched. World runs and measurements were not run.
+- **Moved pins:** none seen in the tests run; world runs were not run. **Changed old tests:** none.
+
 ## Test Summary
+- `tests/unit/engine/test_fighting_place_on_worse_land.py` (15 rows) and the scene `test_no_step_onto_worse_land_for_a_better_fighting_place.py` with its control; the scene showed the fault on the code before the change.
+- The rewritten cover search gives the same tile as the old one on 6,000 random cases.
+- Wide run of the three tickets together on ab01b9ee0 (fast set): mechanic scenes 1,163 passed; units 17,377 passed; integration, simulation quality and refactor 1,426 passed; architecture, arena, regression and the rest 4,310 passed; tests of the tools 9,967 passed.
+- What failed there: three compile reports of the worlds that were generated again were out of date (compiled again, green now); five arena tests, the 5k run and the bravery quartile fail with the same figures on main 5612b462e without this change (rpg-planner repairs the arena tests, the other two are listed as known reds); `test_arena_5v5_startup` checks the memory of the whole test process and passes when the arena runs alone; one test of the worker sandbox expects its folder under /tmp, and this run's was elsewhere.
+- After the last edits: units of the engine, combat, world generation and tools, the land scenes and the world freshness tests: 6,666 passed, 4 skipped. After the cover search was rewritten: 645 passed.
 
 ## Files Changed
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/parity_ledger/strategic_cognition.yaml
+- src/engine/positioning.py
+- src/engine/rest_tile.py
+- src/engine/tactical.py
+- tests/mechanic_scenarios/test_no_step_onto_worse_land_for_a_better_fighting_place.py
+- tests/unit/engine/test_fighting_place_on_worse_land.py
 
 ## Completion Summary
+A body no longer steps from better onto worse land for a better place in a fight: bracketing, intercepting, cover, and closing up to its group. Cover is looked for among the tiles that do not harm it more, and the walk to the group is judged where it ends. A body that endures the land takes the place as before.
+
+The seven deaths of seed 42: that land took 20 health a tick then; today it takes the whole health in about 600 ticks, so deaths within eight ticks cannot happen there. The long run was not repeated. A group that fights on after its leader left needs no change: each body now weighs its own fight again at every decision.
+
+Not covered, named in ch04: going at the enemy itself, guarding an ally, flight, kiting, the vanguard's charge point, and a strike in defence.
 
 ## 2026-10-31 second case and designer rule (rpg-planner)
 - urban_political s44 5000t, N14 new2 arm (pre-#795; lane B re-run t1585-1640, /mnt/data/scratch-rpg-implementer-2/n14/out/pack_new2_s44.jsonl, trace_pack.py): subject 13 (hunger 80) pursues non-acting scout 16 from t1608; 2, 5, 1, 6, 9 adopt the same target; REPOSITION/BRACKETING from t1618; the pack enters bandit_road (ROAD, hazard_level 2.0, NATURAL_TERRAIN) at t1624 and all six die t1629-1635 in the same road cells; 16 (fleeing along x=44) is unhurt. Same cluster (42-45, 43-45) as this ticket's frontier s42 case.

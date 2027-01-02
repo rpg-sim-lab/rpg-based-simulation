@@ -17,7 +17,9 @@ from src.engine.apply import ApplyPath
 from src.observability.review_record import ReviewRecord, load_review_settings
 from tests.helpers.scenario import body_events, run_scenario
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
+# Blows land at once: the scenes ask what a landed blow counts for, not how long its swing takes.
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
+
 
 SEED = 42
 FLAGS = {"no_frame_pacing": True, "no_replay": True}

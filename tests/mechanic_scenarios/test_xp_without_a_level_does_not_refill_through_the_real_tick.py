@@ -19,7 +19,7 @@ from src.engine.rpg_depth import StaminaService
 from tests.helpers import act_proposal_scenes as S
 from tests.helpers import xp_refill_scenes as X
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES)]
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES), pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _run(route, **scene):

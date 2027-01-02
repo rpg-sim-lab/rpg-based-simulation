@@ -16,6 +16,7 @@ from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVATION
 from src.engine.tactical_hold import held_swing_update, swing_target_left
 from tests.helpers.entities import make_entity, make_state
+from tests.helpers.swing import landed
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
@@ -97,7 +98,7 @@ def test_a_skill_of_reach_two_counts_for_a_body_of_reach_one_and_legality_agrees
     assert _picked(me, foe) == expected
     assert LegalityServiceV2.verify_attack_legality(me, foe, state, reach=2)[0] is (distance <= 2)
     assert LegalityServiceV2.verify_attack_legality(me, foe, state)[0] is (distance == 1)  # never a plain blow at 2
-    struck = SkillActions.execute_skill(me, {"skill_id": "power_strike", "target_id": FOE}, TICK, context=state)
+    struck = landed(SkillActions.execute_skill(me, {"skill_id": "power_strike", "target_id": FOE}, TICK, context=state), state)
     assert (FOE in struck) is (distance <= 2)
 
 

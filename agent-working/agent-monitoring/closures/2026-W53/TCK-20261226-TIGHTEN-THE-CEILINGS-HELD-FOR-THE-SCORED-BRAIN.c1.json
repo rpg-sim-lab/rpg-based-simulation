@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5612b462ebe9e4488ff96cb91339ccf9639b1a01",
+  "close_ts": "2027-01-01T19:00:58Z",
+  "closure_id": "TCK-20261226-TIGHTEN-THE-CEILINGS-HELD-FOR-THE-SCORED-BRAIN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261226-TIGHTEN-THE-CEILINGS-HELD-FOR-THE-SCORED-BRAIN",
+    "claude-TCK-20261226-TIGHTEN-THE-CEILINGS-HELD-FOR-THE-SCORED-BRAIN-1798830056210"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "f32ee881-9c14-4f50-8019-df719c7f26df": "codebase-planner"
+  },
+  "session_ids": [
+    "f32ee881-9c14-4f50-8019-df719c7f26df"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261226-TIGHTEN-THE-CEILINGS-HELD-FOR-THE-SCORED-BRAIN",
+  "tier": "hotfix",
+  "writer": "hand"
+}
