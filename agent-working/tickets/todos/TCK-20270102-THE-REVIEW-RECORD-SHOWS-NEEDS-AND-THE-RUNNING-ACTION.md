@@ -32,14 +32,15 @@ From rpg-designer. A viewer that plays back finished runs starts after the miles
 ## Scope
 1. Each body's hunger and sleep debt, each in coarse steps (the step is a value of the recorder), written only when the step changes.
 2. The running action: its row, start, planned end and target, written when it begins, changes or ends.
-3. The reader of the record passes the new fields on; older records without them still load.
-4. The contract document of the record names the fields.
+3. The occupation also stands beside the faction, where it is written when it changes. Today it is written only when a body is first seen, so a body that changed its role keeps showing the old one (found by the viewer's seats; read in the code, not seen in a run).
+4. The reader of the record passes the new fields on; older records without them still load.
+5. The contract document of the record names the fields.
 
 ## Out of Scope
 Stamina (the record already says when a body is out of breath). The viewer. New events, scores or weights. Swings as pictures.
 
 ## Acceptance Criteria
-- Real kernel, default flags, two kinds of body: the record shows a need rising step by step and falling after a meal, and an action from its first to its last tick. Control: an action that is broken off ends in the record at that tick.
+- Real kernel, default flags, two kinds of body: the record shows a need rising step by step and falling after a meal, and an action from its first to its last tick; a body given another occupation shows the new one from that tick on. Control: an action that is broken off ends in the record at that tick.
 - The state hashes of a run are equal with the recorder on and off.
 - A tick on which nothing of this changes adds nothing to the file; the growth of the file for one daily cell is measured and written in the PR.
 
@@ -48,6 +49,7 @@ Stamina (the record already says when a body is out of breath). The viewer. New 
 - TCK-20270102-THE-HARVEST-AND-CRAFT-EVENTS-SAY-WHAT-AND-HOW-MANY
 
 ## Related Docs
+- docs/viewer/viewer_wiring_plan.md (section 5, row D)
 - docs/observability/review_record.md
 
 ## Related Stored Artifacts
