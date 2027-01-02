@@ -2,7 +2,7 @@
 # Compliance IDs: WORLD-122
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
 from src.core.birth_gift import BirthGift
@@ -28,5 +28,5 @@ class PregnancyState:
             "conceived_tick": self.conceived_tick,
             "due_tick": self.due_tick,
             "litter_size": self.litter_size,
-            "father_gift": asdict(self.father_gift) if self.father_gift else None,
+            "father_gift": self.father_gift.to_canonical_dict() if self.father_gift else None,
         }

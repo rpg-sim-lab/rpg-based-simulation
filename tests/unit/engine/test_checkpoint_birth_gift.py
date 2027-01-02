@@ -105,9 +105,8 @@ def test_a_checkpoint_from_before_the_traits_loads_with_none_and_the_mother_stil
     schema = current_schema(state)
     old_schema = {key: [name for name in names if not (key.endswith(".BirthGift") and name == "traits")] for key, names in schema.items()}
     assert old_schema != schema
-    # What an old file holds: the slot unset, and the kept canonical forms naming the rank alone.
-    for gift in (mother.lifecycle.birth_gift, mother.lifecycle.pregnancy.father_gift):
-        object.__delattr__(gift, "traits")
+    # What an old file holds: a gift saved as its rank alone (so it unpickles with the slot unset), and a kept canonical form naming the rank alone.
+    monkeypatch.setattr(BirthGift, "__getstate__", lambda gift: [gift.rank])
     old_lifecycle = {**dataclasses.replace(mother.lifecycle, birth_gift=None, pregnancy=None).to_canonical_dict(), "birth_gift": {"rank": "excellent"}}
     object.__setattr__(mother.lifecycle, "_canonical_cache", old_lifecycle)
 
@@ -115,7 +114,7 @@ def test_a_checkpoint_from_before_the_traits_loads_with_none_and_the_mother_stil
 
     assert loaded.entities[1].lifecycle.birth_gift == BirthGift("excellent")
     assert loaded.entities[1].lifecycle.pregnancy.father_gift == BirthGift("gifted")
-    assert loaded.entities[1].lifecycle.to_canonical_dict()["birth_gift"] == {"rank": "excellent", "traits": ()}
+    assert loaded.entities[1].lifecycle.to_canonical_dict()["birth_gift"] == {"rank": "excellent", "traits": []}
     assert CanonicalStateHasher.get_hash(loaded) == expected
     generator = EntityGenerator(seed=loaded.seed + loaded.tick)
     generator._last_id = loaded.next_entity_id - 1

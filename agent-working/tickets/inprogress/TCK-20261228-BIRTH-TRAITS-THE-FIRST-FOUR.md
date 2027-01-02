@@ -87,13 +87,19 @@ One line for each bonus in the one order of bonuses; no second place multiplies 
 Revert the PR; its rows and its code go together.
 
 ## Implementation Notes
-Not started.
+Run 1 of 2 (plan steps 1 and 2, the record). No trait changes a stat yet; `Tough`, `Strong`, `Quick`, the page and the birth event are as before.
+
+- The seeds and the pair rule (`tests/helpers/brother_pairs.py`) were committed before any code (d889d570825): the pairs alternate human and goblin, because a wolf litter is 4 to 7 and never 2; the staged parents carry no birth gift, so the brothers differ only by what each was born with.
+- The digest is `flat-sha256-v14` (a birth gift holds `traits`). The fixture values did not move (no fixture body holds a gift); the tests that name the scheme were edited by hand.
+- `require_known_rank` became `require_known_gift`, which refuses an unknown rank (`UnknownBirthRankError`) or trait (`UnknownBirthTraitError`).
+- `child_gift` takes the parents as one pair `(mother's, father's)`: a sixth parameter failed the code health check.
+- `progressionsettings.v7`: `birth_traits` and `most_traits` are required keys; a trait's unknown kind is refused at catalog load (`check_trait_kinds`).
 
 ## Test Summary
-Not started.
+Run 1: see the run report for the queued jobs.
 
 ## Files Changed
-None yet.
+Run 1: `data/content/progression/progression_settings.yaml`; `src/content/` (`progression_settings.py`, `repository.py`, `settings_schema.py`); `src/content_semantics/birth_talent.py`; `src/core/birth_gift.py`; `src/domains/campaigns/` (`orchestrator.py`, `runner.py`, `state.py`, `survivor_rebuild.py`); `src/engine/` (`checkpoint.py`, `checkpoint_fields.py`); `src/entities/archetype_factory.py`; `src/perf/benchmark_record.py`; `src/systems/world_systems/generator.py`; `src/world/births.py`; `src/worldassembly/entity_spawner.py`; `src/worldbuilding/compiler.py`; tests under `tests/helpers`, `tests/mechanic_scenarios`, `tests/unit`.
 
 ## Completion Summary
 Not started.

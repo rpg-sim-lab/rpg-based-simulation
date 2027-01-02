@@ -633,7 +633,8 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     @model_validator(mode="after")
     def validate_birth_traits(self) -> "ProgressionSettingsDefinition":
         """One row a trait id and one a draw number. A trait's kinds are checked against the species at catalog load."""
-        for column, values in (("id", [row.id for row in self.birth_traits]), ("draw", [row.draw for row in self.birth_traits])):
+        for column in ("id", "draw"):
+            values = [getattr(row, column) for row in self.birth_traits]
             repeated = sorted({value for value in values if values.count(value) > 1})
             if repeated:
                 named = [row.id for row in self.birth_traits if getattr(row, column) in repeated]

@@ -690,7 +690,7 @@ def test_canonical_dict_round_trip_includes_the_birth_gift():
     """birth_gift serializes through to_canonical_dict(), the unset (None) case included."""
     from src.core.birth_gift import BirthGift
 
-    assert LifecycleComponent(birth_gift=BirthGift("gifted")).to_canonical_dict()["birth_gift"] == {"rank": "gifted"}
+    assert LifecycleComponent(birth_gift=BirthGift("gifted")).to_canonical_dict()["birth_gift"] == {"rank": "gifted", "traits": []}
     assert LifecycleComponent().to_canonical_dict()["birth_gift"] is None
 
 
