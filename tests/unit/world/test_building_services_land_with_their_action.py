@@ -2,7 +2,9 @@
 phase attaches none, so a service is never delivered twice; a hunger project that visited a shop ends once nothing is left to sell."""
 import pytest
 
-from src.core.state import ItemStack
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.core.state import EquipSlot, ItemStack
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.core.strategic import GoalKind
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
@@ -109,22 +111,21 @@ def test_a_repair_at_the_blacksmith_in_reach_is_credited_to_that_blacksmith(gold
     from src.core.conservation import ResourceTransactionResolver
     state, ent, shop = _world([])
     smith = replace(shop, kind="blacksmith")
-    state = replace(state, buildings={10: smith})
-    ent = replace(ent, inventory=replace(ent.inventory, gold=gold), equipment=replace(ent.equipment, durability={"weapon": 60.0}),
-                   combat=replace(ent.combat, readiness=100.0))
-    update = ActionRouter.execute_action(ent, {"action": "REPAIR"}, state.tick, None, state)[1]
-    (charge,) = [t for t in update.resource_transfers if t.source_kind == "TOWN_SERVICE"]
+    ent = replace(ent, inventory=replace(ent.inventory, gold=gold),
+                  equipment=replace(ent.equipment, slots={EquipSlot.MAIN_HAND: "iron_sword"}, durability={EquipSlot.MAIN_HAND: 60.0}),
+                  action=ActionRecord("repair", ActionTarget(TargetSort.BUILDING, 10), since_tick=1, until_tick=40))
+    state = replace(state, tick=40, buildings={10: smith}, entities={1: ent})
+    # TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR: a repair lands at the end of its action, no longer with the ask
+    out = BodyActionPhase.run(state, StateUpdate())
+    charges = out.entity_updates[1].resource_transfers
+    if gold <= 20:  # nothing above the coin kept for meals and a bed: refused and counted, no coin moves
+        assert not charges and out.rejections_delta["MEND_NO_COIN"] == 1
+        return
+    (charge,) = charges
     assert charge.source_id == 10  # the payee is the blacksmith in reach, not an unnamed "BLACKSMITH"
     result = ResourceTransactionResolver.resolve(state, ent, charge, reservations={})
-    if gold < charge.gold_cost:
-        assert not result.accepted  # an unaffordable repair is refused, no coin moves
-        return
-    debit = min(gold, charge.gold_cost - charge.gold_delta)
     assert result.accepted
-    if debit == 0:
-        assert result.building_update is None
-    else:
-        assert result.building_update.inventory.gold_delta == debit  # the payee's credit equals what the payer was debited
+    assert result.building_update.inventory.gold_delta == charge.gold_cost == -result.inventory_update.gold_delta == 16
 
 
 @pytest.mark.parametrize("gold", [0, 3, 50])

@@ -11,7 +11,13 @@ from src.core.action_record import (
     TargetSort,
 )
 from src.core.builder import V2EntityBuilder
-from src.core.busy import ENDED_ACTION_KEY, STOP_ACTION_KEY, ask_stop
+from src.core.busy import (
+    ENDED_ACTION_KEY,
+    STOP_ACTION_KEY,
+    ask_stop,
+    gathering,
+    swinging,
+)
 from src.core.state import (
     AuthoritativeState,
     InventoryComponent,
@@ -126,6 +132,29 @@ def test_asking_for_the_same_node_again_changes_nothing_but_the_task():
     turn = _turn(_state(), task=_REQUEST)
 
     assert turn.action is None and turn.task.payload_set == {}
+
+
+def test_asking_for_another_what_at_the_same_node_is_another_choice():
+    other = TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "INTERACT", "target_id": NODE, "what": "bark"})
+
+    turn = _turn(_state(), task=other)
+
+    assert turn.action.clear_reason is ActionClearReason.CHOSE_OTHER
+    assert (turn.action.set_record.target.number, turn.action.set_record.what) == (NODE, "bark")
+
+
+def test_two_sorts_of_action_at_one_building_are_two_requests():
+    smith = ActionTarget(TargetSort.BUILDING, 7)
+
+    assert body_actions.ActionRequest("work", smith) != body_actions.ActionRequest("mend", smith)
+    assert body_actions.ActionRequest("work", smith) == body_actions.ActionRequest("work", smith)
+
+
+def test_an_action_on_the_body_itself_is_neither_a_blow_nor_gathering():
+    record = ActionRecord("repair", ActionTarget(TargetSort.SELF, BODY), since_tick=1, until_tick=TICK)
+    one = replace(_state().entities[BODY], action=record)
+
+    assert not swinging(one) and not gathering(one)
 
 
 def test_a_spent_node_stops_it_even_in_the_last_tick():

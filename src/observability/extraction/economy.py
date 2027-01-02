@@ -18,7 +18,18 @@ _GOLD_SINK_KINDS = frozenset(("REPAIR_FEE", "SERVICE_FEE", "TAX"))
 
 def shop_buys(update: Any, eid: int) -> Iterator[Any]:
     """This body's accepted buys of the tick, in the order of its accepted SHOP_BUY results (the resolver writes both together)."""
-    return iter([note for note in (getattr(update, "purchase_notes", None) or ()) if note.buyer_id == eid])
+    return iter([note for note in (getattr(update, "purchase_notes", None) or ()) if note.buyer_id == eid and not note.mended])
+
+
+def mend_events(ctx: ExtractContext, eid: int, prior_ent: Any) -> list[SimulationEvent]:
+    """gear_mended, one per finished repair of this body: the pieces (slot, item, points), the coin paid and whether a kit paid."""
+    return [SimulationEvent(
+        event_type="gear_mended", event_category="economy",
+        tick=ctx.tick, entity_id=eid, severity="INFO",
+        source_system="event_extractor", message="",
+        payload={"pieces": [{"slot": slot.value, "item_id": prior_ent.equipment.slots.get(slot), "points": points} for slot, points in note.mended],
+                 "price": note.coin_paid, "with_kit": note.with_kit},
+    ) for note in (getattr(ctx.update, "purchase_notes", None) or ()) if note.buyer_id == eid and note.mended]
 
 
 def shop_payload(kind: str, buys: Iterator[Any]) -> dict[str, Any]:

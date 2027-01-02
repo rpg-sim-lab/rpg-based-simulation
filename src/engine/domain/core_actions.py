@@ -18,7 +18,6 @@ from src.engine.appraisal import (
     first_meal,
     refuses_body_kind,
 )
-from src.engine.repair import repair_update
 from src.engine.wear import wear_update
 from src.core.updates import (
     BiologicalUpdate, EntityUpdate, IdentityUpdate, 
@@ -657,25 +656,6 @@ class CoreActions:
             )}
 
         return {entity.id: EntityUpdate(entity_id=entity.id)}
-
-    @staticmethod
-    def execute_repair(
-        entity: EntityState,
-        current_tick: int,
-        context: Any = None
-    ) -> Dict[int, EntityUpdate]:
-        total_cost = 0
-        repair_deltas = {}
-        for slot, dur in entity.equipment.durability.items():
-            if dur < 100.0:
-                cost = int((100.0 - dur) * 0.5)
-                total_cost += cost
-                repair_deltas[slot] = 100.0
-        
-        if not repair_deltas:
-            return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=-10.0)}
-            
-        return repair_update(entity, repair_deltas, total_cost, context)
 
     @staticmethod
     def execute_interact(

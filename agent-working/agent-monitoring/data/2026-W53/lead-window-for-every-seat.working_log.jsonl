@@ -1,0 +1,1 @@
+{"timestamp": "2027-01-02T07:46:41.435120Z", "ticket_id": "TCK-20270102-EVERY-SEAT-RUNS-WITH-THE-COMPACTION-WINDOW", "title": "Every seat runs with the compaction window", "status": "DONE", "summary": "The launcher gives every seat the 283k window; the hand-kept seat list is gone.", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

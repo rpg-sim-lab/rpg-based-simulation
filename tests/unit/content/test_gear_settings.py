@@ -36,6 +36,8 @@ def test_the_record_loads_with_buy_first_and_every_row_has_its_way():
 
     assert (options[0].id, options[0].act, options[0].places, options[0].serves) == ("buy", ErrandAct.BUY, ["shop"], "BUY")
     assert (options[0].bid_base, options[0].bid_per_gain, options[0].bid_cap) == (20.0, 1.0, 40.0)
+    assert (options[1].id, options[1].act, options[1].places, options[1].serves) == ("mend", ErrandAct.MEND, ["blacksmith"], "REPAIR")
+    assert (options[1].bid_base, options[1].bid_per_gain, options[1].bid_cap) == (20.0, 1.0, 40.0)
     assert all(way_of(GoalKind.GEAR, o.act.value) is not None for o in options)
 
 

@@ -22,7 +22,7 @@ ENDED_ACTION_KEY = "ended_action"
 
 
 #: The task actions that ask for an action record.
-ACTION_REQUESTS = ("INTERACT", "WORK")
+ACTION_REQUESTS = ("INTERACT", "WORK", "REPAIR")
 
 #: What a ``take`` action takes from.
 _TAKEN_FROM = (TargetSort.NODE, TargetSort.GROUND_ITEM, TargetSort.CORPSE, TargetSort.CHEST)

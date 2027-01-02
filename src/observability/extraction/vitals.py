@@ -201,6 +201,11 @@ def _equipment_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any
     return events
 
 
+def eq_slots_of(equipment: Any) -> dict[Any, Any]:
+    """The equipment's slot map, or an empty one for a fixture that holds none."""
+    return equipment.slots if isinstance(equipment.slots, dict) else {}
+
+
 def _durability_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) -> list[SimulationEvent]:
     """equipment_durability_changed, one per changed slot in slot order."""
     tick = ctx.tick
@@ -227,11 +232,14 @@ def _durability_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: An
             severity = "WARNING"
         else:
             severity = "INFO"
+        payload = {"slot": slot.value, "durability": new_dur, "delta": new_dur - old_dur}
+        if new_dur <= 0.0 and eq_slots_of(eq).get(slot):
+            payload["item_id"] = eq_slots_of(eq)[slot]  # named only when a filled slot breaks: an empty slot at 0 is no broken piece
         events.append(SimulationEvent(
             event_type="equipment_durability_changed", event_category="lifecycle",
             tick=tick, entity_id=eid, severity=severity,
             source_system="event_extractor", message="",
-            payload={"slot": slot.value, "durability": new_dur, "delta": new_dur - old_dur},
+            payload=payload,
         ))
     return events
 
