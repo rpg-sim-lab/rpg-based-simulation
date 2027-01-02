@@ -51,6 +51,7 @@ from src.core.updates import EntityUpdate
 from src.engine.appraisal import (
     can_eat_item,
     can_use_inn_meal,
+    first_meal,
     get_kind_properties,
     refuses_body_kind,
 )
@@ -117,11 +118,11 @@ def node_sign(node: Any, settings: PerceptionSettings) -> PlaceSign:
     return PlaceSign(open=harvestable, food_visible=is_food and harvestable)
 
 
-def carcass_sign(settings: PerceptionSettings, corpse: Any) -> PlaceSign:
-    """A carcass shows whether food shows: the kind's own declaration AND at least one FOOD item with quantity left on the body (the same ``food_class`` test ``node_sign`` and the diet readers use; a gear-only carcass
-    shows no food). Which food it is is not recorded: the carcass reader checks the dead kind's meat and the subject's diet, never the items. It is open to any body. Whether food shows, never how much."""
+def carcass_sign(settings: PerceptionSettings, corpse: Any, body: Any) -> PlaceSign:
+    """A carcass as ``body`` sees it: food shows when the class declares it AND the carcass holds at least one item THIS body can eat (``first_meal``, the meal's own diet test). The sign is written by and for
+    one seeing body; which item it is is not recorded. It is open to any body. Whether food shows, never how much."""
     declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
-    return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 and food_class(stack.item_id) is not None for stack in corpse.items))
+    return PlaceSign(open=True, food_visible=bool(declared) and first_meal(body, corpse.items) is not None)
 
 
 def _signals(settings: PerceptionSettings, place_class: str, food: bool = False) -> Dict[str, str]:
@@ -157,7 +158,7 @@ def _candidates(state: Any, subject: Any, settings: PerceptionSettings) -> Itera
     for cid in sorted(state.corpses):
         c = state.corpses[cid]
         if abs(c.position[0] - px) <= DEFAULT_RADIUS and abs(c.position[1] - py) <= DEFAULT_RADIUS:
-            yield CLASS_CARCASS, KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c))
+            yield CLASS_CARCASS, KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c, subject))
 
 
 def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None) -> PerceivedPlaces:
@@ -354,7 +355,7 @@ def arrival_places(state: Any, subject: Any, settings: Optional[PerceptionSettin
         found.append(KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)))
     c = SpatialQueryService.get_corpse_at(state, (x, y))
     if c is not None:
-        found.append(KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c)))
+        found.append(KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c, subject)))
     return PerceivedPlaces(tuple(found))
 
 
@@ -584,14 +585,14 @@ def starting_places(state: Any, entity: Any, settings: Optional[PerceptionSettin
     return tuple({p.place_id: p for p in places}.values())
 
 
-def every_standing_place(state: Any, settings: Optional[PerceptionSettings] = None) -> Tuple[KnownPlace, ...]:
-    """Every building, node and carcass of the world, as seen now. For observers only (the starvation record's true column): no decision
+def every_standing_place(state: Any, body: Any, settings: Optional[PerceptionSettings] = None) -> Tuple[KnownPlace, ...]:
+    """Every building, node and carcass of the world, as ``body`` would see it now. For observers only (the starvation record's true column): no decision
     reads it. Read-only, no RNG."""
     settings = settings or perception_settings()
     tick = int(state.tick)
     places = [_building_place(state, state.buildings[bid], tick, settings) for bid in sorted(state.buildings)]
     places += [KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)) for _, n in sorted(state.resource_nodes.items())]
-    places += [KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c)) for _, c in sorted(state.corpses.items())]
+    places += [KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c, body)) for _, c in sorted(state.corpses.items())]
     return tuple(places)
 
 
@@ -606,12 +607,12 @@ def with_known_places(entity: Any, places: Iterable[KnownPlace], per_kind: int) 
 
 def with_own_kill(striker: Any, victim: Any, update: EntityUpdate, tick: int) -> EntityUpdate:
     """``update`` (the striker's, of a landed blow that killed ``victim``) with the place of that blow written into its known places as a carcass: the striker felt its own blow (2.363). The usual limits apply.
-    Only the victim's kind and where it stood are read; whether food shows is what its kind leaves."""
+    Only the victim's kind and where it stood are read; whether food shows is what its kind leaves that the striker can eat."""
     settings = perception_settings()
     declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
     position = (float(victim.navigation.position[0]), float(victim.navigation.position[1]))
     place = KnownPlace(f"carcass:{CORPSE_ID_BASE + victim.id}", f"{KIND_CARCASS}:{species_of(victim)}", position, tick,
-                       PlaceSign(open=True, food_visible=bool(declared) and bool(body_meat(victim))))
+                       PlaceSign(open=True, food_visible=bool(declared) and first_meal(striker, body_meat(victim)) is not None))
     base = read_through_cognition(striker.cognition, update)
     spatial = remember_all(base.memory.spatial, (place,), settings.known_places_per_kind, settings.known_place_refresh_ticks)
     if spatial is base.memory.spatial:

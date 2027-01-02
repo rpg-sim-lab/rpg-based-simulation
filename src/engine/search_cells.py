@@ -25,7 +25,6 @@ from src.core.combat_constants import RETREAT_ARRIVAL_RADIUS
 from src.core.navigation_experience import NavCause, NavigationExperience, RingEvidence
 from src.core.standable_tile import static_obstruction
 from src.engine.need_pull import entity_hunger_is_pressing
-from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.serves import keeps_coin
 from src.engine.spatial_query import SpatialQueryService
 from src.strategy.errand import walking_errand
@@ -407,17 +406,18 @@ def _piece_corner_within(cell: Cell, side: int, regions: List[Any], target: Cell
 
 
 def is_partial_mark(state: Any, entity: Any, settings: PerceptionSettings, cell: Cell) -> bool:
-    """True when ``cell`` can only be marked approximately (an observer info count, PARTIAL). A cell centred in the search area: its snap lies farther than ``search_mark_tiles`` from the centre (walls). A cell targeted
-    off-centre (its centre is in no region of the search area, designer ruling 2026-12-09): some piece of it (the cell inside one area region's rectangle) has a far corner farther than DEFAULT_RADIUS - ``search_mark_tiles``
-    from the target, so the mark cannot promise the whole piece. The mark is still written (liveness); a food miss in such a cell is PARTIAL_MISS, information."""
-    cx, cy = cell_centre(cell, settings.search_cell_tiles)
+    """True when ``cell`` can only be marked approximately (an observer info count, PARTIAL): some corner of it lies farther from the walking target than ``search_cell_tiles``, so a body marking from
+    ``search_mark_tiles`` away would be past the distance the perception probe asked about (``search_cell_tiles + search_mark_tiles``). A cell centred in the search area is tested whole; a cell targeted
+    off-centre (its centre is in no region of the search area) by each piece of it inside an area region's rectangle. The mark is still written (liveness); a food miss in such a cell is PARTIAL_MISS, information."""
+    side = settings.search_cell_tiles
     snap = cell_target(state, entity, settings, cell)
     if snap is None:
         return False
     union = _area_regions(state, entity, settings)
-    if _in_regions(union, (cx, cy)):
-        return abs(snap[0] - cx) + abs(snap[1] - cy) > settings.search_mark_tiles
-    return not _piece_corner_within(cell, settings.search_cell_tiles, union, snap, DEFAULT_RADIUS - settings.search_mark_tiles)
+    if _in_regions(union, cell_centre(cell, side)):
+        x0, y0 = cell[0] * side, cell[1] * side
+        return max(abs(x - snap[0]) + abs(y - snap[1]) for x in (x0, x0 + side - 1) for y in (y0, y0 + side - 1)) > side
+    return not _piece_corner_within(cell, side, union, snap, side)
 
 
 def _proximity_mark(state: Any, entity: Any, spatial: SpatialMemory, settings: PerceptionSettings) -> Dict[Cell, int]:

@@ -12,7 +12,12 @@ from src.core.items import food_hunger_recovery
 from src.core.lodging_rules import REST_AWAKE
 from src.core.models.inventory import ItemStack
 from src.core.species import species_of
-from src.engine.appraisal import can_eat_item, can_gather_item, refuses_body_kind
+from src.engine.appraisal import (
+    can_eat_item,
+    can_gather_item,
+    first_meal,
+    refuses_body_kind,
+)
 from src.engine.repair import repair_update
 from src.engine.wear import wear_update
 from src.core.updates import (
@@ -118,14 +123,13 @@ def corpse_meal(entity: EntityState, corpse: Any, current_tick: int) -> List[Res
     px, py = entity.navigation.position
     if abs(px - corpse.position[0]) + abs(py - corpse.position[1]) > EAT_AT_CORPSE_REACH:
         return []
-    for stack in corpse.items:
-        recovery = food_hunger_recovery(stack.item_id)
-        if recovery > 0.0 and stack.quantity > 0 and can_eat_item(entity, stack.item_id):
-            return [ResourceTransferIntent(
-                source_id=corpse.id, source_kind="CORPSE_FOOD", transfer_kind="EAT", is_group_required=False,
-                items_remove=[ItemStack(item_id=stack.item_id, quantity=1)],
-                biological_upd=BiologicalUpdate(hunger_delta=-recovery, last_meal_tick_set=current_tick))]
-    return []
+    stack = first_meal(entity, corpse.items)
+    if stack is None:
+        return []
+    return [ResourceTransferIntent(
+        source_id=corpse.id, source_kind="CORPSE_FOOD", transfer_kind="EAT", is_group_required=False,
+        items_remove=[ItemStack(item_id=stack.item_id, quantity=1)],
+        biological_upd=BiologicalUpdate(hunger_delta=-food_hunger_recovery(stack.item_id), last_meal_tick_set=current_tick))]
 
 
 def eat_at_corpse_update(entity: EntityState, corpse_id: Any, context: Any, current_tick: int) -> EntityUpdate:

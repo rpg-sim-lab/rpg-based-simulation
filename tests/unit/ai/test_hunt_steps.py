@@ -78,7 +78,7 @@ def _sighted(entity, state):
     from src.core.cognition import KnownPlace
     from src.engine.known_places import carcass_kind, carcass_sign, with_known_places
     settings = perception_settings()
-    return with_known_places(entity, [KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), c.position, int(state.tick), carcass_sign(settings, c)) for c in state.corpses.values()], 8)
+    return with_known_places(entity, [KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), c.position, int(state.tick), carcass_sign(settings, c, entity)) for c in state.corpses.values()], 8)
 
 
 

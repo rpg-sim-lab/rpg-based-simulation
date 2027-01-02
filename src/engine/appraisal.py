@@ -7,7 +7,7 @@ role or a predator/prey label (the declared traits ``person`` and ``tool_user`` 
 from __future__ import annotations
 
 from enum import Enum
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Iterable, Optional
 
 from src.core.calendar import is_night
 from src.core.items import food_class, food_hunger_recovery
@@ -35,7 +35,7 @@ from src.engine.tactical_threat import coming_for
 from src.engine.tile_distance import manhattan_tile_distance
 
 if TYPE_CHECKING:
-    from src.core.state import EntityState
+    from src.core.state import EntityState, ItemStack
     from src.engine.judgement_context import JudgementContext
     from src.engine.perceived_neighbours import UncappedPerceived
 
@@ -71,6 +71,11 @@ def carries_food(entity: "EntityState") -> bool:
     """True when the body carries food it can eat. It eats that once hungry enough, so earning is then no way to food. Read by the sale half, the shift half, the earn step, the SEARCH blocker and a waiting
     body's choice of another place, so they cannot disagree."""
     return any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items)
+
+
+def first_meal(eater: "EntityState", stacks: Iterable["ItemStack"]) -> Optional["ItemStack"]:
+    """The first of ``stacks`` that ``eater`` can eat a unit of, or None: the one diet test of a meal, asked by the meal itself and by what a body sees on a carcass."""
+    return next((s for s in stacks if s.quantity > 0 and food_hunger_recovery(s.item_id) > 0.0 and can_eat_item(eater, s.item_id)), None)
 
 
 def kind_can_eat_item(species_id: Optional[str], item_id: str) -> bool:

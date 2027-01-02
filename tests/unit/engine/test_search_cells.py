@@ -269,6 +269,15 @@ def test_a_cell_whose_snap_lies_beyond_the_mark_distance_of_its_centre_is_partia
     assert sc.is_partial_mark(state, _body((25.0, 25.0)), S, (2, 2)) is False   # open ground: the snap is the centre
 
 
+def test_a_centred_cell_is_partial_when_a_corner_lies_past_the_probe_distance_from_its_snapped_target():
+    """The snap is one tile east of the centre (within the mark distance): the far corner is past what a body marking from the mark distance was probed for."""
+    state = _state(regions={"r": _region("r", (0, 0, 100, 100))})
+    state.blocked_tiles.update((x, y) for x in range(24, 29) for y in range(24, 32))
+    body = _body((30.0, 25.0))
+    assert sc.cell_target(state, body, S, (3, 3)) == (29, 28)   # one tile from the centre: within the mark distance, 9 tiles from the corner (24,24)
+    assert sc.is_partial_mark(state, body, S, (3, 3)) is True
+
+
 def _food_node(nid, pos):
     return ResourceNodeState(id=nid, kind="berry_thicket", position=pos, yields_item="wild_berries", remaining_charges=4, max_charges=8, required_ticks=8)
 

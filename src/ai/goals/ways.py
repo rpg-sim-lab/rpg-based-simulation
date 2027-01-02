@@ -89,7 +89,7 @@ def ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKi
 def true_ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKind, ...]:
     """Every food way that is truly open, by the same ``ways_in_reach`` run on a copy of the subject that knows every standing place and no
     refusal (HUNT stays what it perceives). For the observer's record only: the copy is read and dropped, nothing is written and no RNG drawn."""
-    places = every_standing_place(state)
+    places = every_standing_place(state, entity)
     spatial = replace(entity.cognition.memory.spatial, known_places={})
     blank = replace(entity, cognition=replace(entity.cognition, memory=replace(entity.cognition.memory, spatial=spatial)))
     return ways_in_reach(with_known_places(blank, places, len(places)), state)
