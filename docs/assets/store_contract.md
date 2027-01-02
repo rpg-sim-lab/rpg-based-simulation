@@ -149,7 +149,8 @@ In force until real production art starts; then the owner is asked again (rpg-pr
 2. The owner looks at the pictures on real ground, once.
 3. The registry entries go in and the drafts are kept as one set.
 4. The owner runs one command in his own terminal and types the set id: `python -m tools.visual_assets_approve_set <set_id> --seen "<owner log entry>"`. It adopts the set, builds it and makes the next release candidate. His run is the approval of all three.
-5. No test is edited for new pictures. `tests/visual_assets/test_newer_releases.py` holds every release after rc-0012 to one rule: the release before it, unchanged, plus whole adopted sets.
+5. The same PR moves the Godot viewer to the new release (`viewer/art/release.json` and the release named in `tests/tools/test_viewer_get_art.py`), because a registry change makes the older release unexportable. viewer-planner agreed to these two lines for every release.
+6. No other test is edited for new pictures. `tests/visual_assets/test_newer_releases.py` holds every release after rc-0012 to one rule: the release before it, unchanged, plus whole adopted sets.
 
 A picture batch is tier `hotfix` (tier table: `docs/guides/delivery_process.md`, "Tier Routing"): one ticket, without plan, investigation or test plan.
 

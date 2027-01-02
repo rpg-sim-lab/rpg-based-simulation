@@ -33,7 +33,7 @@ def test_the_pinned_release_and_the_ground_rules_are_put_in_place(tmp_path: Path
     """The export of the pinned release, the rules beside it."""
     target = tmp_path / "art" / "export"
     get_art.get_art(target, export=_made_up_export)
-    assert json.loads((target / "runtime_manifest.json").read_text(encoding="utf-8")) == ["pilot", "rc-0012"]
+    assert json.loads((target / "runtime_manifest.json").read_text(encoding="utf-8")) == ["pilot", "rc-0013"]
     assert (target / "ground_rules.json").read_bytes() == get_art.RULES_FILE.read_bytes()
     assert (target / ".gdignore").exists()
 
