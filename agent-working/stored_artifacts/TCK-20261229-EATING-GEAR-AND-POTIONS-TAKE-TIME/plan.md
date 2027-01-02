@@ -11,6 +11,11 @@ tags: []
 
 This is delivery B; delivery A is TCK-20270102-CHANGING-GEAR-TAKES-TIME and is merged first, with the whole of the shared design below.
 
+## Shared system (rpg-private#2 8303224790)
+- **Builds on:** acts that take time: the action row, the running record, the act table, the start and end steps, the wakes of a busy body and the head start in the choice. Hunger stays an ordinary goal of the choosing between wishes.
+- **Adds to it, for every act:** several eaters at one target each get what the others left; a typed reason also when a start is refused because the place is not open; whether a report may pull a body off an act can be read from the running record.
+- **Its own, and why:** what a meal does at its end (hunger, healing, its price), the three sources of food and "one meal a visit". Only food has these. Before a fourth source is written, ask whether the three are one `meals` answer.
+
 ## Summary
 Two deliveries, two PRs, B after A is on main.
 - **A, changing gear takes time:** a weapon takes 5 ticks to put on, armour 20. 
