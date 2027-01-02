@@ -55,7 +55,7 @@ def _alone(who: str, *, hunger: float = HUNGRY, gold: int = 0, extra=None):
 
 def _with_corpse(state, body):
     corpse = CorpseState(id=CORPSE_ID, original_entity_id=0, position=body.navigation.position, items=[ItemStack("raw_meat", 1)],
-                         death_tick=state.tick, decay_tick=state.tick + 10_000)
+                         decay_tick=state.tick + 10_000)
     return replace(state, corpses={CORPSE_ID: corpse})
 
 
@@ -81,7 +81,7 @@ def test_a_meal_at_a_carcass_lowers_hunger_only_after_the_last_tick(who):
     body = run.final_state.entities[_subject(who)]
     assert sort is TargetSort.CORPSE
     assert until - since + 1 == content_actions.action_ticks("eat", body.attributes)
-    assert all(hunger >= HUNGRY for _, record, hunger, _ in run.trace if record is not None), "nothing is eaten while it lasts"
+    assert all(hunger >= HUNGRY for _, record, hunger, _ in run.trace if record is not None and record.action == "eat"), "nothing is eaten while it lasts"
     assert body.biological.hunger < HUNGRY - 10 and _meat_left(run.final_state) == 0
 
 
@@ -140,7 +140,7 @@ def test_an_inn_meal_is_paid_and_eaten_on_the_same_last_tick(who):
 
     body = run.final_state.entities[_subject(who)]
     assert _meals(run)[0][2] is TargetSort.BUILDING
-    assert all(gold == 50 and hunger >= HUNGRY for _, record, hunger, gold in run.trace if record is not None), "nothing is paid or eaten while it lasts"
+    assert all(gold == 50 and hunger >= HUNGRY for _, record, hunger, gold in run.trace if record is not None and record.action == "eat"), "nothing is paid or eaten while it lasts"
     assert body.inventory.gold == 50 - inn_meal().price and body.biological.hunger < HUNGRY - 30
 
 

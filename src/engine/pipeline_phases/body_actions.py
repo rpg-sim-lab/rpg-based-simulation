@@ -146,7 +146,7 @@ class _Thing:
         """True when a body at ``position`` can act on it."""
         if self.reach is None:
             return bool(has_arrived(position, self.position))
-        return abs(position[0] - self.position[0]) + abs(position[1] - self.position[1]) <= self.reach
+        return bool(abs(position[0] - self.position[0]) + abs(position[1] - self.position[1]) <= self.reach)
 
     @property
     def open(self) -> bool:

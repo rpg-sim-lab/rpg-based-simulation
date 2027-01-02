@@ -217,7 +217,7 @@ def _ready_proposals(entity: "EntityState", reading: DangerReading, at_hand: Opt
     """The caller's proposals (eat here, carry on) and the meal the eat-here one stands for. Food at hand comes first. Carry on is not offered
     beside a bid for the meal the hunger project has arrived at: eating is that project's next step."""
     others: List[Proposal] = []
-    if eating(entity):  # the meal under way is the only meal on offer, and going on with it leaves the task alone
+    if entity.action is not None and eating(entity):  # the meal under way is the only meal on offer, and going on with it leaves the task alone
         return [_meal_under_way(entity, entity.action)], None
     meal = at_hand or arrived
     if meal is not None:
