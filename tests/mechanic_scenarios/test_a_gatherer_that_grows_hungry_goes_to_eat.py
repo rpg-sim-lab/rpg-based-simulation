@@ -31,9 +31,9 @@ def _run(kind: str, *, hunger: float) -> tuple:
         for _ in range(TICKS):
             kernel.tick_once()
             now = kernel.state.entities[1]
-            if now.biological.hunger >= 40.0 and len(trace) < 8:
-                trace.append((kernel.state.tick, now.navigation.position, now.navigation.target, now.navigation.last_failure_reason,
-                              now.combat.readiness, now.action is not None, now.task.work_kind, dict(now.task.payload)))
+            seen = (now.navigation.position, now.navigation.target, now.combat.readiness, now.action is not None, dict(now.task.payload))
+            if now.biological.hunger >= 40.0 and len(trace) < 12 and (not trace or trace[-1][1:] != seen):
+                trace.append((kernel.state.tick, *seen))
         return work._wood(kernel.state), 3 - _carried(kernel.state, FOOD), trace
     finally:
         kernel.shutdown()
