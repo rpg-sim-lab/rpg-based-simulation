@@ -165,6 +165,8 @@ for skill_id in sorted(learned_skills):
 evasion = clamp(evasion, 0.0, 0.40)             # after gear and skills
 ```
 
+**Shares, then wounds (done by `get_effective_stats()` on the sum above):** permanent health earned near death is in the sum; then a share on a stat (a birth trait's, Mechanics Bible 01 "Birth talent") multiplies attack, defence or largest health by 1 plus the share, at most one share a stat, health rounded to a whole number half up; wounds and scars come off after it and are not multiplied.
+
 **Step 5 — Movement Cost:**
 ```python
 move_cost = 10.0   # read by nothing; stays until the saved form changes. Walking time: ch02 section 8
