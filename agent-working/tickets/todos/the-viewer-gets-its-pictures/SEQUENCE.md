@@ -6,7 +6,7 @@ What the asset store adds for the Godot viewer (ADR D26; viewer_wiring_plan.md s
 |---|---|---|
 | 1 | TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES | done |
 | 2 | TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS | done |
-| 3 | TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE | the owner orders real art |
+| 3 | TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE | done: rc-0013 |
 | 4 | TCK-20270102-FIGHTS-DEATHS-AND-ACTIONS-GET-A-PICTURE | the owner orders real art |
 
-1 and 2 need no art and no release, and the viewer's map ticket reads both. 3 and 4 go into one new release when they are ordered together. Nothing in the viewer waits for 3 or 4: it draws stand-ins. Animation (TCK-20261011-VISUAL-ASSETS-BUILD-EXPORTS-FRAME-ONE-ONLY) comes before step 2 of the viewer and needs its own decision.
+1 and 2 need no art and no release, and the viewer's map ticket reads both. 3 went out as rc-0013; 4 is its own picture batch when the owner orders it. Nothing in the viewer waits for 4: it draws stand-ins. Animation (TCK-20261011-VISUAL-ASSETS-BUILD-EXPORTS-FRAME-ONE-ONLY) comes before step 2 of the viewer and needs its own decision.

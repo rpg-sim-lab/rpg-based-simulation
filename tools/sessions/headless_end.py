@@ -42,7 +42,9 @@ CACHE_DIRS = frozenset({"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_ca
                         ".hypothesis", ".import_linter_cache"})
 GENERATED = ("docs/REGISTRY.yaml", "agent-working/.index/", ".claude/tool_starts/", ".claude/current_batch",
              ".claude/current_run.*", ".claude/.current_session_id", ".claude/.disk_warn.*",
-             ".claude/.epic_staleness_state.json", ".claude/.retro_nudge_state.json")
+             ".claude/.epic_staleness_state.json", ".claude/.retro_nudge_state.json",
+             # Godot's import cache, the pictures `get_art.py` exports again, what the engine writes beside the add-on
+             "viewer/.godot/", "viewer/art/export/", "viewer/addons/gdUnit4/*.uid", "viewer/addons/gdUnit4/*.import")
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,261 @@
+extends Node2D
+## The program: opens a record (command line, file window, dropped file), hands real time to its source, turns
+## mouse and keys into calls of the camera and the clock, and writes the tick into the window title. It draws no
+## map itself.
+
+## Seconds between two looks for more of a growing file.
+const READ_EVERY: float = 1.0
+
+## The words after `--` of the command line; a test sets its own before the scene is added, and the two below.
+var words: PackedStringArray = OS.get_cmdline_user_args()
+## The folder of the program: the example record and the pictures may lie there.
+var beside: String = BesideProgram.folder()
+## Where the pictures are; empty for `BesideProgram` to decide.
+var art_folder: String = ""
+var screen: OpenScreen = null
+var source: Source = null
+var view: MapView = null
+var camera: MapCamera = null
+## The sentence on the screen; empty when all is well.
+var notice: String = ""
+
+var _tail: RecordTail = null
+## Why the last file asked for was not opened, while another record stays shown.
+var _refused: String = ""
+var _keys: Dictionary = {}
+## Move actions whose key is down.
+var _held: Dictionary = {}
+var _move_speed: float = 0.0
+var _since_read: float = 0.0
+
+const MOVES: Dictionary = {
+	"move_up": Vector2.DOWN, "move_down": Vector2.UP, "move_left": Vector2.RIGHT, "move_right": Vector2.LEFT,
+}
+
+
+func _ready() -> void:
+	_keys = KeyList.read()
+	screen = OpenScreen.new()
+	add_child(screen)
+	screen.chosen.connect(open)
+	get_window().files_dropped.connect(_on_files_dropped)
+	get_viewport().size_changed.connect(_on_size_changed)
+	var asked: LaunchWords = LaunchWords.read(words)
+	var path: String = asked.record if not words.is_empty() else BesideProgram.example(beside)
+	if not asked.refusal.is_empty():
+		_say("%s Or drop a record file on this window." % asked.refusal)
+	elif path.is_empty():
+		_say("No record is open. Drop a record file on this window, or press the button below.")
+	else:
+		open(path, asked.tick)
+	if asked.check:
+		_end_with_check()
+
+
+## The one way in: the command line, the file window and a dropped file all end here. A refused file changes
+## nothing that is shown. `tick` is a whole number to jump to, or null.
+func open(path: String, tick: Variant = null) -> void:
+	var tail: RecordTail = RecordTail.new(path)
+	if tail.record == null:
+		_refused = "%s Choose another record: press O or drop it on this window." % tail.refusal
+		if source == null:
+			_say(_refused)
+		else:
+			_tell_problems()
+		return
+	_close()
+	_tail = tail
+	show_record(tail.record, tick)
+
+
+func show_record(record: RunRecord, tick: Variant = null) -> void:
+	var pictures: String = BesideProgram.art_folder(beside) if art_folder.is_empty() else art_folder
+	var parts: RunParts = RunParts.of(record, tick, pictures, get_viewport_rect().size)
+	source = parts.source
+	view = parts.view
+	camera = parts.camera
+	add_child(view)
+	screen.button.hide()
+	_move_speed = float(view.looks["move_pixels_per_second"])
+	_apply()
+	view.paint_view(camera.area())
+	_tell_problems()
+	_title()
+
+
+## Nothing of the shown record stays: not its view, source, camera, reading or held keys.
+func _close() -> void:
+	if view != null:
+		remove_child(view)
+		view.queue_free()
+	view = null
+	source = null
+	camera = null
+	_tail = null
+	_held.clear()
+	_since_read = 0.0
+	_refused = ""
+
+
+func _on_files_dropped(files: PackedStringArray) -> void:
+	if not files.is_empty():
+		open(files[0])
+
+
+## For the build: after one drawn frame, one line and the program ends.
+func _end_with_check() -> void:
+	await get_tree().process_frame
+	var result: RecordCheck = RecordCheck.of(source, view, notice)
+	print(result.line)
+	get_tree().quit(result.code)
+
+
+func _process(delta: float) -> void:
+	if source == null:
+		return
+	for action: String in _held:
+		camera.drag((MOVES[action] as Vector2) * _move_speed * delta)
+	if not _held.is_empty():
+		_apply()
+	_since_read += delta
+	if _since_read >= READ_EVERY and _tail != null:
+		_since_read = 0.0
+		var revision: int = source.record.revision
+		_tail.read_more()
+		if source.record.revision != revision or not _tail.refusal.is_empty():
+			_tell_problems()
+	source.advance(delta)
+	_title()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and _open_key(event):
+		return
+	if source == null:
+		return
+	if event is InputEventKey:
+		_key(event)
+	elif event is InputEventMouseButton:
+		_button(event)
+	elif event is InputEventMouseMotion:
+		camera.move(event.position)
+		_apply()
+
+
+func _notification(what: int) -> void:
+	# The release of a key or button is not seen by a window without focus.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_held.clear()
+		if camera != null:
+			camera.release()
+
+
+func title_line() -> String:
+	var clock: PlayClock = source.clock
+	return "tick %d of %d, speed %dx, %s" % [
+		clock.tick, clock.now(), clock.speed, "playing" if clock.playing else "paused"]
+
+
+func _button(event: InputEventMouseButton) -> void:
+	match event.button_index:
+		MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE:
+			if event.pressed:
+				camera.press(event.position)
+			else:
+				camera.release()
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if event.pressed:
+				camera.zoom_by(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1, event.position)
+				_apply()
+
+
+## The keys that work with and without a record. True when the key was one of them.
+func _open_key(event: InputEventKey) -> bool:
+	var found: Variant = _keys.find_key(event.keycode)
+	if found == "open_record":
+		if event.pressed and not event.echo:
+			# The file window takes the keyboard: the release of a held key would not be seen.
+			_held.clear()
+			screen.choose()
+		return true
+	if found == "close" and event.pressed and source != null and not _refused.is_empty():
+		_refused = ""
+		_tell_problems()
+		return true
+	return false
+
+
+func _key(event: InputEventKey) -> void:
+	var found: Variant = _keys.find_key(event.keycode)
+	if found == null:
+		return
+	var action: String = found
+	if MOVES.has(action):
+		if event.pressed:
+			_held[action] = true
+		else:
+			_held.erase(action)
+		return
+	if not event.pressed:
+		return
+	var clock: PlayClock = source.clock
+	match action:
+		"play_pause":
+			if not event.echo:
+				if clock.playing:
+					clock.pause()
+				else:
+					clock.play()
+		"step_back":
+			clock.step(-1)
+		"step_forward":
+			clock.step(1)
+		"slower", "faster":
+			var index: int = PlayClock.SPEEDS.find(clock.speed) + (1 if action == "faster" else -1)
+			clock.set_speed(PlayClock.SPEEDS[clampi(index, 0, PlayClock.SPEEDS.size() - 1)])
+		"jump_to_start":
+			clock.jump(source.record.first_tick())
+		"jump_to_now":
+			clock.jump_to_now()
+		"zoom_in", "zoom_out":
+			camera.zoom_at_middle(1 if action == "zoom_in" else -1)
+			_apply()
+	_title()
+
+
+func _apply() -> void:
+	view.position = camera.position
+	if int(view.scale.x) != camera.zoom or view.objects.zoom != camera.zoom:
+		view.set_zoom(camera.zoom)
+	view.look_at_area(camera.area())
+
+
+func _on_size_changed() -> void:
+	if camera != null:
+		camera.set_screen(get_viewport_rect().size)
+		_apply()
+
+
+func _tell_problems() -> void:
+	var said: PackedStringArray = []
+	if not _refused.is_empty():
+		said.append(_refused)
+	if not view.art_problem.is_empty():
+		said.append("%s Stand-ins are drawn." % view.art_problem)
+	var problems: PackedStringArray = source.record.problems()
+	if _tail != null and not _tail.refusal.is_empty():
+		problems.append(_tail.refusal)
+	if not problems.is_empty():
+		said.append("This record has problems: %s." % "; ".join(problems))
+	_say("\n".join(said))
+
+
+func _say(sentence: String) -> void:
+	notice = sentence
+	screen.label.text = sentence
+
+
+func _title() -> void:
+	var line: String = title_line()
+	if get_window().title != line:
+		get_window().title = line

@@ -1,0 +1,11 @@
+{
+  "terrain": "terrain.",
+  "building": "icon.building.",
+  "resource": "icon.node.",
+  "place": "icon.marker.",
+  "place_plate": "icon.plate.location",
+  "job": "icon.entity.",
+  "creature": "figure.",
+  "action": "icon.action.",
+  "event": "icon.event."
+}
