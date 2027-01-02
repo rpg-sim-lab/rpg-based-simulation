@@ -32,7 +32,7 @@ A hunt is held as long as the hunter perceives its quarry. Nothing ends it when 
 - A quarry that gained three companions at 8 tiles: the hunt was held all 200 ticks and the hunter stood.
 
 ## Scope
-1. A hunt ends with its own reason when the hunter stops getting nearer although it is not fighting, by the count that already ends a chase (divergence 2.361); no second count. It also ends when the quarry is no longer prey the hunter would hunt and no other is in sight.
+1. A hunt ends with its own reason when the hunter cannot reach its quarry, by the give-up record that already exists for walks (2.220); no second count. (The chase count of 2.361, named here first, never fills before walled-in prey: 3 of 10, run on main 662bb7303.) It also ends when the quarry is no longer prey the hunter would hunt and no other is in sight.
 2. The body does not take the same quarry up again at once: it uses the memory of give-ups that TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE builds for places, or the reason why it cannot.
 3. The hunger need then takes its next way, a search included.
 
