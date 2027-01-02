@@ -588,8 +588,9 @@ def test_with_refusals_reads_the_settings_it_is_given():
     assert kept is spatial
 
 
-def test_a_hungry_body_with_no_searchable_food_looking_in_a_told_region_writes_no_food_search_mark():
-    """The node probe belongs to the lead-search marks: seeing a vein must not make a hunger mark for a body whose diet leaves nothing to search."""
+def test_a_hungry_body_with_no_searchable_food_looking_in_a_told_region_writes_no_food_search_mark(monkeypatch):
+    """The node probe belongs to the lead-search marks: seeing a vein must not make a hunger mark for a body whose diet leaves nothing to search. Living game is searchable food for a meat eater, so it is ruled out here."""
+    monkeypatch.setattr(kp, "_game_searchable", lambda subject, settings: False)
     body = _body((4.0, 4.0), kind="dragonkin")   # stands on a cell centre, outside the told region
     search = AreaSearch(SearchIntentKind.MATERIAL, "iron_ore", "hills", taken_tick=500, sought_tick=500, started_tick=500)
     spatial = replace(body.cognition.memory.spatial, area_searches={area_search_key(SearchIntentKind.MATERIAL, "iron_ore", "hills"): search})

@@ -276,8 +276,8 @@ def _search_purpose(entity: EntityState, earlier: List[OpeningStep]) -> str:
 
 
 def food_search_probe(entity: EntityState, state: AuthoritativeState) -> str:
-    """``search_probe`` as the food search asks it: a body that keeps coin looks for a building either way, a place to hire or buy, or an inn. Read by the SEARCH step and by the end of a search under way, so they cannot disagree."""
-    return search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if keeps_coin(entity) else ())
+    """``search_probe`` as the food search asks it: a body that keeps coin looks for a building either way, a place to hire or buy, or an inn; a meat eater looks for living game too. Read by the SEARCH step and by the end of a search under way, so they cannot disagree."""
+    return search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if keeps_coin(entity) else (), living_prey=True)
 
 
 def _remembered_game(entity: EntityState) -> Optional[Tuple[float, float]]:

@@ -63,6 +63,7 @@ from src.engine.carcass import CORPSE_ID_BASE, body_meat
 from src.engine.huntable_prey import huntable_prey
 from src.engine.news import heard_place
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
+from src.engine.perception_signals import LIVING_SCENT_LEVEL, STILL_ACTIVITY_LEVEL
 from src.engine.search_cells import (
     area_tiers,
     cell_of,
@@ -84,6 +85,7 @@ logger = logging.getLogger(__name__)
 KIND_CARCASS = "carcass"  # the prefix of a carcass's place_kind: `carcass:<kind of the dead body>` (rpg-designer, M1 item 4 S1: a carcass keys on the dead body's kind, like a node on its kind; K applies per key)
 RAW_MEAT_ITEM = "raw_meat"  # what a meat-eating kind leaves on its body (src/engine/carcass.py RAW_MEAT_ITEM; docs/mechanics/03_economic_laws.md 3.2)
 UNKNOWN_BODY_KIND = "unknown"  # a corpse whose dead entity is no longer in the state
+SEARCH_PREY = "living_prey"  # the one thing a food search looks for that is no place: game on the hoof
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,7 +131,10 @@ def carcass_sign(settings: PerceptionSettings, corpse: Any, body: Any) -> PlaceS
 
 
 def _signals(settings: PerceptionSettings, place_class: str, food: bool = False) -> Dict[str, str]:
-    """What a place of ``place_class`` gives off. ``food`` is True for a node whose yield is food (``food_hunger_recovery > 0``): then the declared ``food_scent`` is its scent (an ore node stays scentless)."""
+    """What a place of ``place_class`` gives off. ``food`` is True for a node whose yield is food (``food_hunger_recovery > 0``): then the declared ``food_scent`` is its scent (an ore node stays scentless).
+    ``SEARCH_PREY`` is no place: living game gives off what a still small living body does."""
+    if place_class == SEARCH_PREY:
+        return {"visibility": settings.size_visibility["small"], "noise": STILL_ACTIVITY_LEVEL, "vibration": STILL_ACTIVITY_LEVEL, "scent": LIVING_SCENT_LEVEL, "life_signal": LIVING_SCENT_LEVEL}
     sig = settings.place_signals[place_class]
     out = {"visibility": sig["visibility"]}
     if "scent" in sig:
@@ -238,10 +243,14 @@ def non_searchable_pairs(subject: Any, settings: PerceptionSettings) -> Tuple[Tu
     return tuple((species_of(subject), cls) for cls in _diet_place_classes(subject) if cls not in found)
 
 
-def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_classes: Tuple[str, ...] = ()) -> str:
+def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_classes: Tuple[str, ...] = (), living_prey: bool = False) -> str:
     """The perception probe (designer rulings, S2a night ruling and iv): ``PROBE_OK`` when every SEARCHABLE class of the body's diet is perceived at side + mark under the live conditions (the current night flag), ``PROBE_TOO_DARK``
     when a searchable class passes by day but fails now (the typed SEARCH close TOO_DARK; it reopens at dawn or for a body with night vision or smell), ``PROBE_NIGHT`` when at night a body at or past ``search_night_hunger_line`` perceives every such class at ``search_night_reach_tiles``, and ``PROBE_NONE_SEARCHABLE`` when no class is searchable or the body has no
-    kind or no sense profile (it reads baseline senses; owner ask 7539311262 holds what SEARCH does then: for now it neither marks nor closes). One live-gate call per class; read-only, no RNG."""
+    kind or no sense profile (it reads baseline senses; owner ask 7539311262 holds what SEARCH does then: for now it neither marks nor closes). One live-gate call per class; read-only, no RNG.
+
+    ``living_prey`` (the food search and a hunger project's walk) adds living game as one more thing to look for, for a body whose diet takes meat and whose senses reach it by day (``_game_searchable``). Game may
+    open a search and never closes one that is open without it. In the dark at ``search_night_hunger_line`` any one of its foods is then enough to search on, and ground where only some of them could be perceived
+    gets the short night mark; below the line the night is as without game."""
     species = species_of(subject)
     gate = get_perception_gate()
     unprofiled_before = gate.unprofiled_counts.get(species, 0)
@@ -249,14 +258,29 @@ def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_c
     # S2b-i (rpg-planner rule: a hungry body's food search is never weaker because it also looks for work): the extra classes of an EARN search count ONLY for a body whose diet leaves nothing searchable; any body with a searchable diet class is probed on its diet alone, so the night rule below is exactly the food search's.
     if not searchable:
         searchable = tuple(cls for cls in extra_classes if _class_perceived(subject, settings, cls, False))
-    if not species or not searchable or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
+    game = living_prey and _game_searchable(subject, settings)
+    if not species or not (searchable or game) or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
         return PROBE_NONE_SEARCHABLE
-    if is_night(state.world_time) and not all(_class_perceived(subject, settings, cls, True) for cls in searchable):
-        # Owner 2026-12-11: at ``search_night_hunger_line`` a body may search on at a reduced reach, when it can still perceive each class at ``search_night_reach_tiles``.
-        if float(subject.biological.hunger) >= settings.search_night_hunger_line and all(_class_perceived(subject, settings, cls, True, settings.search_night_reach_tiles) for cls in searchable):
-            return PROBE_NIGHT
-        return PROBE_TOO_DARK
-    return PROBE_OK
+    return _night_probe(subject, settings, searchable, game) if is_night(state.world_time) else PROBE_OK
+
+
+def _night_probe(subject: Any, settings: PerceptionSettings, searchable: Tuple[str, ...], game: bool) -> str:
+    """The probe in the dark: every food must pass at a mark's distance, or, for a body at ``search_night_hunger_line``, at a reduced reach (``search_night_reach_tiles``; owner 2026-12-11)."""
+    hungry = float(subject.biological.hunger) >= settings.search_night_hunger_line
+    foods = (*searchable, SEARCH_PREY) if game and hungry else searchable
+    if not foods:
+        return PROBE_NONE_SEARCHABLE
+    if all(_class_perceived(subject, settings, cls, True) for cls in foods):
+        return PROBE_OK
+    enough = any if game else all
+    if hungry and enough(_class_perceived(subject, settings, cls, True, settings.search_night_reach_tiles) for cls in foods):
+        return PROBE_NIGHT
+    return PROBE_TOO_DARK
+
+
+def _game_searchable(subject: Any, settings: PerceptionSettings) -> bool:
+    """True when the body's diet takes meat and its senses reach a still small living body at a mark's distance by day."""
+    return CLASS_CARCASS in _diet_place_classes(subject) and _class_perceived(subject, settings, SEARCH_PREY, False)
 
 
 def perception_probe(state: Any, subject: Any, settings: PerceptionSettings) -> bool:
@@ -860,7 +884,7 @@ def _search_sight(state: Any, e: Any, spatial: SpatialMemory, settings: Percepti
 def _walk_sight(state: Any, e: Any, settings: PerceptionSettings) -> Optional[str]:
     """The probe of a body that ``walks_cells``: the food search's on a hunger project, else that of its errand's brief."""
     if hunger_project_active(e):
-        return search_probe(state, e, settings)
+        return search_probe(state, e, settings, living_prey=True)
     objective = walking_errand(e)
     brief = None if objective is None else objective.errand_search
     return None if brief is None else walk_probe(state, e, settings, brief.classes)
