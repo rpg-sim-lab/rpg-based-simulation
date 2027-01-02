@@ -3,9 +3,18 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from src.content.actions import action_ticks
+from src.core.action_record import ActionRecord, ActionTarget
 from src.core.state import AuthoritativeState, EntityState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
+
+
+def on_last_tick(state: AuthoritativeState, entity: EntityState, target: ActionTarget, what: str = "") -> EntityState:
+    """``entity`` on the last tick of a meal of ``target`` (of the carried ``what``), which is the next tick of ``state``: its task is empty, as while it eats."""
+    length = action_ticks("eat", entity.attributes)
+    record = ActionRecord("eat", target, since_tick=state.tick - length + 1, until_tick=state.tick, what=what)
+    return replace(entity, action=record, task=replace(entity.task, payload={}))
 
 
 def meal_update(entity: EntityState, state: AuthoritativeState, **payload) -> EntityUpdate:

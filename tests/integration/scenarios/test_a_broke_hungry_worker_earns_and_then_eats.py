@@ -11,6 +11,7 @@ from dataclasses import replace
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.content.actions import action_row
 from src.engine import service_admission
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
@@ -163,7 +164,7 @@ def test_a_present_threat_at_a_hiring_inn_never_makes_a_shift_that_ends_after_on
     object.__setattr__(kernel._state, "buildings", {INN_ID: kernel._state.buildings[INN_ID]})
     held, project_ids, paid_at, meal_at, hunger_order, peak = {}, set(), None, None, [], 0  # shift_start -> ticks the shift was held; hunger projects in the order they were first current
     try:
-        for _ in range(window_end + SHIFT_TICKS + 40):
+        for _ in range(window_end + SHIFT_TICKS + 40 + 2 * action_row("eat").ticks):
             kernel.tick_once()
             ent = kernel._state.entities[WHO]
             project_ids.add(ent.strategic.current_project_id)

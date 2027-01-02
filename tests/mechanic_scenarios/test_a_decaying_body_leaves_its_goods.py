@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.actions import action_row
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, CorpseState, ItemStack
 from src.core.treasury import total_coin
@@ -64,7 +65,7 @@ def _meal(decay_tick):
     wolf = V2EntityBuilder(1).kind("wolf").properties({"species_id": "wolf", "faction_id": "wild_beast_pack", "archetype_id": "hungry_wolf"}).location(5.0, 5.0).build()
     wolf = replace(wolf, biological=replace(wolf.biological, hunger=85.0))
     body = CorpseState(id=BODY, original_entity_id=51, position=(5.0, 6.0), items=[ItemStack("raw_meat", 3), ItemStack("wood", 2)], decay_tick=decay_tick, gold=7)
-    return run_scenario(AuthoritativeState(tick=0, seed=42, entities={1: wolf}, corpses={BODY: body}), ticks=20, observe=_ground,
+    return run_scenario(AuthoritativeState(tick=0, seed=42, entities={1: wolf}, corpses={BODY: body}), ticks=action_row("eat").ticks + 20, observe=_ground,
                         trace=lambda s: (s.tick, _count(s, "wood", "raw_meat")))
 
 
@@ -79,4 +80,6 @@ def first_meal():
 def test_a_meal_around_the_decay_tick_neither_makes_nor_loses_coin_or_wood(first_meal, offset):
     run = _meal(first_meal + offset)
     assert {goods[:2] for _tick, goods in run.trace} == {(7, 2)}, run.trace
-    assert not run.final_state.corpses and run.observed == [(51, "", 0, 7), (51, "wood", 2, 0)]
+    assert not run.final_state.corpses and [row for row in run.observed if row[1] != "raw_meat"] == [(51, "", 0, 7), (51, "wood", 2, 0)]
+    # a carcass that goes during the meal stops it, and no meat is given
+    assert sum(row[2] for row in run.observed if row[1] == "raw_meat") == (3 if offset < 0 else 2), run.observed

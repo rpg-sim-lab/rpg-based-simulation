@@ -8,6 +8,7 @@ from typing import Any, Callable, Optional, Tuple
 
 import pytest
 
+from src.content.actions import action_row
 from src.core.arrival import has_arrived
 from src.core.builder import V2EntityBuilder
 from src.core.creature_cards import card_of
@@ -171,11 +172,12 @@ def test_a_starving_helper_with_food_has_eaten_before_its_first_step(kind: str) 
     """A meal from the bag takes no goal of its own: the starving helper has eaten by its first step; the fed one steps off with its bag whole."""
     fed, hungry = _starving_as_it_would_set_out(kind, food=3)
 
-    starving = _run(hungry, 30, until=lambda s: _seen(s).helper_at != HELPER_AT)
+    starving = _run(hungry, 3 * action_row("eat").ticks + 30, until=lambda s: _seen(s).helper_at != HELPER_AT)
 
     assert fed.trace[-1].food == 3
     assert starving.first_tick is not None, "the starving helper never stepped"
     assert starving.trace[-1].food < 3
+    assert starving.trace[-1].held == 1, "the task ran out while it ate"
 
 
 # Only the wolf: on this bare land a human with an empty bag has no way to a meal at all (it takes up no hunger goal even with no task), so nothing competes with the walk.

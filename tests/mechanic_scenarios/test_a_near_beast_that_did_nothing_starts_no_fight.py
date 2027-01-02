@@ -15,6 +15,7 @@ from dataclasses import replace
 import pytest
 
 from src.ai.goals import scorers
+from src.content.actions import action_row
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import GoalKind
@@ -120,13 +121,25 @@ def test_a_wolf_at_its_meal_does_not_leave_it_for_the_next_body(kind):
         bodies = _hunter((19.0, 0.0), 85.0), _person(VICTIM, "human", (20.0, 0.0), 12, 100), _person(HOLDER, kind, (28.0, 0.0), 60, 60)
         return make_state(entities=bodies, tick=1, seed=42, world_time=DAY_WORLD_TIME)
 
-    fed = run_scenario(world(), ticks=TICKS, observe=_hunt, trace=_hunt)
+    def meal_and_food(state: AuthoritativeState) -> tuple:
+        meat = sum(s.quantity for c in state.corpses.values() if c.original_entity_id == VICTIM for s in c.items if s.item_id == "raw_meat")
+        return (*_hunt(state), meat)
+
+    def watched(ticks: int):
+        return run_scenario(world(), ticks=ticks, observe=_hunt, trace=meal_and_food)
+
+    units = max(row[-1] for row in watched(TICKS).trace)
+    assert units, "the kill leaves meat to stay for"
+    ticks = units * action_row("eat").ticks + TICKS
+    fed = watched(ticks)
     assert not fed.final_state.entities[VICTIM].combat.alive, "it made its kill"
-    assert not any(goal for _, goal, *_ in fed.trace) and max(pos[0] for pos, *_ in fed.trace) <= 21.0, fed.trace[-1]
-    assert not any(hit for _, _, hit, *_ in fed.trace), "the other body is never touched"
+    last = max(i for i, row in enumerate(fed.trace) if row[-1])
+    at_meal = fed.trace[:last + 1]  # until the last piece is eaten
+    assert not any(row[1] for row in at_meal) and max(row[0][0] for row in at_meal) <= 21.0, at_meal[-1]
+    assert not any(row[2] for row in at_meal), "the other body is never touched"
     with _prey_is_a_reason():
-        rule_off = run_scenario(world(), ticks=TICKS, observe=_hunt, trace=_hunt)
-    assert max(pos[0] for pos, *_ in rule_off.trace) > 21.0, "counting prey as a reason draws it away, so the arm above can fail"
+        rule_off = watched(ticks)
+    assert max(row[0][0] for row in rule_off.trace) > 21.0, "counting prey as a reason draws it away, so the arm above can fail"
 
 
 @pytest.mark.parametrize("kind", KINDS)

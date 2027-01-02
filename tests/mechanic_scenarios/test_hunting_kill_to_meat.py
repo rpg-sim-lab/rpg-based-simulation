@@ -22,6 +22,7 @@ import pytest
 from src.engine.behavior_consumers import get_kind_properties
 
 from src.config.profiles import PROD_SMALL
+from src.content.actions import action_row
 from src.core.items import food_hunger_recovery
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
@@ -74,6 +75,7 @@ def _run(stage, ticks=WINDOW):
             wolf, prey = now.entities[wolf_id], now.entities.get(prey_id)
             rows.append({"tick": now.tick, "attacked": wolf.task.payload.get("action") == "ATTACK" and wolf.task.payload.get("target_id") == prey_id, "hunger": wolf.biological.hunger, "prey_alive": prey.combat.alive if prey else None,
                          "carried": sum(s.quantity for s in wolf.inventory.items),
+                         "meal": wolf.action.since_tick if wolf.action is not None and wolf.action.action == "eat" else None,
                          "corpses": {c.id: tuple((s.item_id, s.quantity) for s in c.items) for c in now.corpses.values()}})
     finally:
         kernel.shutdown()
@@ -81,11 +83,15 @@ def _run(stage, ticks=WINDOW):
 
 
 def test_main_a_hungry_meat_eater_kills_leaves_meat_and_eats_it_at_the_carcass():
-    rows, prey_id = _run(_stage(hunger=HUNGRY, gap=1.0))
-    killed = next(i for i, r in enumerate(rows) if r["prey_alive"] is False)
-    carcass_id = 1000000 + prey_id
     declared = get_kind_properties("goblin")[1].meat_yield  # what the prey's body declares, not a figure in the test
+    meals_long = declared * action_row("eat").ticks + 20
+    rows, prey_id = _run(_stage(hunger=HUNGRY, gap=1.0), ticks=WINDOW + meals_long)
+    killed = next(i for i, r in enumerate(rows) if r["prey_alive"] is False)
+    rows = rows[:killed + meals_long]
+    carcass_id = 1000000 + prey_id
     assert ("raw_meat", declared) in rows[killed]["corpses"][carcass_id], "the kill must leave the meat its body declares"
+    left = dict(rows[-1]["corpses"].get(carcass_id, ())).get("raw_meat", 0)
+    assert len({r["meal"] for r in rows if r["meal"] is not None}) == declared - left, "one meal begun for each piece eaten"
     eaten = next(i for i, r in enumerate(rows) if i >= killed and "raw_meat" not in dict(r["corpses"].get(carcass_id, ())))
     assert eaten > killed, "the meat leaves the carcass only after the kill, by being eaten"
     before = max(r["hunger"] for r in rows[killed:eaten])

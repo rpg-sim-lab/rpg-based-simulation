@@ -14,8 +14,9 @@ import pytest
 
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.state import CorpseState, InventoryComponent
-from tests.helpers.act_proposal_scenes import tuples, with_task
+from tests.helpers.act_proposal_scenes import tuples
 from tests.helpers.entities import stack
+from tests.helpers.meal import on_last_tick
 from tests.helpers.scenario import Arm, compile_world, run_with_control
 
 pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("mechanic_scenario")]
@@ -33,7 +34,7 @@ def _scene():
         body = replace(body, navigation=replace(body.navigation, position=tile, target=tile, path=[], lodged_in=None),
                        biological=replace(body.biological, hunger=90.0 if corpse_id == EATEN else 0.0))  # the looter is not hungry, so it loots rather than eats
         if corpse_id == EATEN:
-            body = with_task(body, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse_id})
+            body = on_last_tick(state, body, ActionTarget(TargetSort.CORPSE, corpse_id))
             goods = [stack("raw_meat", MEAT)]
         else:
             body = replace(body, inventory=InventoryComponent(items=[stack("iron_ore", 1)], max_slots=2),

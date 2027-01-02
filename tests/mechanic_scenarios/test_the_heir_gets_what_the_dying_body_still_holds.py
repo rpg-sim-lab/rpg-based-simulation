@@ -9,12 +9,14 @@ from dataclasses import replace
 
 import pytest
 
+from src.core.action_record import ActionTarget, TargetSort
 from src.core.species import species_of
 from src.core.state import InventoryComponent
 from src.core.treasury import total_coin
 from tests.helpers.own_yield import without_own_yield
 from tests.helpers.act_proposal_scenes import building_of, tuples, with_task
 from tests.helpers.entities import stack
+from tests.helpers.meal import on_last_tick
 from tests.helpers.scenario import Arm, compile_world, run_with_control
 
 pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("mechanic_scenario")]
@@ -40,8 +42,13 @@ def _scene():
         actor = replace(tuples(actor), inventory=InventoryComponent(gold=20, items=items), biological=replace(actor.biological, hunger=hunger),
                         navigation=replace(actor.navigation, position=(float(place[0]), float(place[1])), target=None, path=[], lodged_in=None),
                         lifecycle=replace(actor.lifecycle, heir_entity_id=heir.id))
-        payload = {"action": action, "reason": "EAT_CARRIED"} if name == WOLF else {"action": action}
-        bodies[actor.id] = with_task(actor, payload) if action else actor
+        if name == DINER:  # a meal takes the ticks of the ``eat`` row: both eaters are on its last one
+            actor = on_last_tick(state, actor, ActionTarget(TargetSort.BUILDING, building_of(state, "inn").id))
+        elif name == WOLF:
+            actor = on_last_tick(state, actor, ActionTarget(TargetSort.SELF, actor.id))
+        elif action:
+            actor = with_task(actor, {"action": action})
+        bodies[actor.id] = actor
         bodies[heir.id] = replace(tuples(heir), inventory=InventoryComponent(), biological=replace(heir.biological, hunger=0.0))
     return replace(state, entities=bodies)
 

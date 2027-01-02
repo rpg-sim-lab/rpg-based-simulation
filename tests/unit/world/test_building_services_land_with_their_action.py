@@ -80,6 +80,7 @@ def test_every_building_service_payment_is_credited_to_the_building_that_served_
     from src.core.conservation import ResourceTransactionResolver, service_price
     from src.engine import service_admission
     from src.engine.service_prices import REST_PRICE_GOLD
+    from tests.helpers.meal import meal_update
     from tests.meal_values import EAT_PRICE_GOLD
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", service_admission.PaymentLaw[law])
     price = {"EAT": EAT_PRICE_GOLD, "REST": REST_PRICE_GOLD}[action]
@@ -87,7 +88,10 @@ def test_every_building_service_payment_is_credited_to_the_building_that_served_
     building = replace(shop, kind=kind)
     state = replace(state, buildings={10: building})
     ent = replace(ent, inventory=replace(ent.inventory, gold=gold))
-    update = ActionRouter.execute_action(ent, {"action": action, "target_id": 10}, state.tick, None, state)[1]
+    if action == "EAT":  # a meal is an action of the ``eat`` row: its charge comes with its last tick
+        update = meal_update(ent, replace(state, entities={1: ent}), target_id=10)
+    else:
+        update = ActionRouter.execute_action(ent, {"action": action, "target_id": 10}, state.tick, None, state)[1]
     charges = [t for t in update.resource_transfers if t.source_kind == "TOWN_SERVICE"]
     if law == "ATOMIC" and gold < price:
         assert charges == []  # [TAG A, new ATOMIC gold-0 case for class 3] a subject that cannot pay in full is issued no service at all

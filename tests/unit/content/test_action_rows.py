@@ -50,7 +50,7 @@ def test_the_shipped_rows_load() -> None:
 
 
 @pytest.mark.parametrize("changes", [
-    {"sort": "consume"}, {"quicker_with": "luck_of_the_draw"}, {"serves_need": "boredom"}, {"bar": "spins"}, {"when_stopped": "kept"},
+    {"sort": "cook"}, {"not_begun": ["too_dark"]}, {"quicker_with": "luck_of_the_draw"}, {"serves_need": "boredom"}, {"bar": "spins"}, {"when_stopped": "kept"},
     {"ticks": 0}, {"ticks": "soon"}, {"ticks": 2.5}, {"stamina_per_tick": -1.0}, {"hit_share": 1.5}, {"hit_points": 0.0},
     {"part_worth": 0.5}, {"when_stopped": "part", "part_worth": 1.5}, {"per_point": 0.01}, {"quicker_with": "strength", "most": 2.0},
     {"head_start": -1.0}, {"formula": "ticks / 2"},

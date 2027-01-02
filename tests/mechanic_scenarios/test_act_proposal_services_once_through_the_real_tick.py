@@ -17,6 +17,7 @@ from src.engine.building_services import offers_work
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from tests.helpers import act_proposal_scenes as S
 from tests.helpers.entities import stack
+from tests.helpers.meal import on_last_tick
 
 pytestmark = [pytest.mark.domain("economy"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES)]
 
@@ -41,14 +42,22 @@ def _one_delivery(rec: S.Recorder, body_id: int, kind: str) -> None:
 def test_EAT_carried_eats_one_ration_once(route, monkeypatch):
     e = S.human_body(S.world())
     st = S.staged(S.world(), {"inventory": InventoryComponent(gold=100, items=[stack("travel_ration", 3)]), "biological": replace(e.biological, hunger=80.0)}, tuple(map(float, e.navigation.position)))
-    body = S.with_task(next(iter(st.entities.values())), {"action": "EAT", "reason": "EAT_CARRIED"})
+    body = next(iter(st.entities.values()))
+    body = on_last_tick(st, body, ActionTarget(TargetSort.SELF, body.id))
     rec, after = _run(replace(st, entities={body.id: body}), route, monkeypatch)
     _one_delivery(rec, body.id, "EAT")
     assert _units(after.entities[body.id]) == 2
 
 
+def _at_the_end_of_an_inn_meal(gold: int = 200):
+    st, bid, eid = S.service_scene("inn", "EAT", gold=gold, bio={"hunger": 80.0})
+    st = replace(st, tick=301)  # off the upkeep period, which tops up a building's purse
+    body = on_last_tick(st, st.entities[eid], ActionTarget(TargetSort.BUILDING, bid))
+    return replace(st, entities={eid: body}), bid, eid
+
+
 def test_EAT_at_an_inn_is_charged_once(route, monkeypatch):
-    st, bid, eid = S.service_scene("inn", "EAT", bio={"hunger": 80.0})
+    st, bid, eid = _at_the_end_of_an_inn_meal()
     rec, after = _run(st, route, monkeypatch)
     _one_delivery(rec, eid, "EAT")
     paid = 200 - after.entities[eid].inventory.gold
@@ -111,7 +120,7 @@ def test_corpse_meal_is_one_meal_with_no_refused_copy(route, monkeypatch):
     pos = tuple(map(float, e.navigation.position))
     st = S.staged(S.world(), {"inventory": InventoryComponent(gold=100), "biological": replace(e.biological, hunger=80.0)}, pos)
     st = replace(st, corpses={**dict(st.corpses), 900: CorpseState(id=900, original_entity_id=999, position=pos, items=[stack("travel_ration", 1)], decay_tick=10_000)})
-    body = S.with_task(next(iter(st.entities.values())), {"action": "EAT", "corpse_id": 900})
+    body = on_last_tick(st, next(iter(st.entities.values())), ActionTarget(TargetSort.CORPSE, 900))
     rec, after = _run(replace(st, entities={body.id: body}), route, monkeypatch)
     _one_delivery(rec, body.id, "EAT")
     assert 80.0 - after.entities[body.id].biological.hunger == pytest.approx(29.95, abs=0.1), "one meal of 30 (main: the second copy was refused)"
@@ -119,7 +128,7 @@ def test_corpse_meal_is_one_meal_with_no_refused_copy(route, monkeypatch):
 
 def test_coin_for_one_service_only_a_meal_is_served_once_and_not_refused_after_being_paid_for(route, monkeypatch):
     """The cross effect: with exactly 5 gold (one meal), main by reading has ONE intent, accepted, and the RED is the failure code: the proposal's meal spent the coin on the routing's working body and the routing REFUSES its own (INSUFFICIENT_GOLD). On the branch: one accepted meal, no refusal, no failure reason."""
-    st, bid, eid = S.service_scene("inn", "EAT", gold=5, bio={"hunger": 80.0})
+    st, bid, eid = _at_the_end_of_an_inn_meal(gold=5)
     rec, after = _run(st, route, monkeypatch)
     _one_delivery(rec, eid, "EAT")
     b = after.entities[eid]
