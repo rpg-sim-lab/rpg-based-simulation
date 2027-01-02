@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P1
 audience: agent
@@ -8,6 +8,8 @@ tags: [architecture, live-map, hud, native, conditional]
 ---
 
 # Detailed Plan 06 — Conditional Native Topology Validation
+
+**Historical (2027-01-02).** The native question is answered: one Godot program with its own HUD, so no bridge to a web HUD is compared. Direction: rpg-private#2 8299664388; plan: [viewer wiring plan](../../viewer/viewer_wiring_plan.md).
 
 ## Status and activation rule
 

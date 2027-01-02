@@ -9,6 +9,8 @@ tags: [architecture, live-map, rendering, performance, experiments]
 
 # Detailed Plan 01 — Live Map Core and Renderer Evidence
 
+> **Direction decided (2027-01-02, rpg-private#2 8299664388, 8300255602):** the picture of the world is a Godot program that only shows what the simulation decided, with one drawing core and one HUD for a finished run and a live game. Plan: [viewer wiring plan](../../viewer/viewer_wiring_plan.md). The renderer decision this plan collects evidence for is taken. `W08` to `W11` (Canvas baseline, PixiJS, conditional Godot, disposition) are not done. `W01` to `W07` stay as a description of what a good reader and map core must hold.
+
 ## Outcome
 
 Close `LMSI-G1`: produce an independently testable, renderer-neutral Live Map Core and valid evidence for
@@ -22,8 +24,7 @@ picking feedback, minimap, visibility presentation, frame sampling, recovery, di
 M2H emission. It owns no HUD route/history/focus, simulation outcome, observation authorization, or
 renderer-specific cross-surface contract.
 
-Canvas remains the control and rollback path. PixiJS is the next disposable browser experiment. Godot is
-allowed only under its documented offline or live trigger. Existing Live Map M2 owns measured Canvas
+Canvas stays in the existing web map. Godot is the decided program; there is no PixiJS experiment. Existing Live Map M2 owns measured Canvas
 optimization; M3 owns separately justified server interest management.
 
 ## Entry conditions
@@ -61,9 +62,7 @@ optimization; M3 owns separately justified server interest management.
 7. Run Godot only if its independent trigger passes (`W10`).
 8. Produce a bounded disposition (`W11`).
 
-Optional offline Godot authoring may run beside steps 1–5 using frozen fixtures. A live Godot experiment
-waits for the protocol seam and one of: native desktop is a committed Must; optimized Canvas/PixiJS fails
-a mandatory capability/performance gate; or offline evidence demonstrates a strategically required benefit.
+Steps 5 to 8 ended with the decision of 2027-01-02.
 
 ## Renderer-neutral seam acceptance
 

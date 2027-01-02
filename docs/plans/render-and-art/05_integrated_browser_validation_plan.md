@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: frontend
 authority: P1
 audience: agent
@@ -8,6 +8,8 @@ tags: [architecture, live-map, hud, browser, validation]
 ---
 
 # Detailed Plan 05 — Integrated Browser Validation
+
+**Historical (2027-01-02).** There is no browser composition of map and HUD to validate. Direction: rpg-private#2 8299664388; plan: [viewer wiring plan](../../viewer/viewer_wiring_plan.md).
 
 ## Outcome
 
