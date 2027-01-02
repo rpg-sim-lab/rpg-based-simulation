@@ -158,7 +158,7 @@ def _lost_the_current_slot(species: str, need: str, *, held: bool) -> Authoritat
     if need == "fatigue":
         # Tired enough to rest and not pressing (a pressing need takes the switch past any lock, SURV-07); not whole, for above 80% health with no hostile near a lock counts as expired.
         body = replace(body, biological=replace(body.biological, sleep_debt=40.0), combat=replace(body.combat, hp=75))
-    rest =ObjectiveState(id=f"{need}_{REST_HERE_TARGET_ID}", kind=ObjectiveKind.REACH_LOCATION, target=REST_HERE_TARGET_ID, target_position=(4.0, 4.0), status=ObjectiveStatus.ACTIVE)
+    rest = ObjectiveState(id=f"{need}_{REST_HERE_TARGET_ID}", kind=ObjectiveKind.REACH_LOCATION, target=REST_HERE_TARGET_ID, target_position=(4.0, 4.0), status=ObjectiveStatus.ACTIVE)
     errand = ObjectiveState(id="errand", kind=ObjectiveKind.REACH_LOCATION, target="errand", target_position=(20.0, 20.0), status=ObjectiveStatus.ACTIVE)
     projects = {
         "p1": ProjectState(id="p1", kind=NEEDS[need], status=ProjectStatus.ACTIVE, objectives=[rest], active_objective_id=rest.id),

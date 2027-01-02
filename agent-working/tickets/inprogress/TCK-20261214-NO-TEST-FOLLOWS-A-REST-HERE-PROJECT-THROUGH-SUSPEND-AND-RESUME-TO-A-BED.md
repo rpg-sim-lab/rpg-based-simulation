@@ -107,7 +107,9 @@ From the code: the candidate names the inn, `_resting_record_taken_up` takes onl
 - Contested scene on the inn's reach tiles: the goal there is `rest_spot`, not `rest_here`.
 - Contested "lost" arm with debt 60, then with debt 40 at full HP: the errand lost the switch both times, for the two rules above.
 
-**Left to do**: the ruling on the finding; close the ticket.
+**Ruling (rpg-planner-ubuntu)**: intended, no ticket. A rest goal that wins with another place to go is a new errand and ends the suspended one (`supersede_on_win`); the body goes to the bed either way. The new objective id at the re-point is right: the objective names its place, and the project is the one that stays.
+
+**Left to do**: close the ticket.
 
 **Moved pins**: none. **Changed old tests**: none.
 
