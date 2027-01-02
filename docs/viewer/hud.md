@@ -15,11 +15,11 @@ Lists say **what** is shown, forms say **how**, the core works the values out. T
 
 | List | A row says | Fields |
 |---|---|---|
-| `facts` | one line of a page | `value` (what is asked of the core), `form`, `of` (a bar's full length), `word` (the label), `leave_out` |
+| `facts` | one line of a page | `value` (what is asked of the core; for a switch the map's filter), `form`, `of` (a bar's full length), `word` (the heading), `word_since` and `sentence_since` (for a value counted from `{tick}` only), `label` (the words of a switch or of a comparison entry), `row_number`, `row_change`, `row_line`, `row_faint` (what a row of things asks of its thing), `leave_out` |
 | `pages` | which facts, in which order | `title`, `facts` |
 | `kinds` | which pages a kind of thing has | `pages`, `title_value` (what names one thing), `moves` (the buttons of the head: `previous`, `next`, `go_to`) |
 | `words` | the text for a key or a raw name of the record | `text` |
-| `places` | where a panel sits | `wide`, `narrow`; a panel of one figure also `kind`, `fact` |
+| `places` | where a panel sits | `wide`, `narrow`; a panel of one figure also `kind`, `fact`, `page` (what a press opens), `sign_of` (a switch of the map), `sign_word`, `sign_over` |
 | `events` | how each kind of event is told | `sentence` and `sentence_alone` (keys of `words`), `weight` (`big`, `normal`, `small`), `normal_kinds` (kinds that raise small to normal), `picture`, `over` (the word said when the mouse is over its mark), `on_time_bar` (`true` marks a normal one on the time bar; a big one is always marked) |
 
 A `{name}` in an event's sentence is a value of the event (`who`, `whom`, `cause`, `level`). `sentence_alone` is told when one of them is missing, as when nobody did it. `HudTelling` makes the sentence as parts, so that a name in it can be opened; a kind without a row is told by its plain name and its bodies. The news and the opened event show the sentence; the names in it are not yet links there.
@@ -32,6 +32,12 @@ A `{name}` in an event's sentence is a value of the event (`who`, `whom`, `cause
 - Back (the button, or Backspace) returns the opened thing, the tick, and the map's middle when that step moved the map (`SharedState.back`, at most 100 steps). Close is not a step back.
 
 `leave_out`: `missing` hides the line when the value is not recorded, `null` when it is known to be empty, `both` in either case, `never` (default) shows it always.
+
+## The world and its peoples
+- The number alive opens the world on the page Peoples: the number, its change in a day, its line over time, the switch "Which peoples live where" (the state the key P turns) and one row a people with its dot, name, number, change, bar and line, in the order of the core. A people long without a member is faint. While the switch is on, a sign stands beside the number alive and opens the same page.
+- The page Deaths compares the causes of death, then who killed whom.
+- A people's page: number, change, line, born, joined and died in a day, who died, what killed them, and who is alive, each a link. While it is open the map lines its members.
+- A line ends at the shown tick; its length is the time bar's and its height the largest number up to that tick, so it tells nothing later. Only the rows in view of a list of things are made. A comparison makes every entry it is given.
 
 ## An opened building
 Its title is the word of its `kind` (without a word, the plain name). Its one page lists who is inside at the shown tick, the living bodies whose `lodged_in` is the building, each a link; nobody is a quiet "none".
@@ -55,5 +61,5 @@ Colours, sizes and fonts are only in `viewer/hud/hud_theme.tres`. A test fails w
 
 ## Check it
 - `viewer/tools/count_record.gd <record>` holds the first page of ten creatures against the file and names raw names that have no word.
-- `viewer/tools/save_picture.gd` saves a picture with things opened one after the other (`creature:39`, `event:<id>`) and, with `back=<tick>`, goes back in time after that; `over=<x>,<y>` rests the mouse there until its tooltip shows. It prints the ids of the big events in the news.
+- `viewer/tools/save_picture.gd` saves a picture with things opened one after the other (`creature:39`, `event:<id>`) and, with `back=<tick>`, goes back in time after that; `page=<name>` opens them on that page; `over=<x>,<y>` rests the mouse there until its tooltip shows. It prints the ids of the big events in the news.
 - `viewer/tools/measure_map.gd <record> hud` times pictures with the HUD hidden and shown.

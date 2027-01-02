@@ -101,6 +101,6 @@ No page shows `timeline`, `heading`, `kills` or `fights` yet.
 
 ## Not there yet
 - No record holds a running action. The core reads a body field `action` holding an object (`action`, `target`, `since_tick`, `until_tick`, `what`); the field name is the core's guess, in `ActionShown.FIELD`.
-- The world has only the values above. No page of the HUD shows how the peoples do yet.
+- The world has only the values above; the HUD shows them on the world's two pages and on a people's page (`docs/viewer/hud.md`).
 - Nothing draws, and nothing reads from the server.
 - `tools/measure_open.gd` prints time and memory for a record; `tools/measure_long.gd` the opening in the program, jumps and frame rates, also for a made-up record of 200 MB.

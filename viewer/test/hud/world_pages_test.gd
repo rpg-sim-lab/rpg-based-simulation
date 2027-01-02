@@ -68,6 +68,17 @@ func test_a_people_is_reached_from_its_row_and_says_who_died_and_who_is_alive() 
 	assert_array(texts).not_contains(["Creature 1"])
 
 
+## The rows of a page have parts named as the screen's own.
+func test_the_panels_keep_their_places_when_rows_are_on_the_page() -> void:
+	var hud: Hud = _hud()
+	(hud.number_panel.get_node("Line/Figure") as Button).pressed.emit()
+	await _drawn(hud)
+	hud.refresh()
+	var column: Node = hud.get_node("Root/Margin/Column")
+	assert_object(hud.time_bar.get_parent()).is_same(column.get_node("Bottom"))
+	assert_object(hud.number_panel.get_parent()).is_same(column.get_node("Top"))
+
+
 ## People a loses body 1 to body 3 of people b at tick 2.
 func _hud() -> Hud:
 	var bodies: Dictionary = {}

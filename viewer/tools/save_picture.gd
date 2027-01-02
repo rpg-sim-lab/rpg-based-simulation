@@ -4,7 +4,7 @@ extends SceneTree
 ## the part of the tick (0 to 1: how far the bodies are on their way from the tick before; without it they are
 ## there), the size of the window as <width>x<height>, things to open in the HUD one after the other
 ## (`creature:9`, `world`, `event:death/2/4`), `back=<tick>` to go to an earlier tick afterwards, `peoples` to turn
-## the peoples switch on, `over=<x>,<y>` to rest the mouse on that point of the window until its tooltip shows, and
+## the peoples switch on, `page=<name>` for the page the things are opened on, `over=<x>,<y>` to rest the mouse on that point of the window until its tooltip shows, and
 ## `grey` to save the picture without colour.
 ## The HUD is drawn when a size or a thing is given. An opened event takes the map to its place.
 
@@ -16,7 +16,7 @@ func _initialize() -> void:
 	var words: PackedStringArray = OS.get_cmdline_user_args()
 	if words.size() < 6 or words.size() > 14:
 		_stop("words: <record> <tick> <zoom> <tile x> <tile y> <png path> [<part>] [<width>x<height>] [<thing>...] "
-			+ "[back=<tick>] [peoples] [over=<x>,<y>] [grey]")
+			+ "[back=<tick>] [peoples] [page=<name>] [over=<x>,<y>] [grey]")
 		return
 	var part: float = 1.0
 	var window: Vector2i = Vector2i.ZERO
@@ -24,12 +24,15 @@ func _initialize() -> void:
 	var back: int = -1
 	var peoples: bool = false
 	var grey: bool = false
+	var page: String = ""
 	var over: Vector2 = Vector2.INF
 	for word: String in words.slice(6):
 		if word == "peoples":
 			peoples = true
 		elif word == "grey":
 			grey = true
+		elif word.begins_with("page="):
+			page = word.trim_prefix("page=")
 		elif word.begins_with("over="):
 			var at: PackedStringArray = word.trim_prefix("over=").split(",")
 			over = Vector2(at[0].to_float(), at[1].to_float())
@@ -76,7 +79,7 @@ func _initialize() -> void:
 		view.shared.go_to_asked.connect(func(asked: Vector2i) -> void: tile[0] = asked)
 		root.add_child(hud)
 		for thing: String in opened:
-			hud.open(Hud.thing_of(thing))
+			hud.open_page(Hud.thing_of(thing), page)
 		if back >= 0:
 			source.clock.jump(back)
 		view.refresh(part)

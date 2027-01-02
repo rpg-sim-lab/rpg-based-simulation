@@ -89,10 +89,16 @@ Step 1 of 2, the core (`docs/viewer/viewer_core.md` has the names): `PeoplesValu
 
 Read as ruled or chosen: "most lost" is the number of deaths within the day; the causes of one people are of the deaths of the day, those of the world of all deaths up to the tick.
 
+Step 2 of 2, on screen (`docs/viewer/hud.md`): the pages Peoples, Deaths and one people; forms for rows, comparison bars, a line and a switch; the sign beside the number alive while the map tells the peoples apart. The HUD looks its places up by path now: a people's row has parts named as the screen's, and the time bar was moved into a row.
+
 ## Test Summary
 Step 1: `viewer/test/core/peoples_test.gd` (10 tests: small records, and a nightly record against a count made from its rows at ticks 1000, 3000 and 7200). All Godot tests: 270, no failure.
 
+Step 2: `viewer/test/hud/forms_test.gd` and `world_pages_test.gd` (new). Proof 5 and the list of 500 names: `viewer/test/hud/thing_panel_test.gd`; 500 rows: `forms_test.gd`; member lines: `viewer/test/map/opened_test.gd`; names, colours and sizes: `viewer/test/hud/hud_code_test.gd`. All Godot tests: 280, no failure. Pictures of a nightly record looked at (`viewer/reports/world`). No speed measurement.
+
 ## Files Changed
 Step 1: `viewer/core/derived/peoples_values.gd` and `number_line.gd` (new), `viewer/core/derived/tally.gd`, `viewer/core/source.gd`, `viewer/core/fact_value.gd`, `viewer/test/core/peoples_test.gd` (new), `docs/viewer/viewer_core.md`.
+
+Step 2: `viewer/core/` (`tally.gd`, `source.gd`, `peoples_values.gd`), `viewer/hud/` (forms, lists, theme, panels, `seen_rows.gd` new), `viewer/test/`, `viewer/tools/save_picture.gd`, `docs/viewer/{viewer_core,hud,map}.md`.
 
 ## Completion Summary

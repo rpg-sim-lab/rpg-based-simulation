@@ -156,7 +156,10 @@ func _free() -> Control:
 
 
 func _part(name: String) -> Container:
-	return $Root/Margin/Column.find_child(name.capitalize(), true, false)
+	# Only the screen's own parts: a panel may hold nodes of the same names.
+	var column: Node = $Root/Margin/Column
+	var at: NodePath = NodePath(name.capitalize())
+	return column.get_node(at) if column.has_node(at) else column.get_node(^"Middle").get_node(at)
 
 
 func _make_panels() -> void:

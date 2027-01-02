@@ -36,7 +36,7 @@ What the watcher sees is decided in `docs/viewer/live_map_design.md`; what the m
 | `art/` | the pictures of the export, the ground rules, stand-ins |
 
 ## Which peoples live where
-The switch is the filter `peoples` of `SharedState`, off at the start; the key P turns it (a button of the HUD comes later).
+The switch is the filter `peoples` of `SharedState`, off at the start; the key P and the switch on the HUD's page of the peoples turn it (`docs/viewer/hud.md`).
 
 | Step | Off | On |
 |---|---|---|
@@ -84,4 +84,4 @@ Names of places lie under the figures.
 - `tools/play_film.gd`: plays a stretch of a record in the program and quits; with the engine's movie option it is a film (`viewer/README.md`).
 
 ## Not there yet
-A button and a legend for the peoples switch in the HUD, bars over the figures, real figures.
+A legend for the peoples switch beside the map, bars over the figures, real figures.
