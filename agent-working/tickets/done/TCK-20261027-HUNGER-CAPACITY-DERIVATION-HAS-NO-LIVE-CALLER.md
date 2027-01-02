@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER
-phase: open
+phase: done
 date: 2026-10-27
 tags: []
 ---
@@ -15,7 +15,13 @@ tags: []
 The Bible's "Hungry halves cognitive capacity" law may have no live producer
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+Not a wish of its own (rpg-designer, 2027-01-02): a hungry mind that weighs fewer options is one possible row of narrow thinking, noted in TCK-20261225-A-BODY-ABSORBED-IN-AN-ACTIVITY-WEIGHS-FEWER-OPTIONS. The Bible and the capacity rules now say it is not in the game. The derivation that only tests call may go with the other cognition cuts. At 2c60a3bb5c the only entry, `derive_cognition_profile`, has no caller in the game code.
 
 ## Tier
 standard
@@ -100,8 +106,15 @@ call once Part 1's numbers are in.
 ## Implementation Notes
 **2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** Still true: derive_cognition_profile (intelligence.py:1430) has no caller. Its place is after the collapse and "stuck" work, behind TCK-20261227-A-KINDS-MIND-COMES-FROM-ITS-SPECIES-DATA, and it needs the capacity count and an owner ask first. Keep in mind: Bible ch. 01 claims the limits work; correct that sentence sooner.
 
+Nothing was built (closed 2027-01-02).
+
 ## Test Summary
+No tests run for this close: code and recorded runs were read.
 
 ## Files Changed
+- `docs/mechanics/01_entity_anatomy.md`, `docs/world_rules/foundations/capacity.md`: the rule is not in the game.
+- `TCK-20261225-A-BODY-ABSORBED-IN-AN-ACTIVITY-WEIGHS-FEWER-OPTIONS`: one line.
 
 ## Completion Summary
+Closed without a build. Not a wish of its own (rpg-designer, 2027-01-02): a hungry mind that weighs fewer options is one possible row of narrow thinking, noted in TCK-20261225-A-BODY-ABSORBED-IN-AN-ACTIVITY-WEIGHS-FEWER-OPTIONS. The Bible and the capacity rules now say it is not in the game. The derivation that only tests call may go with the other cognition cuts. At 2c60a3bb5c the only entry, `derive_cognition_profile`, has no caller in the game code.
+

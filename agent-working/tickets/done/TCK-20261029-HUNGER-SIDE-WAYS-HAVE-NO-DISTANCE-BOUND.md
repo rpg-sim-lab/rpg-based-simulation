@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261029-HUNGER-SIDE-WAYS-HAVE-NO-DISTANCE-BOUND
-phase: open
+phase: done
 date: 2026-10-29
 tags: []
 ---
@@ -15,7 +15,13 @@ tags: []
 inn_in_reach, work_in_reach, shop_sale_in_reach and forage count the nearest place on the whole map as "in reach" for a leash-0 subject, so "in reach" means "exists"
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+A long walk to an inn that the body knows is right, and the existing rule for a walk that no longer fits ends it (rpg-designer, 2027-01-02). Since #1087 inns come only from the body's own known places; beds, hunting and carcasses have their own bounds. In daily run 53211483095 (code 5612b462eb) 306 of 2,731 inn meals began more than 30 tiles away.
 
 ## Tier
 standard
@@ -71,11 +77,19 @@ EatScorer and the starvation record share the unbounded seam, so the V3 judge ca
 - Sequence: after EARN.
 
 ## Implementation Notes
-## Test Summary
-## Files Changed
-## Completion Summary
+Nothing was built (closed 2027-01-02).
 
+## Test Summary
+No tests run for this close: code and recorded runs were read.
+
+## Files Changed
+This ticket.
+
+## Completion Summary
 - **2026-11-01 evidence (F3; rpg-designer):** F3 made "full = closed" real, so far beds became reachable choices. In urban s44, subject 17 lodged at building 20006 at (65,23), about 40 tiles from the town centre (25,25), beyond the bed_reach 30 lean. It then walked a long town-return through a hostile patrol and died (ruled divergence). The bed-choice fact at t1794 (which beds buildings served it, their distances, and whether a nearer one was open) is to come from lane B. Bed choice by distance, and later exposure, belongs to this ticket. Counts first.
   - **Correction 2026-11-01 (lane B replay):** the choice was made at fatigue-project adoption (t404), with the subject at (65,32). 20006 (distance 9, 10 free beds) was the NEARER open building; 20003 is at distance 27.5. No other beds building exists. So the bed pick is not at fault. The exposure is the town-return leg from (65,22) to (25,25), and that leg is what this ticket counts.
   - **Re-routed 2026-11-01 (rpg-designer):** the town-return leg belongs to the TOWN-RETURN-BLIND finding, not to this ticket. If 20006 is inside the town region, it becomes a new P2 counts-first ticket, A-TOWN-RETURN-SENDS-A-SUBJECT-ALREADY-IN-TOWN-TO-THE-CENTRE. If not, it is a content or region question for the designer. The fact is pending from lane B.
 - **2026-11-01 correction (rpg-planner):** lane B's entity-tagged re-run shows subject 17's (25,25) target came from intelligence.py:670's active-objective redirect for a resolve_blocker (blocker_congestion) project, not the town-return fallback (:678). The town-return re-route above is withdrawn; this leg goes to TCK-20261101-A-CONGESTION-BLOCKER-RESOLUTION-SENDS-A-SUBJECT-TO-THE-TOWN-CENTRE (designer ruling, P3, counts-first).
+
+Closed without a build. A long walk to an inn that the body knows is right, and the existing rule for a walk that no longer fits ends it (rpg-designer, 2027-01-02). Since #1087 inns come only from the body's own known places; beds, hunting and carcasses have their own bounds. In daily run 53211483095 (code 5612b462eb) 306 of 2,731 inn meals began more than 30 tiles away.
+

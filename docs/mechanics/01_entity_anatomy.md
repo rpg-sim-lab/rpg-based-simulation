@@ -165,7 +165,7 @@ Every living body heals a little all the time, wherever it is. A body of `max_hp
 
 ### Staged Starvation (SURV-02, owner decision 36)
 Past the hunger line a person weakens first and loses health only slowly. The stages derive from `hunger` alone (no extra state) and are tuned in one table, `src/engine/starvation.py::STARVATION`:
-- **Hungry** (hunger above 70): the cognitive capacity limits halve (`strategy/cognition_capacity.py`).
+- **Hungry** (hunger above 70): no effect of its own. A rule that halves a hungry body's limits on goals, leads and worries was written but never runs; it is not in the game.
 - **Weakened** (hunger 85 and above): stamina and readiness regeneration run at half rate and the attack multiplier is 0.8 (a `STARVATION_WEAKENED` trace; it compounds with `EXHAUSTION`, 0.8 x 0.8 = 0.64). No health is lost.
 - **Starving** (hunger 95 and above): 1 HP is lost once every `round(6000 / max_hp)` life-due ticks, staggered by entity id. Death lands 4800 to 7200 ticks (2 to 3 days at 36 seconds a tick) after the line for a full-health body and sooner for a hurt one. Eating drops hunger and ends each stage.
 

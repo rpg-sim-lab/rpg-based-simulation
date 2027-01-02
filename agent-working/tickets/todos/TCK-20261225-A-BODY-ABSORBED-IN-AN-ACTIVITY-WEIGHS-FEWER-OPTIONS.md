@@ -75,6 +75,7 @@ As the design says.
 Revert the merge commit.
 
 ## Implementation Notes
+- 2027-01-02, rpg-designer: a hungry or tired mind that weighs fewer options is one possible row here. Taken over from TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER.
 
 ## Test Summary
 

@@ -12,7 +12,7 @@ tags: []
 # TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME
 
 ## Title
-Eating, putting on gear and drinking a potion take time
+Eating takes time, and a visit to an inn is one meal
 
 ## Status
 OPEN
@@ -33,13 +33,18 @@ R2
 files 15; src 60-200; layers 3
 
 ## Request Summary
+2027-01-02: second of two deliveries; changing gear is TCK-20270102-CHANGING-GEAR-TAKES-TIME and comes first. The plan is stored with this ticket.
+
 A body eats, changes gear or drinks at once today. Each becomes a row of the common action record. Owner: way C and its first numbers #1093 8171370268, the wakes 8171585807, a deal is settled at its end 8173992764.
 
 ## Scope
-1. The sorts consume and wear; an item's row names the action that uses it.
-2. Eating and changing gear no longer need or empty the bar.
-3. Hunger never wakes a body from its meal.
-4. A body eats at the inn's door for the length of its meal and leaves (rpg-designer, 2027-01-01). The potion's row comes with TCK-20261228-A-HEALING-POTION-HEALS-NOBODY.
+1. The sort consume and the row `eat`: food from the bag, a corpse and an inn meal, all in one step. An item's row names the action that uses it.
+2. Eating neither needs nor empties the bar; hunger never wakes a body from its meal.
+3. A body eats at the inn's door for the length of its meal and leaves (rpg-designer, 2027-01-01).
+4. One meal at a time; after each meal the body asks again whether it is hungry enough to begin (rpg-designer, 2027-01-02). Closes TCK-20261205-A-RAIDER-BUYS-A-SECOND-INN-MEAL-AT-HUNGER-24.
+5. The saved tick of the last meal goes, and the tools that read it read the meal event. Closes TCK-20261109-AN-INN-MEAL-DOES-NOT-STAMP-LAST-MEAL-TICK.
+6. The inn meal's price and effect are values of a service row.
+The potion's row comes with TCK-20261228-A-HEALING-POTION-HEALS-NOBODY.
 
 ## Out of Scope
 Trade, work, sleep.
@@ -49,6 +54,7 @@ Trade, work, sleep.
 - Every length, price, limit and attribute is a value of the action's row; changing the row alone changes the game, and a wrong value stops the load.
 - The PR body has the Watch / Wrong if line, the SimQ coverage line and the design-fit line.
 - A very hungry body finishes its meal; a stopped meal leaves the food in the bag.
+- Never two meals of one body in one tick, and no second inn meal in the same visit.
 - All four door tiles of an inn are held for less than 10% of the day in the daily report.
 
 ## Related Tickets

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261020-PARKED-HUNGER-SAFE-ROUTE-STEP-AFTER-V1
-phase: open
+phase: done
 date: 2026-10-20
 tags: []
 ---
@@ -15,7 +15,13 @@ tags: []
 Parked after v1: the hunger pull aims at the nearest open way whose route is not threatened by a live perceived hostile (built, measured once, not landed)
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+DUPLICATE
+
+## Disposition Rationale
+No world shows a case, and TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE covers the wish (rpg-designer, 2027-01-02). No such route code exists at 2c60a3bb5c.
 
 ## Tier
 standard
@@ -77,8 +83,14 @@ The designer's ruling (2026-10-20): fix the corpse-threat hard bug alone before 
 ## Implementation Notes
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: parked; there is no evidenced case in any gate world.
 
+Nothing was built (closed 2027-01-02).
+
 ## Test Summary
+No tests run for this close: code and recorded runs were read.
 
 ## Files Changed
+This ticket.
 
 ## Completion Summary
+Closed without a build. No world shows a case, and TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE covers the wish (rpg-designer, 2027-01-02). No such route code exists at 2c60a3bb5c.
+

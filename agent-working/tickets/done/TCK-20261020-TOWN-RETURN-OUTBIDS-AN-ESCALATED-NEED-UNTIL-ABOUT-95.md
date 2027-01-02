@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261020-TOWN-RETURN-OUTBIDS-AN-ESCALATED-NEED-UNTIL-ABOUT-95
-phase: open
+phase: done
 date: 2026-10-20
 tags: []
 ---
@@ -15,7 +15,13 @@ tags: []
 town_return outbids an escalated hunger goal until about hunger 95, but SURV-07 says the need outranks ordinary goals "well before the line"
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+The premise no longer holds: the need passes the walk home near hunger 81, not 95. In daily run 53211483095 (code 5612b462eb) people held the walk home in 810 of 3,076 samples at hunger 57 to 75, 4 of 231 at 75 to 95 and 0 of 55 above. Walking home first below 75 is accepted, because home is often where the inn is; above 75 the need has to win (rpg-designer, 2027-01-02). People who starve on the way home would be a new ticket.
 
 ## Tier
 standard
@@ -77,11 +83,16 @@ The existing leash ticket does not cover this. TCK-20261009-HEROES-ON-A-LEASH-NE
 - THIS SITE: a town return is never a threat, so a pressing need beats it under P. Uses the predicates landed by ENGAGEMENT-OVERRIDES. F3 base: 3552 ticks / 20 subjects / longest 272.
 - 2026-11-09 OWNER ORDER RULING (#715 6731822583, relayed by lead-planner-u24 and verified by rpg-planner), on the §12.5 order: "Unit rows only (Recommended)". This site gets unit precedence-grid rows only. A behaviour step follows only if a count shows a defect, and that step then needs its own owner yes. FLEE-LINE stays a full fix. Applies with the standing depth rule (#715 6731764470) and the measurement floor (#715 6731822583).
 
+Nothing was built (closed 2027-01-02).
+
 ## Test Summary
+No tests run for this close: code and recorded runs were read.
 
 ## Files Changed
+This ticket.
 
 ## Completion Summary
+Closed without a build. The premise no longer holds: the need passes the walk home near hunger 81, not 95. In daily run 53211483095 (code 5612b462eb) people held the walk home in 810 of 3,076 samples at hunger 57 to 75, 4 of 231 at 75 to 95 and 0 of 55 above. Walking home first below 75 is accepted, because home is often where the inn is; above 75 the need has to win (rpg-designer, 2027-01-02). People who starve on the way home would be a new ticket.
 
 ## Closes With
 Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with the later needs slice and not with PR 2, approved #1093 8067514804.
