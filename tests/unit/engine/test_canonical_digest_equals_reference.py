@@ -312,8 +312,8 @@ def test_the_replay_form_and_the_fingerprint_do_not_depend_on_the_memo(world_run
     before = state.fingerprint()
     CanonicalStateHasher.get_hash(state, memo)
     assert state.fingerprint() == before
-    payload = {"hash": reference_digest(state), "scheme": "flat-sha256-v12", "digest_status": DigestStatus.COMPUTED.value}
-    assert json.dumps(payload, sort_keys=True) == json.dumps({"hash": CanonicalStateHasher.get_hash(state, memo), "scheme": "flat-sha256-v12","digest_status": "computed"}, sort_keys=True)
+    payload = {"hash": reference_digest(state), "scheme": "flat-sha256-v13", "digest_status": DigestStatus.COMPUTED.value}
+    assert json.dumps(payload, sort_keys=True) == json.dumps({"hash": CanonicalStateHasher.get_hash(state, memo), "scheme": "flat-sha256-v13","digest_status": "computed"}, sort_keys=True)
 
 
 def test_without_a_memo_the_old_path_is_unchanged_and_the_hasher_signature_defaults_to_none():

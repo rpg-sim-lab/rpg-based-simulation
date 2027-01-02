@@ -1,0 +1,65 @@
+name: Viewer
+
+# TCK-20270102-THE-VIEWER-KNOWS-EVERY-TICK-OF-A-RECORDED-RUN: the Godot tests of viewer/. A failing test fails the run.
+# The engine ends with 0 on a script error and when no test ran, so the log is checked for both. Kept out of test.yml,
+# which testing-planner owns.
+on:
+  pull_request:
+    paths:
+      - viewer/**
+      - tests/fixtures/review_record/**
+      - .github/workflows/viewer.yml
+  push:
+    branches: [main]
+    paths:
+      - viewer/**
+      - tests/fixtures/review_record/**
+      - .github/workflows/viewer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.8-stable
+  GODOT_SHA512: 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+
+jobs:
+  godot-tests:
+    name: "Viewer · Godot tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the engine and check it
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          echo "${GODOT_SHA512}  godot.zip" | sha512sum -c -
+          unzip -q godot.zip -d engine
+          echo "GODOT=$RUNNER_TEMP/engine/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Get a virtual screen
+        run: |
+          command -v xvfb-run || { sudo apt-get update && sudo apt-get install -y xvfb; }
+      - name: Import the project
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --headless --path viewer --import </dev/null 2>&1 | tee "$RUNNER_TEMP/import.log"
+          if grep -qE "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/import.log"; then
+            echo "::error::script error in the import"
+            exit 1
+          fi
+      - name: Run the tests
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path viewer -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
+            -a res://test -c -rd "$RUNNER_TEMP/reports" </dev/null 2>&1 | tee "$RUNNER_TEMP/tests.log"
+          sed -E 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/tests.log" > "$RUNNER_TEMP/tests_plain.log"
+          if grep -qE "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/tests_plain.log"; then
+            echo "::error::script error in the tests"
+            exit 1
+          fi
+          if ! grep -qE "Executed test cases *: *\([1-9][0-9]*/" "$RUNNER_TEMP/tests_plain.log"; then
+            echo "::error::no test ran"
+            exit 1
+          fi

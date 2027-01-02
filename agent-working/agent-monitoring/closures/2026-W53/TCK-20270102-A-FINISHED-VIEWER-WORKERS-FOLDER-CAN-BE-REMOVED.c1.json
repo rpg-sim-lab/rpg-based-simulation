@@ -1,0 +1,35 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "50b32cd39306dde3f4911e52afcdede773cbf14a",
+  "close_ts": "2027-01-02T13:04:09Z",
+  "closure_id": "TCK-20270102-A-FINISHED-VIEWER-WORKERS-FOLDER-CAN-BE-REMOVED#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-109cf61aa0e34e6a",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-2a4592e88a7941a3",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20270102-A-FINISHED-VIEWER-WORKERS-FOLDER-CAN-BE-REMOVED",
+    "claude-TCK-20270102-A-FINISHED-VIEWER-WORKERS-FOLDER-CAN-BE-REMOVED-1798895046244"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "259fabd8-2614-4389-9882-e8e97164250f": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "259fabd8-2614-4389-9882-e8e97164250f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-A-FINISHED-VIEWER-WORKERS-FOLDER-CAN-BE-REMOVED",
+  "tier": "hotfix",
+  "writer": "hand"
+}

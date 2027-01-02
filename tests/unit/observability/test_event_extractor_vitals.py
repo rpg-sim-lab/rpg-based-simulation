@@ -74,8 +74,7 @@ def test_wound_healed_fires():
     ent_with_wound = replace(prior_ent, combat=combat_with_wound)
     state_with_wound = replace(state, entities={**state.entities, eid: ent_with_wound})
 
-    healed_wound = replace(wound, healed=True)
-    combat_healed = replace(combat_with_wound, wounds=[healed_wound])
+    combat_healed = replace(combat_with_wound, wounds=[])  # a healed wound leaves the list
     ent_healed = replace(ent_with_wound, combat=combat_healed)
     state_healed = replace(state, entities={**state.entities, eid: ent_healed})
 

@@ -814,13 +814,15 @@
   support_boundary: null
 - id: COMB-071
   text: "`test_wound_infliction_massive_hit`: Wound infliction massive hit \u2014\
-    \ Verify that damage > 25% max HP guarantees a wound.."
+    \ Verify that a blow of 25% of max HP or more guarantees a wound.."
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
-  proof_type: null
-  test_path: null
+  v2_evidence: src/engine/combat.py CombatResolutionSystem._get_wound_infliction() takes
+    the wound's kind from data/content/combat/wound_kinds.yaml through src/content/wound_kinds.py
+    kind_for(); none below the smallest from_share.
+  proof_type: parity
+  test_path: tests/unit/content/test_wound_kinds.py
   divergence_note: null
   support_boundary: null
 - id: COMB-072
@@ -831,10 +833,8 @@
   legacy_evidence: null
   v2_evidence: src/engine/combat.py CombatResolutionSystem._get_wound_infliction()
     now delegates entirely to src/engine/rpg_depth.py WoundService.create_wound(),
-    which computes severity-scaled atk_penalty/def_penalty/speed_penalty/max_hp_penalty
-    (fixed in TCK-20260824-WOUND-PENALTY-FORMULA-WIRING; previously the live path
-    hand-built WoundState with a hardcoded flat atk_penalty=5.0/def_penalty=5.0 and
-    never set speed_penalty/max_hp_penalty).
+    which computes atk_penalty/def_penalty/max_hp_penalty as the kind row's numbers
+    times the blow's share (a wound does not slow); they hold until the wound has healed.
   proof_type: parity
   test_path: tests/unit/core/test_rpg_depth.py::TestWoundInfliction::test_wound_stat_impact
   divergence_note: null
@@ -845,11 +845,11 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: src/engine/combat.py CombatResolutionSystem._get_wound_infliction()
-    now delegates entirely to src/engine/rpg_depth.py WoundService.create_wound()
-    for wound construction, including scar id assignment (fixed in TCK-20260824-WOUND-PENALTY-FORMULA-WIRING).
+  v2_evidence: src/engine/wound_healing.py heal_wounds() makes a scar when a wound
+    of a kind with a scar_share has healed; a scar stays for good, at most the data's
+    most_scars.
   proof_type: parity
-  test_path: tests/unit/core/test_rpg_depth.py::TestWoundInfliction::test_scar_permanence
+  test_path: tests/unit/core/test_rpg_depth.py::TestScarPermanence::test_scar_permanence
   divergence_note: null
   support_boundary: null
 - id: COMB-074
@@ -1171,8 +1171,8 @@
   priority: P0
   legacy_evidence: null
   v2_evidence: src/engine/combat.py CombatResolutionSystem._get_wound_infliction()
-    delegates to src/engine/rpg_depth.py WoundService.create_wound(damage=int(damage),
-    max_hp=defender.combat.max_hp, tick=tick, wound_id=w_id) (fixed in TCK-20260824-WOUND-PENALTY-FORMULA-WIRING).
+    delegates to src/engine/rpg_depth.py WoundService.create_wound(kind, share, tick,
+    wound_id), with share = min(1, damage/max_hp) and the kind from the data.
   proof_type: parity
   test_path: tests/unit/combat/test_direct_combat_outcomes.py::test_wound_penalties_scale_with_severity_through_live_combat_path
   divergence_note: null
@@ -1183,11 +1183,10 @@
   priority: P0
   legacy_evidence: null
   v2_evidence: src/engine/combat.py CombatResolutionSystem._get_wound_infliction()
-    now delegates to src/engine/rpg_depth.py WoundService.create_wound(), which derives
-    severity = min(1.0, damage/max_hp) and atk_penalty=int(severity*3), def_penalty=int(severity*2),
-    speed_penalty=int(severity*2), max_hp_penalty=int(severity*10) (fixed in TCK-20260824-WOUND-PENALTY-FORMULA-WIRING;
-    the live path previously used a hardcoded flat atk_penalty=5.0/def_penalty=5.0
-    and never set speed_penalty/max_hp_penalty).
+    now delegates to src/engine/rpg_depth.py WoundService.create_wound(), with severity
+    = min(1.0, damage/max_hp), atk_penalty = 3*severity, def_penalty = 2*severity (fractions),
+    max_hp_penalty = int(10*severity) and no speed penalty; the numbers come from the
+    wound kind's row and hold until the wound has healed.
   proof_type: parity
   test_path: tests/unit/core/test_rpg_depth.py::TestWoundInfliction::test_wound_stat_impact
   divergence_note: null
@@ -1198,22 +1197,24 @@
   priority: P0
   legacy_evidence: null
   v2_evidence: src/engine/combat.py CombatResolutionSystem._get_wound_infliction()
-    now delegates entirely to src/engine/rpg_depth.py WoundService.create_wound()
-    (fixed in TCK-20260824-WOUND-PENALTY-FORMULA-WIRING).
+    now delegates entirely to src/engine/rpg_depth.py WoundService.create_wound(); the
+    scar is made by src/engine/wound_healing.py heal_wounds() when a deep wound has healed
+    and stays for good.
   proof_type: parity
-  test_path: tests/unit/core/test_rpg_depth.py::TestWoundInfliction::test_scar_permanence
+  test_path: tests/unit/engine/test_wound_healing.py::test_only_a_deep_wound_leaves_a_scar_of_its_share
   divergence_note: null
   support_boundary: null
 - id: COMB-105
   text: '`test_scar_decay`: scar decay behavior if preserved'
-  status: verified
+  status: unsupported
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
+  v2_evidence: No scar decay exists. src/engine/wound_healing.py heal_wounds() keeps
+    a scar for good; one leaves only when the body holds more than most_scars.
   proof_type: null
   test_path: null
-  divergence_note: null
-  support_boundary: null
+  divergence_note: Divergence 2.382 (docs/guidelines/intentional_divergences.md).
+  support_boundary: Scars do not decay; the number of scars a body holds is limited instead.
 - id: COMB-106
   text: '`test_local_scar_record`: local scar record'
   status: verified
@@ -3105,16 +3106,16 @@
   divergence_note: null
   support_boundary: null
 - id: COMB-290
-  text: "Wound infliction threshold \u2014 damage > max_hp * 0.25 (strict greater-than,\
-    \ 25%) triggers a wound on a surviving defender. Applies only if defender is alive\
-    \ after the hit."
+  text: "Wound infliction threshold \u2014 a blow of at least 25% of max HP, 25% included,\
+    \ triggers a wound on a surviving defender. Applies only if defender is alive after\
+    \ the hit."
   status: verified
   priority: P1
   legacy_evidence: null
   v2_evidence: "src/engine/combat.py CombatResolutionSystem._get_wound_infliction()\
-    \ lines 604-618 \u2014 `damage > defender.combat.max_hp * 0.25 and alive`. docs/mechanics/01_entity_anatomy.md\
-    \ Section 6 updated to match (TCK-20260619-PARITY-P0-BUGS). docs/mechanics/02_combat_laws.md\
-    \ Section 5 added wound threshold (TCK-20260619-PARITY-P0-BUGS).\n"
+    \ takes share = min(1, damage/max_hp) of a surviving defender; data/content/combat/wound_kinds.yaml\
+    \ from_share 0.25 is the smallest share that wounds. docs/mechanics/01_entity_anatomy.md\
+    \ Section 6 and 02_combat_laws.md Section 5 say the same.\n"
   proof_type: parity
   test_path: tests/unit/combat/test_direct_combat_outcomes.py::test_wound_penalties_scale_with_severity_through_live_combat_path
   divergence_note: 'Previously divergent: Chapter 02 stated 40%, entity_anatomy stated
@@ -3297,8 +3298,8 @@
     silent`). Adds three new events to src/observability/event_extractor.py''s diff
     loop: `wound_sustained` (new wound ID appears in entity.combat.wounds; severity
     CRITICAL >=0.7 / WARNING >=0.4 / INFO otherwise, keyed off the existing `WoundState.severity`
-    field, no new threshold invented), `wound_healed` (an existing wound''s `healed`
-    flag flips False->True), and `scar_gained` (new scar ID appears in entity.combat.scars).
+    field, no new threshold invented), `wound_healed` (a wound ID was there, is not now,
+    and the body lives), and `scar_gained` (new scar ID appears in entity.combat.scars).
     Full-coverage-by-design, same rationale as SUB-375''s biological/ stamina events
     (grouped in the same ticket, split across ledger files because wounds are a CombatUpdate
     field, not a biological/stamina one).
@@ -3307,22 +3308,14 @@
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: '`wound_sustained` has a real production producer (`CombatResolutionSystem._get_wound_infliction`,
-    `src/engine/combat.py:605-617`), gated only by `ENABLE_COMBAT_ENGAGEMENT` -- confirmed
-    via a real, non-mocked `Kernel.tick_once()` integration test (`tests/integration/combat/test_wound_healing_permanence.py::test_wound_healed_and_scar_gained_have_zero_production_producers`)
-    that observes a real wound land in `kernel.state.entities[...].combat.wounds`
-    (authoritative state, not events) at tick 9 of a deterministic 40-tick run at
-    seed 42. `wound_healed` and `scar_gained` have zero production producers, independent
-    of `ENABLE_COMBAT_ENGAGEMENT`''s gate state: the only production constructor of
-    `WoundUpdate` anywhere in `src/` (`combat.py:617`) never populates `wounds_heal`
-    or `scars_add` (re-confirmed by full-repo grep this session), and the same 40-tick
-    real-Kernel run never observes a `healed: False -> True` transition or a `ScarState`
-    addition, in authoritative state, across the whole run -- see `TCK-20260824-WOUND-HEALING-DECISION`
-    (wounds are declared intentionally permanent; no healing trigger is built).
+  v2_evidence: '`wound_sustained` is produced by `CombatResolutionSystem._get_wound_infliction`
+    (`src/engine/combat.py`), gated only by `ENABLE_COMBAT_ENGAGEMENT`. `wound_healed`
+    and `scar_gained` are produced by the apply step, where `src/engine/wound_healing.py`
+    `heal_wounds` takes a healed wound off the body and makes the scar of a deep one;
+    each is written once per wound.
 
 
-    `src/observability/extraction/vitals.py`''s wound/scar diff blocks (lines 92-93,
-    111-112, 130-131) previously had an independent bug (`isinstance(x, list)` instead
+    `src/observability/extraction/vitals.py`''s wound/scar diff blocks previously had an independent bug (`isinstance(x, list)` instead
     of `isinstance(x, (list, tuple))`) that silently dropped event emission for all
     three events -- `wound_sustained`, `wound_healed`, and `scar_gained` -- once state
     was committed as a tuple by the real apply path (which it always is in production).
@@ -3332,20 +3325,15 @@
     `src/observability/event_extractor.py:197`). `wound_sustained` now genuinely fires
     through the real event-observability layer, confirmed via a new real, non-mocked
     `Kernel.tick_once()` regression test (`tests/integration/observability/test_kernel_event_recording.py::test_wound_sustained_fires_through_real_tick_once_loop`)
-    that observes the event land in `kernel._event_recorder.events` at tick 9 of the
-    same deterministic 40-tick fixture, produced by the same real production wound.
-    `wound_healed`/`scar_gained` event-layer reachability is fixed uniformly by the
-    same change, but this does not make either event fire in production: no code anywhere
-    constructs a non-empty `wounds_heal`/`scars_add` (see the zero-producer proof
-    above), so there is nothing left for the now-correct diff blocks to detect.
-
+    that observes the event land in `kernel._event_recorder.events` at tick 9 of a
+    deterministic 40-tick run, produced by a real production wound.
 
     '
   proof_type: regression
   test_path: 'tests/unit/observability/test_event_extractor_vitals.py:: test_wound_sustained_severity_mapping;
     tests/unit/observability/test_event_extractor_vitals.py::test_wound_healed_fires;
     tests/unit/observability/test_event_extractor_vitals.py::test_scar_gained_fires;
-    tests/integration/combat/test_wound_healing_permanence.py::test_wound_healed_and_scar_gained_have_zero_production_producers;
+    tests/unit/engine/test_wound_healing.py::test_each_event_is_written_once;
     tests/integration/observability/test_kernel_event_recording.py::test_wound_sustained_fires_through_real_tick_once_loop'
   divergence_note: null
   support_boundary: Emitted events are classified `unscored_intentional` (docs/simulation_quality/event_type_coverage.md
@@ -3353,11 +3341,8 @@
     production producer (gated only by `ENABLE_COMBAT_ENGAGEMENT`) and confirmed real
     event-layer reachability, fixed by `TCK-20260829-HOTFIX-WOUND-SCAR-EVENT-EXTRACTOR-TUPLE-BLIND`
     (the prior `isinstance(x, list)` bug that silently dropped all wound/scar event
-    diffing against real, tuple-shaped authoritative state is corrected). `wound_healed`/`scar_gained`
-    will still not begin firing under any circumstance, gate state or event-layer
-    fix included, because no code anywhere constructs a non-empty `wounds_heal`/`scars_add`
-    -- this is a permanent design decision (`TCK-20260824-WOUND-HEALING-DECISION`),
-    not a temporary gate or event-layer limitation. See SUB-375 for the sibling biological/stamina
+    diffing against real, tuple-shaped authoritative state is corrected). `wound_healed`
+    and `scar_gained` fire since wounds heal. See SUB-375 for the sibling biological/stamina
     entry from the same ticket.
 - id: COMB-297
   text: 'TCK-20260808-LIFE-ARC-REBIRTH-REACHABILITY-INVESTIGATION -- Hero''s Journey
@@ -4170,24 +4155,22 @@
   v2_evidence: "src/engine/combat.py CombatResolutionSystem._get_wound_infliction()\
     \ delegates to src/engine/rpg_depth.py WoundService.create_wound(); max_hp_penalty\
     \ consumed by src/engine/rpg_depth.py SkillScalingService.get_effective_stats()\
-    \ (lines 412-417, pre-existing/unchanged). Fixed and wired in TCK-20260824-WOUND-PENALTY-FORMULA-WIRING.\
-    \ Note: speed_penalty is computed/stored but not yet wired into get_effective_stats()\
-    \ \u2014 tracked as a deliberate separate follow-up."
+    \ until the wound has healed. The numbers are the wound kind row's times the blow's\
+    \ share; a wound does not slow a step."
   proof_type: regression
   test_path: tests/unit/combat/test_direct_combat_outcomes.py::test_wound_penalties_scale_with_severity_through_live_combat_path
   divergence_note: null
   support_boundary: null
 - id: COMB-315
-  text: Wound/scar severity affects tactical decision-making (cover-seeking, retreat
-    threshold, and PROTECTOR guard priority), independent of and in addition to raw
-    hp_percent/hp_ratio checks.
+  text: Wound severity affects tactical decision-making (cover-seeking and PROTECTOR
+    guard priority), independent of and in addition to raw hp_percent/hp_ratio checks;
+    scars count in neither line.
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: TacticalDecisionSystem.evaluate_entity_intent wires WoundService.get_wound_stat_penalties/get_scar_stat_penalties
-    into the cover-seeking/retreat gate (src/engine/tactical.py:483-494) and the PROTECTOR
-    guard-wounded-ally branch (src/engine/tactical.py:542-582), additive to the pre-existing
-    hp_percent/hp_ratio-only checks. Landed in TCK-20260824-TACTICAL-WOUND-SCAR-WIRING.
+  v2_evidence: TacticalDecisionSystem.evaluate_entity_intent reads WoundService.get_wound_severity
+    in the cover-seeking gate and the PROTECTOR guard-wounded-ally branch (src/engine/tactical.py),
+    with the lines from the wound kinds data, additive to the hp_percent/hp_ratio checks.
   proof_type: unit
   test_path: tests/unit/combat/test_tactical_wound_scar_wiring.py
   divergence_note: null

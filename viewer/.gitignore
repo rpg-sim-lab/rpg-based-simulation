@@ -1,0 +1,10 @@
+.godot/
+reports/
+# the pictures of the pinned release (tools/get_art.py)
+art/export/
+art/.export-*
+# the repository ignores these names; the add-on needs all its files
+!addons/gdUnit4/**
+# the engine writes these beside the add-on on every import; the add-on stays as its authors ship it
+addons/gdUnit4/**/*.uid
+addons/gdUnit4/**/*.import

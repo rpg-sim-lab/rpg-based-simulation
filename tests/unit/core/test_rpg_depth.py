@@ -25,6 +25,7 @@ import pytest
 
 from src.content.actions import action_row
 from src.content.blow_settings import blow_settings
+from src.content.wound_kinds import kind_for, row_of
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.movement_modes import Gait, MovementMode
@@ -67,6 +68,7 @@ from src.engine.rpg_depth import (
     WoundService,
     enforce_attribute_caps,
 )
+from src.engine.wound_healing import heal_wounds
 
 
 def make_entity(eid=1, pos=(5.0, 5.0), hp=100, max_hp=100, atk=10, def_stat=5,
@@ -188,70 +190,70 @@ class TestStaminaRegen:
 # WOUND / SCAR TESTS (Checklist Part 6 Section E)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+def _wound_of(damage, tick, wound_id):
+    """A wound of a blow that takes ``damage`` of 100 full health and carries no damage tag."""
+    return WoundService.create_wound(kind_for((), damage / 100), damage / 100, tick=tick, wound_id=wound_id)
+
+
 class TestWoundInfliction:
     # Logic ID: COMB-103
 
     def test_wound_stat_impact(self):
-        """test_wound_stat_impact: wounds apply atk/def/speed/hp penalties."""
-        wound = WoundService.create_wound(80, 100, tick=5, wound_id="w1")
+        """test_wound_stat_impact: wounds apply atk/def/hp penalties; a wound does not slow."""
+        wound = _wound_of(80, 5, "w1")
         assert wound.severity == 0.8
         assert wound.atk_penalty > 0
         assert wound.def_penalty > 0
-        assert wound.speed_penalty > 0
+        assert wound.speed_penalty == 0
         assert wound.max_hp_penalty > 0
 
     def test_wound_cumulative_penalties(self):
         """Multiple wounds stack penalties."""
-        w1 = WoundService.create_wound(50, 100, tick=1, wound_id="w1")
-        w2 = WoundService.create_wound(60, 100, tick=2, wound_id="w2")
+        w1 = _wound_of(50, 1, "w1")
+        w2 = _wound_of(60, 2, "w2")
         penalties = WoundService.get_wound_stat_penalties([w1, w2])
         assert penalties["atk_penalty"] == w1.atk_penalty + w2.atk_penalty
         assert penalties["def_penalty"] == w1.def_penalty + w2.def_penalty
 
-    def test_healed_wound_not_penalized(self):
-        """Healed wounds don't contribute to penalties."""
-        w1 = WoundService.create_wound(50, 100, tick=1, wound_id="w1")
-        w1_healed = replace(w1, healed=True)
-        penalties = WoundService.get_wound_stat_penalties([w1_healed])
-        assert penalties["atk_penalty"] == 0
-        assert penalties["def_penalty"] == 0
+    def test_wounds_and_scars_come_off_the_largest_health_together_rounded_once(self):
+        """Two halves of a point, one from a wound and one from a scar, take a whole point together."""
+        attrs = AttributeComponent()
+        wound = replace(_wound_of(50, 1, "w1"), max_hp_penalty=0.5)
+        scar = ScarState(id="s1", wound_kind="cut", tick_created=1, max_hp_penalty=0.5)
+        clean = SkillScalingService.get_effective_stats(attrs)["max_hp"]
+        assert SkillScalingService.get_effective_stats(attrs, wounds=[wound], scars=[scar])["max_hp"] == clean - 1
+        assert SkillScalingService.get_effective_stats(attrs, scars=[scar])["max_hp"] == clean
 
 
 class TestScarPermanence:
     # Logic ID: COMB-104
 
     def test_scar_permanence(self):
-        """test_scar_permanence: scars persist after wound heals."""
+        """test_scar_permanence: a healed deep wound leaves a scar, and the scar stays over many further healings."""
         # VERIFIED v2: scar_permanence_logic
-        wound = WoundService.create_wound(80, 100, tick=5, wound_id="w1")
-        # No production producer exists for wound healing (TCK-20260824-WOUND-HEALING-DECISION);
-        # hand-construct the WoundState->ScarState transition to exercise the data model.
-        healed_wound = replace(wound, healed=True, scar_created=True)
-        scar = ScarState(
-            id=f"scar_{wound.id}", wound_kind=wound.kind, tick_created=wound.tick_inflicted,
-            atk_penalty=wound.atk_penalty * 0.3, def_penalty=wound.def_penalty * 0.3,
-            speed_penalty=wound.speed_penalty * 0.3,
-        )
-        assert healed_wound.healed
-        assert healed_wound.scar_created
-        assert scar.id == "scar_w1"
-        assert scar.wound_kind == wound.kind
+        wound = _wound_of(80, 5, "w1")
+        wounds, scars, left = heal_wounds([wound], (), 10**6, 7)
+        assert left and wounds == () and [(s.id, s.wound_kind) for s in scars] == [("s_w1", "deep_wound")]
+
+        kept = scars
+        for tick in range(8, 108):
+            kept = heal_wounds((), kept, 10**6, tick)[1]
+        assert list(kept) == list(scars)
 
     def test_scar_lesser_penalty(self):
-        """Scar penalties are 30% of original wound penalties."""
-        wound = WoundService.create_wound(80, 100, tick=5, wound_id="w1")
-        scar = ScarState(
-            id=f"scar_{wound.id}", wound_kind=wound.kind, tick_created=wound.tick_inflicted,
-            atk_penalty=wound.atk_penalty * 0.3, def_penalty=wound.def_penalty * 0.3,
-            speed_penalty=wound.speed_penalty * 0.3,
-        )
-        assert abs(scar.atk_penalty - wound.atk_penalty * 0.3) < 0.01
-        assert abs(scar.def_penalty - wound.def_penalty * 0.3) < 0.01
+        """A scar keeps its row's share of the wound's numbers."""
+        wound = _wound_of(80, 5, "w1")
+        scar = heal_wounds([wound], (), 10**6, 7)[1][0]
+        share = row_of(wound.kind).scar_share
+        assert 0 < share < 1
+        assert scar.atk_penalty == pytest.approx(wound.atk_penalty * share)
+        assert scar.def_penalty == pytest.approx(wound.def_penalty * share)
+        assert scar.max_hp_penalty == pytest.approx(wound.max_hp_penalty * share)
 
     def test_scar_cumulative_penalties(self):
         """Multiple scars stack their lesser penalties."""
-        w1 = WoundService.create_wound(50, 100, tick=1, wound_id="w1")
-        w2 = WoundService.create_wound(60, 100, tick=2, wound_id="w2")
+        w1 = _wound_of(50, 1, "w1")
+        w2 = _wound_of(60, 2, "w2")
         s1 = ScarState(
             id=f"scar_{w1.id}", wound_kind=w1.kind, tick_created=w1.tick_inflicted,
             atk_penalty=w1.atk_penalty * 0.3, def_penalty=w1.def_penalty * 0.3,
@@ -478,8 +480,6 @@ class TestEffectiveStats:
             id="w1", kind="SLASH", severity=0.8, tick_inflicted=1,
             atk_penalty=3.0, def_penalty=2.0, max_hp_penalty=8.0
         )
-        # No production producer exists for wound healing (TCK-20260824-WOUND-HEALING-DECISION);
-        # hand-construct the WoundState->ScarState transition to exercise the data model.
         scar = ScarState(
             id=f"scar_{wound.id}", wound_kind=wound.kind, tick_created=wound.tick_inflicted,
             atk_penalty=wound.atk_penalty * 0.3, def_penalty=wound.def_penalty * 0.3,
@@ -594,37 +594,6 @@ class TestWoundApplyIntegration:
         # atk = 10 + 5*0.5 = 12.5, after wound: 12.5 - 5 = 7.5
         # The entity default atk is 10, but the recalculated is 12.5 - 5 = 7.5
         assert result.combat.max_hp < 115  # 100 + vit*2 + end*0.5 = 112, minus 15 = 97
-
-    def test_scar_added_through_apply(self):
-        """WoundUpdate adds scars to entity."""
-        from src.engine.apply import ApplyPath
-        entity = make_entity()
-        scar = ScarState(
-            id="s1", wound_kind="SLASH", tick_created=1,
-            atk_penalty=0.6, def_penalty=0.3
-        )
-        update = EntityUpdate(
-            entity_id=1,
-            wound_update=WoundUpdate(scars_add=[scar])
-        )
-        result = ApplyPath._apply_entity_update(entity, update)
-        assert len(result.combat.scars) == 1
-        assert result.combat.scars[0].id == "s1"
-
-    def test_wound_heal_through_apply(self):
-        """WoundUpdate can heal existing wounds."""
-        from src.engine.apply import ApplyPath
-        wound = WoundState(
-            id="w1", kind="SLASH", severity=0.5, tick_inflicted=1,
-            atk_penalty=2.0, def_penalty=1.0, max_hp_penalty=5.0
-        )
-        entity = replace(make_entity(), combat=replace(make_entity().combat, wounds=[wound]))
-        update = EntityUpdate(
-            entity_id=1,
-            wound_update=WoundUpdate(wounds_heal=["w1"])
-        )
-        result = ApplyPath._apply_entity_update(entity, update)
-        assert result.combat.wounds[0].healed
 
 
 class TestPassiveStaminaRegen:

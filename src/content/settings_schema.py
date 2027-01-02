@@ -239,6 +239,57 @@ class BodyStateDefinition(CatalogBaseDefinition):
         return self
 
 
+WOUND_KINDS_FILE = "data/content/combat/wound_kinds.yaml"
+
+
+class WoundKindsError(ValueError):
+    """The kinds of wound are missing or wrong; the message names the file."""
+
+
+class WoundWeakening(BaseModel):
+    """What a wound takes from the body, each number times the blow's share of full health."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    attack: float = Field(..., ge=0.0, allow_inf_nan=False)
+    defence: float = Field(..., ge=0.0, allow_inf_nan=False)
+    largest_health: float = Field(..., ge=0.0, allow_inf_nan=False)
+
+
+class WoundKindRow(BaseModel):
+    """One kind of wound (see the data file for what each field means)."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    id: str = Field(..., min_length=1)
+    display_name: str = Field(..., min_length=1)
+    made_by: Tuple[str, ...] = Field(..., min_length=1)
+    from_share: float = Field(..., gt=0.0, le=1.0, strict=True, allow_inf_nan=False)
+    heal_ticks: int = Field(..., ge=1, strict=True)
+    weakens: WoundWeakening
+    scar_share: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False)
+    default: bool = False
+
+
+class WoundKindsDefinition(CatalogBaseDefinition):
+    """Schema for the kinds of wound and the numbers of the wound rule: a one-record family, so the values are part of the catalog fingerprint."""
+    rest_factor: int = Field(..., ge=1, strict=True, description="How many times as fast a wound heals asleep or resting")
+    most_scars: int = Field(..., ge=0, strict=True, description="The most scars a body holds")
+    cover_health_share: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="Health share below which a body seeks cover from a ranged foe")
+    cover_wound_severity: float = Field(..., gt=0.0, strict=True, allow_inf_nan=False, description="Summed severity of wounds from which a body seeks cover from a ranged foe")
+    guard_wound_severity: float = Field(..., gt=0.0, strict=True, allow_inf_nan=False, description="Summed severity of wounds from which a protector guards an ally")
+    kinds: Tuple[WoundKindRow, ...] = Field(..., min_length=1)
+
+    @model_validator(mode="after")
+    def validate_kinds(self) -> "WoundKindsDefinition":
+        """One row of an id, one default, and the default starts at the smallest from_share."""
+        ids = [row.id for row in self.kinds]
+        if len(set(ids)) != len(ids):
+            raise ValueError(f"a wound kind stands twice: {ids}")
+        defaults = [row for row in self.kinds if row.default]
+        if len(defaults) != 1:
+            raise ValueError(f"exactly one wound kind is the default, not {[row.id for row in defaults]}")
+        if defaults[0].from_share != min(row.from_share for row in self.kinds):
+            raise ValueError(f"the default row {defaults[0].id!r} must start at the smallest from_share")
+        return self
+
+
 class BodyRequirement(BaseModel):
     """One thing required of a body, one of four words: a natural trait or body part, a least attribute, an earlier skill, or a wits band (that band or a higher one). Read by ``src.content.requirements``."""
     model_config = ConfigDict(extra="forbid", frozen=True)

@@ -405,36 +405,28 @@ reputation kwargs (the natural-creature and magical/demonic parentless paths) le
 Massive hits cause lasting physical trauma.
 
 ### Wound Infliction
-A **Wound** is inflicted if a single hit deals damage **strictly greater than 25% of Max HP** (on a surviving defender).
-```python
-WOUND_INFLICTION_RATIO = 0.25
-is_wound = damage > (max_hp * WOUND_INFLICTION_RATIO)  # strict >, only if defender survives
-```
+A **Wound** is inflicted if a single hit takes **at least 25% of Max HP** (on a surviving defender).
+Its **severity** is that share, capped at 1.0, and its **kind** is chosen by the blow's damage tags and
+the share (chapter 02, section 5):
+
+| Kind | Made by | From share | Heals in | Scar |
+|---|---|---|---|---|
+| Bruise | blunt | 25% | one day | none |
+| Cut | slashing or piercing, and any blow no other row fits | 25% | three days | none |
+| Deep wound | any blow | 50% | six days | 30% of the wound's numbers |
 
 ### Wound Penalty
-A wound's stat penalty is **severity-scaled**, not a flat value. Severity is the proportion of Max HP
-dealt by the inflicting hit, capped at 1.0:
-```python
-severity = min(1.0, damage / max_hp)
-atk_penalty = int(severity * 3)
-def_penalty = int(severity * 2)
-speed_penalty = int(severity * 2)
-max_hp_penalty = int(severity * 10)
-```
-`atk_penalty`, `def_penalty`, and `max_hp_penalty` reduce the entity's effective ATK, DEF, and Max HP
-for as long as the wound is active (`SkillScalingService.get_effective_stats()`, `src/engine/rpg_depth.py`).
-`speed_penalty` is computed and stored on the wound but is **not yet applied** to any effective
-stat — wiring it into `get_effective_stats()` is a tracked follow-up, not part of this formula.
+A wound takes from the body what its kind's row weakens, times the severity: attack `3`, defence `2` and
+largest health `10`, each times the share. Attack and defence keep fractions; largest health is cut to a
+whole number, and what wounds and scars take off it together is rounded once. A wound does not slow a step.
+
+### Healing
+A wound heals with time. It counts one for each tick, and two for each tick the body sleeps or rests, and
+it leaves the body when the count reaches its row's healing time. Healing goes on while the body starves
+and while it fights, for people and beasts alike. When a wound leaves, attack, defence and largest health
+return to full less any scar; current health does not change.
 
 ### Permanent Scars
-Wounds are permanent under the current implementation — no code path heals a wound.
-`WoundState.healed` never transitions `False → True` in production: the only `WoundUpdate`
-constructor (`CombatResolutionSystem._get_wound_infliction()`, `src/engine/combat.py:605-617`)
-never populates `wounds_heal`, and `WoundUpdate.wounds_heal`/`scars_add` both default to an empty
-list (`src/core/updates.py:604-609`). A wound's penalty applies indefinitely unless a future
-Scar-formation mechanic — tracked by `TCK-20260824-TACTICAL-WOUND-SCAR-WIRING`, not yet built —
-converts it into a **Permanent Scar**, a lesser, persistent penalty:
-```python
-scar_penalty = wound_penalty * 0.3
-```
-This formula describes the intended future scar mechanic, not currently active behavior.
+A deep wound leaves a **scar** when it has healed: 30% of each of the wound's numbers, for good. The scar
+of a deep wound takes at least 1 off largest health. A body holds at most five scars; when a sixth would be
+made the weakest goes, among equals the older one.

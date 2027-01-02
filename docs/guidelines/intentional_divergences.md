@@ -42,7 +42,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
 | **Tactical / Strategic Cognition** | A Pursuit Move Ends in Attack Reach; No Strategic Navigation Point for an Entity-Typed Objective (§2.68) | **Bug Fix** | RATIFIED |
 | **Knowledge Gateway MCP / Packet Cache** | Level 2 Packet-Cache Freshness/Verification Column Co-location | **Bounded** | RATIFIED |
 | **Engine / Progression** | ALLOCATE_AP Action-Router Branch Kept Dormant | **Bounded** | ACTIVE |
-| **Engine / Combat** | Wounds Permanent; `heal_wound()`/`get_diagnosis_quality()` Removed | **Bug Fix** | ACTIVE |
+| **Engine / Combat** | Wounds Permanent; `heal_wound()`/`get_diagnosis_quality()` Removed | **Bug Fix** | REPLACED (2.382) |
 | **Social/Clan** | Clan Succession-on-Death | **Intentional Gameplay Change** | RATIFIED |
 | **Engine / Progression** | Post-Spawn `class_id` Mutation via `class_id_set` (DEV-006) | **Intentional Gameplay Change** | ACTIVE |
 | **Economy / Social** | Teaching Gated on Trust, Not Gold: TRAIN_COST Removed Entirely (DEV-007) | **Intentional Gameplay Change** | ACTIVE |
@@ -2594,7 +2594,7 @@ The following legacy behaviors have been intentionally omitted or retired.
   `docs/event_ledger/entity.yaml::ENTITY-018` for the corrected reachability record (`wound_healed`/
   `scar_gained` scope only — `wound_sustained`'s separate event-layer bug is owned by
   `TCK-20260829-HOTFIX-WOUND-SCAR-EVENT-EXTRACTOR-TUPLE-BLIND`, not corrected here).
-- **Status**: ACTIVE
+- **Status**: REPLACED by 2.382 (wounds heal, in kinds). The text above describes the code as it was; the test named above is gone.
 
 ### DEV-007 — Teaching Gated on Trust, Not Gold: TRAIN_COST Removed Entirely (TCK-20260831-TRUST-GATED-TEACHING)
 - **Subsystem**: Economy / Social
@@ -4544,7 +4544,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: a body of medium wits or more split 10 strength and vitality points by its bravery alone; every other body grew 5/5.
 - **New Behavior**: every body places those points itself, by weight: its kind's tendency, its temperament, an inborn taste, remembered fights, recorded wounds and a small seeded chance, scaled by its wits, and slowed for an attribute over three times the other. Endurance stays at 2. The points of several levels are summed before aptitude, so for a few aptitudes the result differs from the old one by 1 (5 levels at 1.16: 28, not 29). The `level_up` event carries the totals and at most two reasons; `chose` is gone.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: more bodies become one-sided, so the front fighter or protector role settles earlier; fights may end differently, not measured. A recorded wound never heals, so it pushes for life. Points placed in an attribute at its cap are lost there. The taste is drawn from the world's seed, and a campaign gives each episode its own seed, so a survivor's taste is redrawn each episode. Numbers: `level_up_choice` in `data/content/progression/progression_settings.yaml`.
+- **Limits**: more bodies become one-sided, so the front fighter or protector role settles earlier; fights may end differently, not measured. A recorded wound pushes until it has healed (2.382), and a scar for as long as the body holds it. Points placed in an attribute at its cap are lost there. The taste is drawn from the world's seed, and a campaign gives each episode its own seed, so a survivor's taste is redrawn each episode. Numbers: `level_up_choice` in `data/content/progression/progression_settings.yaml`.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_places_its_level_up_points_by_its_life.py`, `tests/unit/progression/test_level_up_growth.py`.
 
 ### 2.329 A Skill Blow Counts For Everything A Plain Blow Counts For (ch02, Skill Blows; TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT)
@@ -4918,3 +4918,18 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: a meal is an action of the `eat` row (`data/content/actions/action_rows.yaml`, 20 ticks). Hunger falls, food is used up and coin is paid only after the last tick, asked again then of the same meal question (`src/engine/meals.py`). A hard hit, a closed inn or food that is gone stops it with nothing taken and nothing paid; hunger rising, other food at hand and an ordinary new plan do not, and a reported cry does not pull the body off it. It does not begin under blows. Past the starving line (2.266) the meal where the subject stands still yields only to a hostile that acts on it.
 - **Rationale**: **Intentional Gameplay Change** (every action takes time).
 - **Verification**: `tests/mechanic_scenarios/test_a_meal_takes_time.py`.
+
+### 2.382 Wounds Heal, In Kinds (ch01 section 6, ch02 section 5; owner rpg-private#2 8287635272; replaces DEV-005; TCK-20270102-WOUNDS-HEAL-IN-KINDS)
+- **Legacy Behavior**: a blow of more than 25% of full health left a wound that never healed. Its kind was a word made from its size alone, the damage tags of the blow were read by nobody, and its attack and defence penalties were cut to whole numbers. No scar was ever made.
+- **New Behavior**:
+  - A blow of 25% of full health or more, 25% included, leaves one wound. Its kind is a data row chosen by the blow's damage tags and its share of full health: bruise, cut or deep wound.
+  - Attack and defence lost to a wound keep fractions; largest health stays a whole number.
+  - A physical skill takes the tags of the normal attack of the weapon in hand when the blow lands; a magical normal attack uses its own row's tags; a magical skill and an area blow carry none. A blow no row fits leaves the default kind, a cut.
+  - Claws and teeth strike by the fists row, so beasts bruise until their own rows come.
+  - A wound does not slow a step.
+  - A wound heals with time, twice as fast in a body that sleeps or rests, also while the body starves and while it fights. A healed wound leaves the body; current health does not change.
+  - A deep wound leaves a scar with a share of its numbers, and a body holds at most five; the weakest goes.
+  - The lines for taking cover and for guarding an ally read the summed severity of the wounds; scars count in neither.
+  - A wound from an old save gets a kind from the data and has healed nothing; its saved penalties stay.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Verification**: `tests/mechanic_scenarios/test_wounds_heal_in_kinds.py`, `tests/unit/engine/test_wound_healing.py`, `tests/unit/content/test_wound_kinds.py`.
