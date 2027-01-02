@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P2
 audience: agent
 artifact_type: investigation
 ticket_id: TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [architecture, rendering]
 ---

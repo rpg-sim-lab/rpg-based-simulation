@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [architecture, rendering]
 ---
@@ -15,7 +15,7 @@ tags: [architecture, rendering]
 The ground looks the same in both clients
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [architecture, rendering]
 ---
@@ -15,7 +15,7 @@ tags: [architecture, rendering]
 The export carries names and aliases
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -84,7 +84,7 @@ Revert the commit; nothing depends on the file before the viewer reads it.
 `export-runtime --names` writes `names.json` (record `runtime_names`) from the registry already checked equal to the candidate's: every key, sorted, with its aliases and, when present, label, safety class and fallback (the registry's own record type). `store/names.py` is pure; the record refuses doubled keys or aliases, an alias equal to a key and unsorted lists. Bound: `MAX_REGISTRY_BYTES`. The real file of rc-0012 is 17,831 B. Checked by asset-planner: every other file of the rc-0012 export is byte-identical to an export from main. No registry or catalog file changed.
 
 ## Test Summary
-New `test_runtime_names.py` (rc-0012 exports and the seven names lead to their pictures; every key and alias once with the registry's values; no switch, no file, other files byte-identical; repeatable; alias to an unpictured target; record refusals; CLI switch). Run: `tests/visual_assets/store/unit`, `test_boundaries.py`, `test_budgets_parity.py`, `test_aseprite_local_proof.py`, `tests/docs`: 1592 passed, 2 skipped, 1 xfailed, 1 failed. The failure is the stale local Aseprite proof (`store/cli.py`, `store/runtime_export.py` changed); it needs a new real local run. The full `tests/visual_assets` and `tests/tools` were not run in this step.
+New `test_runtime_names.py` (rc-0012 exports and the seven names lead to their pictures; every key and alias once with the registry's values; no switch, no file, other files byte-identical; repeatable; alias to an unpictured target; record refusals; CLI switch). Run: `tests/visual_assets/store/unit`, `test_boundaries.py`, `test_budgets_parity.py`, `test_aseprite_local_proof.py`, `tests/docs`: 1592 passed, 2 skipped, 1 xfailed, and the stale Aseprite proof. Run by asset-planner on the finished branch: the strict Aseprite run (215 passed, none skipped; new proof record) and `tests/visual_assets` without the slow and Aseprite tests (2378 passed, 1 skipped).
 
 ## Files Changed
 - visual_assets/store/contracts/names.py (new)

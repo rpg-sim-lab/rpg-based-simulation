@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P2
 audience: agent
 artifact_type: plan
 ticket_id: TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [architecture, rendering]
 ---
