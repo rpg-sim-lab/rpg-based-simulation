@@ -11,6 +11,8 @@ const SPEEDS: Array[int] = [1, 2, 4, 8, 16]
 ## The setting: ticks in one second of real time at speed 1.
 var ticks_per_second: float = 5.0
 var tick: int = 0
+## The newest tick ever shown, by playing or by a jump.
+var watched_until: int = 0
 var playing: bool = false
 var speed: int = SPEEDS[0]
 
@@ -24,6 +26,7 @@ var _resting: bool = true
 func _init(record: RunRecord) -> void:
 	_record = record
 	tick = record.first_tick()
+	watched_until = tick
 
 
 ## The last recorded tick; it moves while a file grows.
@@ -92,6 +95,7 @@ func _go(to: int) -> void:
 	var target: int = clampi(to, _record.first_tick(), now())
 	if target != tick:
 		tick = target
+		watched_until = maxi(watched_until, tick)
 		tick_changed.emit(tick)
 
 

@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[node name="NewsRow" type="Button"]
+clip_contents = true
+mouse_filter = 1
+theme_type_variation = &"news_normal"
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"news_margin"
+
+[node name="Line" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Picture" type="TextureRect" parent="Margin/Line"]
+texture_filter = 1
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="VBoxContainer" parent="Margin/Line"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"news_words"
+alignment = 1
+
+[node name="Sentence" type="Label" parent="Margin/Line/Words"]
+layout_mode = 2
+autowrap_mode = 3
+text_overrun_behavior = 3
+max_lines_visible = 2
+
+[node name="When" type="Label" parent="Margin/Line/Words"]
+layout_mode = 2
+theme_type_variation = &"news_when"

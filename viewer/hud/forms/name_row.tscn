@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[node name="NameRow" type="VBoxContainer"]
+mouse_filter = 1
+
+[node name="Top" type="HBoxContainer" parent="."]
+mouse_filter = 1
+
+[node name="Name" type="Button" parent="Top"]
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_type_variation = &"link"
+alignment = 0
+clip_text = true
+text_overrun_behavior = 3

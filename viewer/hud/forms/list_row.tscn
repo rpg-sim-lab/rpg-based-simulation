@@ -1,0 +1,50 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hud/forms/line_graph.gd" id="1"]
+
+[node name="ListRow" type="VBoxContainer"]
+mouse_filter = 1
+theme_type_variation = &"list_row"
+
+[node name="Top" type="HBoxContainer" parent="."]
+mouse_filter = 1
+
+[node name="Picture" type="TextureRect" parent="Top"]
+texture_filter = 1
+size_flags_vertical = 4
+mouse_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Button" parent="Top"]
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_type_variation = &"link"
+alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Number" type="Label" parent="Top"]
+theme_type_variation = &"count"
+horizontal_alignment = 2
+
+[node name="Change" type="Label" parent="Top"]
+theme_type_variation = &"change"
+horizontal_alignment = 2
+
+[node name="Bottom" type="HBoxContainer" parent="."]
+mouse_filter = 1
+
+[node name="Bar" type="ProgressBar" parent="Bottom"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 1
+theme_type_variation = &"bar_calm"
+step = 0.0
+show_percentage = false
+
+[node name="Line" type="Control" parent="Bottom"]
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_type_variation = &"row_graph"
+script = ExtResource("1")

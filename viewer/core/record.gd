@@ -20,7 +20,19 @@ var run_seed: Variant = null
 var peoples: Dictionary = {}
 var static_world: StaticWorld = null
 var bad_lines: int = 0
+## Noted from each row as it is taken.
+var tally: Tally = Tally.new()
+## The setting: how many ticks read from the bytes are kept; the one asked for longest ago goes first.
+var rows_kept: int = 250
 
+## The reading ahead: its task, the rows it was given as [tick, piece, lies] and what it makes of them.
+var _ahead_task: int = -1
+var _ahead_jobs: Array = []
+var _ahead_rows: Array = []
+## The bytes of the file, in the pieces they came in.
+var _pieces: Array[PackedByteArray] = []
+## tick -> its rows as read from the bytes, in the order last asked for.
+var _parsed: Dictionary = {}
 var _body_facts: Dictionary = {}
 var _marks: Dictionary = {}
 var _keys: Dictionary = {}
@@ -51,8 +63,20 @@ func _init(header: Dictionary) -> void:
 	ticks_per_day = day if day is int and day > 0 else 0
 
 
-## Takes one usable row, in file order. Unknown row types count only for `seq`.
-func add_row(row: Dictionary) -> void:
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _ahead_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_ahead_task)
+
+
+## Keeps a piece of the file, without copying it; the number to name it by.
+func add_piece(data: PackedByteArray) -> int:
+	_pieces.append(data)
+	return _pieces.size() - 1
+
+
+## Takes one usable row, in file order. Unknown row types count only for `seq`. Of a key or change row with
+## `lies` (piece, first byte, length) only that is kept, and the row is read from there when asked for.
+func add_row(row: Dictionary, lies: Variant = null) -> void:
 	revision += 1
 	var seq: Variant = row.get("seq")
 	if not (seq is int and seq == _seq + 1):
@@ -68,10 +92,12 @@ func add_row(row: Dictionary) -> void:
 				_mark_ticks.insert(_mark_ticks.bsearch(row["t"]), row["t"])
 			_marks.get_or_add(row["t"], []).append(row)
 			_touch(row["t"])
+			if str(row.get("kind")) == Tally.GONE:
+				tally.gone(row["t"], row.get("body"))
 		"key":
-			_add_tick(row, true)
+			_add_tick(row, true, lies)
 		"tick":
-			_add_tick(row, false)
+			_add_tick(row, false, lies)
 
 
 ## Changes whenever a row of this tick arrives, so that a picture of a growing record is not kept too long.
@@ -117,7 +143,10 @@ func key_tick_for(tick: int) -> int:
 
 ## body id -> the fields written on this tick: all of them on a key, else only the changed ones.
 func rows_at(tick: int) -> Dictionary:
-	return _keys[tick] if _keys.has(tick) else _changes.get(tick, {})
+	var held: Variant = _keys[tick] if _keys.has(tick) else _changes.get(tick)
+	if held == null:
+		return {}
+	return _read_rows(tick, held) if held is Vector3i else held
 
 
 func marks_at(tick: int) -> Array:
@@ -180,7 +209,91 @@ func problems() -> PackedStringArray:
 	return out
 
 
-func _add_tick(row: Dictionary, is_key_row: bool) -> void:
+## Starts reading the rows of `count` ticks from each of `starts` on a worker thread, for a clock that will
+## come to them; the nearest ticks of each first. Does nothing while the last such reading runs or while half of
+## them are still in the store. One thread: several are no faster at this.
+func read_ahead(starts: Array[int], count: int) -> void:
+	if _ahead_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_ahead_task):
+			return
+		_take_ahead()
+	var stretches: Array = []
+	for start: int in starts:
+		var unread: Array = _unread(start, start + count - 1)
+		if unread.size() * 2 >= count:
+			stretches.append(unread)
+	if stretches.is_empty():
+		return
+	var jobs: Array = []
+	for index: int in count:
+		for stretch: Array in stretches:
+			if index < stretch.size():
+				jobs.append(stretch[index])
+	_ahead_jobs = jobs
+	_ahead_rows = []
+	_ahead_rows.resize(jobs.size())
+	_ahead_task = WorkerThreadPool.add_task(RunRecord._read_jobs.bind(jobs, _ahead_rows))
+
+
+## [tick, piece, lies] of the ticks `from` to `to` whose rows are in the bytes and not in the store.
+func _unread(from: int, to: int) -> Array:
+	var out: Array = []
+	for tick: int in range(from, to + 1):
+		var held: Variant = _keys[tick] if _keys.has(tick) else _changes.get(tick)
+		if held is Vector3i and not _parsed.has(tick):
+			out.append([tick, _pieces[(held as Vector3i).x], held])
+	return out
+
+
+static func _read_jobs(jobs: Array, rows: Array) -> void:
+	for index: int in jobs.size():
+		rows[index] = _parse_line(jobs[index][1], jobs[index][2])
+
+
+## The line was parsed and checked when it was taken.
+static func _parse_line(piece: PackedByteArray, lies: Vector3i) -> Dictionary:
+	var json: JSON = JSON.new()
+	json.parse(piece.slice(lies.y, lies.y + lies.z).get_string_from_utf8())
+	return RecordReader.bodies_of(RecordReader.whole(json.data))
+
+
+func _take_ahead() -> void:
+	WorkerThreadPool.wait_for_task_completion(_ahead_task)
+	_ahead_task = -1
+	for index: int in _ahead_jobs.size():
+		var tick: int = _ahead_jobs[index][0]
+		# A tick written again meanwhile is read from where it lies now.
+		var held: Variant = _keys[tick] if _keys.has(tick) else _changes.get(tick)
+		if held is Vector3i and held == _ahead_jobs[index][2]:
+			_keep(tick, _ahead_rows[index])
+	_ahead_jobs = []
+	_ahead_rows = []
+
+
+## The rows of a tick from the store, else parsed again.
+func _read_rows(tick: int, lies: Vector3i) -> Dictionary:
+	if _ahead_task >= 0 and not _parsed.has(tick) and WorkerThreadPool.is_task_completed(_ahead_task):
+		_take_ahead()
+	var bodies: Variant = _parsed.get(tick)
+	if bodies != null:
+		# To the end of the line of those to go.
+		_parsed.erase(tick)
+		_parsed[tick] = bodies
+		return bodies
+	bodies = _parse_line(_pieces[lies.x], lies)
+	_keep(tick, bodies)
+	return bodies
+
+
+func _keep(tick: int, bodies: Dictionary) -> void:
+	_parsed[tick] = bodies
+	while _parsed.size() > maxi(1, rows_kept):
+		for oldest: int in _parsed:
+			_parsed.erase(oldest)
+			break
+
+
+func _add_tick(row: Dictionary, is_key_row: bool, lies: Variant) -> void:
 	var tick: int = row["t"]
 	if _has_ticks and tick != _last_row_tick + 1:
 		_stale = true
@@ -193,17 +306,14 @@ func _add_tick(row: Dictionary, is_key_row: bool) -> void:
 	if _stale:
 		return
 	_forget(tick)
-	var bodies: Dictionary = {}
-	var written: Dictionary = row["bodies"]
-	for id: String in written:
-		if written[id] is Dictionary:
-			bodies[id.to_int()] = written[id]
+	var held: Variant = lies if lies != null else RecordReader.bodies_of(row)
 	if is_key_row:
-		_keys[tick] = bodies
+		_keys[tick] = held
 		_key_ticks.insert(_key_ticks.bsearch(tick), tick)
 	else:
-		_changes[tick] = bodies
+		_changes[tick] = held
 	_touch(tick)
+	tally.add(self, row, is_key_row)
 
 
 func _touch(tick: int) -> void:
@@ -213,5 +323,6 @@ func _touch(tick: int) -> void:
 ## A tick written twice keeps only the later row.
 func _forget(tick: int) -> void:
 	_changes.erase(tick)
+	_parsed.erase(tick)
 	if _keys.erase(tick):
 		_key_ticks.remove_at(_key_ticks.bsearch(tick))

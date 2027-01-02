@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hud/forms/switch_form.gd" id="1"]
+
+[node name="SwitchForm" type="HBoxContainer"]
+script = ExtResource("1")
+
+[node name="Word" type="Label" parent="."]
+theme_type_variation = &"quiet"
+
+[node name="Status" type="Label" parent="."]
+theme_type_variation = &"missing"
+
+[node name="Shown" type="CheckButton" parent="."]
+size_flags_horizontal = 3
+theme_type_variation = &"switch"
+alignment = 0
+
+[connection signal="toggled" from="Shown" to="." method="_on_toggled"]

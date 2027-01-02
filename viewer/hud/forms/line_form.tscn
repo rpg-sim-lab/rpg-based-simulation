@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://hud/forms/line_form.gd" id="1"]
+[ext_resource type="Script" path="res://hud/forms/line_graph.gd" id="2"]
+
+[node name="LineForm" type="VBoxContainer"]
+script = ExtResource("1")
+
+[node name="Word" type="Label" parent="."]
+theme_type_variation = &"quiet"
+
+[node name="Status" type="Label" parent="."]
+theme_type_variation = &"missing"
+
+[node name="Shown" type="Control" parent="."]
+mouse_filter = 1
+theme_type_variation = &"line_graph"
+script = ExtResource("2")

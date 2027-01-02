@@ -28,7 +28,10 @@ tags: [architecture, rendering]
 | Drag with the left or middle button, W A S D | move the map |
 | Wheel, PageUp, PageDown | zoom |
 | O | open another record |
-| Escape | put away the sentence about a refused file |
+| Press a blue name or the number alive | open it |
+| Backspace | back to what was open before |
+| Escape | close what is open; put away the sentence about a refused file |
+| H | hide or show everything that lies over the map |
 
 ## Watch another run
 1. **Actions**, then the nightly batch run you want.

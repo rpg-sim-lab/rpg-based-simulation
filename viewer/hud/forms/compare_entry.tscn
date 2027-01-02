@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[node name="CompareEntry" type="VBoxContainer"]
+
+[node name="Label" type="HFlowContainer" parent="."]
+theme_type_variation = &"words_line"
+
+[node name="Amount" type="HBoxContainer" parent="."]
+
+[node name="Bar" type="ProgressBar" parent="Amount"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 1
+theme_type_variation = &"bar_calm"
+step = 0.0
+show_percentage = false
+
+[node name="Number" type="Label" parent="Amount"]
+theme_type_variation = &"count"
+horizontal_alignment = 2

@@ -2,7 +2,10 @@ class_name WorkedOut
 extends RefCounted
 ## The named values of one record that must be worked out. Source asks here; nobody else does.
 
+var creatures: CreatureValues = null
+
 var _record: RunRecord = null
+var _deaths: DeathIndex = null
 ## The moments of the body asked last: a timeline is asked for again on every tick.
 var _moments: Array[Moment] = []
 var _moments_of: Vector2i = Vector2i(-1, -1)
@@ -10,6 +13,8 @@ var _moments_of: Vector2i = Vector2i(-1, -1)
 
 func _init(record: RunRecord) -> void:
 	_record = record
+	_deaths = DeathIndex.new(record)
+	creatures = CreatureValues.new(record, _deaths)
 
 
 func of_body(id: int, name: String, tick: int, picture: WorldPicture) -> FactValue:
@@ -42,9 +47,9 @@ func of_world(name: String, tick: int) -> FactValue:
 
 ## A found death; known null for a body that is there and alive; else not recorded.
 func _death(id: int, tick: int, picture: WorldPicture) -> FactValue:
-	for death: Death in Deaths.of(_record, tick):
-		if death.body == id:
-			return FactValue.known(death)
+	var found: Death = _deaths.last(id, tick)
+	if found != null:
+		return FactValue.known(found)
 	if picture.has_body(id) and not PictureBuilder.is_dead(picture.fields(id)):
 		return FactValue.known(null)
 	return FactValue.not_recorded()

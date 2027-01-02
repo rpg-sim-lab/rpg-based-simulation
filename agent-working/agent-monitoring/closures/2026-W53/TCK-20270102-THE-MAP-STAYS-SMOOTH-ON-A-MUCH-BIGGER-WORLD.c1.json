@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "38b334ec2cac4021273aa26207bbb79da4b03583",
+  "close_ts": "2027-01-02T18:33:50Z",
+  "closure_id": "TCK-20270102-THE-MAP-STAYS-SMOOTH-ON-A-MUCH-BIGGER-WORLD#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-MAP-STAYS-SMOOTH-ON-A-MUCH-BIGGER-WORLD",
+    "claude-TCK-20270102-THE-MAP-STAYS-SMOOTH-ON-A-MUCH-BIGGER-WORLD-1798914827441"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "f06a3fef-c507-4a4c-b501-441b721cff7c": "viewer-planner"
+  },
+  "session_ids": [
+    "f06a3fef-c507-4a4c-b501-441b721cff7c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-MAP-STAYS-SMOOTH-ON-A-MUCH-BIGGER-WORLD",
+  "tier": "standard",
+  "writer": "hand"
+}

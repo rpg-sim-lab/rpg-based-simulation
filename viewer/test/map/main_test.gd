@@ -111,6 +111,51 @@ func test_playing_200_ticks_moves_no_camera_and_writes_no_error() -> void:
 	assert_array(errors.said).is_empty()
 
 
+func test_the_keys_of_the_hud_open_back_close_and_hide() -> void:
+	var main: Node2D = _open(Rows.fixture_path(FULL))
+	main.set_process(false)
+	var hud: Hud = main.hud
+	var first: Thing = Thing.new(Thing.CREATURE, 1)
+	hud.shared.open(first)
+	hud.shared.open(Thing.new(Thing.WORLD, null))
+	_press(main, "back")
+	assert_bool(hud.shared.shown().equals(first)).is_true()
+	_press(main, "close")
+	assert_object(hud.shared.shown()).is_null()
+	var covered: Rect2 = hud.free_area()
+	_press(main, "hide_hud")
+	assert_that(hud.free_area()).is_equal(main.get_viewport_rect())
+	_press(main, "hide_hud")
+	assert_that(hud.free_area()).is_equal(covered)
+
+
+func test_what_is_shown_first_stands_in_the_free_area_and_opening_moves_no_map() -> void:
+	var main: Node2D = _open(Rows.fixture_path(FULL))
+	var free: Rect2 = main.hud.free_area()
+	assert_float(free.size.y).is_less(main.get_viewport_rect().size.y)
+	assert_float(free.size.y).is_greater(0.0)
+	var position: Vector2 = main.camera.position
+	main.hud.shared.open(Thing.new(Thing.CREATURE, 1))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_float(main.hud.free_area().position.x).is_greater(free.position.x)
+	assert_vector(main.camera.position).is_equal(position)
+
+
+func test_a_second_record_leaves_nothing_of_the_first_and_faults_of_the_lists_are_said() -> void:
+	var main: Node2D = _open(Rows.fixture_path(FULL))
+	var first: Hud = main.hud
+	first.shared.open(Thing.new(Thing.CREATURE, 1))
+	main.open(Rows.fixture_path(FULL))
+	assert_object(main.hud).is_not_same(first)
+	assert_object(main.hud.shared.shown()).is_null()
+	await get_tree().process_frame
+	assert_bool(is_instance_valid(first)).is_false()
+	main.hud.lists.errors.append("an invented fault")
+	main._tell_problems()
+	assert_str(main.notice).contains("an invented fault")
+
+
 func test_one_square_is_painted_a_frame_those_in_view_first() -> void:
 	var main: Node2D = _open(Rows.fixture_path(FULL))
 	main.set_process(false)

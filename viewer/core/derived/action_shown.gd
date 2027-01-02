@@ -13,22 +13,26 @@ var keep_seconds: float = 0.5
 var _over: Dictionary = {}
 
 
-## The clock played from the tick of `before` to the next one, that of `after`.
-func follow(before: WorldPicture, after: WorldPicture) -> void:
-	if after.is_gap:
+## The clock played one tick on, as `PictureBuilder.follow` tells it: `was` is id -> the action before it of
+## the bodies with a row on it that had one, the only ones whose action can have ended; `now` is every body at it.
+func follow(gap: bool, was: Dictionary, now: Dictionary) -> void:
+	if gap:
 		_over.clear()
 		return
+	# A new action and the body's death replace the finished one.
 	for id: int in _over.keys():
-		if not after.has_body(id):
+		if not now.has(id) or not _is_idle(now[id]):
 			_over.erase(id)
-	for id: int in after.ids():
-		var fields: Dictionary = after.fields(id)
-		var was: Variant = before.fields(id).get(FIELD)
-		# A new action and the body's death replace the finished one.
-		if PictureBuilder.is_dead(fields) or fields.get(FIELD) != null:
-			_over.erase(id)
-		elif was != null and keep_seconds > 0.0:
-			_over[id] = [was, keep_seconds]
+	if keep_seconds <= 0.0:
+		return
+	for id: int in was:
+		if now.has(id) and _is_idle(now[id]):
+			_over[id] = [was[id], keep_seconds]
+
+
+## Alive and doing nothing.
+static func _is_idle(fields: Dictionary) -> bool:
+	return not PictureBuilder.is_dead(fields) and fields.get(FIELD) == null
 
 
 ## Real time passes; true when something stopped being shown.

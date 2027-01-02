@@ -2,6 +2,9 @@ class_name Moments
 extends RefCounted
 ## All moments of one body, in order: from its marks, its fights and the changes of its fields.
 
+## The quiet ticks that end a fight on the web page, whose timeline is written line for line here.
+const WEB_PAGE_QUIET_TICKS: int = 3
+
 
 static func of(record: RunRecord, id: int) -> Array[Moment]:
 	var out: Array[Moment] = _of_marks(record, id)
@@ -68,7 +71,7 @@ static func _death(record: RunRecord, mark: Dictionary) -> String:
 
 static func _of_fights(record: RunRecord, id: int) -> Array[Moment]:
 	var out: Array[Moment] = []
-	for fight: Fight in Fights.of(record, record.last_tick()):
+	for fight: Fight in Fights.of(record, record.last_tick(), WEB_PAGE_QUIET_TICKS):
 		if not id in fight.pair:
 			continue
 		var other: int = fight.other(id)

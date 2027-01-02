@@ -1,0 +1,13 @@
+[
+	{"name": "death", "picture": "death", "sentence": "ev_death", "sentence_alone": "ev_death_alone", "weight": "small",
+		"normal_kinds": ["human", "goblin"], "on_time_bar": true, "over": "over_death"},
+	{"name": "fight", "picture": "fight", "sentence": "ev_fight", "weight": "small", "normal_kinds": ["human", "goblin"],
+		"over": "over_fight"},
+	{"name": "birth", "picture": "birth", "sentence": "ev_birth", "weight": "small", "normal_kinds": ["human", "goblin"]},
+	{"name": "risen", "picture": "risen", "sentence": "ev_risen", "sentence_alone": "ev_risen_alone", "weight": "small",
+		"normal_kinds": ["human", "goblin"]},
+	{"name": "arrived", "picture": "arrived", "sentence": "ev_arrived", "weight": "small",
+		"normal_kinds": ["human", "goblin"]},
+	{"name": "level_up", "picture": "level_up", "sentence": "ev_level_up", "weight": "small"},
+	{"name": "people_gone", "picture": "people_gone", "sentence": "ev_people_gone", "weight": "big"}
+]

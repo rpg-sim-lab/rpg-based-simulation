@@ -46,15 +46,18 @@ func test_a_timeline_at_an_earlier_tick_holds_nothing_later() -> void:
 
 
 func test_a_fight_ends_after_the_quiet_ticks_and_pairs_are_apart() -> void:
-	var rows: Array = _quiet(12)
-	rows.append_array([_hit(1, 1, 2, 5), _hit(1, 3, 4, 7), _hit(4, 2, 1, 2), _hit(8, 1, 2, 1)])
-	var found: Array[Fight] = Fights.of(Rows.record(rows), 12)
+	var rows: Array = _quiet(40)
+	# The second blow of the pair comes 15 ticks after the first, the third 16 after the second.
+	rows.append_array([_hit(1, 1, 2, 5), _hit(1, 3, 4, 7), _hit(16, 2, 1, 2), _hit(32, 1, 2, 1)])
+	var found: Array[Fight] = Fights.of(Rows.record(rows), 40)
 	assert_int(found.size()).is_equal(3)
-	assert_array([found[0].first, found[0].last, found[0].hits]).is_equal([1, 4, 2])
+	assert_array([found[0].first, found[0].last, found[0].hits]).is_equal([1, 16, 2])
 	assert_array([found[0].dealt_by(1), found[0].dealt_by(2)]).is_equal([5, 2])
 	assert_array(found[1].pair).is_equal([3, 4])
-	assert_int(found[2].first).is_equal(8)
-	assert_int(Fights.of(Rows.record(rows), 3)[0].hits).is_equal(1)
+	assert_int(found[2].first).is_equal(32)
+	assert_int(Fights.of(Rows.record(rows), 15)[0].hits).is_equal(1)
+	# The timeline's shorter stretch, asked for, parts the first two as well.
+	assert_int(Fights.of(Rows.record(rows), 40, Moments.WEB_PAGE_QUIET_TICKS).size()).is_equal(4)
 
 
 func test_a_gap_cuts_a_fight() -> void:
@@ -126,7 +129,9 @@ func test_the_change_in_a_day_and_what_it_cannot_know() -> void:
 	assert_int(source.ticks_per_day).is_equal(Source.TICKS_PER_DAY)
 	source.ticks_per_day = 2
 	assert_int(source.value(people, "alive_change", 2).data).is_equal(-1)
-	assert_bool(source.value(people, "alive_change", 1).is_known()).is_false()
+	assert_object(source.value(people, "alive_change", 2).since).is_null()
+	# The first day is shorter than a day: counted from the first tick, and it says so.
+	assert_int(source.value(people, "alive_change", 1).since).is_equal(0)
 	var old: Source = Source.new(Rows.record([Rows.key(0, {"1": {"alive": true}})]))
 	assert_bool(old.value(people, "alive", 0).is_known()).is_false()
 

@@ -1,0 +1,9 @@
+[
+	{"name": "creature_first", "title": "t_creature", "facts": ["role", "people", "goal", "whom", "died_of", "killed_by", "died_at", "health", "level", "gold"]},
+	{"name": "event_first", "title": "t_event", "facts": ["ev_who", "ev_whom", "ev_cause", "ev_when", "ev_blows", "ev_level", "ev_led_to"]},
+	{"name": "building_first", "title": "t_building", "facts": ["inside"]},
+	{"name": "world_peoples", "title": "t_peoples", "facts": ["alive", "alive_change", "alive_line", "peoples_switch", "peoples"]},
+	{"name": "world_deaths", "title": "t_deaths", "facts": ["all_causes", "killers"]},
+	{"name": "people_first", "title": "t_people", "facts": ["alive", "alive_change", "alive_line", "day_part", "born", "joined", "died", "lately", "people_causes", "living"]}
+
+]
