@@ -15,7 +15,7 @@ tags: [live-map]
 The viewer knows every tick of a recorded run
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
@@ -66,13 +66,13 @@ Drawing, panels, reading from the server.
 - docs/observability/review_record.md
 
 ## Related Stored Artifacts
-none yet
+agent-working/stored_artifacts/TCK-20270102-THE-VIEWER-KNOWS-EVERY-TICK-OF-A-RECORDED-RUN/
 
 ## Related Code Areas
 viewer/ (new); to follow: frontend/src/lib/reviewRecord/, frontend/src/visualAssets/
 
 ## Assumptions / Open Questions
-Language GDScript. Tests with gdUnit4 if it runs on the pinned engine, tried first; otherwise a small script runner. The record is parsed in GDScript; if opening is too slow, the picture of a tick is built on demand from the keys.
+Opened by the owner (rpg-private#2 8303924550). Language GDScript; tests with gdUnit4 6.2.3, which runs on Godot 4.8 (tried). Three steps, one worker run each (plan.md). Records above 60 MB are refused for now.
 
 ## Durable state, lifecycle and clocks
 none saved. The opened things, the back list and the filters live as long as the program runs.

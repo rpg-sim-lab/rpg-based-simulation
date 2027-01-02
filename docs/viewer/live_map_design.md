@@ -43,7 +43,7 @@ Lines marked (proposal) were chosen by the seats and not put to the owner.
 - The job mark is shown in the near step only. It covers the tile above, so in a crowd it may be limited to some bodies (proposal). While an action runs, the job is read in the HUD after a click.
 - Bodies inside a building are not drawn on it; the building shows their number, and a click on it lists them in the HUD (proposal).
 - Fight and death: one 16x16 picture each, shared with the event list of the HUD, always drawn at the same screen size, different by shape, readable on any ground. The edge arrow is drawn by the map (proposal).
-- Crossed swords mean only a fight, the skull only a death. The catalog also uses these two pictures for an enemy camp and a boss arena (and, by alias, camp and lair). Whether those two places get other pictures is the owner's choice, since he kept the swords for the camp in October (ideas: a plain tent; a horned monster head from the front, because claw strokes are already the predator hunter's mark). Until then the map shows the empty location plate and the place's name (proposal).
+- Crossed swords mean only a fight, the skull only a death. The catalog also uses these two pictures for an enemy camp and a boss arena (and, by alias, camp and lair). Those two places get new pictures later (8303922147): a plain tent for the camp, a horned monster head from the front for the arena; the owner sees both before they are used. Until then the map shows the empty location plate and the place's name.
 
 ## 4. Seam to the HUD (proposal, agreed by both designers)
 - Selection is shared state owned by neither side: a body or a place. Mouse-over belongs to the map and shares the id.
