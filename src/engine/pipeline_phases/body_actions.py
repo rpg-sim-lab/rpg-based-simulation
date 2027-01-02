@@ -75,20 +75,36 @@ def pending_task(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Tuple[
     return work_kind, payload
 
 
-def requested_target(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Optional[ActionTarget]:
-    """The thing the body's task asks to take from, or the building it asks to work at, or None. A request the router refused asks for nothing."""
+@dataclass(frozen=True, slots=True)
+class ActionRequest:
+    """What a body asks to do: the sort of action, at what, and ``what`` of it. Two requests are the same only when all three are equal."""
+
+    sort: str  # a key of ``_SORTS``; a running action's is its row's
+    target: ActionTarget
+    what: str = ""
+
+
+def _request_of(record: ActionRecord) -> ActionRequest:
+    """The request the running action answers."""
+    return ActionRequest(action_row(record.action).sort, record.target, record.what)
+
+
+def requested_action(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Optional[ActionRequest]:
+    """The taking or the work the body's task asks for, or None. A request the router refused asks for nothing."""
     work_kind, payload = pending_task(entity, ent_upd)
-    if work_kind != "ENTITY_ACT" or payload.get("action") not in ACTION_REQUESTS or payload.get("outcome") == "FAILURE":
+    act = payload.get("action")
+    if work_kind != "ENTITY_ACT" or act not in ACTION_REQUESTS or payload.get("outcome") == "FAILURE":
         return None
     number = payload.get("target_id")
     if not isinstance(number, int):
         return None
-    if payload.get("action") == "WORK":
-        return ActionTarget(TargetSort.BUILDING, number) if number in state.buildings else None
+    what = payload.get("what", "")
+    if act == "WORK":
+        return ActionRequest("work", ActionTarget(TargetSort.BUILDING, number), what) if number in state.buildings else None
     for sort, things in ((TargetSort.NODE, state.resource_nodes), (TargetSort.GROUND_ITEM, state.ground_items),
                          (TargetSort.CORPSE, state.corpses), (TargetSort.CHEST, state.chests)):
         if number in things:
-            return ActionTarget(sort, number)
+            return ActionRequest("take", ActionTarget(sort, number), what)
     return None
 
 
@@ -168,8 +184,9 @@ def _chest_offer(state: AuthoritativeState, update: StateUpdate, entity: EntityS
 _OFFERS = {TargetSort.NODE: _node_offer, TargetSort.GROUND_ITEM: _item_offer, TargetSort.CORPSE: _corpse_offered, TargetSort.CHEST: _chest_offer}
 
 
-def _find_take(state: AuthoritativeState, update: StateUpdate, entity: EntityState, target: ActionTarget, taken: Mapping[ActionTarget, int]) -> Optional[_Thing]:
-    """The thing at ``target`` and what ``entity`` would get from it, or None when it is gone. ``taken`` counts what earlier bodies took this tick."""
+def _find_take(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, taken: Mapping[ActionTarget, int]) -> Optional[_Thing]:
+    """The thing asked for and what ``entity`` would get from it, or None when it is gone. ``taken`` counts what earlier bodies took this tick."""
+    target = request.target
     offer = _OFFERS[target.sort](state, update, entity, target.number, taken.get(target, 0))
     if offer is None:
         return None
@@ -179,8 +196,9 @@ def _find_take(state: AuthoritativeState, update: StateUpdate, entity: EntitySta
     return _Thing(position, True, InventoryService.can_add_items(entity.inventory, items), target.sort.value, tuple(items))
 
 
-def _refuse_take(state: AuthoritativeState, update: StateUpdate, entity: EntityState, target: ActionTarget, thing: _Thing) -> Optional[StateUpdate]:
+def _refuse_take(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, thing: _Thing) -> Optional[StateUpdate]:
     """``update`` with what the content or the body may not do counted, when the thing offers this body nothing it can carry; None when it may be taken."""
+    target = request.target
     if not thing.open:
         node = state.resource_nodes.get(target.number)
         if node is not None and node.remaining_charges > 0:  # it yields, but not to this body
@@ -194,8 +212,9 @@ def _refuse_take(state: AuthoritativeState, update: StateUpdate, entity: EntityS
     return update
 
 
-def _plan_take(state: AuthoritativeState, entity: EntityState, target: ActionTarget) -> Tuple[str, int]:
-    """The row taking from ``target`` runs on, and how many ticks this body needs."""
+def _plan_take(state: AuthoritativeState, entity: EntityState, request: ActionRequest) -> Tuple[str, int]:
+    """The row the taking runs on, and how many ticks this body needs."""
+    target = request.target
     if target.sort is TargetSort.NODE:
         node = state.resource_nodes[target.number]
         action_id = harvest_action_for(node.kind)
@@ -218,18 +237,18 @@ def _end_take(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: Act
 
 
 # -------------------------------------------------------------------------------------------------- the ``work`` sort: a paid shift at a building
-def _find_work(state: AuthoritativeState, update: StateUpdate, entity: EntityState, target: ActionTarget, taken: Mapping[ActionTarget, int]) -> Optional[_Thing]:
+def _find_work(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, taken: Mapping[ActionTarget, int]) -> Optional[_Thing]:
     """The building worked at, open while it still offers work and serves this body; None when it is gone."""
-    building = state.buildings.get(target.number)
+    building = state.buildings.get(request.target.number)
     return None if building is None else _Thing(building.position, shift_offered(state, entity, building), building=building)
 
 
-def _refuse_work(state: AuthoritativeState, update: StateUpdate, entity: EntityState, target: ActionTarget, thing: _Thing) -> Optional[StateUpdate]:
+def _refuse_work(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, thing: _Thing) -> Optional[StateUpdate]:
     """``update`` when no shift may start here now, None when it may: the one predicate (`work_shift.shift_startable`), asked again."""
     return None if shift_startable(state, entity, thing.building) else update
 
 
-def _plan_work(state: AuthoritativeState, entity: EntityState, target: ActionTarget) -> Tuple[str, int]:
+def _plan_work(state: AuthoritativeState, entity: EntityState, request: ActionRequest) -> Tuple[str, int]:
     """The row of a shift and its length for this body."""
     return SHIFT_ACTION, shift_ticks(entity)
 
@@ -243,7 +262,7 @@ def _end_work(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: Act
 
 @dataclass(frozen=True, slots=True)
 class _Sort:
-    """What one sort of action does at its target."""
+    """What one sort of action does at its target. ``find``, ``refuse`` and ``plan`` get the whole request."""
 
     find: Callable[..., Optional[_Thing]]
     refuse: Callable[..., Optional["StateUpdate"]]
@@ -256,11 +275,6 @@ _SORTS: Dict[str, _Sort] = {
     "take": _Sort(_find_take, _refuse_take, _plan_take, _end_take, False),
     "work": _Sort(_find_work, _refuse_work, _plan_work, _end_work, True),
 }
-
-
-def _sort_at(target: ActionTarget) -> _Sort:
-    """The sort that acts on a target of this kind."""
-    return _SORTS["work" if target.sort is TargetSort.BUILDING else "take"]
 
 
 # -------------------------------------------------------------------------------------------------- the common order: stop, end, start
@@ -292,7 +306,7 @@ def _chose_other(state: AuthoritativeState, entity: EntityState, ent_upd: Option
     payload = pending_task(entity, ent_upd)[1]
     if not (written or payload):
         return None
-    if requested_target(state, entity, ent_upd) == record.target:
+    if requested_action(state, entity, ent_upd) == _request_of(record):
         return None
     if payload.get("action") in SLEEP_ACTIONS and must_collapse(entity.biological.sleep_debt):
         return ActionClearReason.COLLAPSED
@@ -369,24 +383,24 @@ def _may_work(entity: EntityState, ent_upd: Optional[EntityUpdate], tick: int) -
 
 def _start(state: AuthoritativeState, update: StateUpdate, entity: EntityState, ent_upd: Optional[EntityUpdate], turn: _Turn) -> StateUpdate:
     """Starts what the task asks for when the body may, and puts the new record on ``turn``. A request that cannot start is taken up, so the body decides anew."""
-    target = requested_target(state, entity, ent_upd)
-    if target is None or not _may_work(entity, ent_upd, state.tick):
+    request = requested_action(state, entity, ent_upd)
+    if request is None or not _may_work(entity, ent_upd, state.tick):
         return update
-    sort = _sort_at(target)
-    thing = sort.find(state, update, entity, target, {})
+    sort = _SORTS[request.sort]
+    thing = sort.find(state, update, entity, request, {})
     if thing is None or not has_arrived(_position(entity, ent_upd), thing.position):
         turn.answered = turn.answered or sort.taken_up_out_of_reach
         return update
-    refused = sort.refuse(state, update, entity, target, thing)
+    refused = sort.refuse(state, update, entity, request, thing)
     if refused is not None:
         turn.answered = True
         return refused
-    action_id, length = sort.plan(state, entity, target)
+    action_id, length = sort.plan(state, entity, request)
     row = action_row(action_id)
     if entity.stamina.current < row.stamina_per_tick * length:
         turn.answered = True  # it cannot pay for the whole: the request is taken up and the body decides anew
         return update
-    record = ActionRecord(action=action_id, target=target, since_tick=state.tick, until_tick=last_working_tick(state.tick, length))
+    record = ActionRecord(action=action_id, target=request.target, since_tick=state.tick, until_tick=last_working_tick(state.tick, length), what=request.what)
     turn.price, turn.answered = row.stamina_per_tick, True
     if record.until_tick <= state.tick:  # an action of one tick ends in the tick it starts
         sort.end(state, turn, thing, record, None)
@@ -413,7 +427,7 @@ def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityS
     if row.sort == "strike":
         return update, _swing_turn(state, entity, ent_upd, record, row)
     sort = _SORTS[row.sort]
-    thing = sort.find(state, update, entity, record.target, taken)
+    thing = sort.find(state, update, entity, _request_of(record), taken)
     reason = _stop_reason(state, entity, ent_upd, record, thing)
     if reason is not None:
         if reason is ActionClearReason.TARGET_GONE:
@@ -424,7 +438,7 @@ def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityS
         if row.when_stopped == "part" and reason is not ActionClearReason.DIED and thing is not None:  # a thing that is gone pays nothing
             sort.end(state, turn, thing, record, _part_done(state, record, row))
         return update, turn
-    turn = _Turn(entity, answered=requested_target(state, entity, ent_upd) == record.target, may_start=False, price=row.stamina_per_tick)
+    turn = _Turn(entity, answered=requested_action(state, entity, ent_upd) == _request_of(record), may_start=False, price=row.stamina_per_tick)
     if state.tick >= record.until_tick and thing is not None:
         turn.change = ActionUpdate(clear=True, clear_reason=ActionClearReason.FINISHED)
         sort.end(state, turn, thing, record, None)

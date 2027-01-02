@@ -18,6 +18,7 @@ class TargetSort(str, Enum):
     CHEST = "CHEST"
     BUILDING = "BUILDING"
     BODY = "BODY"
+    SELF = "SELF"  # the acting body itself, number = its own id; not BODY, which means a blow under way
 
 
 class ActionClearReason(str, Enum):
