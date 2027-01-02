@@ -108,6 +108,7 @@ class WorkerPacket:
     clans: Dict[str, Any] = field(default_factory=dict)                  # the clan registry (join / leave clan)
     guilds: Dict[str, Any] = field(default_factory=dict)                 # the guild registry (the join decision reads its own open records)
     global_resources: Dict[str, float] = field(default_factory=dict)     # the treasuries (the door asks whether a holder can top up a maintenance wage)
+    information_providers: Dict[int, Any] = field(default_factory=dict)  # who can answer a question (a body asks only somebody it knows)
 
     def __getattr__(self, name: str) -> Any:
         """Called only when normal lookup fails (so a present attribute costs nothing): an undeclared state field is an error, not a default."""

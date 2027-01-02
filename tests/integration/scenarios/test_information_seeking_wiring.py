@@ -12,11 +12,14 @@ from __future__ import annotations
 
 from src.config.profiles import HardwareClass, RuntimeProfile
 from src.core.builder import V2EntityBuilder
+from src.core.models.social import CreatureCard
 from src.core.self_model import KnowledgeModelComponent, SelfModelBundle, UnknownFact
 from src.core.state import AuthoritativeState
 from src.core.strategic import ProjectKind
+from src.domains.information.providers import InformationProviderArchetype, InformationProviderState
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
+from tests.helpers.entities import with_social
 
 
 def _profile() -> RuntimeProfile:
@@ -49,12 +52,12 @@ def _entity_with_unknown(entity_id: int = 1):
                 reason="never_queried",
                 recorded_tick=0,
                 priority=0.9,
-                seeking_project_id=None,
             )
         }
     )
     builder.replace_self_model(SelfModelBundle(knowledge=knowledge))
-    return builder.build()
+    # The body knows an informant (id 2): without somebody to ask, no asking starts.
+    return with_social(builder.build(), cards=[CreatureCard(subject_id=2)])
 
 
 def test_information_need_detector_fires_from_execute_brain():
@@ -74,7 +77,8 @@ def test_information_need_detector_fires_from_execute_brain():
     detector actually fires.
     """
     entity = _entity_with_unknown()
-    state = AuthoritativeState(tick=0, seed=1, entities={1: entity})
+    informant = InformationProviderState(entity_id=2, archetype=InformationProviderArchetype.ELDER)
+    state = AuthoritativeState(tick=0, seed=1, entities={1: entity, 2: V2EntityBuilder(2).location(30.0, 30.0).build()}, information_providers={2: informant})
 
     kernel = Kernel(_profile(), state, DeterministicRNG(1))
     info_seeking_projects = []

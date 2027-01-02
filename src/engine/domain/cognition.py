@@ -59,7 +59,7 @@ class CognitionDomain:
             context=readonly_state,
         )
              
-        info_update = InformationNeedDetector.detect_and_generate(entity, state.tick)
+        info_update = InformationNeedDetector.detect_and_generate(entity, state)
 
         # 2. Tactical Intent
         tactical_up = TacticalDecisionSystem.evaluate_entity_intent(readonly_state, entity, salient_neighbors, trauma)
