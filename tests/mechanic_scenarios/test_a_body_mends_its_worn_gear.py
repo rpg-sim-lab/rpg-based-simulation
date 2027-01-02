@@ -15,6 +15,7 @@ import pytest
 from src.ai.goals import gear_scorer
 from src.content import actions as content_actions
 from src.content.perception_settings import perception_settings
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.cognition import KnownPlace
 from src.core.models.inventory import ItemStack
 from src.core.state import BuildingState, EquipSlot, InventoryComponent
@@ -190,12 +191,13 @@ def test_a_hard_hit_in_the_middle_leaves_sword_and_purses_unchanged(kind):
                                   properties={"faction_id": "bandit_company", "archetype_id": "bandit_cutpurse"}), _subject())
 
     def put(state):
-        return replace(state, entities={**state.entities, FOE_ID: bandit})
+        swinging = replace(bandit, action=ActionRecord("blow", ActionTarget(TargetSort.BODY, _subject()), since_tick=state.tick, until_tick=state.tick + 1))
+        return replace(state, entities={**state.entities, FOE_ID: swinging})
 
     hit = run_scenario(mid, ticks=20, seed=SEED, stage=put, observe=lambda s: s, until=lambda s: s.entities[_subject()].action is None)
 
     after = hit.observed
-    assert hit.first_tick is not None, "the action ended"
+    assert hit.first_tick is not None and after.entities[_subject()].combat.hp < body.combat.hp, "the blow under way lands and ends the action"
     assert (_worn(after), after.entities[_subject()].inventory.gold, after.buildings[SMITH_ID].inventory.gold) == (30.0, COIN, SMITH_COIN)
     calm = run_scenario(mid, ticks=40, seed=SEED, observe=lambda s: s)
     assert _worn(calm.observed) == 100.0, "control: with no bandit the same action ends and mends"
