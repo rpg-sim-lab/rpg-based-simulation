@@ -1,8 +1,10 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P2
 audience: agent
+artifact_type: plan
+phase: done
 date: 2027-01-02
 ticket_id: TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE
 tags: [architecture, rendering]
