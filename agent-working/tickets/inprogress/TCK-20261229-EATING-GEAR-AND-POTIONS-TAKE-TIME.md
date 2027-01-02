@@ -123,17 +123,20 @@ B3, changed because a meal is an action of the `eat` row (no test dropped):
 - `test_lodging_leave_and_indexes`: the lodger's meal is waited for.
 - New: `test_meal_action`, scene file `test_a_meal_takes_time`.
 
-Open (queued run on commit 0aba52539d, scenes and integration: 24 failed, 3 errors; only the names were read, causes not checked):
-`test_act_proposal_services_once_through_the_real_tick` (EAT cases), `test_an_exhausted_hungry_body_eats_between_its_shifts`,
-`test_a_decaying_body_leaves_its_goods` (errors), `test_a_followed_body_eats_only_when_its_hunger_presses`,
-`test_a_carcass_eaten_on_its_decay_tick_leaves_on_time`, `test_a_starving_helper_with_food_has_eaten_before_its_first_step`,
-`test_a_woken_lodger_with_gold_is_charged_only_when_it_lies_down_again[inn]`,
-`test_a_wolf_at_its_meal_does_not_leave_it_for_the_next_body`, `test_main_a_hungry_meat_eater_..._at_the_carcass`,
-`test_the_heir_gets_what_is_left_after_the_trades_of_the_death_tick`, integration
-`test_a_broke_hungry_worker_earns_and_then_eats` (present threat case). Probably one-tick expectations; not verified.
-`test_bravery_quartile_combat_rate_2x` fails without the branch too. Also open:
-`test_lodging_no_bed_and_arrival::test_a_starving_resting_lodger_gets_the_same_decisions...` (cause not read).
-Not run on the final head: unit trees content, core, world, strategic, tactical, ai, tools, observability; architecture; static.
+The later part of B3 changed more old tests; the list is in `plan_build_notes.md`.
+
+Open. Queued run on commit d771cb08fc, `tests/mechanic_scenarios` and `tests/integration/scenarios`: "8 failed, 1507 passed,
+2 skipped, 3 xfailed", mypy 0 on five changed source files. Causes of the reds not read:
+- `test_a_meal_around_the_decay_tick_neither_makes_nor_loses_coin_or_wood` (all three cases)
+- `test_a_woken_lodger_with_gold_is_charged_only_when_it_lies_down_again[inn]`
+- `test_main_a_hungry_meat_eater_kills_leaves_meat_and_eats_it_at_the_carcass`
+- `test_a_followed_body_eats_only_when_its_hunger_presses`: changed after that commit; on ef186ec76f human passes and
+  dwarf is red, because the peckish dwarf also begins a meal
+- `test_bravery_quartile_combat_rate_2x`: fails without the branch too
+
+Also open: `test_lodging_no_bed_and_arrival::test_a_starving_resting_lodger_...` (traced, see `plan_build_notes.md`). Unit trees
+engine, content, world and tools were asked on d771cb08fc (job q1729), result not read. Not run on the final head:
+architecture, static.
 
 ## Files Changed
 B3: `git diff c337447f08..HEAD`.
