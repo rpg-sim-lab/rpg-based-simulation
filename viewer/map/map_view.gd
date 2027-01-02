@@ -19,8 +19,14 @@ var tile_pixels: int = 16
 var looks: Dictionary = {}
 ## Why there are no pictures; empty when there are.
 var art_problem: String = ""
-## Squares still to paint, the ones in view first; one a frame.
+## Squares still to paint, the ones in view first.
 var _waiting: Array[Vector2i] = []
+## The squares in view and around it: never let go.
+var _wanted: Dictionary = {}
+## Paints the waiting squares while the program runs; made when first needed.
+var painting: GroundPainting = null
+var _art_folder: String = ""
+var _rules: GroundRules = null
 var _area: Rect2 = Rect2()
 
 var _places: BodyPlaces = null
@@ -46,6 +52,8 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	looks = _json(LOOKS_PATH)
 	var rules: GroundRules = GroundRules.read(art_folder.path_join("ground_rules.json"))
+	_art_folder = art_folder
+	_rules = rules
 	library = ArtLibrary.new(art_folder, rules)
 	var stand_in: StandIn = StandIn.new()
 	var world: StaticWorld = source.record.static_world
@@ -126,7 +134,13 @@ func _come_near(near: Rect2i) -> void:
 func _process(_delta: float) -> void:
 	if source != null and _clock_part() != _drawn_part:
 		refresh()
-	paint_next()
+	paint_along()
+
+
+func _notification(what: int) -> void:
+	# A task must be waited for; what it painted of a closed world is not used.
+	if what == NOTIFICATION_PREDELETE and painting != null:
+		painting.drop()
 
 
 ## Paused, every body is on its recorded tile.
@@ -153,7 +167,7 @@ func show_area(area: Rect2) -> int:
 	return painted
 
 
-## Notes what is on the screen now; the missing squares are painted one a frame.
+## Notes what is on the screen now; the missing squares are painted beside the frames.
 func look_at_area(area: Rect2) -> void:
 	if area == _area:
 		return
@@ -162,7 +176,9 @@ func look_at_area(area: Rect2) -> void:
 	var world: StaticWorld = source.record.static_world
 	var around: Array[Vector2i] = []
 	_waiting = []
+	_wanted = {}
 	for square: Vector2i in squares_for(area, Vector2i(world.width, world.height), _square_pixels):
+		_wanted[square] = true
 		if _squares.has(square):
 			continue
 		if _in_view(square):
@@ -179,22 +195,69 @@ func paint_view(area: Rect2) -> void:
 		paint_next()
 
 
-## Paints one waiting square; false when none waits.
+## Paints one waiting square at once; false when none waits.
 func paint_next() -> bool:
 	if _waiting.is_empty():
 		return false
-	var square: Vector2i = _waiting.pop_front()
+	var square: Vector2i = _waiting[0]
+	_show_square(square, painter.paint(square))
+	return true
+
+
+## One step of a running program: takes over a square painted beside the frames and starts the next one. Ground
+## that is not there yet stays empty.
+func paint_along() -> void:
+	if painting != null and painting.done():
+		var image: Image = painting.take()
+		if not _squares.has(painting.square):
+			_show_square(painting.square, image)
+	if _waiting.is_empty():
+		return
+	if painting == null:
+		var own: ArtLibrary = ArtLibrary.new(_art_folder, _rules)
+		own.missing = library.missing.duplicate()
+		painting = GroundPainting.new(GroundPainter.new(source.record.static_world, own, _rules, StandIn.new()))
+	if not painting.busy():
+		painting.start(_waiting[0])
+
+
+func _show_square(square: Vector2i, image: Image) -> void:
+	_waiting.erase(square)
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.centered = false
 	sprite.position = Vector2(square * _square_pixels)
-	sprite.texture = ImageTexture.create_from_image(painter.paint(square))
+	sprite.texture = ImageTexture.create_from_image(image)
 	_ground.add_child(sprite)
 	_squares[square] = sprite
-	return true
+	_let_go()
+
+
+## Above the number kept, the squares furthest from the middle of the view go first; none in or around the view.
+func _let_go() -> void:
+	var over: int = _squares.size() - int(looks["ground_squares_kept"])
+	if over <= 0:
+		return
+	var middle: Vector2 = _area.get_center() / _square_pixels - Vector2(0.5, 0.5)
+	var far: Array = _squares.keys().filter(func(square: Vector2i) -> bool: return not _wanted.has(square))
+	far.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return middle.distance_squared_to(a) > middle.distance_squared_to(b))
+	for square: Vector2i in far.slice(0, over):
+		(_squares[square] as Sprite2D).queue_free()
+		_squares.erase(square)
 
 
 func painted_squares() -> Array:
 	return _squares.keys()
+
+
+## The picture shown for a painted square.
+func picture_of(square: Vector2i) -> Image:
+	return (_squares[square] as Sprite2D).texture.get_image()
+
+
+## The squares that are on the screen and not painted yet.
+func missing_in_view() -> Array[Vector2i]:
+	return _waiting.filter(_in_view)
 
 
 func _in_view(square: Vector2i) -> bool:

@@ -6,6 +6,7 @@
   "smoothing": true,
   "hide_covering_marks": true,
   "view_margin_pixels": 96,
+  "ground_squares_kept": 96,
   "start_zoom": 2,
   "keep_in_view_pixels": 128,
   "drag_from_pixels": 4,
