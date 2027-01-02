@@ -17,10 +17,8 @@ var action_shown: ActionShown = ActionShown.new()
 var ticks_per_day: int = TICKS_PER_DAY
 
 var _shown: PictureBuilder = null
-## For other ticks than the shown one, so that asking about them does not disturb playing.
+## For other ticks than the shown one and the one before it, so that asking about them does not disturb playing.
 var _asked: PictureBuilder = null
-## For the ticks the clock passes while it plays.
-var _passed: PictureBuilder = null
 var _worked_out: WorkedOut = null
 var _tick: int = 0
 var _stamp: int = 0
@@ -35,7 +33,6 @@ func _init(run: RunRecord) -> void:
 	clock = PlayClock.new(run)
 	_shown = PictureBuilder.new(run)
 	_asked = PictureBuilder.new(run)
-	_passed = PictureBuilder.new(run)
 	_worked_out = WorkedOut.new(run)
 	if run.ticks_per_day > 0:
 		ticks_per_day = run.ticks_per_day
@@ -108,17 +105,22 @@ func _numbers(name: String, tick: int, people: String) -> FactValue:
 
 
 func _picture_of(tick: int) -> WorldPicture:
-	return picture() if tick == clock.tick else _asked.picture(tick)
+	if tick == clock.tick:
+		return picture()
+	if tick == clock.tick - 1:
+		# The map asks for the tick before: it is passed on the way to the shown one.
+		picture()
+		var passed: WorldPicture = _shown.kept(tick)
+		if passed != null:
+			return passed
+	return _asked.picture(tick)
 
 
 func _on_tick_changed(tick: int) -> void:
 	# Only playing forward carries finished actions; a jump and a step give exactly the tick.
 	if _advancing and clock.playing and tick > _tick:
-		var before: WorldPicture = _passed.picture(maxi(_tick, tick - FOLLOWED_TICKS))
-		for at: int in range(before.tick + 1, tick + 1):
-			var after: WorldPicture = _passed.picture(at)
-			action_shown.follow(before, after)
-			before = after
+		# One walk: it follows the actions and leaves the shown picture and the one before it built.
+		_shown.follow(maxi(_tick, tick - FOLLOWED_TICKS), tick, ActionShown.FIELD, action_shown.follow)
 	else:
 		action_shown.clear()
 	_tick = tick

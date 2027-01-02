@@ -13,22 +13,24 @@ var keep_seconds: float = 0.5
 var _over: Dictionary = {}
 
 
-## The clock played from the tick of `before` to the next one, that of `after`.
-func follow(before: WorldPicture, after: WorldPicture) -> void:
-	if after.is_gap:
+## The clock played one tick on, as `PictureBuilder.follow` tells it: `was` is id -> the action before it of
+## the bodies with a row on it, the only ones that can have changed; `now` is every body at it.
+func follow(gap: bool, was: Dictionary, now: Dictionary) -> void:
+	if gap:
 		_over.clear()
 		return
 	for id: int in _over.keys():
-		if not after.has_body(id):
+		if not now.has(id):
 			_over.erase(id)
-	for id: int in after.ids():
-		var fields: Dictionary = after.fields(id)
-		var was: Variant = before.fields(id).get(FIELD)
+	for id: int in was:
+		if not now.has(id):
+			continue
+		var fields: Dictionary = now[id]
 		# A new action and the body's death replace the finished one.
 		if PictureBuilder.is_dead(fields) or fields.get(FIELD) != null:
 			_over.erase(id)
-		elif was != null and keep_seconds > 0.0:
-			_over[id] = [was, keep_seconds]
+		elif was[id] != null and keep_seconds > 0.0:
+			_over[id] = [was[id], keep_seconds]
 
 
 ## Real time passes; true when something stopped being shown.
