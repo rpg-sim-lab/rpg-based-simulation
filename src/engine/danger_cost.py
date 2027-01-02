@@ -15,6 +15,7 @@ from src.engine.danger_reports import RememberedFoe, remembered_foes
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.huntable_prey import is_prey_to
 from src.engine.power_judgement import judge_power
+from src.engine.side_defence import on_own_side
 from src.engine.tile_distance import manhattan_tile_distance
 
 if TYPE_CHECKING:
@@ -52,11 +53,11 @@ def _perceived(entity: "EntityState", state: "JudgementContext", reading: Danger
 
 
 def _from_report(entity: "EntityState", state: "JudgementContext", foe: RememberedFoe) -> Optional[PricedDanger]:
-    """The price of one report about a foe not in view, or None: news past its life, or a source that is prey to the body."""
+    """The price of one report about a foe not in view, or None: news past its life, or a source that is on the body's own side or prey to it."""
     if foe.freshness <= 0.0:
         return None
     source = None if foe.source_id is None else state.entities.get(foe.source_id)
-    if source is not None and is_prey_to(entity, source, state):
+    if source is not None and (on_own_side(entity, source) or is_prey_to(entity, source, state)):
         return None
     judged = None if source is None else judge_power(entity, source, state)
     gap = 0 if judged is None else judged.own_band - judged.perceived_band

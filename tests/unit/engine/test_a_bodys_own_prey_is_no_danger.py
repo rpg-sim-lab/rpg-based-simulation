@@ -46,6 +46,22 @@ def test_a_wolf_pays_nothing_for_its_prey(hunger: float, at: float) -> None:
     assert priced_dangers(wolf, state) == ()
 
 
+def _townsman(body_id: int, x: float) -> EntityState:
+    return make_entity(body_id, kind="human", pos=(x, 40.0), hp=100, max_hp=100, atk=12, def_stat=5, readiness=100, attack_range=1,
+                       properties={"faction_id": "town_council", "archetype_id": "town_guard"})
+
+
+@pytest.mark.parametrize("source_side, priced", [("own", False), ("other", True)])
+def test_a_reported_guard_who_struck_a_goblin_is_no_danger_to_his_own_side(source_side: str, priced: bool) -> None:
+    """The same report naming a goblin as the attacker is priced."""
+    report = DangerReport(DangerKind.ATTACK, 99, (500.0, 40.0), 0, 10, DangerSense.SEEN, source_id=2)
+    holder = _townsman(1, 40.0)
+    holder = replace(holder, cognition=replace(holder.cognition, memory=replace(holder.cognition.memory, dangers=(report,))))
+    source = _townsman(2, 500.0) if source_side == "own" else _goblin(2, 500.0)
+
+    assert bool(priced_dangers(holder, _state(holder, source))) is priced
+
+
 def test_prey_in_strong_company_is_a_danger_again() -> None:
     """Company turns the appraisal, so the same goblin is priced."""
     wolf, goblin = _wolf(0.0, 48.0), _goblin(2, 48.0)
