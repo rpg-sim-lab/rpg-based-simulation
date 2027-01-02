@@ -24,6 +24,15 @@ def hungry_enough_to_hunt(entity: "EntityState") -> bool:
     return entity.biological.hunger >= HUNT_HUNGER
 
 
+def no_longer_prey(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
+    """True when ``entity`` is hungry enough to hunt, perceives ``other`` now inside its home range, and would no longer hunt it (``huntable_prey``, the one definition of prey): its company or
+    strength has turned the appraisal. One it does not perceive or that has left the range, and a body too fed to hunt, are not judged."""
+    if not hungry_enough_to_hunt(entity) or not way_in_range(entity, other.navigation.position):
+        return False
+    wide = uncapped_perceived(entity, state, radius=get_perception_gate().sight_bound(entity))
+    return any(seen.id == other.id for seen in wide) and all(prey.id != other.id for prey in huntable_prey(entity, state))
+
+
 def huntable_prey(entity: "EntityState", state: "JudgementContext") -> Tuple["EntityState", ...]:
     """The bodies ``entity`` perceives now that it would hunt (its hunger allows a hunt, relation PREDATION, inside its home range), nearest first, ties by id.
 

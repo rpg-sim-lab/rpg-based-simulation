@@ -15,11 +15,12 @@ path, when the subject has room to carry what it gathers. EARN_THEN_BUY and ASK 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import List, Optional, Tuple
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
 from src.ai.goals.base import OpeningStepKind
 from src.ai.goals.present_threat import (
     closed_to_chase,
+    engagement_end_is_asked,
     fight_running,
     remembers_a_give_up,
 )
@@ -39,7 +40,11 @@ from src.engine import work_shift
 from src.engine.appraisal import carries_food
 from src.engine.decision.strike_candidates import chosen_target
 from src.engine.ground_walk import harmless_first_target, searched_game
-from src.engine.huntable_prey import hungry_enough_to_hunt, huntable_prey
+from src.engine.huntable_prey import (
+    hungry_enough_to_hunt,
+    huntable_prey,
+    no_longer_prey,
+)
 from src.engine.known_places import (
     CLASS_BUILDING,
     CLASS_CARCASS,
@@ -74,6 +79,9 @@ from src.engine.work_shift import (
     shift_ticks,
 )
 from src.strategy.destination_suppression import given_up
+
+if TYPE_CHECKING:
+    from src.engine.policy import GovernorPolicy
 
 
 @dataclass(frozen=True)
@@ -170,14 +178,21 @@ def _open_prey(entity: EntityState, state: AuthoritativeState) -> Tuple[EntitySt
     return tuple(other for other in huntable_prey(entity, state) if not closed_to_chase(entity, state, other, GoalKind.HUNGER))
 
 
-def hunt_end(entity: EntityState, state: AuthoritativeState, quarry: EntityState) -> Optional[ProjectEnd]:
-    """Why a running hunt for ``quarry`` ends although the quarry is still perceived and alive, or None while it holds. A running fight always holds it, and so does other open prey (the hunt is re-pointed to it)."""
-    if not remembers_a_give_up(entity) or fight_running(entity, state, quarry):
+def hunt_end(entity: EntityState, state: AuthoritativeState, quarry: EntityState, policy: Optional[GovernorPolicy] = None) -> Optional[ProjectEnd]:
+    """Why a running hunt for ``quarry`` ends although the quarry is still alive, or None while it holds. A running fight always holds it, and so does other open prey (the hunt is re-pointed to it).
+    The hunt ends when its quarry is closed to the chase, or is no longer prey for this body (``no_longer_prey``); the second takes a wide look and is asked only on the ticks of
+    ``engagement_end_is_asked``."""
+    weighed = engagement_end_is_asked(entity, state.tick, policy)
+    if not (weighed or remembers_a_give_up(entity)) or fight_running(entity, state, quarry):
         return None
     body = hunger_ranked_body(entity, state)
-    if not closed_to_chase(body, state, quarry, GoalKind.HUNGER) or _open_prey(body, state):
+    if remembers_a_give_up(entity) and closed_to_chase(body, state, quarry, GoalKind.HUNGER):
+        why = ProjectEnd.QUARRY_UNREACHABLE
+    elif weighed and no_longer_prey(entity, quarry, state):
+        why = ProjectEnd.QUARRY_NOT_PREY
+    else:
         return None
-    return ProjectEnd.QUARRY_UNREACHABLE
+    return None if _open_prey(body, state) else why
 
 
 def _chosen_prey(entity: EntityState, state: AuthoritativeState) -> Optional[EntityState]:

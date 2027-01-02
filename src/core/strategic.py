@@ -54,6 +54,7 @@ class ProjectEnd(str, Enum):
       `BLOCKER_CLEARED` (COMPLETED): a resolve_blocker project whose blocker was removed after a quiet spell (divergence 2.214).
       `DESTINATION_GIVEN_UP` (ABANDONED): the subject gave up reaching this project's destination ACCESS_GIVEUP_LIMIT times (give-up-filed ACCESS blocker, F2, divergence 2.220); every project kind.
       `QUARRY_UNREACHABLE` (ABANDONED): a hunt or a chosen fight whose quarry stands where the body gave up trying to reach it, with no fight running (and, for a hunt, no other prey open).
+      `QUARRY_NOT_PREY` (ABANDONED): a hunt whose quarry the hunter still perceives and no longer regards as prey (its company or strength), with no fight running and no other prey open.
       `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
       `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
@@ -73,6 +74,7 @@ class ProjectEnd(str, Enum):
     BLOCKER_CLEARED = "BLOCKER_CLEARED"
     DESTINATION_GIVEN_UP = "DESTINATION_GIVEN_UP"
     QUARRY_UNREACHABLE = "QUARRY_UNREACHABLE"
+    QUARRY_NOT_PREY = "QUARRY_NOT_PREY"
     DEATH = "DEATH"
     GOAL_RETIRED = "GOAL_RETIRED"
     ARRIVED = "ARRIVED"

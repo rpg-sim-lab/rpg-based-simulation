@@ -162,7 +162,7 @@ def objective_outcome(
         return None if reported is None else ObjectiveOutcome(*reported)
     outcome = entity_target_outcome(hero, state, objective, project) if objective.target_entity_id is not None else contract_objective_outcome(hero, project)
     if outcome is None and objective.target_entity_id is not None:
-        why = _chase_end(hero, state, project, state.entities[objective.target_entity_id])
+        why = _chase_end(hero, state, project, state.entities[objective.target_entity_id], weighing)
         if why is not None:
             return ObjectiveOutcome(ObjectiveStatus.FAILED, ProjectStatus.ABANDONED, why)
     if outcome is None and _engagement_not_worth_it(hero, state, project, objective, weighing):
@@ -170,10 +170,10 @@ def objective_outcome(
     return None if outcome is None else ObjectiveOutcome(*outcome)
 
 
-def _chase_end(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", other: "EntityState") -> Optional[ProjectEnd]:
+def _chase_end(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", other: "EntityState", weighing: Weighing) -> Optional[ProjectEnd]:
     """Why a hunt or a fight goal's walk after ``other``, still perceived and alive, ends, or None while it holds. Another goal's walk to a body is left alone."""
     if same_kind(project, GoalKind.HUNGER):
-        return hunt_end(hero, state, other)
+        return hunt_end(hero, state, other, weighing.policy)
     if same_kind(project, GoalKind.COMBAT_ENGAGE) and fight_is_out_of_reach(hero, state, other):
         return ProjectEnd.QUARRY_UNREACHABLE
     return None

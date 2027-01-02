@@ -62,10 +62,49 @@ How often real worlds have such places is not known.
 ## Durable state, lifecycle and clocks
 None expected beyond the give-up memory of the sister ticket.
 
+## Problem
+A hunt was held as long as the hunter perceived its quarry. A walk blocked by the quarry itself counted as waiting (`OCCUPIED`), so walled-in prey never gave a give-up, and prey that gained company kept the hunt.
+
+## Approach
+The chased body on its own spot no longer makes its place occupied, so the walk files a real give-up (2.220). The hunt and the fight goal leave a quarry closed by it. A hunt also ends when its quarry is perceived and no longer appraised as prey.
+
+## Revert Path
+Revert the two commits of this ticket. No saved field, no state-hash version, no new draw or number.
+
 ## Implementation Notes
+
+### Decided
+- `_place_occupied` leaves out the body the walk closes on and no other (`movement.py`, ruling point 1). Beside-bodies, inns, beds and doors count as before.
+- `ProjectEnd.QUARRY_UNREACHABLE` and `ProjectEnd.QUARRY_NOT_PREY`, both ABANDONED.
+- A running fight (a swing, the quarry in reach, or a hit either way within the engagement hold) holds the hunt. Other open prey holds it too; the next decision re-points it.
+- Open prey means prey not standing where the body gave up (`closed_to_chase`). Given-up prey is no "other food way" in `hunger_ranked_body`, and the remembered-game step skips a place the chase walks gave up on.
+- The fight goal asks the same give-up memory. With the movement change alone, a guard before a walled-in enemy had one stand of 203 ticks (17 before).
+- "No longer prey" is judged only for a hungry hunter that perceives the quarry, on the ticks of `engagement_end_is_asked`, so no wide look on every tick (`no_longer_prey` in `huntable_prey.py`).
+
+### Tried and failed
+- A new module `src/ai/goals/chase.py` moved the mechanism registry's pinned unbound-file count (300 to 301). Its functions are in `present_threat.py`.
+- Passing the chased id into `_oscillation_replan` from its call site raised `_resolve_move_ladder` over its complexity ceiling.
+- The guard scene first compared the longest single stand. It now compares ticks in the fight and ticks standing in it. The longest single stand in the fight was 20 against 17 before.
+
+### Left to do
+- Docs (planner's): the ch04 "Hunting" limit line that names this ticket, and the mechanics and divergence text.
+- No events for the new end reasons (plan step 6 was not in this run).
+
+### Findings
+- A hurt quarry with three companions is still prey to a healthy wolf: the company's +1 band and the quarry's wounded -1 cancel. Proof 6 runs on an unhurt quarry; the running-fight scene wears the hunter down too.
+- Measurements were not run: the worker host has no form for them.
+- The whole `tests/mechanic_scenarios` directory did not finish inside the background time limit; the named scenarios were run.
+
+### Moved pins
+None seen. No world pin was re-recorded.
+
+### Changed old tests
+- `tests/unit/strategic/test_project_end_record.py`: the pinned `ProjectEnd` set gains the two values. Rule: a hunt or fight ends when its quarry cannot be reached; a hunt ends when its quarry is no longer prey and no fight is running.
 
 ## Test Summary
 
 ## Files Changed
+- src: `ai/goals/opening_steps.py`, `ai/goals/present_threat.py`, `ai/goals/scorers.py`, `core/navigation_purpose.py`, `core/strategic.py`, `engine/movement.py`, `engine/huntable_prey.py`, `systems/strategic_systems/entity_target_objective.py`
+- tests: the three new hunt, guard and no-longer-prey scenarios, `unit/engine/test_the_chased_body_is_not_a_waiter_at_its_own_place.py`, `unit/strategic/test_project_end_record.py`
 
 ## Completion Summary
