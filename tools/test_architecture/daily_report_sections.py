@@ -394,7 +394,7 @@ def explore_section(f: Facts) -> List[str]:
     return daily_report_explore.lines(picker.cells(f.summary), lambda species: _kind_of(species, f.settings).replace("_", " "))
 
 
-def history_rows(stored:Sequence[Mapping[str, Any]], today: Mapping[str, Any]) -> List[Mapping[str, Any]]:
+def history_rows(stored: Sequence[Mapping[str, Any]], today: Mapping[str, Any]) -> List[Mapping[str, Any]]:
     """One row per batch, oldest first; a later row of the same run replaces the earlier one."""
     rows = {row["run"]: row for row in [*stored, today]}
     return sorted(rows.values(), key=lambda row: (str(row.get("day")), row["run"]))
