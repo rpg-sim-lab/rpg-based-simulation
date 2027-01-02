@@ -17,6 +17,7 @@ from typing import Optional, Tuple
 
 from src.ai.goals.base import OpeningStepKind
 from src.ai.goals.opening_steps import (
+    closed_to_hunger,
     open_food_step_kinds,
     shop_sale_in_reach,
     work_in_reach,
@@ -52,8 +53,8 @@ class WayKind(str, Enum):
 
 
 def inn_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[BuildingState]:
-    """The nearest inn inside the subject's range, or None (a range-bound subject's ways are inside its range, owner decision D57). One definition with the arrival's "a meal in reach": `work_shift.inn_in_reach`."""
-    return _inn_in_reach(state, entity)
+    """The nearest inn inside the subject's range that the body has not given up on for its hunger, or None (a range-bound subject's ways are inside its range, owner decision D57). One definition with the arrival's "a meal in reach": `work_shift.inn_in_reach`."""
+    return _inn_in_reach(state, entity, lambda p: not closed_to_hunger(entity, state, (p.position[0], p.position[1])))
 
 
 def known_bed(entity: EntityState, state: AuthoritativeState, goal: Optional[GoalKind] = None) -> Optional[KnownPlace]:
@@ -92,9 +93,10 @@ def ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKi
 
 
 def true_ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKind, ...]:
-    """Every food way that is truly open, by the same ``ways_in_reach`` run on a copy of the subject that knows every standing place and no
-    refusal (HUNT stays what it perceives). For the observer's record only: the copy is read and dropped, nothing is written and no RNG drawn."""
+    """Every food way that is truly open, by the same ``ways_in_reach`` run on a copy of the subject that knows every standing place, no
+    refusal and no give-up (HUNT stays what it perceives). For the observer's record only: the copy is read and dropped, nothing is written and no RNG drawn."""
     places = every_standing_place(state, entity)
     spatial = replace(entity.cognition.memory.spatial, known_places={})
-    blank = replace(entity, cognition=replace(entity.cognition, memory=replace(entity.cognition.memory, spatial=spatial)))
+    memory = replace(entity.cognition.memory, spatial=spatial, navigation=replace(entity.cognition.memory.navigation, records=()))
+    blank = replace(entity, cognition=replace(entity.cognition, memory=memory), navigation=replace(entity.navigation, giveup_records=()))
     return ways_in_reach(with_known_places(blank, places, len(places)), state)

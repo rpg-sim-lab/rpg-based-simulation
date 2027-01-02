@@ -2,13 +2,20 @@
 
 In order: REVIEW every ACTIVE record whose due rule holds (`experience_due.due_reason`); FILE each pending give-up record as an upsert of its (anchor, purpose) record, a fresh cycle every time with every
 field derived afresh from THAT give-up's evidence and the data values (nothing from the old record's timing survives); EVICT at the cap. It returns one typed `NavigationExperienceUpdate`; it writes nothing itself. A give-up
-whose stored purpose is None files nothing and is counted. No kind, role, faction or name is read: the inputs are the subject's own position, needs, projects and records, and the needs the give-up record carries (read by the producer, at the give-up, through the building-kind service table)."""
+whose stored purpose is None files nothing and is counted. No kind, role, faction or name is read: the inputs are the subject's own position, needs, projects and records, and the needs the give-up record carries (read by the producer, at the give-up, through the building-kind service table), with EAT added for remembered food at the place (`_needs_served`)."""
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Tuple
 
 from src.content.navigation_experience_settings import NavigationExperienceSettings
 from src.content.wayround_settings import wayround_settings
+from src.core.cognition import (
+    CLASS_CARCASS,
+    CLASS_NODE,
+    KnownPlace,
+    known_places_of,
+)
+from src.core.giveup_records import near_anchor
 from src.core.navigation_experience import (
     ExperienceReview,
     NavCause,
@@ -17,6 +24,7 @@ from src.core.navigation_experience import (
     NavigationExperienceCounts,
     NavigationExperienceMemory,
     NavigationExperienceUpdate,
+    NeedService,
     apply_experience_update,
     experience_id_of,
 )
@@ -71,6 +79,15 @@ def _giveups(prev: Optional[NavigationExperience], cause: NavCause, tick: int, s
     return prev.project_giveups if cause == NavCause.OCCUPIED else prev.project_giveups + 1
 
 
+def _needs_served(entity: Any, anchor: Tuple[int, int], carried: FrozenSet[NeedService]) -> FrozenSet[NeedService]:
+    """The needs the place at ``anchor`` serves: what the give-up record carries (buildings), and EAT when the subject remembers food showing there (a plant, a carcass), read from its own known places only."""
+    def food_here(p: KnownPlace) -> bool:
+        return p.seen_state.food_visible and near_anchor((int(p.position[0]), int(p.position[1])), anchor)
+
+    food = any(known_places_of(entity, place_class, food_here) for place_class in (CLASS_NODE, CLASS_CARCASS))
+    return carried | {NeedService.EAT} if food else carried
+
+
 def navigation_experience_update(entity: Any, tick: int, project_id: str, settings: NavigationExperienceSettings) -> NavigationExperienceUpdate:
     """The experience update of one strategic pass for ``entity``: reviews, the upserts its pending give-up records file, and the evictions the cap needs. ``project_id`` is the project current at this pass ("" when none)."""
     memory = entity.cognition.memory.navigation
@@ -93,7 +110,7 @@ def navigation_experience_update(entity: Any, tick: int, project_id: str, settin
         filed[eid] = NavigationExperience(
             experience_id=eid, anchor=anchor, purpose=rec.purpose, cause=rec.cause, ring_evidence=tuple(rec.ring_evidence),
             from_position=rec.from_position if rec.from_position is not None else here, target_tile=rec.target_tile if rec.target_tile is not None else anchor,
-            need_services=rec.need_services, project_id=project_id, observed_tick=waiting_since(prev, rec, project_id, tick, wayround_settings()), cycle=(prev.cycle + 1) if prev is not None else 1,
+            need_services=_needs_served(entity, anchor, rec.need_services), project_id=project_id, observed_tick=waiting_since(prev, rec, project_id, tick, wayround_settings()), cycle=(prev.cycle + 1) if prev is not None else 1,
             next_review_tick=next_review_tick_of(rec.cause, tuple(rec.ring_evidence), tick, settings, giveups), status=NavExperienceStatus.ACTIVE, reviewed_tick=None, review_reason=None,
             project_giveups=giveups)
     upserts = tuple(filed[k] for k in sorted(filed))

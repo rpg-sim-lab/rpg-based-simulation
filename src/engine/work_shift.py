@@ -84,9 +84,9 @@ def nearest_inn(state: Any, pos: Any, subject: Any, accept: Callable[[KnownPlace
     return inn
 
 
-def inn_in_reach(state: Any, entity: Any) -> Optional[Any]:
-    """The nearest known inn usable for a meal (:func:`usable_for_meal`), or None: a farther inn stands in for a nearer one that is out of range or refused the body a meal."""
-    return nearest_inn(state, entity.navigation.position, entity, lambda place: usable_for_meal(state, entity, place))
+def inn_in_reach(state: Any, entity: Any, accept: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[Any]:
+    """The nearest known inn usable for a meal (:func:`usable_for_meal`), or None: a farther inn stands in for a nearer one that is out of range or refused the body a meal. ``accept`` is the caller's further test on a candidate."""
+    return nearest_inn(state, entity.navigation.position, entity, lambda place: usable_for_meal(state, entity, place) and (accept is None or accept(place)))
 
 
 def meal_in_reach(state: Any, entity: Any) -> bool:

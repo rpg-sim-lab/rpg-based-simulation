@@ -24,6 +24,7 @@ from src.content.pursuit_settings import pursuit_settings
 from src.core.busy import swinging
 from src.core.cognition import PREY_SIGHTING_ID, KnownPlace, RefusalPurpose, known_place
 from src.core.items import food_hunger_recovery
+from src.core.navigation_purpose import OBJECTIVE_WALK_MODES
 from src.core.state import (
     AuthoritativeState,
     EntityState,
@@ -67,6 +68,7 @@ from src.engine.work_shift import (
     shift_takeable,
     shift_ticks,
 )
+from src.strategy.destination_suppression import given_up
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,11 @@ class OpeningStep:
     stay_ticks: Optional[int] = None  # how long the step's act keeps the body at the target, for the price of land; None = the hunger goal's data row
 
 
+def closed_to_hunger(entity: EntityState, state: AuthoritativeState, position: Tuple[float, float]) -> bool:
+    """True when the body has given up on ``position`` for its hunger (`given_up`): every food step passes such a place over for the next one."""
+    return given_up(entity, position, state.tick, GoalKind.HUNGER, OBJECTIVE_WALK_MODES)
+
+
 def _has_room_for(entity: EntityState, item_id: str) -> bool:
     inventory = entity.inventory
     return len(inventory.items) < inventory.max_slots or any(s.item_id == item_id for s in inventory.items)
@@ -94,7 +101,7 @@ def _forage_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
     """The nearest food node THE SUBJECT KNOWS (M1 item 4 S2a: ``known_place_of``, never the true map): it shows food as last seen, its yield recovers hunger, it lies inside the subject's range (a range-bound
     subject forages inside its range only) and its yield is in its diet (decision 44: a meat-only body does not forage berries; the diet test is the reader's usability filter). A body that knows none
     has no forage step: it finds food by walking and perceiving, never by a walk to a place it has not seen."""
-    known = known_place_of(state, entity, CLASS_NODE, accept=lambda p: LeashService.way_in_range(entity, p.position) and food_hunger_recovery(state.resource_nodes[int(p.place_id.split(":", 1)[1])].yields_item) > 0.0)
+    known = known_place_of(state, entity, CLASS_NODE, accept=lambda p: LeashService.way_in_range(entity, p.position) and not closed_to_hunger(entity, state, p.position) and food_hunger_recovery(state.resource_nodes[int(p.place_id.split(":", 1)[1])].yields_item) > 0.0)
     best = state.resource_nodes[int(known.place_id.split(":", 1)[1])] if known is not None else None
     if best is None:
         return OpeningStep(OpeningStepKind.FORAGE, False, "no food node with charges left")
@@ -130,7 +137,7 @@ def _within(entity: EntityState, position: Tuple[float, float], radius: float) -
 def _scavenge_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
     """Decision 44: a carcass within reach that THE SUBJECT KNOWS (M1 item 4 S2a: ``known_place_of``, never the live corpses) and whose body kind leaves food its diet can eat, never of its own species (the reader's
     usability filter, from the key ``carcass:<kind>``). SCAVENGE_RADIUS is the outer bound only."""
-    known = known_place_of(state, entity, CLASS_CARCASS, accept=lambda p: _within(entity, p.position, SCAVENGE_RADIUS) is not None)
+    known = known_place_of(state, entity, CLASS_CARCASS, accept=lambda p: _within(entity, p.position, SCAVENGE_RADIUS) is not None and not closed_to_hunger(entity, state, p.position))
     if known is None:
         return OpeningStep(OpeningStepKind.SCAVENGE, False, "no carcass within reach holding food its diet can eat")
     return OpeningStep(OpeningStepKind.SCAVENGE, True, target_id=known.place_id.split(":", 1)[1], target_pos=known.position, stay_ticks=action_ticks("loot", entity.attributes))
@@ -179,7 +186,7 @@ def shop_sale_in_reach(entity: EntityState, state: AuthoritativeState) -> Option
         return None
     if not any(spare_quantity(entity, item) > 0 for item in entity.inventory.items):
         return None   # the subject knows its OWN goods: with nothing to spare it does not walk to a shop (only the shop's purse and stock are read at the door)
-    return known_sale_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)))   # the leash filters the candidates BEFORE the nearest is chosen
+    return known_sale_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)) and not closed_to_hunger(entity, state, _xy(p)))   # filtered BEFORE the nearest is chosen
 
 
 def work_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[KnownPlace]:
@@ -188,7 +195,8 @@ def work_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[Kn
     the V3 record and the arrival action. None for a body that can already pay for a meal or carries one."""
     if _can_already_pay(entity) or carries_food(entity):
         return None
-    return known_work_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)) and shift_takeable(entity, state, _xy(p)))   # the leash and the shift test filter the candidates BEFORE the nearest is chosen
+    return known_work_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)) and not closed_to_hunger(entity, state, _xy(p))
+                            and shift_takeable(entity, state, _xy(p)))   # every test filters the candidates BEFORE the nearest is chosen
 
 
 def _earn_then_buy_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
@@ -252,8 +260,8 @@ def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntitySta
         region = containing_region(state, place.position)
         if region is None or not is_settlement(region, settings) or not LeashService.way_in_range(entity, place.position):
             continue   # a homed body keeps to its range (D57; designer ruling Q2): a place outside it is no rule-0 target
-        if not _can_help_now(state, entity, place):
-            continue   # it refused the body, or nothing it shows can help now: walking back would end the same way
+        if not _can_help_now(state, entity, place) or closed_to_hunger(entity, state, _xy(place)):
+            continue   # it refused the body, nothing it shows can help now, or the body gave up on the way there: walking back would end the same way
         if not look_open(state, entity, settings, place.position, tiers):
             continue   # look near before far (designer 7ed44ebc): the place is in a farther tier whose nearer cells are not all swept, or in no tier
         dist = abs(place.position[0] - here[0]) + abs(place.position[1] - here[1])
@@ -269,7 +277,8 @@ def _known_survivable_work(entity: EntityState, state: AuthoritativeState) -> Op
     """The nearest known workplace inside the subject's range whose shift it could finish apart from any present threat (the leash and the survivable test filter BEFORE the nearest is chosen), or None. None for a body that can already pay for a meal or carries one."""
     if _can_already_pay(entity) or carries_food(entity):
         return None
-    return known_work_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)) and work_shift.shift_survivable(entity, state, _xy(p)))
+    return known_work_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)) and not closed_to_hunger(entity, state, _xy(p))
+                            and work_shift.shift_survivable(entity, state, _xy(p)))
 
 
 def _search_blocker(entity: EntityState, state: AuthoritativeState) -> Optional[str]:
@@ -286,7 +295,8 @@ def _search_blocker(entity: EntityState, state: AuthoritativeState) -> Optional[
     current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
     if current is not None and str(getattr(current.kind, "value", current.kind)) == "hunger" and getattr(current.status, "value", current.status) in ("active", "ACTIVE"):
         active = next((o for o in current.objectives if o.id == current.active_objective_id), None)
-        if active is not None and getattr(active, "target", None) not in (None, SEARCH_TARGET_ID):
+        on_closed = active is not None and active.target_position is not None and closed_to_hunger(entity, state, active.target_position)
+        if active is not None and getattr(active, "target", None) not in (None, SEARCH_TARGET_ID) and not on_closed:
             return "a need project that serves the need is current"
     return None
 
@@ -302,10 +312,10 @@ def food_search_probe(entity: EntityState, state: AuthoritativeState) -> str:
     return search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if keeps_coin(entity) else (), living_prey=True)
 
 
-def _remembered_game(entity: EntityState) -> Optional[Tuple[float, float]]:
-    """Where the body last saw game, while it is hungry enough to hunt, that is inside its range and it has not searched that cell since (a mark older than the sighting does not count), or None."""
+def _remembered_game(entity: EntityState, state: AuthoritativeState) -> Optional[Tuple[float, float]]:
+    """Where the body last saw game, while it is hungry enough to hunt, that is inside its range, not given up on, and it has not searched that cell since (a mark older than the sighting does not count), or None."""
     place = known_place(entity, PREY_SIGHTING_ID)
-    if place is None or not hungry_enough_to_hunt(entity) or not LeashService.way_in_range(entity, place.position):
+    if place is None or not hungry_enough_to_hunt(entity) or not LeashService.way_in_range(entity, place.position) or closed_to_hunger(entity, state, _xy(place)):
         return None
     searched = entity.cognition.memory.spatial.swept_cells.get(cell_of(place.position, perception_settings().search_cell_tiles))
     if searched is not None and searched > place.last_seen_tick:
@@ -333,7 +343,7 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
     night = probe == PROBE_NIGHT   # starving in the dark: it searches at a reduced reach, and the brain weighs that against rest
     # Game it saw and lost comes before any other ground: it goes there first, then outward by the cells.
-    game = _remembered_game(entity)
+    game = _remembered_game(entity, state)
     if game is not None:
         return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=game, purpose=purpose, night=night)
     # RULE 0: a body that KNOWS a place in a settlement region (the places S1's settlement_region_types declares) but no food building there walks first to the nearest such known place, where food ways are found.
@@ -343,7 +353,7 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     home, leash = entity.navigation.home_position, float(entity.navigation.leash_radius or 0.0)
     if home is not None and leash > 0 and not LeashService.way_in_range(entity, (px, py)):
         return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])), purpose=purpose, night=night)
-    found = next_search_target(state, entity, perception_settings())
+    found = next_search_target(state, entity, perception_settings(), usable=lambda t: not closed_to_hunger(entity, state, t))
     if found is None:
         return OpeningStep(OpeningStepKind.SEARCH, False, "no region to search in")
     target, searched_out = found
