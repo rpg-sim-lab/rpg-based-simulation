@@ -58,6 +58,16 @@ class ActionTarget:
         return {"sort": self.sort.value, "number": self.number}
 
 
+#: The sorts each prefix of a goal's target id names. The prefixes are ``cognition.PLACE_ID_PREFIX``'s and ``strategic.BODY_TARGET_PREFIX`` (written out: this module is a leaf).
+_SORTS_NAMED = {"building": (TargetSort.BUILDING,), "node": (TargetSort.NODE,), "body": (TargetSort.SELF, TargetSort.BODY)}
+
+
+def names_target(target_id: Optional[str], target: ActionTarget) -> bool:
+    """Whether a goal's ``target_id`` names ``target``: ``<prefix>:<number>`` by sort and number, a bare number (its goal knows the sort) by number."""
+    prefix, _, number = (target_id or "").rpartition(":")
+    return number == str(target.number) and (not prefix or target.sort in _SORTS_NAMED.get(prefix, ()))
+
+
 @dataclass(frozen=True, slots=True)
 class ActionRecord:
     """What the body does (a row of ``data/content/actions``), with what, since when and until when. ``until_tick`` is its last working tick."""

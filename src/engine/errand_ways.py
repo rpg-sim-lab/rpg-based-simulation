@@ -4,7 +4,17 @@ Reads only."""
 from __future__ import annotations
 
 from types import MappingProxyType
-from typing import Any, Callable, Dict, Mapping, NamedTuple, Optional, Sequence, Tuple
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Mapping,
+    NamedTuple,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+)
 
 from src.core.cognition import CLASS_BUILDING, PLACE_ID_PREFIX, KnownPlace
 from src.core.equipment import EquipmentService
@@ -15,7 +25,7 @@ from src.engine.building_services import service_building
 from src.engine.coin_reserve import coin_reserve
 from src.engine.gear_offer import ShopQuery, gear_prospect, known_gear_shop, stock_pick
 from src.engine.lesson import lesson_prospect, lesson_task
-from src.engine.mending import carried_kit, lifted_pieces
+from src.engine.mending import carried_kit, lifted_pieces, mend_ticks
 from src.engine.serves import keeps_coin
 from src.strategy.errand import buy_transaction_id
 
@@ -28,11 +38,15 @@ DoorTask = Callable[[Any, Any, Any, Any], Optional[Dict[str, Any]]]
 
 class Way(NamedTuple):
     """One way of an errand goal. ``from_reach``: the task may be issued before arriving, and ``door_task`` itself says when the body is near enough (a body is not stood upon).
-    ``stay_ticks``: how long the act keeps the body at its place, for the price of land; None = the goal's data row."""
+    ``stay_ticks``: how long the act keeps the body at its place, for the price of land: a number, or a function of the body; None = the goal's data row."""
     prospect: Prospect
     door_task: DoorTask
     from_reach: bool = False
-    stay_ticks: Optional[int] = None
+    stay_ticks: Union[int, Callable[[Any], int], None] = None
+
+    def stay_for(self, body: Any) -> Optional[int]:
+        """``stay_ticks`` for this body."""
+        return self.stay_ticks(body) if callable(self.stay_ticks) else self.stay_ticks
 
 
 def _buy_prospect(state: Any, body: Any, kinds: Sequence[str], serves_action: Optional[str], accept: Callable[[KnownPlace], bool]) -> Optional[Tuple[float, KnownPlace]]:
@@ -90,7 +104,7 @@ def _mend_task(state: Any, body: Any, project: Any, objective: Any) -> Optional[
 
 WAYS: Mapping[Tuple[str, str], Way] = MappingProxyType({
     (GoalKind.GEAR.value, ErrandAct.BUY.value): Way(prospect=_buy_prospect, door_task=_buy_task, stay_ticks=0),  # a purchase on arrival
-    (GoalKind.GEAR.value, ErrandAct.MEND.value): Way(prospect=_mend_prospect, door_task=_mend_task, from_reach=True),
+    (GoalKind.GEAR.value, ErrandAct.MEND.value): Way(prospect=_mend_prospect, door_task=_mend_task, from_reach=True, stay_ticks=mend_ticks),
     (GoalKind.STRENGTH.value, ErrandAct.LESSON.value): Way(prospect=lesson_prospect, door_task=lesson_task, from_reach=True),
 })
 

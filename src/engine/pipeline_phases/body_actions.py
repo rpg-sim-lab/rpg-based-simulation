@@ -47,13 +47,14 @@ from src.engine.mending import (
     MEND_ACTION,
     carried_kit,
     mend_offer,
+    mend_ticks,
     mend_transfer,
     smith_serves,
 )
 from src.engine.observed_acts import distance_to
 from src.engine.pipeline_phases.actor_validity import acts_refused
 from src.engine.sleep_debt import SLEEP_ACTIONS, must_collapse
-from src.engine.tactical_threat import perceived_threats, under_blows
+from src.engine.tactical_threat import perceived_threats, strike_reach, under_blows
 from src.engine.work_shift import (
     SHIFT_ACTION,
     shift_offered,
@@ -72,6 +73,8 @@ _ROW_OF = {TargetSort.GROUND_ITEM: "pick_up", TargetSort.CORPSE: "loot", TargetS
 
 #: Key in ``rejections_delta`` counting work broken off by a hit, a move or another choice.
 INTERACTION_RESET_KEY = "INTERACTION_RESET"
+#: Key in ``rejections_delta`` counting a start refused because blows fall on the body.
+UNDER_BLOWS_KEY = "ACTION_UNDER_BLOWS"
 
 
 def pending_task(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Tuple[Optional[str], Mapping]:
@@ -289,7 +292,7 @@ def _refuse_mend(state: AuthoritativeState, update: StateUpdate, entity: EntityS
 
 def _plan_mend(state: AuthoritativeState, entity: EntityState, request: ActionRequest) -> Tuple[str, int]:
     """The row of a repair and its length for this body."""
-    return MEND_ACTION, action_ticks(MEND_ACTION, entity.attributes)
+    return MEND_ACTION, mend_ticks(entity)
 
 
 def _end_mend(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: ActionRecord, share: Optional[float]) -> Optional[str]:
@@ -334,7 +337,7 @@ def _noted(update: StateUpdate, reason: Optional[str]) -> StateUpdate:
 def _under_blows(state: AuthoritativeState, entity: EntityState) -> bool:
     """`tactical_threat.under_blows` over the hostile bodies near enough to strike."""
     near = [other for e_id, other in state.entities.items()
-            if e_id != entity.id and distance_to(entity, other.navigation.position) <= max(1, other.combat.range)]
+            if e_id != entity.id and distance_to(entity, other.navigation.position) <= strike_reach(other)]
     return bool(near) and under_blows(entity, perceived_threats(entity, near, state), state.tick)
 
 
@@ -460,7 +463,7 @@ def _start(state: AuthoritativeState, update: StateUpdate, entity: EntityState, 
     row = action_row(action_id)
     if "under_blows" in row.not_begun and _under_blows(state, entity):
         turn.answered = True
-        return update
+        return _counted(update, UNDER_BLOWS_KEY)
     if entity.stamina.current < row.stamina_per_tick * length:
         turn.answered = True  # it cannot pay for the whole: the request is taken up and the body decides anew
         return update

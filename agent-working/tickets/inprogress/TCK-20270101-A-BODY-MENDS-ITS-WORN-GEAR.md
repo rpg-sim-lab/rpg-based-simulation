@@ -98,6 +98,13 @@ Older tests restated to the new price and the 40 ticks:
 - `unit/world/test_building_services_land_with_their_action.py`: a repair lands at its action's end; coin at or under the kept-back 20 is refused and counted.
 - `mechanic_scenarios/test_act_proposal_services_once_through_the_real_tick.py` `test_REPAIR_is_charged_once`: 24 coins at the last tick, not 30 in one tick.
 
+Repairs after the two reviews (run 5):
+- The length of a repair is its action row only: `Way.stay_ticks` may be a function of the body (`mending.mend_ticks`); `better_gear` in `hazard_settings.yaml` is 300 again.
+- A running act is priced by what is left of it also when the goal names `building:<n>` or `body:<n>`: `core/action_record.names_target`.
+- A start refused under blows is counted as `ACTION_UNDER_BLOWS`. The reach rule is `tactical_threat.strike_reach`.
+- `EquipmentService.repair_equipment` is deleted (no caller). Texts corrected: content usage matrix, ME-S24 title, SUB-377, `mechanisms.yaml`.
+- The gate baseline needs no row for `CARRIED_KIT` (planner).
+
 ## Test Summary
 Step 3. Full list on 00127fd4c2 (q1611): mypy 0; "6 failed, 9377 passed, 3 skipped, 3 warnings". Only test files changed after it; the failing files and the new one ran again on a08dc6170a (q1613): "1 failed, 284 passed, 3 warnings".
 The one left, `unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py::test_no_wage_before_the_shift_is_done_and_the_wage_on_its_last_tick`, expects no update mid-shift, but `paid_shift` costs 0.2 stamina a tick since 191bb4c8a7 (work-costs-stamina, under this branch). Read from the code and history, not run on the base. Not changed here.

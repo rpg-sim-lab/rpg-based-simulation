@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from math import floor
 from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
-from src.content.actions import items_used_by, mend_settings
+from src.content.actions import action_ticks, items_used_by, mend_settings
 from src.core.equipment import EquipmentService
 from src.core.items import ItemRegistry
 from src.core.state import EquipSlot, ItemStack
@@ -61,6 +61,11 @@ def mend_sum(entity: EntityState, budget: Optional[int], settings: MendSettingsD
     if not points:
         return None
     return Mend(tuple(points), 0 if budget is None else max(settings.least_price, floor(round(total, 6))))
+
+
+def mend_ticks(entity: EntityState) -> int:
+    """How long a repair takes this body: its action row's length."""
+    return action_ticks(MEND_ACTION, entity.attributes)
 
 
 def carried_kit(entity: EntityState) -> Optional[str]:

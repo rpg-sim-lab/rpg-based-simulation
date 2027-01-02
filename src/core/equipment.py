@@ -9,7 +9,7 @@ from src.core.updates import EntityUpdate, EquipmentUpdate
 
 class EquipmentService:
     """
-    Service for equipment scoring, replacement decisions, auto-equip, and repair.
+    Service for equipment scoring, replacement decisions, auto-equip, and the worth of a mend.
 
     This is the canonical implementation.
 
@@ -18,7 +18,6 @@ class EquipmentService:
         - rank_item(...) is preserved for older tests/imports.
         - should_replace(...) is used when evaluating one candidate item.
         - auto_equip(...) scans inventory and proposes EquipmentUpdate.
-        - repair_equipment(...) restores durability for one equipped slot.
     """
     
     _SCORABLE_GEAR_PROPERTIES = {
@@ -321,33 +320,6 @@ class EquipmentService:
         """What mending this worn piece is worth to the body: its ``_wear_score`` times the share of it that is missing. 0 for an unknown item."""
         item_defn = ItemRegistry.get(item_id)
         return 0.0 if item_defn is None else EquipmentService._wear_score(entity, item_defn, reach_loss) * (100.0 - durability) / 100.0
-
-    @staticmethod
-    def repair_equipment(
-        entity: EntityState,
-        slot: EquipSlot,
-        current_tick: int,
-    ) -> Optional[EquipmentUpdate]:
-        """
-        Return an EquipmentUpdate that restores durability for one equipped slot.
-
-        current_tick is accepted for future repair rules and compatibility.
-        """
-        item_id = entity.equipment.slots.get(slot)
-
-        if not item_id:
-            return None
-
-        current_durability = entity.equipment.durability.get(slot, 100.0)
-
-        if current_durability >= 100.0:
-            return None
-
-        return EquipmentUpdate(
-            durability_delta={
-                slot: 100.0 - current_durability,
-            },
-        )
 
     @staticmethod
     def _normalize_slot(raw_slot) -> Optional[EquipSlot]:

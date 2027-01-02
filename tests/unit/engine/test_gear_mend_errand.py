@@ -10,18 +10,28 @@ import pytest
 
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.ai.goals.gear_scorer import GearScorer
+from src.ai.goals.land_price import price_land
 from src.ai.goals.live_record_route import errand_record_closed
 from src.content.repository import CatalogRepository
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort, names_target
 from src.core.builder import V2EntityBuilder
-from src.core.cognition import KnownPlace, PlaceSign
+from src.core.cognition import (
+    CLASS_BUILDING,
+    CLASS_NODE,
+    PLACE_ID_PREFIX,
+    KnownPlace,
+    PlaceSign,
+)
 from src.core.state import (
     AuthoritativeState,
     BuildingState,
     EquipSlot,
     InventoryComponent,
     ItemStack,
+    RegionState,
 )
 from src.core.strategic import (
+    BODY_TARGET_PREFIX,
     ErrandAct,
     GoalKind,
     ObjectiveKind,
@@ -40,6 +50,7 @@ from src.engine.behavior_consumers import (
 )
 from src.engine.errand_ways import way_of
 from src.engine.known_places import with_known_places
+from src.engine.land_cost import land_cost
 
 pytestmark = [pytest.mark.domain("economy"), pytest.mark.level("unit")]
 
@@ -103,6 +114,41 @@ def _task(body, project):
 def _end(body, project, **smith):
     closed = errand_record_closed(_state(body, **smith), body, project)
     return None if closed is None else closed.ended_by
+
+
+@pytest.mark.parametrize("at,kit,target", [(BY_IT, False, ActionTarget(TargetSort.BUILDING, 1)), (FAR, True, ActionTarget(TargetSort.SELF, 1))], ids=["smith", "kit"])
+def test_a_running_mend_costs_what_is_left_of_it(at, kit, target):
+    place, position = (body_target(1), at) if kit else (PLACE, SMITH_AT)
+    body = _with(_body(at, kit=kit), _project(place, position))
+    body = replace(body, action=ActionRecord("repair", target, since_tick=81, until_tick=120))
+    land = RegionState(id="bad", name="bad", bounds=(0, 0, 40, 40), hazard_level=2.0, hazard_kind="NATURAL_TERRAIN")
+    state = replace(_state(body), regions={"bad": land})
+    score = GearScorer().score(body, state)
+
+    assert score.stay_ticks == 40, "the action row's length"
+    left = land_cost(body, state, score.target_pos, 20)
+    assert 0.0 < left < land_cost(body, state, score.target_pos, 40)
+    assert price_land(body, state, [score])[0].land_price == pytest.approx(left)
+
+
+@pytest.mark.parametrize("target_id,target,named", [
+    ("building:7", ActionTarget(TargetSort.BUILDING, 7), True),
+    ("building:7", ActionTarget(TargetSort.NODE, 7), False),
+    ("node:7", ActionTarget(TargetSort.NODE, 7), True),
+    (body_target(7), ActionTarget(TargetSort.SELF, 7), True),
+    (body_target(7), ActionTarget(TargetSort.BUILDING, 7), False),
+    ("building:8", ActionTarget(TargetSort.BUILDING, 7), False),
+    ("7", ActionTarget(TargetSort.NODE, 7), True),
+    (None, ActionTarget(TargetSort.NODE, 7), False),
+])
+def test_a_goals_target_names_a_running_target_by_sort_and_number(target_id, target, named):
+    assert names_target(target_id, target) is named
+
+
+def test_the_prefixes_the_target_helper_writes_out_are_the_ones_goals_use():
+    assert names_target(f"{PLACE_ID_PREFIX[CLASS_BUILDING]}7", ActionTarget(TargetSort.BUILDING, 7))
+    assert names_target(f"{PLACE_ID_PREFIX[CLASS_NODE]}7", ActionTarget(TargetSort.NODE, 7))
+    assert body_target(7).startswith(BODY_TARGET_PREFIX) and BODY_TARGET_PREFIX == "body:"
 
 
 def test_an_iron_sword_at_30_bids_27_for_the_known_smith():

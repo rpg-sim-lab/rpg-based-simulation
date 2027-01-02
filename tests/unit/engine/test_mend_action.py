@@ -211,6 +211,7 @@ def test_it_does_not_start_under_blows(ask):
     out = _run(_state(body, others=(foe,)), task=ask)
 
     assert out.entity_updates[BODY].action is None and out.entity_updates[BODY].task.payload_set == {}
+    assert out.rejections_delta == {body_actions.UNDER_BLOWS_KEY: 1}
 
 
 def test_a_foe_out_of_its_reach_does_not_keep_it_from_starting():

@@ -7,7 +7,7 @@
   # priced: false = the goal's score never carries the price. stay_ticks: how long the goal keeps the body at its target, used where the scorer sets none.
   goals:
     agreed_task: {priced: true, stay_ticks: 300}
-    better_gear: {priced: true, stay_ticks: 40}      # a repair; a purchase sets its own 0
+    better_gear: {priced: true, stay_ticks: 300}
     combat_engage: {priced: true, stay_ticks: 300}
     combat_retreat: {priced: false, stay_ticks: 0}   # a flight never loses to the land it runs over
     curiosity: {priced: true, stay_ticks: 0}         # a walk; the scorer sets a look's own ticks
