@@ -85,6 +85,13 @@ Steps 4 and 5 are built: a body asks for the repair.
 
 How a guard comes by more than the kept 20 coins (read from code, not run): it starts with exactly 20 (`guard_basic_kit`), and the paid ways in are a quest's coin reward and a shift's wage, which only the hunger goal's earn step opens, for a body the inn would not serve a meal. So a guard mends only after such income; looting and selling loot were not traced.
 
+Step 6 is built: mending is recorded, counted and documented.
+- A finished repair is one `gear_mended` event (pieces with slot, item and points; price; kit or not). It is read from a purchase note with `mended` and `with_kit`, so the tick update has no new field; shop buys skip those notes. A refused repair has no event of its own: a refused mending errand is `gear_errand_ended` with act `mend`. A refusal outside an errand is only counted in `rejections_delta`.
+- `equipment_durability_changed` names `item_id` only when a filled slot reaches 0, so the pinned event corpus is not regenerated for other changes.
+- `nightly_batch_mending` counts by simulated day and kind: pieces mended at a smith and with a kit, pieces at 0 in a filled slot, refused mending errands, second smith mends of a slot within a day with no attack on or by the body. The report table adds runs and days together; the days are in the cell. A piece at 0 from the start writes no event and is not counted.
+- `CARRIED_KIT` is declared in the gate metrics' transfer sources (missing since step 3). The gate then reads an `O4.accepted` key for it; whether its baseline files need that row was not checked.
+- Docs: ch03 (repair), ch04 (gear goal), conservation contract, known limitations, ME-S24, event ledger and coverage, three parity notes, divergence 2.368.
+
 Older tests restated to the new price and the 40 ticks:
 - `unit/resource/test_durability_repair.py` `test_repair_cost_calculation`: the ask mends nothing; the end charges half the value's share.
 - `unit/resource/test_rewards_repair_and_fees.py`, three repair tests: they called `execute_repair`, which is gone; they now run the last tick of the action.
@@ -106,3 +113,5 @@ Steps 4 and 5, q1621 on ae2f21dbb7 (all scenes, unit engine, strategic, ai, cont
 - `docs/mechanics/content_usage_matrix.md`
 - `tests/unit/engine/test_body_actions.py`, `test_mending.py`, `test_true_map_place_lookups_have_an_allowlist.py`, `tests/unit/content/test_mend_settings.py`, `tests/unit/tools/test_mechanism_registry_completeness_check.py`
 - Steps 4 and 5: `src/core/strategic.py`, `core/equipment.py`, `engine/errand_ways.py`, `engine/mending.py`, `strategy/errand.py`, `ai/goals/live_record_route.py`, `ai/goals/gear_scorer.py` (docstring), `data/content/strategy/gear_settings.yaml`, `tests/unit/engine/test_gear_mend_errand.py` (new), `tests/unit/content/test_gear_settings.py`, `tests/mechanic_scenarios/test_a_body_mends_its_worn_gear.py` (new)
+- Step 6 code: `src/core/update_models/resources.py`, `src/engine/economy.py`, `src/observability/extraction/{economy,entity,vitals}.py`, `observability/rpg_gate_metrics.py`, `tools/test_architecture/{nightly_batch_mending,daily_report_mending}.py` (new), `nightly_batch_metrics.py`, `daily_report_sections.py`, `config/simulation_quality/scoring_weights.yaml`, `tests/unit/observability/test_gear_mend_events.py` (new), `tests/unit/tools/test_nightly_batch_mending.py` (new)
+- Step 6 docs: `docs/mechanics/{03_economic_laws,04_strategic_cognition,resource_conservation_contract}.md`, `docs/engine/known_limitations.md`, `docs/guidelines/intentional_divergences.md`, `docs/world_rules/scenarios/material-economy-batch-08.md`, `docs/event_ledger/entity.yaml`, `docs/simulation_quality/event_type_coverage.md`, `docs/parity_ledger/{substrate,combat_movement,town_resource}.yaml`

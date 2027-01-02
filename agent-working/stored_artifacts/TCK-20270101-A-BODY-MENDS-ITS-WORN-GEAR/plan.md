@@ -163,3 +163,8 @@ The kit's goal way stays in: the design wants it.
 Steps 1 to 5 are built. Left:
 - Review ruling 8 needed no change: `blacksmith_toolkit` already holds two repair kits.
 - Step 6: ch03, ch04, `known_limitations.md`, the conservation contract, parity (two ledger notes name `execute_repair`) and the price divergence.
+
+## Step 6 as built
+- The count is its own module beside the batch's quests count, read from events and the cause record; no `review_record_rows` or `extraction/strategy` change was needed.
+- New record: the `gear_mended` event, and `item_id` on a durability event only when a filled slot reaches 0. The older action row law needed no change.
+- The SimQ sample is not part of this step's run.

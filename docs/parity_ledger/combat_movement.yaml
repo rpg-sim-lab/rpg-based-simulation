@@ -4578,7 +4578,7 @@
     11, frontier_living_world, 839 consecutive withheld ticks); the exposure counts
     are four corpus worlds at 2000 ticks, not a rate elsewhere. The fall-through was
     never reached in the corpus (one run each). Whether other handlers (execute_interact,
-    execute_repair, ...) return the same bare no-op on their own paths was not enumerated.
+    ...) return the same bare no-op on their own paths was not enumerated.
     The same withheld dispatch is seen twice per tick by the documented two-pass design
     (COMB-307), unchanged. NavigationUpdate.failure_reason is the shape the readiness
     check and execute_attack's rejections already use; it sets navigation.last_failure_reason,

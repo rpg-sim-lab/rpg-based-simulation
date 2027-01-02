@@ -59,7 +59,7 @@ class _Count:
                 self.add(tick, eid, "refused")
         elif payload["durability"] > 0:
             self.end_zero((eid, payload["slot"]), tick)
-        elif payload["item_id"] is not None:
+        elif payload.get("item_id") is not None:  # the event names the item only when a filled slot reaches 0
             self.zero.setdefault((eid, payload["slot"]), tick)
 
 
