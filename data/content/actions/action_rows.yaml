@@ -7,7 +7,8 @@
 #   paid             at_start | at_end: when bar, stamina and a skill's rest are taken; left out = at_end
 #   quicker_with     the body attribute that shortens it; left out = none
 #   per_point, most  share a point above 5 saves, and the limit; left out = the common values (action_settings.yaml)
-#   stamina_per_tick price of one tick
+#   stamina_per_tick price of one tick; none comes back while a priced row runs. The load stops when the smallest full pool cannot pay it over the row's
+#                    length, and when it lies above 0 and below the change the update compactor drops
 #   bar              waits | fills while it lasts
 #   hit_share, hit_points  a hit this hard in one tick stops it (share of health, points); left out = never
 #   serves_need      hunger | fatigue: the need it stills; left out = none
@@ -16,10 +17,10 @@
 #   head_start       left out = the common value
 # Gathering from a resource node (world/resources.yaml names each kind's row), picking up, looting and paid work (paid_shift) run on these rows.
 # A stopped shift pays the part done: ticks done / ticks x part_worth of the wage, cut down to whole coins.
-- {id: harvest_heavy, sort: take, ticks: from_target, quicker_with: strength, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
+- {id: harvest_heavy, sort: take, ticks: from_target, quicker_with: strength, stamina_per_tick: 0.2, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
 - {id: harvest_light, sort: take, ticks: from_target, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
 - {id: pick_up, sort: take, ticks: 10, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
 - {id: loot, sort: take, ticks: 10, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
-- {id: paid_shift, sort: work, ticks: 200, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: part, part_worth: 1.0}
+- {id: paid_shift, sort: work, ticks: 200, stamina_per_tick: 0.2, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: part, part_worth: 1.0}
 # The swing of a blow, shot or direct spell (ch02): the record keeps the time, combat lands the hit at its end.
 - {id: blow, sort: strike, ticks: from_bar, share: 0.5, stamina_per_tick: 0.0, bar: fills, when_stopped: lost, stopped_by: [], paid: at_start}

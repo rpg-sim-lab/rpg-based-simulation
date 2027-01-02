@@ -2,6 +2,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Dict, Any, TYPE_CHECKING, Tuple
+from src.core.update_models.combat import SMALLEST_KEPT_STAMINA_DELTA
 from src.engine.policy import GovernorPolicy
 
 if TYPE_CHECKING:
@@ -123,7 +124,7 @@ class StateUpdateCompactor:
                         changes["property_updates"] = pruned_props
                         metrics.property_prunings += (len(props_dict) - len(pruned_props))
 
-                if e_upd.stamina_update and abs(e_upd.stamina_update.current_delta) < 0.1 and e_upd.stamina_update.current_set is None and e_upd.stamina_update.max_stamina_set is None:
+                if e_upd.stamina_update and abs(e_upd.stamina_update.current_delta) < SMALLEST_KEPT_STAMINA_DELTA and e_upd.stamina_update.current_set is None and e_upd.stamina_update.max_stamina_set is None:
                     changes["stamina_update"] = None
                     metrics.subcomponent_prunings += 1
 

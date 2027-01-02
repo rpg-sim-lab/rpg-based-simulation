@@ -48,6 +48,7 @@ WALKS_EVERY_CARD = {
     ("src/engine/combat.py", "CombatResolutionSystem._get_tactical_multipliers"),
     ("src/systems/lifecycle_systems/lifecycle.py", "LifecycleSystem._select_default_heir"),
     ("src/replay/fingerprint.py", "StateFingerprinter.get_fingerprint"),
+    ("src/core/creature_cards.py", "people_to_ask"),  # whom a body could ask: its own cards, never the registry of the world (TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES)
 }
 
 

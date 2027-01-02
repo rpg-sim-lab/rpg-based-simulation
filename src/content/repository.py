@@ -51,8 +51,6 @@ _tick_context_active: threading.local = threading.local()
 from src.content.action_schema import (
     ACTION_ROWS_FILE,
     ACTION_SETTINGS_FILE,
-    FROM_TARGET,
-    ROWS_THE_CODE_NAMES,
     ActionContentError,
     ActionRowDefinition,
     ActionSettingsDefinition,
@@ -62,6 +60,7 @@ from src.content.interruption_schema import (
     InterruptionSettingsDefinition,
     InterruptionSettingsError,
 )
+from src.content.action_checks import check_action_rows
 from src.content.profile_lookups import ProfileLookups
 from src.content.guild_schema import GuildSettingsDefinition, QuestTemplateDefinition
 from src.content.schema import (
@@ -330,34 +329,6 @@ def check_reproduction_profiles(repo: "CatalogRepository") -> None:
             raise ReproductionProfileError(f"species {species_id!r} declares reproduction profile {declared_profile!r} but its need profile {species.need_profile!r} has hunger 'none': a kind that does not eat has no births")
         _check_newborn_archetype(repo, species_id, species)
     _check_newborn_roles(repo)
-
-
-def _check_action_rows(repo: "CatalogRepository") -> None:
-    """The action rows that data and code name can be used. Skipped for a catalog with no action rows."""
-    if not repo.action_rows:
-        return
-    _check_harvest_actions(repo)
-    _check_rows_the_code_names(repo)
-
-
-def _check_harvest_actions(repo: "CatalogRepository") -> None:
-    """A resource row, and the shared default, name a gathering row that exists; an unknown name stops the load."""
-    named = [(f"resource {res_id!r}", res.harvest_action) for res_id, res in repo.resources.items() if res.harvest_action is not None]
-    named += [(f"record {key!r}", record.default_harvest_action) for key, record in repo.action_settings.items()]
-    for where, action_id in named:
-        row = repo.action_rows.get(action_id)
-        if row is None or row.sort != "take":
-            raise ActionContentError(f"{ACTION_ROWS_FILE}: {where} names {action_id!r}, which is no row of sort 'take'")
-
-
-def _check_rows_the_code_names(repo: "CatalogRepository") -> None:
-    """Every row the code names exists, has the sort the code expects and states its own length."""
-    for action_id, sort in ROWS_THE_CODE_NAMES.items():
-        row = repo.action_rows.get(action_id)
-        if row is None or row.sort != sort:
-            raise ActionContentError(f"{ACTION_ROWS_FILE}: row {action_id!r} is named by the code and must be a row of sort {sort!r}")
-        if row.ticks == FROM_TARGET:
-            raise ActionContentError(f"{ACTION_ROWS_FILE}: row {action_id!r}: ticks must be a number, the code has no length to give it")
 
 
 def _check_newborn_roles(repo: "CatalogRepository") -> None:
@@ -752,7 +723,7 @@ class CatalogRepository(ProfileLookups):
         # Detect ignored files
         ignored_files = self._find_ignored_files()
 
-        _check_action_rows(self)  # before the content fingerprint
+        check_action_rows(self)  # before the content fingerprint
         self._compute_fingerprint()
 
         empty_required_families = []

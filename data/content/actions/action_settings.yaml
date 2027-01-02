@@ -5,6 +5,8 @@
 #   per_point   share of the length each point of `quicker_with` above `counted_from` saves
 #   most        the largest share of the length saved
 #   head_start  how much better something else must be to stop a running action (the same value the decision rules give a held action)
+#   stamina_return_per_tick          stamina that comes back to a body a tick
+#   stamina_return_at_rest_per_tick  the same while it holds its tile or rests awake
 - id: action_settings
   display_name: Action settings
   per_point: 0.01
@@ -12,3 +14,5 @@
   head_start: 15.0
   counted_from: 5
   default_harvest_action: harvest_light
+  stamina_return_per_tick: 2.0
+  stamina_return_at_rest_per_tick: 8.0

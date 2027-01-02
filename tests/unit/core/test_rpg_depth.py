@@ -23,6 +23,8 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.actions import action_row
+from src.content.blow_settings import blow_settings
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.movement_modes import Gait, MovementMode
@@ -107,12 +109,9 @@ class TestStaminaDrainOnAttack:
     # Logic ID: COMB-109
 
     def test_stamina_drain_on_attack(self):
-        """test_stamina_drain_on_attack: attack drains stamina by ATTACK_COST."""
+        """test_stamina_drain_on_attack: a plain blow's price is the one of data/content/combat/blow_settings.yaml."""
         # VERIFIED v2: stamina_drain_attack
-        stamina = StaminaComponent(current=100.0)
-        cost = StaminaService.drain_attack(stamina)
-        assert cost == stamina.ATTACK_COST
-        assert cost == 8.0
+        assert blow_settings().blow_stamina_cost == 5.0
 
     # Logic ID: COMB-110
 
@@ -126,12 +125,10 @@ class TestStaminaDrainOnAttack:
     # Logic ID: COMB-111
 
     def test_stamina_decreases_on_harvest(self):
-        """test_stamina_decreases_on_harvest: harvesting drains stamina by HARVEST_COST."""
+        """test_stamina_decreases_on_harvest: heavy harvest costs the price a tick of its action row, light harvest none."""
         # VERIFIED v2: stamina_drain_harvest
-        stamina = StaminaComponent(current=100.0)
-        cost = StaminaService.drain_harvest(stamina)
-        assert cost == stamina.HARVEST_COST
-        assert cost == 5.0
+        assert action_row("harvest_heavy").stamina_per_tick == 0.2
+        assert action_row("harvest_light").stamina_per_tick == 0.0
 
     # Logic ID: COMB-112
 

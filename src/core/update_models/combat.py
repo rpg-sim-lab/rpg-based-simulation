@@ -175,6 +175,10 @@ class WoundUpdate:
         return replace(self, **changes)
 
 
+#: Under compute pressure the update compactor drops a stamina change smaller than this. A price a tick below it could be lost, so the content load refuses one.
+SMALLEST_KEPT_STAMINA_DELTA = 0.1
+
+
 @dataclass(frozen=True, slots=True)
 class StaminaUpdate:
     """Updates to stamina resource."""
