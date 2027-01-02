@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from src.content.blow_settings import full_readiness
+from src.core.act_table import ACTION_REQUESTS, ASKS_ONLY
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import REST_AWAKE
 from src.core.service_refusals import ServiceRefusal
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
     from src.core.state import EntityState
 
 #: The acts that need no full readiness bar. The router and the action phase both read this one list.
-ACTS_NEEDING_NO_BAR = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "INTERACT", "REPAIR")
+ACTS_NEEDING_NO_BAR = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "EQUIP", "BUY", "LESSON", *ACTION_REQUESTS)
 
 
 def _survival_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:
@@ -73,7 +74,7 @@ def _lesson(entity: EntityState, payload: Dict[str, Any], context: Any) -> Dict[
 
 def _ungated_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:
     """An action that needs no combat readiness: work, gathering, a purchase, a lesson, else a survival action."""
-    if action in ("WORK", "REPAIR"):  # it only asks: the action step (`pipeline_phases.body_actions`) starts the action, holds it and gives what it gives
+    if action in ASKS_ONLY:  # it only asks: the action step (`pipeline_phases.body_actions`) starts the action, holds it and gives what it gives
         return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}
     if action == "INTERACT":
         return CoreActions.execute_interact(entity, payload, context)

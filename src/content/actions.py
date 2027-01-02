@@ -18,6 +18,7 @@ from src.content.action_schema import (
     MendSettingsDefinition,
 )
 from src.content.common_knowledge_seed import warmed_catalog
+from src.core.action_record import ActionRecord, ActionRequest
 from src.core.busy import action_length, share_of
 from src.core.registries import ResourceRegistry
 
@@ -41,6 +42,11 @@ def action_row(action_id: str, catalog: Optional[Any] = None) -> ActionRowDefini
     if row is None:
         raise ActionContentError(f"{ACTION_ROWS_FILE}: no action {action_id!r}")
     return row
+
+
+def request_of(record: ActionRecord) -> ActionRequest:
+    """The request the running action answers: its row's sort, at its target, ``what`` of it."""
+    return ActionRequest(action_row(record.action).sort, record.target, record.what)
 
 
 def action_settings(catalog: Optional[Any] = None) -> ActionSettingsDefinition:

@@ -19,6 +19,7 @@ from src.content_semantics.faction import (
     get_faction_semantics_service,
 )
 from src.content_semantics.relation import RelationContext
+from src.core.act_table import ACT_TABLE
 from src.core.action_record import TargetSort
 from src.core.arrival import has_arrived
 from src.core.busy import STOP_ACTION_KEY, foe_of
@@ -58,7 +59,7 @@ if TYPE_CHECKING:
     from src.core.updates import StateUpdate
 
 # Held actions a new report may pull a body off: a shift and a harvest run no brain of their own. A swing, a meal or a sleep is left to end by its own rules.
-_RELEASABLE_ACTIONS = frozenset({"WORK", "INTERACT", "REPAIR"})
+_RELEASABLE_ACTIONS = frozenset(act for act, row in ACT_TABLE.items() if row.releasable)
 
 
 @dataclass(frozen=True, slots=True)

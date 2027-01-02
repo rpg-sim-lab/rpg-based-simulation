@@ -19,7 +19,7 @@ from typing import (
     Tuple,
 )
 
-from src.content.actions import action_row, action_settings
+from src.content.actions import action_row, action_settings, request_of
 from src.content.decision_settings import decision_settings
 from src.content.power_settings import power_settings
 from src.core.creature_cards import card_of
@@ -115,7 +115,8 @@ def decide(entity: "EntityState", state: "AuthoritativeState", reading: DangerRe
     """Add flight (or keeping away) and the strikes to ``others`` and compare them once. ``others`` are ready proposals, already left out where one is not
     offered. ``tie_break`` orders two bodies of equal strike weight (the lower key is taken)."""
     answers = _answers(entity, state, reading, chosen_target(entity), tie_break)
-    choice = choose((*answers.proposals, *others), _held_now(entity, reading), decision_settings(), _going_on_head_start(entity))
+    running = None if entity.action is None else request_of(entity.action)
+    choice = choose((*answers.proposals, *others), _held_now(entity, reading), decision_settings(), _going_on_head_start(entity), running)
     return Decision(choice, answers.reading, answers.bids)
 
 
@@ -177,10 +178,13 @@ def eat_here_proposal(entity: "EntityState", subject: IntentSubject) -> Proposal
 
 def carry_on_proposal(entity: "EntityState", reading: DangerReading) -> Optional[Proposal]:
     """The current project's own bid, or None when it is not offered: no active project, a finished objective, a chosen fight whose target is perceived,
-    or a retreat project while there is danger (its next step is the flight proposal)."""
+    or a retreat project while there is danger (its next step is the flight proposal). A body with a running action and no active project offers going
+    on at the floor, so that the running action gets its head start."""
     project = _active_project(entity)
     if project is None:
-        return None
+        if entity.action is None or not may_carry_on(entity, reading):
+            return None
+        return Proposal(None, None, decision_settings().floor)
     objective = next((o for o in project.objectives if o.id == entity.strategic.current_objective_id), None)
     if objective is not None and not gives_direction(objective):
         return None

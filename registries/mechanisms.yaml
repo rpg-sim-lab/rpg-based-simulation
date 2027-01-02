@@ -3214,6 +3214,7 @@ mechanisms:
       - src/engine/action_apply.py
       - src/core/action_record.py
       - src/core/busy.py
+      - src/core/act_table.py
       - src/content/actions.py
       - src/content/action_schema.py
       - src/content/action_checks.py

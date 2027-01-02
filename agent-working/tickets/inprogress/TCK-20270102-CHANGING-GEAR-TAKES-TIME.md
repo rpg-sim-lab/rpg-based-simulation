@@ -84,7 +84,11 @@ Rows and two sorts on the record that exists.
 Revert the PR.
 
 ## Implementation Notes
-Not started.
+Step A1 (the act table and the head start) is built; A2 and A3 are not started.
+- `src/core/act_table.py` holds INTERACT, WORK, REPAIR; `ACTION_REQUESTS`, `ASKS_ONLY`, what a take takes from, `ACTS_NEEDING_NO_BAR`, the survival list and its exemptions, the scheduler gate, the held-act test, the releasable list and `requested_action` are made from it.
+- `ActionRequest` is in `core/action_record.py`; `content/actions.request_of` builds it from a record, for the action step and the decision.
+- `Proposal.request`: one proposal gets the head start, the one asking for the running act, else carry-on. A body with a running action (a swing too) and no project offers carry-on at the floor. No production proposal sets `request` yet.
+- Also changed for other acts of bodies without a project, and for the scheduler (WORK and REPAIR pass with a short bar). State this in the PR body.
 
 ## Test Summary
 Not started.
