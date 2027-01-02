@@ -104,6 +104,8 @@ The one left, `unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py::te
 
 Steps 4 and 5, q1621 on ae2f21dbb7 (all scenes, unit engine, strategic, ai, content, world, tools, static; mypy on the changed `src` files): mypy 0; "1 failed, 10905 passed, 3 skipped, 2 xfailed, 1 xpassed, 3 warnings". The one failure is `unit/tools/test_core_rpg_report.py::test_smoke_on_the_live_repo_has_every_layer_and_a_denominator`, stopped by the test time limit while reading repository files. The wage test above passes since the planner restated it.
 
+Step 6, q1629 on ed6ea1a0f4 (unit tools, observability, content, engine, SimQ, static, the mend and buy scenes; mypy on the changed `src` files): mypy 0; "9530 passed, 71 skipped, 8 warnings". The run before it (q1625) found the pinned event corpus and the missing transfer source; both are fixed. The architecture tests and the other scenes were not run again after step 6.
+
 ## Files Changed
 - Step 3: `src/content/actions.py`, `src/core/busy.py`, `core/conservation.py`, `src/engine/mending.py`, `repair.py` (deleted), `tactical.py`, `tactical_threat.py`, `danger_reports.py`, `domain/action_router.py`, `domain/core_actions.py`, `pipeline_phases/actions.py`, `body_actions.py`, `tests/unit/engine/test_mend_action.py` (new), the older tests above, the pin test
 - `src/core/action_record.py`, `src/core/equipment.py`
