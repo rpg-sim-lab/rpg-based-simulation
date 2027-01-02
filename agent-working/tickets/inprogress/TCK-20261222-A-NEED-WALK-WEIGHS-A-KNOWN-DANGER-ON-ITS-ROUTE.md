@@ -120,6 +120,25 @@ Revert the PR; the xfails return.
 - `test_retreat_ends_with_its_threat.py` (idle hostile): RECOVER is no longer adopted beside the foe ("the place counts when within 5 tiles and not farther than the body stands now"); carrying a held RECOVER on is asserted as before.
 - `test_mechanism_registry_completeness_check.py`: unbound files 300 to 302 (two new source files).
 
+### Run 7 (2027-01-03, headless): three corrections to the price
+
+**Built:** 81894d28d one prey test (`is_prey_to`, hunt and price; the verdict row renamed, the list did not grow); db9749bca a walk to a fight is not priced by the enemies within 5 tiles of its target; bc4686784 a report naming a source on the holder's own side (`on_own_side`) is not priced.
+
+**Decided:**
+- `is_prey_to` judges a fed hunter as it would be at the hunting line: the appraisal calls nothing prey below it, and `appraisal.py` was not to be touched.
+- `is_prey_to` judges an unperceived body by `strong_enough_to_start`: `relation` answers NONE for it, so run 6 priced remembered prey. No faction veto applies to that branch.
+- A goal says it walks to a fight (`GoalScore.to_a_fight`, not stored): the fight goal, and an agreed task whose task is to defeat a body or answer a report. A hunt is still priced by what stands near its prey. This also replaces the rule for a report that names nobody.
+- The recruit task walks to the told place of the asker's fight (a raider's body or a report). With two raiders, fight and recruit bids equal those without the price.
+- `report_target_id` got a companion `is_report_target`: a helper may be told of a report it does not hold.
+
+**Tried and failed:** the unit test for prey with catalog-repository bodies (`can_eat` was false); rewritten with the scenario helpers.
+
+**Left to do:** step 2 and step 6; ch04, AGENCY-07 evidence, divergence, parity, binding of the two unbound files (planner's).
+
+**Moved pins:** none seen in the sets run. No measurement was run.
+
+**Changed old tests:** `test_danger_cost.py`, the unnamed-report case now asserts the fight rule (run 7 ruling 2).
+
 ## Test Summary
 
 ## Files Changed
