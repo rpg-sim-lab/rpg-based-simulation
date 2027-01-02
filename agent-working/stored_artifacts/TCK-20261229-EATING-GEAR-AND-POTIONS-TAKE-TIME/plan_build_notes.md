@@ -21,3 +21,6 @@ tags: []
 5. **Old hunger lines 50, 60 and 80** (`routine.py`, `intake.py`, `work_queue.py`) only set urgency or queue order and start no
    meal. Nothing was moved.
 6. **`under_blows`** does not read a skill's longer range or a wall between.
+7. **The walk off a door is a held move** (`STEP_OFF_DOOR`, `core/busy.py`), not a bare walk target: the strategic pass re-pointed a
+   bare one at the project's node before the brain's next turn. For B3: a plan that re-points a walk on the tick a meal starts would
+   stop the meal (`moved`), so check the strategic walk writers against a running `consume` row.
