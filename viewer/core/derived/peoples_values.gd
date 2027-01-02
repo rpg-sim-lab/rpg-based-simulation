@@ -5,7 +5,9 @@ extends RefCounted
 ## A day ends at the asked tick. What is asked twice of the same tick and revision is the same again.
 
 ## Asked of a people, and of the world.
-const OF_PEOPLE: Array[String] = ["born", "joined", "died", "lately", "death_causes", "members", "alive_line"]
+const OF_PEOPLE: Array[String] = [
+	"born", "joined", "died", "lately", "death_causes", "members", "alive_line", "long_gone",
+]
 const OF_WORLD: Array[String] = ["peoples", "death_causes", "killers", "alive_line"]
 
 
@@ -96,6 +98,8 @@ func _value(name: String, people: String, tick: int, ticks_per_day: int) -> Fact
 	if not _kept.has(asked):
 		if name == "alive_line":
 			_kept[asked] = _line(people, tick)
+		elif name == "long_gone":
+			_kept[asked] = FactValue.known(_long_gone(people, tick, ticks_per_day))
 		elif people.is_empty():
 			_kept[asked] = _of_the_world(name, tick, ticks_per_day)
 		else:
@@ -117,25 +121,33 @@ func _of_the_world(name: String, tick: int, ticks_per_day: int) -> FactValue:
 	return FactValue.not_recorded()
 
 
-## Every people that had a member: the most deaths of the last day first, then the larger, then by id; those
-## without a member for longer than a day last.
+## Every people that had a member, in the order of the change that is shown beside it (`Tally.alive_change`), the
+## largest loss first, then the larger, then by id; those without a member for longer than a day last. A change that
+## is not recorded counts as none.
 func _peoples(tick: int, ticks_per_day: int) -> FactValue:
 	if not _record.tally.names_peoples(tick):
 		return FactValue.not_recorded()
-	_make_days(tick, ticks_per_day)
 	var ranked: Array[Array] = []
 	for people: String in _record.tally.peoples_until(tick):
-		var series: Tally.Series = _record.tally.course(people)
-		var last: int = series.ticks.bsearch(tick, false) - 1
-		var alive: int = series.values[last]
-		var long_gone: bool = alive == 0 and tick - series.ticks[last] > ticks_per_day
-		var died: int = (_days[people] as Day).lately.size() if _days.has(people) else 0
-		ranked.append([long_gone, -died, -alive, people])
+		var alive: int = _record.tally.course(people).at(tick)
+		var change: FactValue = _record.tally.alive_change(_record, tick, ticks_per_day, people)
+		var moved: int = change.data if change.is_known() else 0
+		ranked.append([_long_gone(people, tick, ticks_per_day), moved, -alive, people])
 	ranked.sort()
 	var out: Array[Thing] = []
 	for entry: Array in ranked:
 		out.append(Thing.new(Thing.PEOPLE, entry[3]))
-	return FactValue.known(out)
+	var told: FactValue = FactValue.known(out)
+	if tick - ticks_per_day < _record.first_tick():
+		told.since = _record.first_tick()
+	return told
+
+
+## Without a living member for longer than a day.
+func _long_gone(people: String, tick: int, ticks_per_day: int) -> bool:
+	var series: Tally.Series = _record.tally.course(people)
+	var last: int = series.ticks.bsearch(tick, false) - 1
+	return last >= 0 and series.values[last] == 0 and tick - series.ticks[last] > ticks_per_day
 
 
 func _of_the_day(people: String, name: String, tick: int, ticks_per_day: int) -> FactValue:

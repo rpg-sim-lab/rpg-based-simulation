@@ -2,7 +2,8 @@ class_name Tally
 extends RefCounted
 ## What events and numbers over time need, noted while each row is taken, so that the record is never read whole
 ## again: who is alive, the number alive in all and per people by tick, the people of each body by tick, level
-## changes, and the peoples whose last living member died.Only changes are kept. Who is there and who counts are the rules of `PictureBuilder`.
+## changes, and the peoples whose last living member died. Only changes are kept. Who is there and who counts are the
+## rules of `PictureBuilder`.
 ## Across a gap nothing is a change.
 
 ## The record's names of what is read here.
@@ -149,6 +150,18 @@ func alive(record: RunRecord, tick: int, people: String = "") -> FactValue:
 		return FactValue.not_recorded()
 	var series: Series = _peoples.get(people)
 	return FactValue.known(0 if series == null else series.at(tick))
+
+
+## The number alive at `tick` less the one a day of `day` ticks before. A record shorter than a day counts from its
+## first tick, and `since` says so.
+func alive_change(record: RunRecord, tick: int, day: int, people: String = "") -> FactValue:
+	if tick < record.first_tick():
+		return FactValue.not_recorded()
+	var after: int = maxi(tick - day, record.first_tick())
+	var out: FactValue = Changes.difference(alive(record, tick, people), alive(record, after, people))
+	if out.is_known() and tick - day < record.first_tick():
+		out.since = after
+	return out
 
 
 ## The people of a body at a tick, also of one that is dead or gone by then; empty for none.

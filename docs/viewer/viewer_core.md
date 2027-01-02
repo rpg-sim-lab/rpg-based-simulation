@@ -48,13 +48,14 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 | building | `inside` | the living bodies whose `lodged_in` is the building at that tick, as `Thing`s, by kind and then id |
 | building | any field of the header | as recorded |
 | people | `name` | text |
-| people, world | `alive`, `alive_change` (over one day) | whole number |
+| people, world | `alive`, `alive_change` (over one day; in a record shorter than a day from its first tick, with `since`) | whole number |
+| people | `long_gone` (no living member for longer than a day) | true or false |
 | people, world | `alive_line` | `NumberLine`: `from`, `to`, the `ticks` the number changes on with its `values`, and the `gaps`, all up to the tick |
 | people | `born`, `joined`, `died` (within the day) | whole number |
 | people | `lately` (the deaths of the day) | death events as `Thing`s, the newest first |
 | people | `death_causes` (of the deaths of the day) | `{cause, count}`, the most first; `cause` is the record's name, or null |
 | people | `members` | the living members as `Thing`s: highest level first, then most full health, then id |
-| world | `peoples` | every people that had a living member up to the tick, as `Thing`s: most deaths within the day first, then the larger, then by id; those without a member for longer than a day last |
+| world | `peoples` | every people that had a living member up to the tick, as `Thing`s, in the order of their `alive_change` (the largest loss first; not recorded counts as none), then the larger, then by id; `long_gone` ones last. With `since` in a record shorter than a day |
 | world | `death_causes` | as of a people, of all deaths up to the tick |
 | world | `killers` | `{killer, victim, count}` of all deaths up to the tick that name a killer, the most first; a side is the people as a `Thing`, or, for a body without one, its kind as text (null when unknown) |
 | world | `deaths`, `fights` | lists up to the tick |

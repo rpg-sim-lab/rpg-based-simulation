@@ -67,6 +67,8 @@ func _five() -> Source:
 
 func test_the_peoples_by_loss_then_size_then_id_and_the_long_gone_last() -> void:
 	var source: Source = _five()
+	assert_bool(_of(source, "e", "long_gone", 12).data).is_false()
+	assert_bool(_of(source, "e", "long_gone", 13).data).is_true()
 	assert_array(_ids(_world(source, "peoples", 1))).is_equal(["b", "a", "c", "d", "e"])
 	assert_array(_ids(_world(source, "peoples", 2))).is_equal(["e", "b", "a", "c", "d"])
 	# Tick 12 is a day after it died out and not yet longer.
@@ -76,6 +78,19 @@ func test_the_peoples_by_loss_then_size_then_id_and_the_long_gone_last() -> void
 	# A tick before a death, asked after a later one.
 	assert_array(_ids(_world(source, "peoples", 19))).is_equal(["b", "a", "c", "d", "e"])
 	assert_object(_world(source, "peoples", 19).data).is_same(_world(source, "peoples", 19).data)
+
+
+## a loses two and gains two in the day, b loses one: the change orders them, not the deaths.
+func test_the_peoples_stand_in_the_order_of_the_change_shown_beside_them() -> void:
+	var source: Source = _source({"1": _body("a"), "2": _body("a"), "3": _body("b"), "4": _body("b")}, 12,
+		[_death(2, 1), _death(2, 2), _arrival(3, 5, "BIRTH"), _arrival(3, 6, "BIRTH"), _death(4, 3)],
+		{2: {"1": DEAD, "2": DEAD}, 3: {"5": _body("a"), "6": _body("a")}, 4: {"3": DEAD}})
+	var peoples: FactValue = _world(source, "peoples", 9)
+	assert_array(_ids(peoples)).is_equal(["b", "a"])
+	assert_int(peoples.since).is_equal(0)
+	assert_int(_of(source, "b", "alive_change", 9).data).is_equal(-1)
+	assert_int(_of(source, "b", "alive_change", 9).since).is_equal(0)
+	assert_object(_world(source, "peoples", 11).since).is_null()
 
 
 func test_born_joined_and_died_within_a_day_and_since_when_it_counts() -> void:

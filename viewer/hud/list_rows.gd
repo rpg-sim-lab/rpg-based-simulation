@@ -35,6 +35,16 @@ class Fact:
 	var picture: String = ""
 	## "missing" (not recorded), "null" (known to be empty) or "never".
 	var leave_out: String = "never"
+	## Word and sentence of a value that counts from a tick and not over a whole day; {tick} is that tick.
+	var word_since: String = ""
+	var sentence_since: String = ""
+	## A key of the words list: the words of one comparison bar; a {name} in them is a value of the bar's entry.
+	var label: String = ""
+	## Values asked of each thing of a list of rows; a part with no name is not drawn.
+	var row_number: String = ""
+	var row_change: String = ""
+	var row_line: String = ""
+	var row_faint: String = ""
 
 
 ## How one kind of event is told.

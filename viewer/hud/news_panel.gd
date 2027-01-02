@@ -23,7 +23,7 @@ var _tops: PackedInt32Array = PackedInt32Array([0])
 var _at: Dictionary = {}
 ## event id -> the units it takes, asked once
 var _units: Dictionary = {}
-var _rows: Array[Button] = []
+var _seen: SeenRows = null
 ## [shown tick, scroll, size of the place] the rows were last filled for; empty to fill them again.
 var _drawn: Array = []
 
@@ -33,6 +33,7 @@ func setup(source: PanelSource, lists: HudLists) -> void:
 	_lists = lists
 	($Body/Title as Label).text = lists.words.text("news")
 	($Body/Empty as Label).text = lists.words.text("nothing_yet")
+	_seen = SeenRows.new(_area(), _scroll(), _new_row, _show_at)
 	(_area()).resized.connect(_fit)
 	_scroll().value_changed.connect(_on_scrolled)
 	gui_input.connect(_on_input)
@@ -54,12 +55,14 @@ func sync() -> void:
 
 ## The rows that show something now, from the top.
 func shown_rows() -> Array[Button]:
-	return _rows.filter(func(row: Button) -> bool: return row.visible)
+	var out: Array[Button] = []
+	out.assign(_seen.shown())
+	return out
 
 
 ## How many rows were made.
 func made_rows() -> int:
-	return _rows.size()
+	return _seen.made()
 
 
 func scroll_to(units: int) -> void:
@@ -109,7 +112,7 @@ func _take(events: Array[WorldEvent]) -> void:
 		if _at.has(pair[0]):
 			to = _tops[_at[pair[0]]] - pair[1]
 			break
-	_set_range()
+	_seen.lay(_tops, _unit_height())
 	scroll.set_value_no_signal(0 if was_at_top else to)
 	($Body/Empty as Label).visible = events.is_empty()
 	($Body/List as Control).visible = not events.is_empty()
@@ -131,16 +134,8 @@ func _variation(event: WorldEvent) -> StringName:
 	return StringName("news_" + _source.weight(event))
 
 
-func _set_range() -> void:
-	var scroll: VScrollBar = _scroll()
-	var seen: int = maxi(1, int(_area().size.y / _unit_height()))
-	scroll.max_value = _tops[-1]
-	scroll.page = seen
-	scroll.visible = _tops[-1] > seen
-
-
 func _fit() -> void:
-	_set_range()
+	_seen.fit()
 	_fill()
 
 
@@ -149,35 +144,21 @@ func _on_scrolled(_to: float) -> void:
 
 
 func _fill() -> void:
-	var area: Control = _area()
-	var from: int = int(_scroll().value)
-	var wanted: Array = [_source.shown_tick(), from, area.size]
+	var wanted: Array = [_source.shown_tick(), int(_scroll().value), _area().size]
 	if wanted == _drawn:
 		return
 	_drawn = wanted
-	var unit: int = _unit_height()
-	var at: int = maxi(0, _tops.bsearch(from, false) - 1)
-	var slot: int = 0
-	while at < _events.size() and (_tops[at] - from) * unit < area.size.y:
-		var row: Button = _row(slot)
-		_show_event(row, _event(at))
-		row.position.y = (_tops[at] - from) * unit
-		row.size.x = area.size.x
-		row.size.y = (_tops[at + 1] - _tops[at]) * unit
-		row.visible = true
-		slot += 1
-		at += 1
-	for index: int in range(slot, _rows.size()):
-		_rows[index].visible = false
+	_seen.fill()
 
 
-func _row(slot: int) -> Button:
-	if slot >= _rows.size():
-		var made: Button = (load(ROW) as PackedScene).instantiate()
-		made.pressed.connect(_on_row_pressed.bind(made))
-		_area().add_child(made)
-		_rows.append(made)
-	return _rows[slot]
+func _new_row() -> Button:
+	var made: Button = (load(ROW) as PackedScene).instantiate()
+	made.pressed.connect(_on_row_pressed.bind(made))
+	return made
+
+
+func _show_at(row: Control, at: int) -> void:
+	_show_event(row as Button, _event(at))
 
 
 func _show_event(row: Button, event: WorldEvent) -> void:
@@ -217,10 +198,6 @@ func _on_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button == null or not button.pressed:
 		return
-	var step: float = maxi(1, get_theme_constant(&"wheel_units", theme_type_variation))
-	if button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		_scroll().value += step
-		accept_event()
-	elif button.button_index == MOUSE_BUTTON_WHEEL_UP:
-		_scroll().value -= step
+	if button.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
+		_seen.wheel(event, maxi(1, get_theme_constant(&"wheel_units", theme_type_variation)))
 		accept_event()

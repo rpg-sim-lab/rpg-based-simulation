@@ -92,7 +92,7 @@ func test_the_number_alive_is_shown_and_a_press_on_it_opens_the_world() -> void:
 	hud.refresh()
 	assert_str(hud.shared.shown().kind).is_equal(Thing.WORLD)
 	assert_str((hud.thing_panel.get_node("Body/Title") as Label).text).is_equal("World")
-	assert_array(_texts(hud)).contains(["Alive", "2", "Change in a day", "not recorded", "Who is alive", "Creature 1"])
+	assert_array(_texts(hud)).contains(["Alive", "2", "Change since tick 0", "0", "Who is alive", "Creature 1"])
 
 
 func test_the_same_tick_of_a_closed_and_of_a_growing_file_gives_the_same_texts() -> void:

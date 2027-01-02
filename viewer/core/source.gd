@@ -128,9 +128,8 @@ func _of_body(id: int, name: String, tick: int) -> FactValue:
 func _numbers(name: String, tick: int, people: String) -> FactValue:
 	if name == "alive":
 		return record.tally.alive(record, tick, people)
-	if name == "alive_change" and tick - ticks_per_day >= record.first_tick():
-		var now: FactValue = record.tally.alive(record, tick, people)
-		return Changes.difference(now, record.tally.alive(record, tick - ticks_per_day, people))
+	if name == "alive_change":
+		return record.tally.alive_change(record, tick, ticks_per_day, people)
 	return FactValue.not_recorded()
 
 

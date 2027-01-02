@@ -55,6 +55,25 @@ static func sentence(event: Thing, source: PanelSource, lists: HudLists) -> Arra
 	return _filled(text, event, source, lists)
 
 
+## Words with a {name} for each of `values`: a thing is named by `name_of` and can be opened, a text is its word,
+## a number is written whole, and a value that is null is not recorded.
+static func parts_of(text: String, values: Dictionary, name_of_thing: Callable, words: HudWords) -> Array[Part]:
+	var out: Array[Part] = []
+	var at: int = 0
+	for slot: RegExMatch in _slot.search_all(text):
+		_add(out, text.substr(at, slot.get_start() - at).strip_edges())
+		var value: Variant = values.get(slot.get_string(1))
+		if value == null:
+			_add(out, words.text(HudWords.NOT_RECORDED))
+		elif value is Thing:
+			_add(out, str(name_of_thing.call(value)), value)
+		else:
+			_add(out, words.text(value) if value is String else str(int(value)))
+		at = slot.get_end()
+	_add(out, text.substr(at).strip_edges())
+	return out
+
+
 static func day_and_tick(at: DayTick, words: HudWords) -> String:
 	return words.text("day_tick").format({"day": at.day, "tick": at.tick})
 

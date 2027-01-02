@@ -14,6 +14,8 @@
 	{"name": "alive", "text": "Alive"},
 	{"name": "alive_change", "text": "Change in a day"},
 	{"name": "living", "text": "Who is alive"},
+	{"name": "alive_change_since", "text": "Change since tick {tick}"},
+	{"name": "over_alive_change_since", "text": "{value} in the number alive since the record began"},
 	{"name": "t_creature", "text": "Creature"},
 	{"name": "t_world", "text": "World"},
 	{"name": "play", "text": "▶ Play"},

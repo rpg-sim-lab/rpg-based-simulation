@@ -129,7 +129,9 @@ func test_the_change_in_a_day_and_what_it_cannot_know() -> void:
 	assert_int(source.ticks_per_day).is_equal(Source.TICKS_PER_DAY)
 	source.ticks_per_day = 2
 	assert_int(source.value(people, "alive_change", 2).data).is_equal(-1)
-	assert_bool(source.value(people, "alive_change", 1).is_known()).is_false()
+	assert_object(source.value(people, "alive_change", 2).since).is_null()
+	# The first day is shorter than a day: counted from the first tick, and it says so.
+	assert_int(source.value(people, "alive_change", 1).since).is_equal(0)
 	var old: Source = Source.new(Rows.record([Rows.key(0, {"1": {"alive": true}})]))
 	assert_bool(old.value(people, "alive", 0).is_known()).is_false()
 

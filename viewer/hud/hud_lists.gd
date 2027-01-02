@@ -67,7 +67,8 @@ func _read_words() -> void:
 
 func _read_facts() -> void:
 	var fields: Dictionary = {}
-	for field: String in ["value", "form", "of", "word", "sentence", "picture", "leave_out"]:
+	for field: String in ["value", "form", "of", "word", "sentence", "picture", "leave_out", "word_since",
+			"sentence_since", "label", "row_number", "row_change", "row_line", "row_faint"]:
 		fields[field] = ListReader.Type.TEXT
 	for row: Dictionary in _rows("facts", fields, ["value", "form"]):
 		var fact: HudRows.Fact = HudRows.Fact.new()
@@ -81,8 +82,8 @@ func _read_facts() -> void:
 		if not fact.leave_out in LEAVE_OUT:
 			_fault(row, "leave_out", "not one of %s" % ", ".join(LEAVE_OUT))
 			fact.leave_out = "never"
-		_check_word(row, "word", fact.word)
-		_check_word(row, "sentence", fact.sentence)
+		for field: String in ["word", "sentence", "word_since", "sentence_since", "label"]:
+			_check_word(row, field, fact.get(field))
 		facts[fact.name] = fact
 
 

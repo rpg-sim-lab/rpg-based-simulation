@@ -10,9 +10,15 @@ const SCENES: Dictionary = {
 	"links": "res://hud/forms/links_form.tscn",
 	"change": "res://hud/forms/change_form.tscn",
 	"when": "res://hud/forms/when_form.tscn",
+	"line": "res://hud/forms/line_form.tscn",
+	"compare": "res://hud/forms/compare_form.tscn",
+	"rows": "res://hud/forms/rows_form.tscn",
+	"switch": "res://hud/forms/switch_form.tscn",
 }
 ## Forms that show a value against a second one (`of`).
 const NEEDING_OF: Array[String] = ["bar"]
+## Forms whose value is a switch of the map, asked of the shared state and not of the source.
+const OF_STATE: Array[String] = ["switch"]
 
 
 static func make(form: String) -> HudForm:

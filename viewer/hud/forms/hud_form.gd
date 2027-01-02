@@ -1,9 +1,12 @@
 class_name HudForm
-extends HBoxContainer
-## One way to draw a value, with its word in front. Its scene has the nodes `Word`, `Status` and `Shown`.
-## It knows nothing of what the value means. It changes its nodes in place.
+extends BoxContainer
+## One way to draw a value, with its word in front, or above it where the scene's root stands upright. Its scene
+## has the nodes `Word`, `Status` and `Shown`. It knows nothing of what the value means. It changes its nodes in
+## place.
 
 signal open_asked(thing: Thing)
+## A switch of the map was pressed.
+signal switched(on: bool)
 
 enum State { KNOWN, EMPTY, NOT_RECORDED }
 
@@ -11,8 +14,9 @@ var state: State = State.NOT_RECORDED
 
 
 func show_value(row: HudRows.Fact, values: FormValues, words: HudWords) -> void:
+	values.row = row
 	var word: Label = $Word
-	word.text = "" if row.word == "" else words.text(row.word)
+	word.text = told(row.word, row.word_since, values.value, words)
 	word.visible = row.word != ""
 	word.custom_minimum_size.x = word.get_theme_constant(&"column", word.theme_type_variation)
 	state = _state_of(values)
@@ -35,7 +39,15 @@ func show_value(row: HudRows.Fact, values: FormValues, words: HudWords) -> void:
 func explained(row: HudRows.Fact, values: FormValues, words: HudWords) -> String:
 	if row.sentence == "" or _state_of(values) != State.KNOWN:
 		return ""
-	return words.text(row.sentence).format({"value": _exact(values.value.data), "of": _exact(values.of.data)})
+	return told(row.sentence, row.sentence_since, values.value, words).format(
+		{"value": _exact(values.value.data), "of": _exact(values.of.data)})
+
+
+## The listed words of `key`, or of `since_key` for a value that counts from a tick; "" without a key.
+static func told(key: String, since_key: String, value: FactValue, words: HudWords) -> String:
+	if value.since != null and since_key != "":
+		return words.text(since_key).format({"tick": value.since})
+	return "" if key == "" else words.text(key)
 
 
 static func _exact(data: Variant) -> String:
