@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e13ecf3be4bad8c69d85c83754aa861c387ff88c",
+  "close_ts": "2027-01-02T04:23:05Z",
+  "closure_id": "TCK-20270102-THE-DAILY-REPORT-SHOWS-HOW-MUCH-LAND-CREATURES-DISCOVER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-DAILY-REPORT-SHOWS-HOW-MUCH-LAND-CREATURES-DISCOVER",
+    "claude-TCK-20270102-THE-DAILY-REPORT-SHOWS-HOW-MUCH-LAND-CREATURES-DISCOVER-1798863782505"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ade367f0-6584-4667-b145-613483bb3382": "testing-planner"
+  },
+  "session_ids": [
+    "ade367f0-6584-4667-b145-613483bb3382"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-DAILY-REPORT-SHOWS-HOW-MUCH-LAND-CREATURES-DISCOVER",
+  "tier": "standard",
+  "writer": "hand"
+}

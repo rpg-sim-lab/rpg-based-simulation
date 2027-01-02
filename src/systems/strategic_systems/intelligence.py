@@ -14,7 +14,7 @@ Covers:
 """
 from __future__ import annotations
 from dataclasses import dataclass, field, replace
-from typing import Dict, List, Optional, Any, Tuple, TYPE_CHECKING
+from typing import Callable, Dict, List, Optional, Any, Tuple, TYPE_CHECKING
 import ast
 from functools import partial
 import logging
@@ -97,8 +97,9 @@ from src.engine.policy import GovernorPolicy
 from src.core.strategic import (
     LeadState, LeadCertainty,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, is_rest_here, is_resting_step, live_current_score, LiveScore
+    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, is_rest_here, is_resting_step, live_current_score, LiveScore, expire_asking
 )
+from src.core.creature_cards import people_to_ask
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, service_refusal_blockers
 from src.core.lodging_rules import is_lodged_stayer
 from src.content_semantics.faction import are_entities_hostile
@@ -967,7 +968,7 @@ class StrategicIntelligenceSystem:
             return StrategicUpdate()
         if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
             return StrategicUpdate()
-        expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick)
+        expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick, partial(people_to_ask, entity, state))
         again = partial(StrategicIntelligenceSystem.evaluate_strategic_intent, force=force, cadence=cadence, policy=policy)   # both choices of a pass get the same arguments
         if expiry is None:
             first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence, policy=policy)
@@ -986,10 +987,13 @@ class StrategicIntelligenceSystem:
         return expiry.merge(choose_after_end(view, first, state, again))
 
     @staticmethod
-    def suspension_expiry_update(entity: EntityState, tick: int) -> Optional[StrategicUpdate]:
+    def suspension_expiry_update(entity: EntityState, tick: int, people: Callable[[], List[int]] = list) -> Optional[StrategicUpdate]:
         """The staged writes of the suspension expiry pass for ``entity`` at ``tick`` (None when there is nothing to write): the stamps and the typed `SUSPENSION_EXPIRED` ends of
-        `expire_suspended`, and, when the current project is one that ends, its current project and objective cleared in the same update (R2)."""
-        written = expire_suspended(entity.strategic.projects, tick)
+        `expire_suspended`, the ends of `expire_asking` (``people`` gives whom the body could ask, by default nobody; its end of a record wins over the suspension write), and, when the current
+        project is one that ends, its current project and objective cleared in the same update (R2)."""
+        by_id = {p.id: p for p in expire_suspended(entity.strategic.projects, tick)}
+        by_id.update({p.id: p for p in expire_asking(entity.strategic.projects, bool(people()), tick)})
+        written = list(by_id.values())
         if not written:
             return None
         current = entity.strategic.current_project_id

@@ -57,8 +57,10 @@ class ProjectEnd(str, Enum):
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
       `ARRIVED` (COMPLETED): an own-land walk reached its point, or an errand's act was done at its place. Only those two write it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
       `PLACE_GONE` (ABANDONED): the place it was for is gone, no longer known, or no longer works (an errand's place left the body's known places; a shop is dead); for a walk over unseen cells, no cell is left or the body cannot see to search now.
-      `REFUSED` (ABANDONED): the errand's act said no at its place, or a hunger project's subject was refused a service at the building it reached.
-      `TIME_SPENT` (ABANDONED): a walk over unseen cells used up its time without finding a place the body did not know.
+      `REFUSED` (ABANDONED): the errand's act said no at its place, or a hunger project's subject was refused a service at the building it reached, or the body an asking project would pay does not accept.
+      `TIME_SPENT` (ABANDONED): a walk over unseen cells used up its time without finding a place the body did not know, or an asking project used up its time without an answer.
+      `ANSWERED` (COMPLETED): an asking project paid for and got its answer.
+      `NOBODY_TO_ASK` (ABANDONED): the body of an asking project knows nobody who is alive, active and able to answer.
       `REJECTED_OUT` (ABANDONED): every intent the subject emitted was rejected for the backoff limit of consecutive ticks (STRAT-234); every project kind.
       `CROWDED_OUT` (ABANDONED): other bodies stood at the place a hunger or guild_join project walked to, and another known place was the shorter way (`wait_or_go.leaves_crowd`). Not a failure and not a give-up.
     A project ended for any other reason keeps `ended_by` None."""
@@ -78,6 +80,8 @@ class ProjectEnd(str, Enum):
     REJECTED_OUT = "REJECTED_OUT"
     TIME_SPENT = "TIME_SPENT"
     CROWDED_OUT = "CROWDED_OUT"
+    ANSWERED = "ANSWERED"
+    NOBODY_TO_ASK = "NOBODY_TO_ASK"
 
 
 class ErrandAct(str, Enum):
@@ -705,6 +709,25 @@ def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[Pr
             out.append(dataclasses.replace(project, suspended_since=tick))
         elif tick - project.suspended_since >= SUSPENSION_TTL_TICKS:
             out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.SUSPENSION_EXPIRED, tick))
+    return out
+
+
+def asked_subject(project: ProjectState) -> Optional[str]:
+    """What an asking project asks about: the target of its ASK_INFORMATION objective; None when it has none."""
+    return next((o.target for o in project.objectives if o.kind == ObjectiveKind.ASK_INFORMATION and o.target), None)
+
+
+def expire_asking(projects: Mapping[str, ProjectState], somebody_to_ask: bool, tick: int) -> List[ProjectState]:
+    """The asking projects the expiry pass ends at ``tick``: every live one ends ABANDONED / `NOBODY_TO_ASK` when the body knows nobody it could ask, else ABANDONED / `TIME_SPENT` once it is
+    `SUSPENSION_TTL_TICKS` old (from ``created_tick``). Reads only; the caller writes."""
+    out: List[ProjectState] = []
+    for project in projects.values():
+        if project.kind != ProjectKind.INFORMATION_SEEKING or not is_live_project(project) or project.ended_by is not None:
+            continue
+        if not somebody_to_ask:
+            out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.NOBODY_TO_ASK, tick))
+        elif tick - project.created_tick >= SUSPENSION_TTL_TICKS:
+            out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.TIME_SPENT, tick))
     return out
 
 

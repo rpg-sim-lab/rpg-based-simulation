@@ -32,7 +32,8 @@ if TYPE_CHECKING:
 # v8 (TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING): v7 without the entity's `interaction` key and with `action` always present (null when idle); nothing else changed, so a v8 digest is not comparable with a v7 one.
 # v9 (TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND): v8 with two keys renamed, `lifecycle.genetic_profile` to `birth_gift` and `pregnancy.father_genetic_profile` to `father_gift`; nothing else changed, so a v9 digest is not comparable with a v8 one.
 # v10 (TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND): v9 plus `nearest` and `no_gain` in `task.approach`, and no `stale_ticks` in the task payload of a pursuit; nothing else changed in the form, so a v10 digest is not comparable with a v9 one.
-PROOF_DIGEST_SCHEME = "flat-sha256-v10"
+# v11 (TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES): v10 without `seeking_project_id` in an open question (`self_model.knowledge.unknowns`); nothing else changed, so a v11 digest is not comparable with a v10 one.
+PROOF_DIGEST_SCHEME = "flat-sha256-v11"
 
 # With `replay_digest_every_tick` off, an audit_mode run hashes the state at tick 0 (`RUN_START`) and at every multiple of this many ticks; a live run hashes only at the end
 # (PERF-D5 amendment 2026-11-29). Counted in tick numbers, never the wall clock. TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.
