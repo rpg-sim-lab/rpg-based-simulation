@@ -146,6 +146,13 @@ def test_a_body_row_names_the_birth_rank_and_the_potential(species, rank, potent
     assert (row["talent"], row["potential"]) == (rank, potential)
 
 
+def test_a_body_row_names_the_birth_traits_and_adds_their_scores_to_the_potential():
+    body = _body(1, "human")
+    born = replace(body, lifecycle=replace(body.lifecycle, birth_gift=BirthGift("gifted", ("strong_arms",))))
+    assert (body_facts(born)["traits"], body_facts(born)["potential"]) == (["strong_arms"], 123)
+    assert body_facts(body)["traits"] == []
+
+
 def test_a_risen_arrival_names_its_corpse_and_the_body_it_was(tmp_path):
     update = StateUpdate(entity_spawn_sources={2: SpawnSource(SpawnKind.RISEN, source_corpse_id=900, original_entity_id=7)})
     rows = _Run(tmp_path).tick(_state(10, [_body(1)]), _state(11, [_body(1), _body(2, "undead")]), update).close()

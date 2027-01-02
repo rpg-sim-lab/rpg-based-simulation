@@ -160,6 +160,21 @@ describe('the review page', () => {
     expect(screen.queryByTestId('talent')).toBeNull()
   })
 
+  it('names the birth traits of the chosen body beside its talent', async () => {
+    const rows = [
+      { type: 'header', schema: 1, seq: 0, t: 0 },
+      { type: 'body', id: 14, kind: 'human', talent: 'common', traits: ['strong_arms', 'big_frame'], potential: 113, seq: 1, t: 0 },
+      { type: 'key', t: 0, seq: 2, bodies: { 14: { position: [1, 1] } } },
+    ]
+    render(<ReviewApp />)
+    const file = new File([], 'x.jsonl')
+    file.text = () => Promise.resolve(rows.map((row) => JSON.stringify(row)).join('\n'))
+    fireEvent.change(screen.getByTestId('file'), { target: { files: [file] } })
+    await screen.findByTestId('slider')
+    fireEvent.change(screen.getByTestId('body'), { target: { value: '14' } })
+    expect(screen.getByTestId('talent').textContent).toBe('birth talent common, potential 113, traits strong arms, big frame')
+  })
+
   it('leaves the birth talent out for a record written before it', async () => {
     await load(REAL)
     fireEvent.change(screen.getByTestId('body'), { target: { value: '18' } })

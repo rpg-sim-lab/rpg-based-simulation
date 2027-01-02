@@ -74,7 +74,7 @@ function BodyPanel({ record, tick, bodyId }: { record: ReviewRecord; tick: numbe
   return (
     <div>
       <h2>{heading(record, bodyId)}</h2>
-      {born && <p data-testid="talent">birth talent {born.talent}, potential {born.potential}</p>}
+      {born && <p data-testid="talent">birth talent {born.talent}, potential {born.potential}{born.traits && `, traits ${born.traits.map((id) => id.replace(/_/g, ' ')).join(', ')}`}</p>}
       {death && <p data-testid="death">died at tick {death.t}: {death.cause}</p>}
       {fields && !death && (
         <ul>

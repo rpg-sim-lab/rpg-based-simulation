@@ -20,7 +20,7 @@ export interface BodyFields {
   work_kind?: string
   goal?: Goal | null
 }
-export interface Talent { talent: string; potential: number }
+export interface Talent { talent: string; potential: number; traits?: string[] }
 export interface Mark {
   t: number
   kind: string
@@ -122,8 +122,10 @@ export function parseRecord(text: string): ReviewRecord {
     if (row.type === 'footer') footer = row
     else if (row.type === 'body') {
       record.kinds.set(row.id as number, row.kind as string)
-      const { talent, potential } = row
-      if (typeof talent === 'string' && typeof potential === 'number') record.talents.set(row.id as number, { talent, potential })
+      const { talent, potential, traits } = row
+      if (typeof talent === 'string' && typeof potential === 'number') {
+        record.talents.set(row.id as number, { talent, potential, ...(Array.isArray(traits) && traits.length ? { traits: traits.map(String) } : {}) })
+      }
     } else if (row.type === 'mark') record.marks.push(row as unknown as Mark)
     else if (row.type === 'key' || row.type === 'tick') {
       const tick = row.t as number

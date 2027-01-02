@@ -65,13 +65,13 @@ def body_fields(entity: EntityState) -> Dict[str, Any]:
 
 
 def body_facts(entity: EntityState) -> Dict[str, Any]:
-    """A ``body`` row's fixed facts: kind, occupation, max hp, birth tick, parents, birth rank (None: no gift) and the potential worked out from it."""
+    """A ``body`` row's fixed facts: kind, occupation, max hp, birth tick, parents, birth rank (None: no gift), birth traits and the potential worked out from them."""
     life = entity.lifecycle
     parents = [p for p in (life.parent_a_entity_id, life.parent_b_entity_id) if p is not None]
     species = warmed_catalog().get_species(species_of(entity))
     return {"id": entity.id, "kind": entity.kind, "occupation": entity.identity.occupation, "max_hp": number(entity.combat.max_hp),
             "birth_tick": life.birth_tick, "parents": parents, "talent": life.birth_gift.rank if life.birth_gift else None,
-            "potential": potential(species, life.birth_gift)}
+            "traits": list(life.birth_gift.traits) if life.birth_gift else [], "potential": potential(species, life.birth_gift)}
 
 
 def arrival_how(source: Any) -> Any:
