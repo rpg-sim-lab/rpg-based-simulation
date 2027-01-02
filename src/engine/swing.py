@@ -17,7 +17,7 @@ BLOW_ROW = "blow"
 
 
 def swing_of(attacker: "EntityState", target_id: int, tick: int, *, what: str = "", own_share: Optional[float] = None) -> Optional[ActionRecord]:
-    """The record of a swing begun at ``tick``, or None when it lasts one tick and so lands at once. ``what`` is the skill's id, ``own_share`` its ``swing_share``."""
+    """The record of a swing begun at ``tick``, or None when it lasts one tick and so lands at once. ``what`` is the id of the skill or of the normal attack's row, ``own_share`` a skill's ``swing_share``."""
     between = ticks_between_blows(bar_rate(attacker))
     if not math.isfinite(between):  # a bar that gains nothing has no time to take a share of
         return None

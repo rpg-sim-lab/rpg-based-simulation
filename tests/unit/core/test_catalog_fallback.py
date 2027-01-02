@@ -45,7 +45,7 @@ def test_strict_required_mode_invalid_catalog():
                 "faction": "non_existent_faction",
                 "role": "non_existent_role",
                 "stat_profile": "non_existent_stats",
-                "combat_profile": "non_existent_combat",
+                "special_attack": "non_existent_attack",
                 "cognition_profile": "non_existent_cognition",
                 "drive_profile": "non_existent_drive",
                 "inventory_profile": "non_existent_inventory",

@@ -20,7 +20,7 @@ from src.content.schema import (
     AttributeDefinition,
     BodyModelDefinition,
     CognitionProfileDefinition,
-    CombatProfileDefinition,
+    NormalAttackDefinition,
     DriveProfileDefinition,
     ElementDefinition,
     EntityArchetypeDefinition,
@@ -362,7 +362,7 @@ class ResolvedEntityArchetype(BaseModel):
 
     # --- Resolved profiles (explicit archetype values; species/role defaults fill gaps) ---
     stat_profile: StatsProfileDefinition
-    combat_profile: CombatProfileDefinition
+    special_attack: Optional[NormalAttackDefinition]
     cognition_profile: CognitionProfileDefinition
     drive_profile: DriveProfileDefinition
     need_profile: NeedProfileDefinition        # from species defaults
@@ -459,12 +459,10 @@ class EntityArchetypeResolver:
                 "stat_profile", arch.stat_profile, context=ctx
             )
 
-        # --- Combat profile (must be explicit on archetype) ---
-        combat_profile = self._repo.get_combat_profile(arch.combat_profile)
-        if combat_profile is None:
-            raise ResolverError(
-                "combat_profile", arch.combat_profile, context=ctx
-            )
+        # --- Special attack: optional; without one the body has the basic blows only ---
+        special_attack = self._repo.get_normal_attack(arch.special_attack) if arch.special_attack else None
+        if arch.special_attack and special_attack is None:
+            raise ResolverError("special_attack", arch.special_attack, context=ctx)
 
         # --- Cognition profile: archetype explicit, else role default ---
         cognition_profile_id = arch.cognition_profile or (
@@ -516,7 +514,7 @@ class EntityArchetypeResolver:
             faction_id=arch.faction,
             role_id=arch.role,
             stat_profile=stat_profile,
-            combat_profile=combat_profile,
+            special_attack=special_attack,
             cognition_profile=cognition_profile,
             drive_profile=drive_profile,
             need_profile=need_profile,

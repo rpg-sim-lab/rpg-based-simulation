@@ -30,12 +30,13 @@ P1
 R3
 
 ## Estimate
-files 12; src 100-250; layers 3
+files 6 + 14; src 20 + 100-200; layers 3; two pull requests, the second in two worker runs
 
 ## Request Summary
 Part 5b of the milestone page "Creatures grow and fight in their own way", approved by the owner on 2026-12-28 (#1093 8142743587). Design v6, T2. The last part: its scene carries the milestone's finish line.
 
 ## Scope
+0. (Taken out 2027-01-01 as TCK-20270101-FOUNDERS-CARRY-THE-TRAITS-OF-THEIR-ARCHETYPE, the first part of TCK-20270101-HOW-A-CREATURE-STRIKES-EPIC; not done here.) Founders of compiled worlds get the traits of their archetype, which only spawned bodies have today, and Fireball then requires a feeling for magic beside wits.
 1. A trait is a data row: what it changes, chance to appear (3 in 100), chance to be handed on (30 in 100), kinds it is for (empty = all). At most one trait per stat, at most three a body.
 2. The first four: strong arms +10% attack, thick hide +25% defence, thin skin -25% defence, big frame +15% health.
 3. Their own small list, apart from the catalogue that says what a kind is.
@@ -56,16 +57,17 @@ More traits; a trait whose stat has no reader.
 
 ## Related Tickets
 - TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND (goes first)
+- TCK-20261227-SKILLS-BY-NATURE-AND-NEED (goes first; it leaves Fireball on wits alone)
 - TCK-20261207-COGNITION-C1-BODIES-OF-ONE-KIND-VARY-IN-ATTRIBUTES-APTITUDES-TRAITS-AND-PHYSIQUE
 
 ## Related Docs
 docs/plans/systemic_world/character_building_design.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR/ (investigation, plan, test plan; written before the work by rpg-designer)
 
 ## Related Code Areas
-the birth gift record; the derived stats
+src/worldbuilding/founder_content.py; src/core/birth_gift.py; src/progression/birth_talent.py; src/progression/leveling.py; data/content/progression/
 
 ## Assumptions / Open Questions
 None now.

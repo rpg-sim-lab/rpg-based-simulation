@@ -13,6 +13,7 @@ from src.core.species import species_of
 from src.core.state import EntityState, EquipSlot, ReadOnlyDict
 from src.core.updates import EntityUpdate, EquipmentUpdate, NavigationUpdate
 from src.engine.behavior_consumers import get_kind_properties
+from src.engine.blow_numbers import wear_rule
 
 
 def wear_choice(entity: EntityState) -> Optional[Tuple[EquipSlot, str]]:
@@ -20,7 +21,7 @@ def wear_choice(entity: EntityState) -> Optional[Tuple[EquipSlot, str]]:
     _, body = get_kind_properties(species_of(entity))
     if body is None:
         return None
-    return EquipmentService.best_wear(entity, body.equipment_slots, body.wear_min_gain, body.wear_reach_loss)
+    return EquipmentService.best_wear(entity, body.equipment_slots, body.wear_min_gain, wear_rule(body.wear_reach_loss))
 
 
 def wear_update(entity: EntityState) -> EntityUpdate:

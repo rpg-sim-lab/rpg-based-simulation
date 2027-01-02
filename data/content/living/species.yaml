@@ -5,6 +5,8 @@
 # attribute_gain_per_level in progression_settings.yaml), which human, dwarf, spider, undead, lizardfolk, slime, spirit and the small
 # plant-eater have: they are the measure of the others. Goblin and wolf 11: many and quick to breed. Elf 13: long-lived and practised.
 # Orc 13: raised to fight. Troll 15: few, slow and huge. Dragonkin 20: rare and feared.
+# natural_skills: the skills the kind itself offers its bodies (a skill row of progression/skills.yaml; its trait and wits must be the kind's). A kind without the line offers none:
+# people and goblins learn, trolls are already the strongest by body, slimes and plant eaters do not hunt.
 # STATE: REDESIGNED-CORE
 - id: "human"
   display_name: "Human"
@@ -55,7 +57,8 @@
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
-  natural_traits: ["quadruped", "pack_hunter", "territorial", "carnivore"]
+  natural_traits: ["quadruped", "pack_hunter", "territorial", "carnivore", "strong_jaws"]
+  natural_skills: ["bite"]
   attribute_tendencies:
     strength: "medium"
     agility: "high"
@@ -130,7 +133,8 @@
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
-  natural_traits: ["venomous", "territorial"]
+  natural_traits: ["venomous", "territorial", "strong_jaws"]
+  natural_skills: ["bite"]
   attribute_tendencies:
     strength: "medium"
     agility: "high"
@@ -166,7 +170,8 @@
   cognition_profile: "opportunistic_humanoid"
   intelligence_tier: "high"
   drive_profile: "opportunistic_raider"
-  natural_traits: ["humanoid", "tool_user", "large_body", "keeps_coin_and_trades", "person"]
+  natural_traits: ["humanoid", "tool_user", "large_body", "heavy_arms", "keeps_coin_and_trades", "person"]
+  natural_skills: ["HEAVY_STRIKE"]
   attribute_tendencies:
     strength: "high"
     agility: "low_medium"
@@ -270,7 +275,8 @@
   cognition_profile: "undead_fixated"
   intelligence_tier: "low"
   drive_profile: "undead_purpose_bound"
-  natural_traits: ["undead"]
+  natural_traits: ["undead", "heavy_arms"]
+  natural_skills: ["HEAVY_STRIKE"]
   attribute_tendencies:
     strength: "medium"
     agility: "low"
@@ -337,7 +343,8 @@
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
-  natural_traits: ["humanoid", "tool_user", "amphibious", "keeps_coin_and_trades", "person"]
+  natural_traits: ["humanoid", "tool_user", "amphibious", "strong_jaws", "keeps_coin_and_trades", "person"]
+  natural_skills: ["bite"]
   attribute_tendencies:
     strength: "medium"
     agility: "medium"
@@ -430,6 +437,7 @@
   intelligence_tier: "high"
   drive_profile: "ritual_fixated"
   natural_traits: ["spiritual", "magic_sensitive"]
+  natural_skills: ["arcane_burst"]
   attribute_tendencies:
     intelligence: "medium_high"
     perception: "high"

@@ -55,10 +55,12 @@ from src.observability.tick_facts import (
     KILLED,
     DeathFact,
     attacks,
+    blows_of,
     death_fact,
     items_that_left,
     loot_food,
     removal_fact,
+    struck_with,
 )
 from src.observability.xp_facts import xp_row
 
@@ -407,7 +409,8 @@ class CauseRecord:
             return {"eid": entity.id, "species": identity_of(entity)[0], "person": bool(is_person(entity)), "level": now.identity.evolution_level}
 
         for attacker, victim, outcome, damage in attacks(prior, current, update):
-            rows.append({"type": "attack", "tick": current.tick, "attacker": side(attacker), "victim": side(victim), "outcome": outcome, "damage": damage})
+            rows.append({"type": "attack", "tick": current.tick, "attacker": side(attacker), "victim": side(victim), "outcome": outcome, "damage": damage,
+                         **struck_with(blows_of(update, attacker.id, victim.id))})
 
     # ── XP and levels ────────────────────────────────────────────────────
 

@@ -458,11 +458,11 @@ class TestEntityArchetypeResolver:
         result = archetype_resolver.resolve("hungry_wolf")
         assert result.stat_profile.id == "wolf_predator_base"
 
-    def test_resolve_wolf_combat_profile(
+    def test_resolve_wolf_has_no_special_attack(
         self, archetype_resolver: EntityArchetypeResolver
     ):
         result = archetype_resolver.resolve("hungry_wolf")
-        assert result.combat_profile.id == "predator_melee"
+        assert result.special_attack is None
 
     def test_resolve_wolf_cognition_profile_from_archetype(
         self, archetype_resolver: EntityArchetypeResolver
@@ -609,7 +609,7 @@ class TestEntityArchetypeResolver:
         """Explicit archetype profiles override species defaults."""
         result = archetype_resolver.resolve("goblin_raider")
         assert result.stat_profile.id == "goblin_raider_base"
-        assert result.combat_profile.id == "opportunist_raider"
+        assert result.special_attack is None
 
     def test_resolve_goblin_raider_drive_profile(
         self, archetype_resolver: EntityArchetypeResolver

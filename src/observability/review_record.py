@@ -28,7 +28,13 @@ from src.observability.review_record_rows import (
     static_world,
 )
 from src.observability.row_file import RowFile, open_next_free
-from src.observability.tick_facts import attacks, death_fact, removal_fact
+from src.observability.tick_facts import (
+    attacks,
+    blows_of,
+    death_fact,
+    removal_fact,
+    struck_with,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -217,15 +223,13 @@ def _gone_marks(prior: AuthoritativeState, current: AuthoritativeState, ended: S
 
 
 def _fight_marks(prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> List[Dict[str, Any]]:
-    """Every entity-on-entity combat hit of the tick, as the gate's attack rows count them; ``skills`` names the skills that attacker struck that victim with and ``grazed`` counts
-    the blows of those that only grazed, each left out when none."""
+    """Every entity-on-entity combat hit of the tick, as the gate's attack rows count them, with what the attacker struck that victim with (``struck_with``);
+    ``grazed`` counts the blows of those that only grazed, left out when none."""
     marks = []
     for attacker, victim, outcome, damage in attacks(prior, current, update):
         mark = {"type": "mark", "kind": "fight", "t": current.tick, "attacker": attacker.id, "victim": victim.id, "outcome": outcome, "damage": damage}
-        blows = [b for b in update.entity_updates[victim.id].combat.fight_blows if b.attacker_id == attacker.id]
-        skills = [b.skill_id for b in blows if b.skill_id]
-        if skills:
-            mark["skills"] = skills
+        blows = blows_of(update, attacker.id, victim.id)
+        mark.update(struck_with(blows))
         grazes = sum(b.grazed for b in blows)
         if grazes:
             mark["grazed"] = grazes

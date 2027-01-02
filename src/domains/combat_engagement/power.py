@@ -43,16 +43,19 @@ _PERCEPTION_SCALE_MAX = 99.0  # docs/mechanics/01_entity_anatomy.md Sec 1: PER s
 NOISE_MAGNITUDE_AT_MAX_UNCERTAINTY = 0.3
 
 
-def true_power(entity: EntityState) -> float:
+def true_power(entity: EntityState, *, attack: float | None = None, defence: float | None = None) -> float:
     """
     An entity's own real, static combat strength (Sec 13.2). Computed identically for both sides
-    of a comparison. `evolution_level` is deliberately excluded, not merely unweighted -- levelling
+    of a comparison. ``attack`` and ``defence`` are those of the normal attacks in the comparison
+    (``power_judgement.fighting_power``); without them the stored physical numbers. `evolution_level` is deliberately excluded, not merely unweighted -- levelling
     grants Attribute Points that already feed atk/def_stat/max_hp's own derived-stat formulas
     (docs/mechanics/01_entity_anatomy.md), so including it again would double-count the same
     progression.
     """
     combat = entity.combat
-    return combat.atk + combat.def_stat * TRUE_POWER_DEF_WEIGHT + combat.max_hp * TRUE_POWER_MAX_HP_WEIGHT
+    attack = combat.atk if attack is None else attack
+    defence = combat.def_stat if defence is None else defence
+    return attack + defence * TRUE_POWER_DEF_WEIGHT + combat.max_hp * TRUE_POWER_MAX_HP_WEIGHT
 
 
 def apparent_power(entity: EntityState) -> float:

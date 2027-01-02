@@ -1,6 +1,6 @@
 """TCK-20261226-A-WOUNDED-ARCHER-LOSES-ITS-REACH: a body's own reach survives the derived-stat recompute that a wound or a level starts.
 
-A compiled archer (a goblin archer, reach 3; a lizardfolk shaman, reach 3, another species) stands beside a townsperson that strikes it once, hard enough to wound.
+A compiled archer (a goblin archer, reach 3) stands beside a townsperson that strikes it once, hard enough to wound.
 Then, staged from that state, the townsperson stands 3 tiles off and the archer has chosen to fight it: the archer shoots from where it stands. In the second
 continuation the shot kills and the XP raises the archer's level, which recomputes again.
 
@@ -31,7 +31,7 @@ from tests.helpers.swing import one_tick_swings
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
 WORLD = "frontier_marches"
-ARCHERS = ["goblin_archer", "lizardfolk_shaman"]
+ARCHERS = ["goblin_archer"]  # the shaman left: bare it has its fists, and its reach is its water jet's with a staff (TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC)
 ARMS = ["own_reach", "old_rule"]
 ARCHER_ID, FOE_ID = 9001, 9002  # above every id the world compiles
 START, TICKS = 100, 60
@@ -50,7 +50,7 @@ def _restore_the_old_rule(monkeypatch: pytest.MonkeyPatch, arm: str) -> None:
     if arm == "old_rule":
         real = LevelingService.recalculate_combat_stats
         monkeypatch.setattr(LevelingService, "recalculate_combat_stats",
-                            staticmethod(lambda *args, **kwargs: real(*args, **{**kwargs, "base_range": 1})))
+                            staticmethod(lambda *args, **kwargs: real(*args, **{**kwargs, "base_range": 1, "archetype_id": None})))  # no row either
 
 
 def _placed(body: EntityState, spot: tuple[float, float]) -> EntityState:

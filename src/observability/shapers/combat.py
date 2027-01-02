@@ -4,6 +4,7 @@ from __future__ import annotations
 import time
 from typing import List, Mapping
 
+from src.content.skills import skill_of_record
 from src.core.action_record import ActionClearReason, SwingEnd, TargetSort
 from src.core.species import occupation_of
 from src.core.state import AuthoritativeState
@@ -36,11 +37,12 @@ def _swing_lost_events(prior_state: AuthoritativeState, entity_updates: Mapping[
             end = _BROKEN_BY.get(change.clear_reason)
         if end is None or end is SwingEnd.LANDED:
             continue
+        skill_id = skill_of_record(record.what)
         events.append(SimulationEvent(
             event_type="swing_lost", event_category="combat",
             tick=tick, entity_id=eid, target_id=record.target.number, severity="INFO",
             source_system="event_shapers", message="",
-            payload={"reason": end.value, **({"skill_id": record.what} if record.what else {})},
+            payload={"reason": end.value, **({"skill_id": skill_id} if skill_id else {})},
         ))
     return events
 

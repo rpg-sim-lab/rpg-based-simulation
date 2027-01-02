@@ -42,7 +42,7 @@ from tools.graphify_link import link_shared_graph  # noqa: E402
 from tools.handover_home import handover_base  # noqa: E402
 
 from tools.sessions import state as st  # noqa: E402
-from tools.sessions.context_size import COMPACTION_PILOT_SEATS, PILOT_WINDOW_ENV, autocompact_window  # noqa: E402
+from tools.sessions.context_size import PILOT_WINDOW_ENV, autocompact_window  # noqa: E402
 from tools.sessions.generate_agents import AGENT_DIR, agent_name  # noqa: E402
 from tools.sessions.resolve import instance_ids  # noqa: E402
 from tools.sessions.roster import Role, Roster, handover_rel, load_roster  # noqa: E402
@@ -127,12 +127,9 @@ def build_command(target: Target, resume_session: str | None = None, root: Path 
     cmd += ["--name", target.instance, "--agent", agent_name(target.role), "--agents", agent_definition(target.role, root)]
     if model or target.role.model:
         cmd += ["--model", model or target.role.model]
-    env = {"SESSION_ROLE": target.instance}
-    if target.instance in COMPACTION_PILOT_SEATS:
-        window = str(autocompact_window(target.instance))
-        cmd += ["--autocompact", window]
-        env[PILOT_WINDOW_ENV] = window
-    return cmd, env
+    window = str(autocompact_window(target.instance))
+    cmd += ["--autocompact", window]
+    return cmd, {"SESSION_ROLE": target.instance, PILOT_WINDOW_ENV: window}
 
 
 def preflight(worktree: Path, allow_stale: bool) -> tuple[bool, list[str]]:

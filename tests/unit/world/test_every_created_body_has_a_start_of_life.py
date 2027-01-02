@@ -6,6 +6,7 @@ import dataclasses
 import pytest
 
 from src.content.life_stages import life_stages, require_species_row
+from src.content.skills import natural_offers
 from src.core.models.world_records import CorpseState
 from src.core.state import AuthoritativeState, PregnancyState
 from src.core.updates import StateUpdate
@@ -38,12 +39,15 @@ def _check(bodies):
         require_species_row(body.kind, f"entity {body.id}")
         stages = life_stages(body.kind)
         assert body.lifecycle.max_age_ticks == (stages.death_ticks if stages else None), (body.id, body.kind)
+        # The same places give a body the skills its kind offers, so a new one that forgets them fails here too.
+        assert {offer.skill_id for offer in natural_offers(body.kind)} <= set(body.identity.learned_skills), (body.id, body.kind)
 
 
 def test_compiled_born_and_risen_bodies_all_start_from_their_species_declaration(certain):
     spec, context = WorldRepository("data/worlds").load_world_with_context(WORLD)
     compiled, _ = WorldCompiler.compile(spec, seed=SEED, context=context)
     _check(list(compiled.entities.values()))
+    assert any(natural_offers(body.kind) for body in compiled.entities.values())  # or the compiled founders' skills go unchecked
 
     humans = [e for _, e in sorted(compiled.entities.items()) if e.kind == "human"]
     mother, father, dead = humans[0], humans[1], humans[2]

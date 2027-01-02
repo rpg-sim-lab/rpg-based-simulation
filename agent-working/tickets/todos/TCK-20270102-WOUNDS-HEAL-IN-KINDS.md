@@ -1,0 +1,114 @@
+---
+status: active
+layer: combat
+authority: P1
+audience: agent
+ticket_id: TCK-20270102-WOUNDS-HEAL-IN-KINDS
+phase: open
+date: 2027-01-02
+tags: [combat]
+---
+
+# TCK-20270102-WOUNDS-HEAL-IN-KINDS
+
+## Title
+Wounds heal, in kinds
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R3 (data, `src/core/state.py`, saved records)
+
+## Estimate
+files 50; src 401+; layers 4
+
+## Request Summary
+A hard blow leaves a wound of a kind that fits the blow. It weakens the body until it has healed, sooner with rest, and only a deep one leaves a scar. Owner decision: rpg-private#2 8287635272.
+
+## Scope
+- Wound kinds as data rows (bruise, cut, deep wound), chosen by the blow's damage tags and its share of full health, checked at load.
+- One saved number on a wound, how far it has healed: one a tick, two asleep or resting.
+- A healed wound leaves the list; the stats are worked out again; a scar if the row says so; at most 5 scars, the smallest drops out.
+- Old saves, the proof digest, the events `wound_healed` and `scar_gained`.
+- Wounded bodies per day by kind in the daily report.
+- Chapters 01 and 02, one divergence in place of DEV-005, parity rows, state docs.
+
+## Out of Scope
+- Body parts, bleeding, infection, pain, burns, poison, broken legs.
+- A healer, a herb, or a goal to nurse a wound.
+- Tags on skills; an own attack row for claws and teeth.
+- A wound's effect on walking pace: the walking clock has no place for it.
+- Any tuning of the first values.
+
+## Acceptance Criteria
+1. Each blow from the smallest share in the data on leaves exactly one wound, of the kind its row names; a blow without a fitting tag leaves the default. Data that gives no row or two is refused at load. The words CRUSH, SLASH and PIERCE are gone from the code, except where old saves are read.
+2. A wound leaves the body's list after the row's `heal_ticks`, in half that time asleep or resting, at any health, for people and beasts alike.
+3. When it leaves, attack, defence and largest health return to full, less any scar. Current health does not change, also when a level-up falls on the same tick.
+4. Only a kind with a `scar_share` leaves a scar, and a body holds at most 5; which one drops out is the same in every run.
+5. A save from before this change loads, its wounds have a kind from the data and have healed 0 ticks. The proof digest covers the new number and has a new version.
+6. `wound_healed` and `scar_gained` are each written once per wound.
+7. The daily report shows wounded bodies per day by kind.
+8. Chapters 01 and 02, the divergence and the parity rows say what the code does; nothing says wounds are permanent.
+
+## Related Tickets
+- TCK-20260824-WOUND-HEALING-DECISION (done): wounds were declared permanent; replaced by this ticket.
+- TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK: gave normal attacks their damage tags.
+- TCK-20261229-WORK-COSTS-STAMINA-AND-A-BLOW-LEAVES-NO-REST: changes the same apply and checkpoint files; merges first.
+- The creatures-strike delivery (branch rpg-creatures-strike-in-their-own-way): merges first.
+
+## Related Docs
+- `docs/mechanics/01_entity_anatomy.md` section 6, `docs/mechanics/02_combat_laws.md` section 5
+- `docs/guidelines/intentional_divergences.md` DEV-005
+- `docs/parity_ledger/combat_movement.yaml`
+
+## Related Stored Artifacts
+- `agent-working/stored_artifacts/TCK-20270102-WOUNDS-HEAL-IN-KINDS/` (plan, investigation, test plan)
+
+## Related Code Areas
+- `src/engine/combat.py`, `src/engine/rpg_depth.py`, `src/engine/apply.py`, `src/engine/tactical.py`
+- `src/core/state.py`, `src/core/update_models/combat.py`
+- `src/engine/checkpoint.py`, `src/engine/checkpoint_fields.py`, `src/engine/checkpoint_schema.py`
+- `src/content/`, `data/content/combat/`
+- `src/observability/extraction/vitals.py`, `src/observability/review_record_rows.py`
+
+## Assumptions / Open Questions
+Settled by rpg-designer on 2027-01-01 (the plan's Rulings):
+1. Attack and defence lost to a wound keep fractions, and a scar also holds largest health; a deep wound's scar costs at least 1.
+2. A blow of exactly 25% wounds (today: more than 25%).
+3. A physical skill takes the tags of the normal attack the body would strike with when the blow begins; a magical skill or attack takes the default row.
+4. Claws and teeth strike by the fists row, so beasts bruise until their own rows come with TCK-20261229-EVERY-KIND-AND-CLASS-HAS-ITS-OWN-NORMAL-ATTACK.
+5. Wounds heal while the body starves, unlike health.
+
+## Durable state, lifecycle and clocks
+- `WoundState.healed_ticks`: whole number. Made at 0 with the wound; grown only in the passive apply step; gone with the wound.
+- `ScarState.max_hp_penalty`: a fraction; the sum is rounded once. Written once, when the scar is made; gone when the scar drops out.
+- Removed: `healed`, `scar_created`, and the update fields `wounds_heal` and `scars_add`, which nothing filled.
+- Clock: simulation ticks, 2400 a day, multiplied by the lifecycle cadence.
+
+## Problem
+Wounds never heal. Each hard blow weakens a body for life, its kind is a word made from its size in code, and the damage tags on normal attacks are read by nobody.
+
+## Approach
+Six steps: the rows; the blow picks the kind; the record and saves; healing; the scene in the real kernel; the daily count with docs and parity. Design-fit review before code: done, fit with notes, ruled on in the plan. World comparison before the merge.
+Watch: wounded bodies per day by kind. Wrong if: most fighters are wounded all the time.
+
+## Revert Path
+Revert the merge. Saves written after it hold the new fields and are refused by the older build; make them again.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

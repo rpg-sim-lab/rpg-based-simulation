@@ -27,6 +27,7 @@ from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
 from src.engine.decision.danger_reading import within_engaged_reach
 from src.engine.domain.combat_actions import CombatActions
+from src.engine.domain.skill_actions import SkillActions
 from src.engine.power_judgement import judge_power
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_destinations import retreat_destination
@@ -39,6 +40,7 @@ from tests.helpers.chosen_fight import struck_by
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 F, H = 2, 1  # F is the strong orc_warchief: the arena's posture gate would withhold the weak goblin's attack
+ORC_STRIKE = "HEAVY_STRIKE"  # the skill F's kind offers it (species.yaml natural_skills)
 F_POS = (1.0, 1.0)  # the arena is the region (0, 0, 3, 3)
 ADJ, APART = (1.0, 2.0), (1.0, 3.0)
 NON_CAUTIOUS, CAUTIOUS = "undead_purpose", "humanoid_survival"  # safety low / high (need_profiles.yaml)
@@ -90,23 +92,29 @@ def _trace(state: AuthoritativeState, ticks: int) -> Dict[str, Any]:
     """Tick the real kernel; record F's position and task each tick, and the swings on H."""
     orig_decide = TacticalDecisionSystem.evaluate_entity_intent
     orig_attack = CombatActions.execute_attack
+    orig_skill = SkillActions.execute_skill
     decisions: List[Dict[str, Any]] = []
     swings: List[Dict[str, Any]] = []
 
     def decide(st, entity, *a, **kw):
         r = orig_decide(st, entity, *a, **kw)
         if entity.id in (F, H) and r is not None and r.task is not None and r.task.payload_set:
-            decisions.append(dict(eid=entity.id, tick=st.tick, **{k: r.task.payload_set.get(k) for k in ("action", "reason")}))
+            decisions.append(dict(eid=entity.id, tick=st.tick, **{k: r.task.payload_set.get(k) for k in ("action", "skill_id", "target_id", "reason")}))
         return r
 
-    def attack(entity, payload=None, current_tick=0, neighbor_view=None, context=None):
-        r = orig_attack(entity, payload, current_tick, neighbor_view, context)
-        nav = getattr(r.get(entity.id), "navigation", None)
-        swings.append(dict(eid=entity.id, tick=current_tick, failure=getattr(nav, "failure_reason", None)))
-        return r
+    def watched(execute):
+        """``execute`` (a plain blow or a skill), each call recorded as a swing."""
+        def run(entity, payload=None, current_tick=0, neighbor_view=None, context=None):
+            r = execute(entity, payload, current_tick, neighbor_view, context)
+            nav = getattr(r.get(entity.id), "navigation", None)
+            swings.append(dict(eid=entity.id, tick=current_tick, failure=getattr(nav, "failure_reason", None)))
+            return r
+
+        return staticmethod(run)
 
     TacticalDecisionSystem.evaluate_entity_intent = staticmethod(decide)
-    CombatActions.execute_attack = staticmethod(attack)
+    CombatActions.execute_attack = watched(orig_attack)
+    SkillActions.execute_skill = watched(orig_skill)
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(DEFAULT_SEED),
                     flags={**DEFAULT_FLAGS, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
     rows = []
@@ -122,6 +130,7 @@ def _trace(state: AuthoritativeState, ticks: int) -> Dict[str, Any]:
         kernel.shutdown()
         TacticalDecisionSystem.evaluate_entity_intent = staticmethod(orig_decide)
         CombatActions.execute_attack = staticmethod(orig_attack)
+        SkillActions.execute_skill = staticmethod(orig_skill)
 
 
 def test_cp_s18_main_non_cautious_fighter_holds_between_blows():
@@ -131,7 +140,8 @@ def test_cp_s18_main_non_cautious_fighter_holds_between_blows():
     rows = out["rows"]
     assert {r["f_pos"] for r in rows} == {F_POS}, "the fighter stepped between blows"
     held = [d for d in out["decisions"] if d["eid"] == F and d["reason"] == "HOLD_BETWEEN_BLOWS"]
-    assert held and all(d["action"] == "ATTACK" for d in held)
+    own_blows = {("ATTACK", None), ("SKILL", ORC_STRIKE)}  # an ordinary blow, or the orc kind's own strike
+    assert held and all((d["action"], d["skill_id"]) in own_blows and d["target_id"] == H for d in held), held
     assert not any(d["eid"] == F and d["action"] is None for d in out["decisions"]), "the fighter decided a step"
     ok_swings = [s for s in out["swings"] if s["eid"] == F and s["failure"] is None]
     assert ok_swings, "the held swing never resolved"
@@ -165,7 +175,8 @@ def test_cp_s18_control_cautious_fighter_leaves_and_the_step_costs_no_health():
 def test_with_no_room_to_leave_the_cautious_fighter_turns_and_fights():
     out = _trace(_cautious_hit_by_a_stronger_one(roomy=False), 100)  # readiness refills from 0: 100 at tick 50, and the swing lands later still
     assert {r["f_pos"] for r in out["rows"]} == {F_POS}, "the fighter stepped with no way out"
-    assert any(d["eid"] == F and d["action"] == "ATTACK" for d in out["decisions"]), "the fighter never turned on the hitter"
+    assert any(d["eid"] == F and (d["action"], d["skill_id"]) in {("ATTACK", None), ("SKILL", ORC_STRIKE)} and d["target_id"] == H
+               for d in out["decisions"]), "the fighter never turned on the hitter"
     assert any(s["eid"] == F and s["failure"] is None for s in out["swings"]), "its swing never resolved"
     assert min(r["h_hp"] for r in out["rows"]) < 5000, "the swing did not lower the hitter's HP"
 

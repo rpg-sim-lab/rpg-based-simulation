@@ -75,8 +75,8 @@ def _kill(p):
 
 def test_build_command_forms():
     cmd, env = ln.build_command(TARGET)
-    assert cmd[:5] == ["claude", "--name", ROLE, "--agent", f"session-{ROLE}"] and env == {"SESSION_ROLE": ROLE}
-    assert len(cmd) == 9 and cmd[5] == "--agents" and cmd[7:] == ["--model", "sonnet"]
+    assert cmd[:5] == ["claude", "--name", ROLE, "--agent", f"session-{ROLE}"] and env == {"SESSION_ROLE": ROLE, "SEAT_AUTOCOMPACT_WINDOW": "283000"}
+    assert cmd[5] == "--agents" and cmd[7:] == ["--model", "sonnet", "--autocompact", "283000"]
     agents = json.loads(cmd[6])
     assert list(agents) == [f"session-{ROLE}"]
     card = ln.card_path(TARGET.role, REAL_ROOT).read_text(encoding="utf-8")
@@ -84,7 +84,7 @@ def test_build_command_forms():
     cmd, env = ln.build_command(TARGET, "abc-123")
     assert cmd[:3] == ["claude", "--resume", "abc-123"] and "--name" in cmd and "--agent" in cmd and "--agents" in cmd
     second = ln.Target(TARGET.role, f"{ROLE}-2")
-    assert ln.build_command(second)[1] == {"SESSION_ROLE": f"{ROLE}-2"} and ln.build_command(second)[0][2] == f"{ROLE}-2"
+    assert ln.build_command(second)[1]["SESSION_ROLE"] == f"{ROLE}-2" and ln.build_command(second)[0][2] == f"{ROLE}-2"
 
 
 @pytest.mark.parametrize("resume", [None, "abc-123"])
@@ -103,22 +103,12 @@ def test_a_model_override_replaces_the_alias():
 
 
 @pytest.mark.parametrize("resume", [None, "abc-123"])
-def test_only_the_twenty_one_named_instances_get_the_compaction_window(resume):
-    """TCK-20261222-CONTEXT-PILOT-SWITCH-ON (owner, #1093 7944111649), extended by #1093 7999264225, 8025884441, 8027212283, 8027965051,
-    8028960831, 8052442722 and 8053256420. All get the same window (#1093 8174020923)."""
-    pilot = []
+def test_every_seat_gets_the_compaction_window(resume):
+    """The owner made it the default (rpg-private#2 8302005420): no list, so a new role needs no entry of its own."""
     for role in ROSTER.roles:
         for instance in ln.instance_ids(role.role, role.max_sessions):
             cmd, env = ln.build_command(ln.resolve_target(instance, ROSTER), resume, REAL_ROOT)
-            assert ("--autocompact" in cmd) == ("SEAT_AUTOCOMPACT_WINDOW" in env)
-            if "--autocompact" in cmd:
-                pilot.append(instance)
-                assert cmd[cmd.index("--autocompact") + 1] == env["SEAT_AUTOCOMPACT_WINDOW"] == "283000", instance
-    assert sorted(pilot) == ["agent-working-implementer-u24", "agent-working-implementer-u24-2", "agent-working-planner", "agent-working-planner-u24",
-                             "codebase-implementer", "codebase-planner", "lead-planner", "lead-planner-u24", "platform-planner",
-                             "rpg-designer", "rpg-implementer", "rpg-implementer-2", "rpg-implementer-3", "rpg-implementer-ubuntu",
-                             "rpg-implementer-ubuntu-2", "rpg-implementer-ubuntu-3", "rpg-planner", "rpg-planner-ubuntu", "testing-implementer",
-                             "testing-implementer-2", "testing-planner"]
+            assert cmd[cmd.index("--autocompact") + 1] == env["SEAT_AUTOCOMPACT_WINDOW"] == "283000", instance
 
 
 def test_every_roster_role_has_the_generated_agent_file_the_launcher_names():
@@ -151,7 +141,7 @@ def test_dry_run_prints_the_command_without_executing(repo, tmp_path, monkeypatc
     monkeypatch.setattr(os, "execvpe", lambda *a, **k: pytest.fail("must not exec in a dry run"))
     assert ln.main([ROLE, "--dry-run", "--worktree", str(repo)], root=REAL_ROOT) == 0
     out = capsys.readouterr().out
-    assert f"SESSION_ROLE={ROLE} claude --name {ROLE} --agent session-{ROLE}" in out and "DRY RUN" in out
+    assert f"SESSION_ROLE={ROLE} SEAT_AUTOCOMPACT_WINDOW=283000 claude --name {ROLE} --agent session-{ROLE}" in out and "DRY RUN" in out
 
 
 def test_model_on_the_command_line_replaces_the_alias_and_names_the_rule(repo, tmp_path, monkeypatch, capsys):

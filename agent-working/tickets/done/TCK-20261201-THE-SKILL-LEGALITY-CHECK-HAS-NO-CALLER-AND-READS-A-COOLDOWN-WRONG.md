@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P2
 audience: agent
 ticket_id: TCK-20261201-THE-SKILL-LEGALITY-CHECK-HAS-NO-CALLER-AND-READS-A-COOLDOWN-WRONG
-phase: open
+phase: done
 date: 2026-12-01
 tags: [combat]
 ---
@@ -15,7 +15,10 @@ tags: [combat]
 The skill legality check has no caller and reads a cooldown wrong
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+REPLACED
 
 ## Tier
 hotfix
@@ -70,3 +73,6 @@ Per the designer's ruling.
 
 ## Revert Path
 Revert the change; nothing calls it today.
+
+## Completion Note
+Closed on 2027-01-01 with no work of its own: TCK-20261227-SKILLS-BY-NATURE-AND-NEED (#1529) removed the check. No code or test names it any more, and the parity rows PROG-077 and PROG-084 cite the skill action that refuses a skill that is not learned or not ready.

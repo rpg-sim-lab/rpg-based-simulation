@@ -45,14 +45,16 @@ Max_Stamina = 100.0 + 5.0 * max(0, endurance - 5)
 Attack = base_atk + (strength * 0.5) + gear_atk
 Defense = base_def + (vitality * 0.3) + gear_def
 Evasion = clamp(base_evasion + 0.01 * max(0, agility - 5) + gear_evasion + skills + traits, 0, 0.40)   # chance to be only grazed (ch02 section 1)
-Readiness_Speed = 10 * min(2, 1 + p / (p + 49))   # p = max(0, agility - 5)
+Readiness_Speed = 10 * min(2, 1 + p / (p + 49)) / pace   # p = max(0, agility - 5); pace: of the body's normal attack
 
 # Movement: nothing reads Move_Cost any more; it stays in the saved form until a later change of that form. Walking time is the walking clock (ch02 section 8).
 Move_Cost = 10.0
 
 # Reach
-Range = worn, unbroken MAIN_HAND weapon's range, else base_range
+Range = with a worn, unbroken MAIN_HAND weapon: the reach of the normal attack's row, else the weapon's; with none: base_range
 ```
+
+**Normal attack rows** (which row a body strikes with, and what it does: chapter 02, "The ordinary blow"). A row holds an id and a display name; the weapon types it is for (a basic row one, a special row one or more; `none` is the bare body); whether it is special; its sort; an optional reach; strength; pace; and damage tags, which are a mark with no effect. An archetype names its special attack or none, and nothing about it is stored on a body.
 
 **The senses** (divergence 2.350; owner #1093 8171585807). One more row of the same table, from perception above 5; it takes nothing away:
 
@@ -65,29 +67,34 @@ At perception 5 or below a body senses exactly as before. At night a person sees
 **Magic attack and magic defence** are not stored: they are worked out when a blow is chosen and when it lands, from the attributes in effect (the body's own plus what its class and breakthroughs give).
 
 ```python
-Magic_Attack = 8 + (intelligence * 0.5)     # no strength, no weapon
+Magic_Attack = own_magic + (intelligence * 0.5)     # no strength, no weapon
 Magic_Defense = 2 + (spirit * 0.3)          # no vitality, no armour
 ```
 
-The amounts per point are rows of the attribute uses table. The two first numbers are one content record of the numbers of a blow; a missing or wrong number stops the load. Which blow uses which: chapter 02, section 1.
+The amounts per point are rows of the attribute uses table. `own_magic` is the body's own magic: a field of the stat profile its archetype names (8 for most; 11 for a full magic user, 12 for a spirit, 22 for a dragonkin), looked up when asked and never stored on a body. A body without an archetype, or whose archetype names no stat profile, starts from the first magic attack of the numbers of a blow (8). That number and the first magic defence are one content record of the numbers of a blow; a missing or wrong number, there or in a stat profile, stops the load. Which blow uses which: chapter 02, section 1.
 
 Attack, Defense and their two base terms hold fractions: nothing on the way from the attributes to the damage sum cuts them, so a point of strength is
 always 0.5 more attack and a point of vitality 0.3 more defence. Only the final damage is cut to a whole number (ch02 section 1). The derivation ends
 with one rounding to six decimals against computer noise. Health stays whole. Pages and the hit report show one decimal at most; the review record keeps the full number.
 
-`base_range` is the body's own reach, written once at spawn beside the base terms below (the reach its stat
-profile declares; 1 for a body built without one) and never mutated afterwards. A worn weapon that states a
-range replaces it only while worn; taking it off, or the weapon breaking, gives the own reach back. It is left
-out of the canonical dict when it is 1. A state restored from before the field reads 1.
+`base_range` is the body's own reach, written at spawn beside the base terms below and taken from the rows again at
+every recompute of the derived numbers: the reach of its normal attack's row for the empty hand. Only a body without
+an archetype keeps the one it has (at spawn, the reach its stat profile declares, 1 if none). A worn weapon's reach
+replaces it only while worn; taking it off, or the weapon breaking, gives the own reach back. It is left out of the
+canonical dict when it is 1. A state restored from before the field takes the row's reach, 1 for a body without an
+archetype, and its reach and readiness speed are worked out again once, as a change of gear does.
 
 **Putting on carried gear.** A worn slot is a reference to an item in the bag, so wearing adds and removes no item. A body with nothing to
 compare (no danger, no chosen fight in view) and no meal at hand puts on the one carried weapon or armour that gains most over what is worn
 there, one item per turn, at the cost of a turn (reflex `EQUIP_CARRIED`; no goal bids on it). Who can is the body model's `equipment_slots`;
 the gain must exceed its `wear_min_gain` (`data/content/living/body_models.yaml`). An empty slot scores 0, so equal items never trade places.
 A broken slot takes nothing, because durability belongs to the slot. The change is applied only if the item is in the bag at apply, and a slot
-is cleared when the last unit of its item leaves the bag. A weapon whose reach is shorter than the body's own reach loses the body model's
-`wear_reach_loss` in score per tile lost, carried or worn alike: at 6, a reach-3 body leaves a sword worth 12 or less in the bag. A longer
-reach than the body's own earns nothing.
+is cleared when the last unit of its item leaves the bag.
+
+**What a weapon is worth** in that score is what the body's normal attack with it would do: the Atk of the row's sort (with the weapon's own
+Attack, if physical) times strength over pace, less the same number for the empty hand. A plain weapon is so worth its Attack. A weapon whose
+reach is shorter than the longer of the body's own reach and its special attack's loses the body model's `wear_reach_loss` per tile lost,
+carried or worn alike: at 6, a reach-3 body leaves a plain sword worth 12 or less in the bag. A longer reach earns nothing.
 
 `base_hp`, `base_atk`, `base_def` and `base_evasion` are per-entity durable state on the combat
 component, written once at spawn and never mutated afterwards. A stat profile declares the FINAL
@@ -158,7 +165,7 @@ Every living body heals a little all the time, wherever it is. A body of `max_hp
 
 ### Staged Starvation (SURV-02, owner decision 36)
 Past the hunger line a person weakens first and loses health only slowly. The stages derive from `hunger` alone (no extra state) and are tuned in one table, `src/engine/starvation.py::STARVATION`:
-- **Hungry** (hunger above 70): the cognitive capacity limits halve (`strategy/cognition_capacity.py`).
+- **Hungry** (hunger above 70): no effect of its own. A rule that halves a hungry body's limits on goals, leads and worries was written but never runs; it is not in the game.
 - **Weakened** (hunger 85 and above): stamina and readiness regeneration run at half rate and the attack multiplier is 0.8 (a `STARVATION_WEAKENED` trace; it compounds with `EXHAUSTION`, 0.8 x 0.8 = 0.64). No health is lost.
 - **Starving** (hunger 95 and above): 1 HP is lost once every `round(6000 / max_hp)` life-due ticks, staggered by entity id. Death lands 4800 to 7200 ticks (2 to 3 days at 36 seconds a tick) after the line for a full-health body and sooner for a hurt one. Eating drops hunger and ends each stage.
 
@@ -213,7 +220,7 @@ XP_Required = int(100 * (level ** 1.5))
 *   **Health**: a level-up raises maximum health by what the level gives and current health by the same amount, so missing health stays missing. Every kind, every way of gaining a level; several levels at once give the sum. A body that the tick's losses end gains nothing, and a level that adds no maximum health changes no health (divergence 2.323; owner #1093 8083793468).
 *   **Stamina**: a level-up refills stamina in full.
 *   **XP alone** restores nothing. An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
-*   **Skills**: a source is a row that offers the skill; the skill row holds what it requires. The one source today is the level list (`skill_unlocks`), read as "from this level on". At every level-up a body learns each offered skill it lacks whose `requires` all hold, asked with its attributes after the level's points and the skills it held before (a skill that requires another takes a further level-up). No role, class or kind name is read, so what a body missed it can learn later (divergence 2.331). A requirement is one of: a natural trait or body part (its species', body model's or own), a least attribute, an earlier skill, a wits band or higher. Today: Power Strike (offered from level 2) requires medium wits and strength 7; Swift Reflexes (5) and Fireball (10) require medium wits. A learned skill is kept. The `skill_unlocked` event names the `source` (default event path).
+*   **Skills**: a source is a row that offers the skill; the skill row holds what it requires. There are three sources: the level list (`skill_unlocks`), read as "from this level on"; the kind's own row (`natural_skills`), which offers its skills at every level; and the archetype's own list (`starting_skills`), offered when the body is made and again at every level-up. Arcane mage, moon cult sorcerer, lizardfolk shaman and forest druid start with Fireball (range 4); the apprentice does not. A body begins with each offered skill of its kind and its archetype that it can learn, in every way a body is made; a newborn begins with its kind's offer only, because it has no job yet, and may learn its archetype's at a later level. An archetype whose starting skill it cannot use is refused at load; a skill it is born with is no event, and a campaign survivor keeps exactly its saved skills. The kinds that offer one: wolf, spider and lizardfolk Bite (requires strong jaws), orc and undead Heavy Strike (heavy arms), spirit Arcane Burst (a spiritual body). A kind that offers a skill with no row, or one whose trait or wits it lacks, is refused at load. At every level-up a body learns each offered skill it lacks whose `requires` all hold, asked with its attributes after the level's points and the skills it held before (a skill that requires another takes a further level-up). No role, class or kind name is read, so what a body missed it can learn later (divergence 2.331). A requirement is one of: a natural trait or body part (its species', body model's or own), a least attribute, an earlier skill, a wits band or higher. Today: Power Strike (offered from level 2) requires medium wits and strength 7; Swift Reflexes (5) requires medium wits; Fireball (10) requires medium wits and a feeling for magic (the trait `magic_sensitive`). A learned skill is kept. The `skill_unlocked` event names the `source`, `level`, `natural` or `archetype` (default event path; divergence 2.365).
 *   **Attribute growth**: each level gives a body its kind's *points a level* plus its birth rank's extra points (Birth talent), times its aptitude, and the body places them itself on strength, vitality, endurance, agility, perception and spirit (divergences 2.326, 2.348, 2.350, 2.351, 2.352, 2.332 and 2.333; owner #1093 8119554379, 8138986648, 8171585807). No role or kind name is read, and there is no milestone extra. All numbers are data (`attribute_gain_per_level`, `level_up_choice`, the species row's `points_a_level`); a kind whose row says nothing has the general number, the sum of the gains (3, 3, 2, 2, 1, 1). A number that leaves nothing to place is refused at load.
 
     | Kind | Points a level |
@@ -306,6 +313,8 @@ convention), `birth_city_id` (`Optional[int]`, a bare identifier with no referen
 validation against the region/building registry), and `reproduction_cooldowns`
 (`Dict[int, int]`, partner entity ID → cooldown-expiry tick, merged per-key so two same-tick
 writers updating different partners cannot clobber each other's entry).
+
+A founder (a body placed when a world is compiled) starts with what its population's profile declares, its traits as well as its coin and items, as a body spawned from that profile does; a population with no profile gives none (a campaign's survivors carry their traits on; a child has the traits of its species, not those of its parents' archetype).
 
 These fields are populated only at entity-construction time, via
 `V2EntityBuilder.birth_record()` — never mutated afterward except `reproduction_cooldowns`,

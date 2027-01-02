@@ -46,6 +46,7 @@ from src.content.resolver import (
 from src.worldbuilding.recipe import PopulationRecipeSpec
 from src.worldmodules.evaluator import AssemblyParameterError, ModuleParameterEvaluator
 from src.content.pack_manifest import ContentPackManifest
+from src.content.normal_attack_checks import refuse_reaching_population_without_archetype
 from src.worldassembly.region_precedence import precedence_advisories, precedence_ordered_regions
 
 from src.worldbuilding.schema import (
@@ -1015,6 +1016,7 @@ class CompileProfileResolver:
 
             # Archetype_id is now explicit on PopulationSpec — no string scan needed
             archetype_id = pop_spec.archetype_id
+            refuse_reaching_population_without_archetype(key, pop_spec.role, archetype_id, attack_range)
 
             resolved_arch = None
             if archetype_id:  # a label-only population resolves its row too, for the row's two profile ids
@@ -1052,7 +1054,7 @@ class CompileProfileResolver:
                     traits=[t.id for t in resolved_arch.traits],
                     themes=[t.id for t in resolved_arch.themes],
                     stat_profile_id=resolved_arch.stat_profile.id if resolved_arch.stat_profile else None,
-                    combat_profile_id=resolved_arch.combat_profile.id if resolved_arch.combat_profile else None,
+                    special_attack_id=resolved_arch.special_attack.id if resolved_arch.special_attack else None,
                     cognition_profile_id=resolved_arch.cognition_profile.id if resolved_arch.cognition_profile else None,
                     drive_profile_id=resolved_arch.drive_profile.id if resolved_arch.drive_profile else None,
                     need_profile_id=resolved_arch.need_profile.id if resolved_arch.need_profile else None,
