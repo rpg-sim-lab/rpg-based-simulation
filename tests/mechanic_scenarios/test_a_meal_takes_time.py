@@ -4,17 +4,30 @@ carcass with the food left where it was; an inn that closes stops its meal with 
 Real kernel, default flags. A guard and a goblin of a compiled world, each alone on calm land, judged by the final state."""
 from __future__ import annotations
 
+import shutil
 from dataclasses import replace
 from functools import lru_cache
+from pathlib import Path
 
 import pytest
+import yaml
 
 from src.content import actions as content_actions
+from src.content import service_rows as content_service_rows
+from src.content.repository import CatalogRepository
 from src.content.service_rows import inn_meal
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.enums import ReasonCode
 from src.core.models.inventory import ItemStack
 from src.core.state import CorpseState
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectState,
+    ProjectStatus,
+)
 from src.engine.sleep_debt import COLLAPSE_FLAG, COLLAPSE_LINE
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAWN_WORLD_TIME
@@ -187,3 +200,109 @@ def test_an_inn_that_closes_during_a_meal_leaves_the_coin_and_says_why(who):
     assert stopped.first_tick is not None
     assert after.inventory.gold == 50 and after.biological.hunger >= HUNGRY
     assert after.navigation.last_failure_reason == ReasonCode.PLACE_CLOSED
+
+
+def _beside_a_striker(who: str, *, alive: bool):
+    """A ration in the bag and a bandit at the body's side that has chosen to defeat it (dead in the control)."""
+    body_id = _subject(who)
+
+    def apply(state, body):
+        x, y = (int(v) for v in body.navigation.position)
+        bandit = choosing(make_entity(FOE_ID, kind="human", pos=(float(x - 1), float(y)), hp=10_000, max_hp=10_000, atk=1, def_stat=50, readiness=100,
+                                      attack_range=1, properties={"faction_id": "bandit_company", "archetype_id": "bandit_cutpurse"}), body_id)
+        if not alive:
+            bandit = replace(bandit, combat=replace(bandit.combat, alive=False, hp=0))
+        hardy = replace(body, combat=replace(body.combat, hp=200, max_hp=200), inventory=replace(body.inventory, items=[ItemStack("travel_ration", 1)]))
+        return replace(state, entities={body_id: hardy, FOE_ID: bandit})
+
+    return _alone(who, extra=apply)
+
+
+def _at_its_side(state, body_id: int) -> bool:
+    here, there = state.entities[body_id].navigation.position, state.entities[FOE_ID].navigation.position
+    return abs(here[0] - there[0]) + abs(here[1] - there[1]) <= 1
+
+
+@pytest.mark.parametrize("who", KINDS)
+def test_no_meal_is_begun_while_an_enemy_strikes(who):
+    body_id = _subject(who)
+
+    def watch(s):
+        return s.tick, s.entities[body_id].action, _at_its_side(s, body_id), s.entities[body_id].combat.hp
+
+    struck = run_scenario(_compiled(), ticks=40, seed=SEED, stage=_beside_a_striker(who, alive=True), observe=lambda s: s, trace=watch)
+    calm = _run(who, _beside_a_striker(who, alive=False))
+
+    assert any(beside for _, _, beside, _ in struck.trace) and struck.trace[-1][3] < 200, "it was struck"
+    begun_beside = [tick for tick, record, beside, _ in struck.trace if record is not None and record.action == "eat" and record.since_tick == tick and beside]
+    assert not begun_beside, (begun_beside, struck.trace[:10])
+    assert _meals(calm) and calm.final_state.entities[body_id].biological.hunger < HUNGRY - 10, "control: with the enemy dead it eats"
+
+
+#: A townsman and a goblin, both of which keep coin and use an inn; the goblin carries berries too.
+VISITORS = (("guard", ()), ("goblin", ("wild_berries",)))
+
+
+def _on_a_visit(who: str, bag: tuple, *, hunger: float):
+    """The body at the inn's door with coin for two meals and a hunger project that stands at that inn."""
+    body_id = _subject(who)
+
+    def apply(state, body):
+        inn = _inn_of(state)
+        objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target=str(inn.id), status=ObjectiveStatus.ACTIVE)
+        project = ProjectState(id="visit", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
+        visitor = replace(body, strategic=replace(body.strategic, projects={"visit": project}, current_project_id="visit", current_objective_id="o1"),
+                          inventory=replace(body.inventory, items=[ItemStack(item, 1) for item in bag]))
+        return _at_the_inn(replace(state, entities={body_id: visitor}), visitor)
+
+    return _alone(who, hunger=hunger, gold=2 * inn_meal().price, extra=apply)
+
+
+def _inn_meals(run):
+    return [meal for meal in _meals(run) if meal[2] is TargetSort.BUILDING]
+
+
+@pytest.mark.parametrize(("who", "bag"), VISITORS)
+def test_a_visit_to_an_inn_is_one_meal(who, bag):
+    run = _run(who, _on_a_visit(who, bag, hunger=83.0), ticks=200)
+
+    meals = _meals(run)
+    assert all(earlier[1] < later[0] for earlier, later in zip(meals, meals[1:])), ("never two meals on one tick", meals)
+    assert len(_inn_meals(run)) == 1, meals
+    assert run.final_state.entities[_subject(who)].inventory.gold == inn_meal().price
+    assert run.final_state.entities[_subject(who)].strategic.projects["visit"].status is ProjectStatus.COMPLETED
+
+
+@pytest.mark.parametrize(("who", "bag"), VISITORS)
+def test_a_body_still_hungry_after_its_visit_chooses_again_and_eats_a_second_meal(who, bag):
+    run = _run(who, _on_a_visit(who, bag, hunger=100.0), ticks=200)
+
+    meals = _meals(run)
+    assert all(earlier[1] < later[0] for earlier, later in zip(meals, meals[1:])), ("never two meals on one tick", meals)
+    assert len(_inn_meals(run)) == 2, meals
+    assert run.final_state.entities[_subject(who)].inventory.gold == 0
+
+
+def _with_rows_changed(monkeypatch, tmp_path: Path) -> None:
+    """The game reads a copy of the content in which a meal takes 30 ticks and the inn's meal costs 7."""
+    root = tmp_path / "content"
+    shutil.copytree("data/content", root)
+    for name, row_id, changes in (("actions/action_rows.yaml", "eat", {"ticks": 30}), ("world/service_rows.yaml", "inn_meal", {"price": 7})):
+        rows = yaml.safe_load((root / name).read_text(encoding="utf-8"))
+        (root / name).write_text(yaml.safe_dump([{**row, **changes} if row["id"] == row_id else row for row in rows]), encoding="utf-8")
+    repo = CatalogRepository(root)
+    repo.load_all()
+    for module in (content_actions, content_service_rows):
+        monkeypatch.setattr(module, "warmed_catalog", lambda: repo)
+
+
+@pytest.mark.parametrize("who", PEOPLE)
+def test_the_length_and_the_price_of_an_inn_meal_follow_their_changed_rows(monkeypatch, tmp_path, who):
+    def visit():
+        run = _run(who, stage(_alone(who, gold=50, extra=_at_the_inn), _ask_for_the_inn_meal(who)), ticks=40)
+        since, until, _ = _meals(run)[0]
+        return until - since + 1, next(50 - gold for _, _, _, gold in run.trace if gold != 50)
+
+    assert visit() == (20, 5), "control: the shipped rows"
+    _with_rows_changed(monkeypatch, tmp_path)
+    assert visit() == (30, 7)

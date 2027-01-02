@@ -226,12 +226,12 @@ def test_a_hunter_stays_with_a_quarry_it_is_committed_to(committed):
     assert _hunt_candidate(committed(state)) == PREY
 
 
-def _carcass_world(food: str) -> AuthoritativeState:
-    """A goblin carcass six tiles east of the wolf holding one unit of ``food``, and a live plant eater eight tiles west."""
+def _carcass_world(food: str, prey_at: float = -8.0) -> AuthoritativeState:
+    """A goblin carcass six tiles east of the wolf holding one unit of ``food``, and a live plant eater ``prey_at`` tiles east (eight west unless given)."""
     dead = _body(DEAD, (AT[0] + 6.0, AT[1]), "goblin", "goblin_warband", "goblin_scout")
     dead = replace(dead, combat=replace(dead.combat, alive=False, hp=0))
     corpse = CorpseState(id=1_000_000 + DEAD, original_entity_id=DEAD, position=dead.navigation.position, items=[ItemStack(food, 1)], decay_tick=5000)
-    return _world(_wolf(), _plant_eater(PREY, -8.0), dead, corpses=(corpse,))
+    return _world(_wolf(), _plant_eater(PREY, prey_at), dead, corpses=(corpse,))
 
 
 def test_a_wolf_hunts_live_prey_past_a_carcass_that_holds_only_what_it_cannot_eat():
@@ -241,7 +241,8 @@ def test_a_wolf_hunts_live_prey_past_a_carcass_that_holds_only_what_it_cannot_ea
 
 
 def test_a_wolf_eats_from_a_carcass_that_holds_meat():
-    run = _run(_carcass_world("raw_meat"), 60)
+    # The live prey stands far off: a meal takes 20 ticks, and a plant eater near enough to come and strike would stop it (the meal's own rule).
+    run = _run(_carcass_world("raw_meat", prey_at=-26.0), 60)
 
     assert run.final_state.entities[HUNTER].biological.hunger < 65.0, run.trace
 
