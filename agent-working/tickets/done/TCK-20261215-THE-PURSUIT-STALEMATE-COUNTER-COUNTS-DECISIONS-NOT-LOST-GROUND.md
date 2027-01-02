@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND
-phase: inprogress
+phase: done
 date: 2026-12-15
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 The pursuit stalemate counter counts decisions, not lost ground: a chase that is gaining still breaks off into a wander after about 11 wakes
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -67,7 +67,7 @@ Fresh-eyes finding 1 on PR #1139 (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDE
 - docs/guidelines/intentional_divergences.md §2.87
 
 ## Related Stored Artifacts
-- .claude/handover/drafts/rpg-planner-1139-fresh-eyes.md (main checkout, sha256 1a76dc608dfc...), finding 1
+agent-working/stored_artifacts/TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND/
 
 ## Related Code Areas
 - src/engine/tactical.py (pursuit payload, hysteresis re-emit, STALEMATE_BREAK branch, swing resets)
@@ -94,9 +94,71 @@ After the fresh review: a decision nearer than the last one no longer counts (a 
 Parity rows COMB-010, 274, 275 and 368 have the new evidence; COMB-010 is verified by its test, COMB-275 (loops of kiting) is marked divergent: the code does not count them.
 
 ## Test Summary
-The mechanic scenarios ran (see the chase ticket). The unit run over engine, combat, strategic and architecture was asked again: 8644 passed, 2 failed, both repaired (see the closing summary).
+Every mechanic scenario with the units of engine, combat, movement, content, performance and API: 7,161 passed, 2 failed, both mended. With the last repair in, every scene, arena and the units of engine, combat, strategic, systems and AI again: 7,211 passed, 5 failed, settled: four arena tests met only the memory limit of that long check (alone: 11 passed) and one scene had no case left in its pinned world (moved to two seeds that have some, passed). Integration, simulation quality, refactor, arena, architecture and kernel tests on the last code: 2,354 passed, one failed, known red on main (bravery quartile). The unit run over engine, combat, tactical, strategic, AI, tools and architecture before the last repairs: 8,644 passed, 2 failed, both mended.
 
 ## Files Changed
-`src/engine/tactical.py`, `src/engine/tactical_approach.py`, `src/core/approach_memory.py`, `src/engine/checkpoint.py`, `src/engine/checkpoint_fields.py`, `src/engine/patches.py`, `src/content/pursuit_settings.py`, `src/content/schema.py`, `src/perf/benchmark_record.py`, `data/content/movement/pursuit_settings.yaml`, docs under `docs/engine`, `docs/mechanics` and `docs/guidelines`, and their tests.
+- data/content/movement/pursuit_settings.yaml
+- docs/engine/contracts/substrate_baseline_contract.md
+- docs/engine/contracts/tactical_contract.md
+- docs/engine/deterministic_execution.md
+- docs/engine/kernel.md
+- docs/engine/known_limitations.md
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/parity_ledger/combat_movement.yaml
+- src/content/pursuit_settings.py
+- src/content/schema.py
+- src/core/approach_memory.py
+- src/engine/apply_plan.py
+- src/engine/candidate_selector.py
+- src/engine/carcass.py
+- src/engine/checkpoint.py
+- src/engine/checkpoint_fields.py
+- src/engine/domain/cognition.py
+- src/engine/domain/combat_actions.py
+- src/engine/known_places.py
+- src/engine/patches.py
+- src/engine/scheduler.py
+- src/engine/tactical.py
+- src/engine/tactical_approach.py
+- src/engine/tactical_hold.py
+- src/engine/world_dynamics.py
+- src/perf/benchmark_record.py
+- src/systems/strategic_systems/goal_end.py
+- src/systems/strategic_systems/intelligence.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/arena/test_arena_quests.py
+- tests/arena/test_arena_regional_control.py
+- tests/mechanic_scenarios/test_a_badly_hurt_quarry_is_run_down.py
+- tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py
+- tests/mechanic_scenarios/test_a_body_asks_for_news.py
+- tests/mechanic_scenarios/test_a_hunter_goes_to_the_prey_its_blow_killed.py
+- tests/mechanic_scenarios/test_a_territorial_body_moves_its_home.py
+- tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
+- tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py
+- tests/mechanic_scenarios/test_decision32_notice_and_decide.py
+- tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py
+- tests/unit/combat/test_anti_stalemate.py
+- tests/unit/combat/test_tactical_destinations.py
+- tests/unit/content/test_pursuit_settings.py
+- tests/unit/engine/canonical_reference.py
+- tests/unit/engine/test_canonical_digest_equals_reference.py
+- tests/unit/engine/test_checkpoint_group_fields.py
+- tests/unit/engine/test_checkpoint_schema.py
+- tests/unit/engine/test_closing_bodies_meet.py
+- tests/unit/engine/test_combat_actions_learning_wiring.py
+- tests/unit/engine/test_diagonal_melee_pair_strikes.py
+- tests/unit/engine/test_fight_record.py
+- tests/unit/engine/test_flight_leg_done_wakes_the_brain.py
+- tests/unit/engine/test_hash_scheduler.py
+- tests/unit/engine/test_held_move_mode_overwrite.py
+- tests/unit/engine/test_held_pursuit_redecided.py
+- tests/unit/engine/test_proof_digest_contract.py
+- tests/unit/movement/test_choose_gait.py
+- tests/unit/perf/test_benchmark_record.py
+- tests/unit/perf/test_long_run_record.py
+- tests/unit/perf/test_proof_digest_populated_parity.py
 
 ## Completion Summary
+The memory of a chase holds how near the hunter has been and how often a decision brought it no nearer; only those count towards giving up, going to and fro counts more, and the count also runs while cutting off or surrounding. Both numbers are data, saved and part of the digest (v10). A hunter that comes up again after a sprint is not counted. Limits written down: a wait starts the count again, and a loop of keeping away is not counted. Divergence 2.361. The lengths of chases on whole worlds were not measured; the daily worlds show them.
