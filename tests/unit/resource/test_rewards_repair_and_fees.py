@@ -3,14 +3,15 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
 from src.core.conservation import ResourceTransactionResolver
 from src.core.enums import Faction, ReasonCode
-from src.core.state import AuthoritativeState, BuildingState, InventoryComponent, ItemStack, OwedRecord, RegionState
+from src.core.state import AuthoritativeState, BuildingState, EquipSlot, InventoryComponent, ItemStack, OwedRecord, RegionState
 from src.core.treasury import treasury_key
 from src.core.update_models.resources import ResourceTransferIntent
-from src.core.updates import EquipmentUpdate, EntityUpdate, StateUpdate
-from src.engine.domain.core_actions import CoreActions
+from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.town_upkeep import TownUpkeepSystem
 
 HERO = int(Faction.HERO_GUILD)
@@ -83,33 +84,39 @@ def _smith(gold=0):
 
 def _worn(eid=1, gold=0, items=None):
     e = _hero(eid, gold, items)
-    return replace(e, equipment=replace(e.equipment, durability={"weapon": 50.0}))
+    return replace(e, equipment=replace(e.equipment, slots={EquipSlot.MAIN_HAND: "iron_sword"}, durability={EquipSlot.MAIN_HAND: 50.0}))
+
+
+def _last_tick_of_a_repair(entity, target, buildings):
+    """(state, the body in it, the action step's update for it) on the last of a repair's ticks."""
+    entity = replace(entity, action=ActionRecord("repair", target, since_tick=1, until_tick=40))
+    state = AuthoritativeState(tick=40, seed=1, entities={1: entity}, buildings=buildings)
+    return state, entity, BodyActionPhase.run(state, StateUpdate()).entity_updates[1]
 
 
 def test_a_repair_at_the_smith_is_charged_once_into_the_smiths_purse():
-    entity = _worn(gold=100)
-    state = AuthoritativeState(tick=5, seed=1, entities={1: entity}, buildings={9: _smith()}, building_tiles={(2, 2): "blacksmith"})
-    upd = CoreActions.execute_repair(entity, 5, state)[1]
+    state, entity, upd = _last_tick_of_a_repair(_worn(gold=100), ActionTarget(TargetSort.BUILDING, 9), {9: _smith()})
     (intent,) = upd.resource_transfers
-    assert intent.source_id == 9 and intent.gold_cost == 25 and intent.gold_delta == 0
+    assert intent.source_id == 9 and intent.gold_cost == 20 and intent.gold_delta == 0
     res = ResourceTransactionResolver.resolve(state, entity, intent)
-    assert res.accepted and res.inventory_update.gold_delta == -25 and res.building_update.inventory.gold_delta == 25
+    assert res.accepted and res.inventory_update.gold_delta == -20 and res.building_update.inventory.gold_delta == 20
+    assert res.equipment_update.durability_delta == {EquipSlot.MAIN_HAND: 50.0}
 
 
 def test_away_from_a_smith_a_carried_kit_is_used_up_and_no_coin_moves():
-    entity = _worn(gold=100, items=[ItemStack("repair_kit", 1)])
-    state = AuthoritativeState(tick=5, seed=1, entities={1: entity})
-    upd = CoreActions.execute_repair(entity, 5, state)[1]
-    assert not upd.resource_transfers
-    assert upd.equipment.durability_set == {"weapon": 100.0}
-    assert [(s.item_id, s.quantity) for s in upd.inventory.items_remove] == [("repair_kit", 1)] and upd.inventory.gold_delta == 0
+    state, entity, upd = _last_tick_of_a_repair(_worn(gold=100, items=[ItemStack("repair_kit", 1)]), ActionTarget(TargetSort.SELF, 1), {})
+    (intent,) = upd.resource_transfers
+    res = ResourceTransactionResolver.resolve(state, entity, intent)
+    assert res.accepted and res.equipment_update.durability_delta == {EquipSlot.MAIN_HAND: 50.0}
+    assert [(s.item_id, s.quantity) for s in res.inventory_update.items_remove] == [("repair_kit", 1)] and res.inventory_update.gold_delta == 0
 
 
 def test_with_no_smith_and_no_kit_nothing_is_offered_and_nothing_changes():
     entity = _worn(gold=100)
+    task = TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "REPAIR"})
     state = AuthoritativeState(tick=5, seed=1, entities={1: entity})
-    upd = CoreActions.execute_repair(entity, 5, state)[1]
-    assert not upd.resource_transfers and upd.equipment is None and upd.inventory is None
+    upd = BodyActionPhase.run(state, StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, task=task)})).entity_updates[1]
+    assert not upd.resource_transfers and upd.action is None and upd.equipment is None and upd.inventory is None
 
 
 def test_the_gold_sink_is_retired_and_no_phase_proposes_a_fee():

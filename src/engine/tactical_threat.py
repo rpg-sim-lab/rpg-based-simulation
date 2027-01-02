@@ -61,6 +61,13 @@ def hostile_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bo
     return swinging_at(hostile, subject) or closed_the_distance(hostile, subject, tick) or _hit_acts_on(hostile, subject, tick)
 
 
+def under_blows(subject: EntityState, hostiles: Sequence[EntityState], tick: int) -> bool:
+    """True when one of ``hostiles`` can strike ``subject`` from where it stands (Manhattan distance within max(1, its `combat.range`)) and ACTS on it (`hostile_acts_on`).
+
+    An action row that names ``under_blows`` in ``not_begun`` does not start then. The caller passes the bodies it judges hostile."""
+    return any(distance_to(subject, h.navigation.position) <= max(1, h.combat.range) and hostile_acts_on(h, subject, tick) for h in hostiles)
+
+
 def need_yields(entity: EntityState, hostiles: Sequence[EntityState], tick: int) -> bool:
     """True when a pressing need gives way: one of `hostiles` ACTS on `entity` (SURV-07 LAW P, memo row 88; `hostile_acts_on`).
 

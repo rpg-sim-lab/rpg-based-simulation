@@ -43,8 +43,17 @@ from src.engine.interaction import (
     note_unknown_item,
 )
 from src.engine.killed_this_tick import killed_this_tick
+from src.engine.mending import (
+    MEND_ACTION,
+    carried_kit,
+    mend_offer,
+    mend_transfer,
+    smith_serves,
+)
+from src.engine.observed_acts import distance_to
 from src.engine.pipeline_phases.actor_validity import acts_refused
 from src.engine.sleep_debt import SLEEP_ACTIONS, must_collapse
+from src.engine.tactical_threat import perceived_threats, under_blows
 from src.engine.work_shift import (
     SHIFT_ACTION,
     shift_offered,
@@ -90,17 +99,19 @@ def _request_of(record: ActionRecord) -> ActionRequest:
 
 
 def requested_action(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Optional[ActionRequest]:
-    """The taking or the work the body's task asks for, or None. A request the router refused asks for nothing."""
+    """The taking, work or repair the body's task asks for, or None. A request the router refused asks for nothing. A repair that names no target is one with a kit."""
     work_kind, payload = pending_task(entity, ent_upd)
     act = payload.get("action")
     if work_kind != "ENTITY_ACT" or act not in ACTION_REQUESTS or payload.get("outcome") == "FAILURE":
         return None
-    number = payload.get("target_id")
+    number, what = payload.get("target_id"), payload.get("what", "")
+    if act == "REPAIR" and number is None:
+        return ActionRequest("mend", ActionTarget(TargetSort.SELF, entity.id), what)
     if not isinstance(number, int):
         return None
-    what = payload.get("what", "")
-    if act == "WORK":
-        return ActionRequest("work", ActionTarget(TargetSort.BUILDING, number), what) if number in state.buildings else None
+    if act in ("WORK", "REPAIR"):
+        sort_name = "work" if act == "WORK" else "mend"
+        return ActionRequest(sort_name, ActionTarget(TargetSort.BUILDING, number), what) if number in state.buildings else None
     for sort, things in ((TargetSort.NODE, state.resource_nodes), (TargetSort.GROUND_ITEM, state.ground_items),
                          (TargetSort.CORPSE, state.corpses), (TargetSort.CHEST, state.chests)):
         if number in things:
@@ -202,8 +213,7 @@ def _refuse_take(state: AuthoritativeState, update: StateUpdate, entity: EntityS
     if not thing.open:
         node = state.resource_nodes.get(target.number)
         if node is not None and node.remaining_charges > 0:  # it yields, but not to this body
-            counts = update.rejections_delta
-            return replace(update, rejections_delta={**counts, CANNOT_GATHER_REJECTION_KEY: counts.get(CANNOT_GATHER_REJECTION_KEY, 0) + 1})
+            return _counted(update, CANNOT_GATHER_REJECTION_KEY)
         return _name_unknown(state, update, entity, target)
     if thing.fits:
         return None
@@ -260,21 +270,72 @@ def _end_work(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: Act
         turn.transfers.append(wage)
 
 
+# -------------------------------------------------------------------------------------------------- the ``mend`` sort: worn gear, at a smith or with a carried kit
+def _find_mend(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, taken: Mapping[ActionTarget, int]) -> Optional[_Thing]:
+    """The body's own kit, open while it is carried, or the smith, open while it serves this body; None when the building is gone."""
+    if request.target.sort is TargetSort.SELF:
+        return _Thing(entity.navigation.position, carried_kit(entity) is not None)
+    building = state.buildings.get(request.target.number)
+    return None if building is None else _Thing(building.position, smith_serves(entity, building), building=building)
+
+
+def _refuse_mend(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, thing: _Thing) -> Optional[StateUpdate]:
+    """``update`` when there is no smith or kit, or nothing to mend or to pay it with (counted), None when the repair may start."""
+    if not thing.open:
+        return update
+    reason = mend_offer(entity, request.target.sort is TargetSort.SELF)[1]
+    return None if reason is None else _counted(update, reason)
+
+
+def _plan_mend(state: AuthoritativeState, entity: EntityState, request: ActionRequest) -> Tuple[str, int]:
+    """The row of a repair and its length for this body."""
+    return MEND_ACTION, action_ticks(MEND_ACTION, entity.attributes)
+
+
+def _end_mend(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: ActionRecord, share: Optional[float]) -> Optional[str]:
+    """What is worn now is mended and paid, in one transfer; else the key that says why not."""
+    with_kit = record.target.sort is TargetSort.SELF
+    mend, reason = mend_offer(turn.entity, with_kit)
+    if mend is None:
+        return reason
+    turn.transfers.append(mend_transfer(turn.entity, record.target, record.since_tick, mend, carried_kit(turn.entity) if with_kit else None))
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class _Sort:
-    """What one sort of action does at its target. ``find``, ``refuse`` and ``plan`` get the whole request."""
+    """What one sort of action does at its target. ``find``, ``refuse`` and ``plan`` get the whole request; ``end`` may return the key that counts why it gave nothing."""
 
     find: Callable[..., Optional[_Thing]]
     refuse: Callable[..., Optional["StateUpdate"]]
     plan: Callable[..., Tuple[str, int]]
-    end: Callable[..., None]
+    end: Callable[..., Optional[str]]
     taken_up_out_of_reach: bool  # a request from too far is taken up, not left to stand
 
 
 _SORTS: Dict[str, _Sort] = {
     "take": _Sort(_find_take, _refuse_take, _plan_take, _end_take, False),
     "work": _Sort(_find_work, _refuse_work, _plan_work, _end_work, True),
+    "mend": _Sort(_find_mend, _refuse_mend, _plan_mend, _end_mend, True),
 }
+
+
+def _counted(update: StateUpdate, key: str) -> StateUpdate:
+    """``update`` with one more rejection under ``key``."""
+    counts = update.rejections_delta
+    return replace(update, rejections_delta={**counts, key: counts.get(key, 0) + 1})
+
+
+def _noted(update: StateUpdate, reason: Optional[str]) -> StateUpdate:
+    """``update`` with the reason a sort's end returned counted, when it returned one."""
+    return update if reason is None else _counted(update, reason)
+
+
+def _under_blows(state: AuthoritativeState, entity: EntityState) -> bool:
+    """`tactical_threat.under_blows` over the hostile bodies near enough to strike."""
+    near = [other for e_id, other in state.entities.items()
+            if e_id != entity.id and distance_to(entity, other.navigation.position) <= max(1, other.combat.range)]
+    return bool(near) and under_blows(entity, perceived_threats(entity, near, state), state.tick)
 
 
 # -------------------------------------------------------------------------------------------------- the common order: stop, end, start
@@ -397,13 +458,16 @@ def _start(state: AuthoritativeState, update: StateUpdate, entity: EntityState, 
         return refused
     action_id, length = sort.plan(state, entity, request)
     row = action_row(action_id)
+    if "under_blows" in row.not_begun and _under_blows(state, entity):
+        turn.answered = True
+        return update
     if entity.stamina.current < row.stamina_per_tick * length:
         turn.answered = True  # it cannot pay for the whole: the request is taken up and the body decides anew
         return update
     record = ActionRecord(action=action_id, target=request.target, since_tick=state.tick, until_tick=last_working_tick(state.tick, length), what=request.what)
     turn.price, turn.answered = row.stamina_per_tick, True
     if record.until_tick <= state.tick:  # an action of one tick ends in the tick it starts
-        sort.end(state, turn, thing, record, None)
+        update = _noted(update, sort.end(state, turn, thing, record, None))
         turn.ended = "action_ended"
     else:
         turn.change = turn.change.merge(ActionUpdate(set_record=record))
@@ -436,12 +500,12 @@ def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityS
                      change=ActionUpdate(clear=True, clear_reason=reason),
                      ended="target_gone" if reason is ActionClearReason.TARGET_GONE else _ASKED_TO_STOP if asked else None)
         if row.when_stopped == "part" and reason is not ActionClearReason.DIED and thing is not None:  # a thing that is gone pays nothing
-            sort.end(state, turn, thing, record, _part_done(state, record, row))
+            update = _noted(update, sort.end(state, turn, thing, record, _part_done(state, record, row)))
         return update, turn
     turn = _Turn(entity, answered=requested_action(state, entity, ent_upd) == _request_of(record), may_start=False, price=row.stamina_per_tick)
     if state.tick >= record.until_tick and thing is not None:
         turn.change = ActionUpdate(clear=True, clear_reason=ActionClearReason.FINISHED)
-        sort.end(state, turn, thing, record, None)
+        update = _noted(update, sort.end(state, turn, thing, record, None))
         turn.ended = "action_ended"
         update = _name_unknown(state, update, entity, record.target)
     return update, turn
