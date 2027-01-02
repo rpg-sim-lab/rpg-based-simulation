@@ -4857,3 +4857,9 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: the return to town is scored only for a body that keeps coin. Children of people keep coin by their kind.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Verification**: `tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py`.
+
+### 2.379 A Body Asks Only Somebody It Knows, And Every Asking Ends (ch04, "Asking About An Open Question"; TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES)
+- **Legacy Behavior**: an open question started a new asking project about every ten ticks, also when nobody in the world could answer. Nothing ended such a project, so three of them filled all project places and the body could start nothing else. `UnknownFact.seeking_project_id` was read and never written.
+- **New Behavior**: asking starts only when the body knows a living information provider, once at a time about one thing, and not while it holds an answer. Every asking project ends: answered, refused, nobody left to ask, or time spent. The field is removed; stuck projects of an old save end at the next decision.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/integration/scenarios/test_a_question_with_nobody_to_ask_takes_no_place.py`, `tests/unit/cognition/test_asking_ends.py`.

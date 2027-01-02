@@ -105,7 +105,7 @@ class Clock(str, Enum):
 
 
 class HashScheme(str, Enum):
-    """Digest schemes of ``validity.final_state_hash``. v10 since the proof digest holds the chase count (`ApproachMemory.nearest`, `no_gain`); v9 since birth talent renamed two keys (`genetic_profile` to `birth_gift`, `father_genetic_profile` to `father_gift`); v8 since the proof digest no longer holds the old interaction part and always holds the action record (EntityState.action); v7 since the proof digest holds one card for each known creature (SocialComponent.cards) in place of the separate social records; v6 since the proof digest no longer holds the dormant cognition and social fields; v5 since the proof digest hashes every attacker of the last hit and the share each took (CombatComponent.last_hit_attackers, last_hit_damages); v4 since the proof digest hashes the last felt blow (CombatComponent.last_hit_damage); v3 since the proof digest hashes the seven carried-state fields it omitted (TCK-20261024-PROOF-DIGEST-HASHES-THE-CARRIED-STATE-IT-OMITS); v2 since DEV-019 (#455); v1 survives in compile reports. Never compared across."""
+    """Digest schemes of ``validity.final_state_hash``. v11 since an open question no longer names a project (`UnknownFact.seeking_project_id` is removed); v10 since the proof digest holds the chase count (`ApproachMemory.nearest`, `no_gain`); v9 since birth talent renamed two keys (`genetic_profile` to `birth_gift`, `father_genetic_profile` to `father_gift`); v8 since the proof digest no longer holds the old interaction part and always holds the action record (EntityState.action); v7 since the proof digest holds one card for each known creature (SocialComponent.cards) in place of the separate social records; v6 since the proof digest no longer holds the dormant cognition and social fields; v5 since the proof digest hashes every attacker of the last hit and the share each took (CombatComponent.last_hit_attackers, last_hit_damages); v4 since the proof digest hashes the last felt blow (CombatComponent.last_hit_damage); v3 since the proof digest hashes the seven carried-state fields it omitted (TCK-20261024-PROOF-DIGEST-HASHES-THE-CARRIED-STATE-IT-OMITS); v2 since DEV-019 (#455); v1 survives in compile reports. Never compared across."""
 
     FLAT_SHA256_V1 = "flat-sha256-v1"
     FLAT_SHA256_V2 = "flat-sha256-v2"
@@ -117,6 +117,7 @@ class HashScheme(str, Enum):
     FLAT_SHA256_V8 = "flat-sha256-v8"
     FLAT_SHA256_V9 = "flat-sha256-v9"
     FLAT_SHA256_V10 = "flat-sha256-v10"
+    FLAT_SHA256_V11 = "flat-sha256-v11"
 
 
 class OutcomeState(str, Enum):

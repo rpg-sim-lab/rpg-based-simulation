@@ -177,12 +177,21 @@ Contradiction testing is per-`LeadKind`, via `_is_lead_contradicted()`:
 On contradiction, the lead is marked `certainty=EXHAUSTED`, `test_outcome="FAILURE"`,
 `failure_count += 1`. The originating `InformationProvider.reliability_score` is decremented by
 `0.1`, floored at `0.1`. A new `UnknownFact(subject=lead.subject, reason="lead_contradicted",
-priority=0.7)` is regenerated so the `InformationNeedDetector` fires a replanning
-`INFORMATION_SEEKING` project next tick. A `belief_contradiction` `SimulationEvent` and a
+priority=0.7)` is regenerated, so the body may start asking again (next section). A `belief_contradiction` `SimulationEvent` and a
 `lead_contradiction_resolved` `SimulationEvent` are emitted for both kinds. All mutations are
 typed `StrategicUpdate`/`EntityUpdate` records merged through the authoritative pipeline — no
 direct state writes. See `docs/parity_ledger/strategic_cognition.yaml` (`STRAT-230`) for parity
 status.
+
+### Asking About An Open Question (TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES, divergence 2.379)
+An `UnknownFact` with a priority above 0.5 is an open question. It starts an `INFORMATION_SEEKING` project only under these rules:
+
+*   **Somebody to ask.** The body itself knows (holds a creature card of) a registered information provider that is alive and active (`people_to_ask`, `src/core/creature_cards.py`). Without such a person the question stays noted and takes no project place. The world's list of providers is never searched for strangers.
+*   **Once at a time.** One asking project about the same thing at most, read from the body's own projects. After any end the body waits `BLOCKER_QUIET_SPELL_TICKS` before it asks about it again.
+*   **Not after an answer.** A lead that somebody gave after the question was noted, and that has not proved wrong, answers it, also when it has grown old. A lead that proved wrong, or the same question noted again later, opens it again.
+*   **It always ends.** `ANSWERED` (COMPLETED) when the answer is given; `REFUSED` when the person asked does not accept; `NOBODY_TO_ASK` when nobody it knows is left to ask; `TIME_SPENT` after `SUSPENSION_TTL_TICKS`. The last two are checked at every strategic decision, so stuck projects of an old save end at the next one.
+
+No shipped world registers an information provider yet, so today every open question stays noted.
 
 ### Blockers (Problems)
 A `Blocker` is a reason why a goal cannot be achieved. The `BlockerKind` enum (`src/core/strategic.py`) defines the authoritative set of blocker kinds:

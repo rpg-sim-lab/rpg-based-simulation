@@ -4,9 +4,10 @@ tests/unit/cognition/test_information_seeking.py
 TCK-20260619-E42A-INFO-NEED — Unit tests for InformationNeedDetector.
 
 Verifies:
-  - High-priority UnknownFact (>0.5) with no seeking_project_id generates an
-    INFORMATION_SEEKING project via StrategicUpdate.
-  - Below-threshold or already-linked unknowns are ignored.
+  - High-priority UnknownFact (>0.5) generates an INFORMATION_SEEKING project
+    via StrategicUpdate when the body knows an informant (test_asking_ends.py
+    covers whom it may ask and how asking ends).
+  - Below-threshold unknowns are ignored.
   - Highest-priority candidate wins when multiple unknowns compete.
   - ProjectKind.INFORMATION_SEEKING is importable and used correctly.
 """
@@ -22,6 +23,7 @@ from src.core.self_model import (
 )
 from src.core.strategic import ProjectKind
 from src.engine.domain.cognition_extras import InformationNeedDetector
+from tests.helpers.entities import with_social
 
 
 # ─── helpers ──────────────────────────────────────────────────────────────────
@@ -35,14 +37,25 @@ def _entity(unknowns: dict | None = None):
     return b.build()
 
 
-def _unknown(subject: str, priority: float, seeking_project_id: str | None = None) -> UnknownFact:
+def _unknown(subject: str, priority: float) -> UnknownFact:
     return UnknownFact(
         subject=subject,
         reason="never_queried",
         recorded_tick=0,
         priority=priority,
-        seeking_project_id=seeking_project_id,
     )
+
+
+def _detect(entity, tick: int):
+    """The detector for ``entity`` at ``tick``, where it knows one informant (id 2) it could ask."""
+    from src.core.models.social import CreatureCard
+    from src.core.state import AuthoritativeState
+    from src.domains.information.providers import InformationProviderArchetype, InformationProviderState
+
+    asker = with_social(entity, cards=[CreatureCard(subject_id=2)])
+    informant = InformationProviderState(entity_id=2, archetype=InformationProviderArchetype.ELDER)
+    state = AuthoritativeState(tick=tick, seed=0, entities={1: asker, 2: V2EntityBuilder(2).build()}, information_providers={2: informant})
+    return InformationNeedDetector.detect_and_generate(asker, state)
 
 
 # ─── normal flow ──────────────────────────────────────────────────────────────
@@ -51,7 +64,7 @@ class TestInformationNeedDetectorNormalFlow:
     def test_unknown_fact_generates_seeking_project(self):
         """Acceptance criterion: high-priority unknown generates INFORMATION_SEEKING project."""
         entity = _entity({"moon_resin.source": _unknown("moon_resin.source", priority=0.6)})
-        result = InformationNeedDetector.detect_and_generate(entity, tick=10)
+        result = _detect(entity, tick=10)
 
         assert result is not None
         assert len(result.projects_add_or_update) == 1
@@ -62,17 +75,7 @@ class TestInformationNeedDetectorNormalFlow:
     def test_low_priority_unknown_does_not_generate_project(self):
         """priority=0.3 is below threshold — no project created."""
         entity = _entity({"iron_ore.source": _unknown("iron_ore.source", priority=0.3)})
-        result = InformationNeedDetector.detect_and_generate(entity, tick=10)
-        assert result is None
-
-    def test_already_linked_unknown_does_not_generate_duplicate(self):
-        """UnknownFact already has a seeking_project_id — must be skipped."""
-        entity = _entity({
-            "moon_resin.source": _unknown(
-                "moon_resin.source", priority=0.8, seeking_project_id="existing_proj_42"
-            )
-        })
-        result = InformationNeedDetector.detect_and_generate(entity, tick=10)
+        result = _detect(entity, tick=10)
         assert result is None
 
 
@@ -82,7 +85,7 @@ class TestInformationNeedDetectorEdgeCases:
     def test_no_unknowns_returns_none(self):
         """Empty unknowns dict — nothing to seek."""
         entity = _entity({})
-        result = InformationNeedDetector.detect_and_generate(entity, tick=1)
+        result = _detect(entity, tick=1)
         assert result is None
 
     def test_highest_priority_unknown_chosen_when_multiple(self):
@@ -91,7 +94,7 @@ class TestInformationNeedDetectorEdgeCases:
             "subject_low": _unknown("subject_low", priority=0.6),
             "subject_high": _unknown("subject_high", priority=0.9),
         })
-        result = InformationNeedDetector.detect_and_generate(entity, tick=5)
+        result = _detect(entity, tick=5)
         assert result is not None
         proj = result.projects_add_or_update[0]
         assert "subject_high" in proj.id
@@ -99,13 +102,13 @@ class TestInformationNeedDetectorEdgeCases:
     def test_exactly_at_threshold_does_not_trigger(self):
         """priority == 0.5 is not strictly greater than threshold — no project."""
         entity = _entity({"exact.threshold": _unknown("exact.threshold", priority=0.5)})
-        result = InformationNeedDetector.detect_and_generate(entity, tick=1)
+        result = _detect(entity, tick=1)
         assert result is None
 
     def test_project_kind_is_information_seeking(self):
         """Returned project must use the INFORMATION_SEEKING project kind."""
         entity = _entity({"some.subject": _unknown("some.subject", priority=0.7)})
-        result = InformationNeedDetector.detect_and_generate(entity, tick=1)
+        result = _detect(entity, tick=1)
         assert result is not None
         assert result.projects_add_or_update[0].kind == ProjectKind.INFORMATION_SEEKING
 
@@ -113,7 +116,7 @@ class TestInformationNeedDetectorEdgeCases:
         """Project must carry an ASK_INFORMATION objective targeting the unknown subject."""
         from src.core.strategic import ObjectiveKind
         entity = _entity({"quest.location": _unknown("quest.location", priority=0.75)})
-        result = InformationNeedDetector.detect_and_generate(entity, tick=20)
+        result = _detect(entity, tick=20)
         assert result is not None
         proj = result.projects_add_or_update[0]
         assert len(proj.objectives) == 1
@@ -129,15 +132,10 @@ class TestUnknownFactExtendedFields:
         """Backward compatibility: existing constructors work; priority defaults to 0.0."""
         uf = UnknownFact(subject="x", reason="never_queried", recorded_tick=0)
         assert uf.priority == 0.0
-        assert uf.seeking_project_id is None
 
     def test_unknown_fact_priority_field_set(self):
         uf = UnknownFact(subject="x", reason="r", priority=0.8)
         assert uf.priority == 0.8
-
-    def test_unknown_fact_seeking_project_id_field_set(self):
-        uf = UnknownFact(subject="x", reason="r", seeking_project_id="proj_abc")
-        assert uf.seeking_project_id == "proj_abc"
 
     def test_project_kind_information_seeking_importable(self):
         """Acceptance criterion: ProjectKind.INFORMATION_SEEKING is importable."""
@@ -318,7 +316,9 @@ class TestPaidInformationTransaction:
         b = V2EntityBuilder(entity_id)
         b.inventory(gold=gold)
         b.strategic(projects={proj_id: project})
-        return b.build()
+        from src.core.models.social import CreatureCard
+        # The body knows the informants the cases below register (ids 2 and 10): it asks only somebody it knows.
+        return with_social(b.build(), cards=[CreatureCard(subject_id=i) for i in (2, 10) if i != entity_id])
 
     @staticmethod
     def _make_provider(entity_id: int, reliability: float = 0.9):
@@ -339,7 +339,8 @@ class TestPaidInformationTransaction:
         from src.core.state import AuthoritativeState
         from dataclasses import replace
         state = AuthoritativeState(tick=10, seed=0)
-        state = replace(state, entities=entities, information_providers=providers)
+        informants = {i: V2EntityBuilder(i).build() for i in providers if i not in entities}
+        state = replace(state, entities={**entities, **informants}, information_providers=providers)
         return state
 
     # ── normal flow ───────────────────────────────────────────────────────────
@@ -376,8 +377,8 @@ class TestPaidInformationTransaction:
         assert lead.certainty == LeadCertainty.PRECISE
         assert "moon_resin.source" in lead.subject
 
-        # project removal is included
-        assert len(intent.strategic_upd.projects_remove) == 1
+        # the project's end is included: the record stays, so the quiet spell can be counted from it
+        assert [(p.status.value, p.ended_by.value) for p in intent.strategic_upd.projects_add_or_update] == [("COMPLETED", "ANSWERED")]
 
     @pytest.mark.parametrize("damage,leads", [(4, 0), (3, 1)])
     def test_a_seeker_killed_this_tick_is_given_no_lead_and_one_that_survives_is(self, damage, leads):
@@ -579,9 +580,8 @@ class TestPaidInformationTransaction:
 
         return len(calls)
 
-    def test_sorted_providers_computed_once_per_enforce_call(self):
-        """AC #2: sorted(providers.keys())-equivalent work runs at most once
-        per enforce() call, not once per seeker."""
+    def test_the_provider_registry_is_never_sorted(self):
+        """A seeker walks its own creature cards, not the registry of the world."""
         seekers = {
             i: self._make_seeker(entity_id=i, gold=50)
             for i in (1, 2, 3)
@@ -592,10 +592,10 @@ class TestPaidInformationTransaction:
         }
         state = self._make_state(entities=seekers, providers=providers)
 
-        assert self._count_provider_sorts(state, providers) == 1
+        assert self._count_provider_sorts(state, providers) == 0
 
-    def test_paid_information_enforce_scales_with_providers_not_seekers_times_providers(self):
-        """AC #2: the provider sort count does not grow with seeker count."""
+    def test_paid_information_enforce_does_not_sort_the_registry_however_many_seek(self):
+        """No registry sort with one seeker or with five."""
         providers = {
             10: self._make_provider(entity_id=10, reliability=0.9),
             11: self._make_provider(entity_id=11, reliability=0.5),
@@ -610,8 +610,8 @@ class TestPaidInformationTransaction:
         }
         state_large = self._make_state(entities=seekers_large, providers=providers)
 
-        assert self._count_provider_sorts(state_small, providers) == 1
-        assert self._count_provider_sorts(state_large, providers) == 1
+        assert self._count_provider_sorts(state_small, providers) == 0
+        assert self._count_provider_sorts(state_large, providers) == 0
 
     def test_enforce_is_deterministic_across_repeated_calls(self):
         """AC #3: two enforce() calls on byte-identical state produce
