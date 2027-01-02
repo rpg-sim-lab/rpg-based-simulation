@@ -17,6 +17,7 @@ var source: Source = null
 var view: MapView = null
 var camera: MapCamera = null
 var hud: Hud = null
+var edges: EdgeMarks = null
 ## The sentence on the screen; empty when all is well.
 var notice: String = ""
 
@@ -103,7 +104,14 @@ func show_record(record: RunRecord, tick: Variant = null) -> void:
 	camera = parts.camera
 	hud = parts.hud
 	add_child(view)
+	edges = EdgeMarks.new()
+	edges.setup(view)
+	add_child(edges)
 	add_child(hud)
+	edges.go_to_asked.connect(hud.shared.go_to)
+	hud.shared.go_to_asked.connect(_on_go_to_asked)
+	# After the view's own listening, so that its marks are those of the new picture.
+	source.picture_changed.connect(_mark_edges)
 	hud.free_area_changed.connect(_on_free_area_changed)
 	parts.center_in_free_area()
 	_on_free_area_changed()
@@ -121,6 +129,10 @@ func _close() -> void:
 		remove_child(view)
 		view.queue_free()
 	view = null
+	if edges != null:
+		remove_child(edges)
+		edges.queue_free()
+	edges = null
 	if hud != null:
 		remove_child(hud)
 		hud.queue_free()
@@ -312,6 +324,18 @@ func _apply() -> void:
 	if int(view.scale.x) != camera.zoom or view.objects.zoom != camera.zoom:
 		view.set_zoom(camera.zoom)
 	view.look_at_area(camera.area())
+	_mark_edges()
+
+
+func _mark_edges() -> void:
+	if edges != null:
+		edges.show_marks(hud.free_area())
+
+
+## The place comes to the middle of what no panel covers; zoom, selection and clock stay.
+func _on_go_to_asked(tile: Vector2i) -> void:
+	camera.center_on((Vector2(tile) + Vector2(0.5, 0.5)) * view.tile_pixels, hud.free_area().get_center())
+	_apply()
 
 
 func _on_size_changed() -> void:
@@ -323,6 +347,7 @@ func _on_size_changed() -> void:
 ## The sentence stands where no panel is.
 func _on_free_area_changed() -> void:
 	screen.keep_in(hud.free_area(), get_viewport_rect().size)
+	_mark_edges()
 
 
 func _tell_problems() -> void:

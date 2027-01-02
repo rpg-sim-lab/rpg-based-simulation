@@ -23,6 +23,8 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 
 ## How a panel or the map gets its values
 - Make `Source.new(record)`. Call `source.advance(delta)` each frame, not the clock's `advance`: only then are finished actions shown.
+- `ShownMarks.new(record, fight_ticks, death_ticks).at(tick)`: the fight and death marks to show at a tick, as `{kind, tile, tick}`, at most one a tile (a death before a fight). A fight mark stands from the last blow of its pair at the victim's tile, a death mark at the dead body's tile; a gap shows none and ends those before it.
+- `shared.go_to(tile)` asks for a place to be shown. It is a request, not state; the program answers by moving the camera only.
 - Listen to `source.picture_changed`. It tells when the shown tick changes, when rows or marks of the shown tick arrive, and when a finished action stops being shown.
 - `source.picture()` is the shown tick. `source.value(thing, name, tick)` gives a `FactValue`.
 

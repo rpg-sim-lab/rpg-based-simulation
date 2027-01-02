@@ -82,9 +82,15 @@ Marks are read from the record's `fight` and `death` rows; nothing is guessed fr
 Revert the commit. The viewer is a program of its own: no simulation code reads it.
 
 ## Implementation Notes
+Step 1 of 3 (marks, edge marks, going there). `ShownMarks` (core) answers from (record, tick) and looks back only as long as the longest mark stands; `MarkLayer` and `EdgeMarks` (map) draw; `SharedState.go_to` is answered by `main.gd`.
+- Where both of a pair strike on the pair's last tick, both victims get a mark, so that every row is shown.
+- `icon.event.fight` and `icon.event.death` are not in release rc-0013: crossed swords and a skull are stand-ins.
+- Settings stand at their starting values. At speed 16 a fight mark stands 0.1 s and a death mark 0.25 s of real time; motion was not watched.
 
 ## Test Summary
+Godot tests, whole viewer: 200 cases, 0 failures. Pictures of the nightly record in `viewer/reports/marks/`. Speed on the made-up 640x400 world was not measured.
 
 ## Files Changed
+`viewer/`: `core/derived/shown_marks.gd`, `core/shared_state.gd`, `map/{mark_layer,edge_places,edge_marks,map_view,thing_node}.gd`, `main.gd`, `data/{map_looks,stand_ins}.json`, `tools/{save_picture,list_marks}.gd`, `test/core/shown_marks_test.gd`, `test/map/marks_test.gd`. Docs: `docs/viewer/{map,viewer_core}.md`.
 
 ## Completion Summary

@@ -46,6 +46,10 @@ func _initialize() -> void:
 	view.refresh(part)
 	var screen: Vector2 = root.get_visible_rect().size
 	var free: Vector2 = screen / 2.0
+	var free_area: Rect2 = Rect2(Vector2.ZERO, screen)
+	var edges: EdgeMarks = EdgeMarks.new()
+	edges.setup(view)
+	root.add_child(edges)
 	if window != Vector2i.ZERO or not opened.is_empty():
 		var hud: Hud = Hud.make(source, view.shared)
 		root.add_child(hud)
@@ -53,9 +57,12 @@ func _initialize() -> void:
 			view.shared.open(Hud.thing_of(opened))
 			hud.refresh()
 		hud.sort_now()
-		free = hud.free_area().get_center()
+		free_area = hud.free_area()
+		free = free_area.get_center()
 	var middle: Vector2 = (Vector2(words[3].to_int(), words[4].to_int()) + Vector2(0.5, 0.5)) * 16.0
 	view.position = (free - middle * zoom).round()
+	edges.show_marks(free_area)
+	print("%d marks at this tick, %d at the edge" % [view.marks.size(), edges.shown().size()])
 	var area: Rect2 = Rect2(-view.position / zoom, screen / zoom)
 	var start: int = Time.get_ticks_usec()
 	var squares: int = view.show_area(area)

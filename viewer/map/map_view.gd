@@ -25,6 +25,10 @@ var _waiting: Array[Vector2i] = []
 var _wanted: Dictionary = {}
 ## Paints the waiting squares while the program runs; made when first needed.
 var painting: GroundPainting = null
+## The fight and death marks of the shown tick (`ShownMarks`).
+var marks: Array[Dictionary] = []
+var mark_layer: MarkLayer = null
+var _shown_marks: ShownMarks = null
 var _art_folder: String = ""
 var _rules: GroundRules = null
 var _area: Rect2 = Rect2()
@@ -73,7 +77,13 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	objects.entries = _standing
 	objects.gap_at = Vector2(world.width, world.height) * rules.tile_pixels / 2.0
 	add_child(objects)
-	_places = BodyPlaces.new(source.record, rules.tile_pixels)
+	mark_layer = MarkLayer.new()
+	mark_layer.screen_scale = float(looks["mark_screen_scale"])
+	for kind: String in [ShownMarks.FIGHT, ShownMarks.DEATH]:
+		mark_layer.textures[kind] = ImageTexture.create_from_image(_mark_picture(kind, prefixes, stand_in))
+	add_child(mark_layer)
+	_shown_marks = ShownMarks.new(source.record, int(looks["fight_mark_ticks"]), int(looks["death_mark_ticks"]))
+	_places =BodyPlaces.new(source.record, rules.tile_pixels)
 	_body_looks = BodyLooks.new(library, looks, prefixes, rules.tile_pixels)
 	source.picture_changed.connect(refresh)
 	refresh()
@@ -105,8 +115,19 @@ func refresh(part: float = -1.0) -> void:
 		objects.inside = _places.inside
 		objects.gap_line = _gap_line(picture)
 		_place()
+		marks = _shown_marks.at(picture.tick)
+		mark_layer.show_marks(marks, tile_pixels, int(scale.x))
 	else:
 		objects.move(_way())
+
+
+func _mark_picture(kind: String, prefixes: Dictionary, stand_in: StandIn) -> Image:
+	var key: String = library.key_for(prefixes["event"], kind)
+	var image: Image = null if key.is_empty() else library.picture(key)
+	if image != null:
+		return image
+	library.report_missing("event %s" % kind)
+	return stand_in.picture("event_%s" % kind)
 
 
 ## Puts into the layer what is near the view; with no view told yet, everything.

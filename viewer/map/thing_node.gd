@@ -42,6 +42,8 @@ func show_entry(entry: Dictionary, layer: ObjectLayer) -> void:
 		_letters.hide()
 	if not (entry["label"] as String).is_empty():
 		_name = _text(_name, NAME_ABOVE)
+		# The name of a place lies under the figures, that of anything else over them.
+		_name.z_index = 0 if entry.get("under", false) else NAME_ABOVE
 		layer.write_name(_name, entry["label"])
 	elif _name != null:
 		_name.hide()

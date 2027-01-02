@@ -5,6 +5,8 @@ extends RefCounted
 
 signal opened_changed
 signal filter_changed(name: String)
+## A place is asked to be shown; whoever draws the map answers.
+signal go_to_asked(tile: Vector2i)
 
 const SELECTABLE: Array[String] = [Thing.CREATURE, Thing.BUILDING]
 
@@ -60,6 +62,11 @@ func back() -> void:
 	_opened = [thing]
 	_clock.jump(entry[1])
 	opened_changed.emit()
+
+
+## Asks the map to go to a place. It is a request, not state: nothing is kept and nothing opens.
+func go_to(tile: Vector2i) -> void:
+	go_to_asked.emit(tile)
 
 
 func filter(name: String, unset: Variant = null) -> Variant:
