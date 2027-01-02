@@ -120,6 +120,23 @@ func test_a_press_on_a_name_asks_to_open_it() -> void:
 	assert_array(_opened).contains_exactly([2, 3])
 
 
+func test_an_invented_kind_is_opened_left_by_a_link_and_come_back_to() -> void:
+	var source: Invented.Invented = Invented.source()
+	var shared: SharedState = SharedState.new(PlayClock.new(RecordRowsForTests.record([])))
+	var panel: ThingPanel = _panel(Invented.rows(), source, 1)
+	var shows: Callable = func() -> void: panel.show_thing(shared.shown(), source, Invented.lists(Invented.rows()))
+	panel.open_asked.connect(shared.open)
+	panel.back_asked.connect(shared.back)
+	shared.open(Invented.zorb(1))
+	(panel.get_node("Body/Facts").get_child(3).get_node("Shown") as Button).pressed.emit()
+	shows.call()
+	assert_str((panel.get_node("Body/Title") as Label).text).is_equal("Brall 2")
+	assert_bool(shared.can_go_back()).is_true()
+	panel.back_asked.emit()
+	shows.call()
+	assert_str((panel.get_node("Body/Title") as Label).text).is_equal("Brall 1")
+
+
 func test_a_list_of_500_names_makes_only_the_visible_rows() -> void:
 	var source: Invented.Invented = Invented.source()
 	var crew: Array = []

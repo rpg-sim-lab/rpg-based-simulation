@@ -1,6 +1,6 @@
 [
 	{"name": "creature", "title_value": "name", "pages": ["creature_first"], "moves": ["go_to"]},
-	{"name": "building", "pages": [], "moves": ["go_to"]},
+	{"name": "building", "title_value": "kind", "pages": ["building_first"], "moves": ["go_to"]},
 	{"name": "event", "pages": ["event_first"], "moves": ["previous", "next", "go_to"]},
 	{"name": "people", "title_value": "name", "pages": []},
 	{"name": "world", "pages": ["world_first"]}

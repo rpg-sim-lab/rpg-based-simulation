@@ -13,6 +13,7 @@
 	{"name": "alive_change", "value": "alive_change", "form": "change", "word": "alive_change",
 		"sentence": "over_alive_change"},
 	{"name": "living", "value": "living", "form": "links", "word": "living"},
+	{"name": "inside", "value": "inside", "form": "links", "word": "inside"},
 	{"name": "ev_who", "value": "who", "form": "link", "word": "ev_who", "leave_out": "both"},
 	{"name": "ev_whom", "value": "whom", "form": "link", "word": "ev_whom", "leave_out": "both"},
 	{"name": "ev_cause", "value": "cause", "form": "text", "word": "ev_cause", "leave_out": "both"},

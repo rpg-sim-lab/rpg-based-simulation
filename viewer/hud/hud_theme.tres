@@ -150,6 +150,7 @@ screen/constants/margin_left = 8
 screen/constants/margin_top = 8
 screen/constants/margin_right = 8
 screen/constants/margin_bottom = 8
+TooltipPanel/styles/panel = SubResource("bar_box")
 bar_panel/base_type = &"PanelContainer"
 bar_panel/styles/panel = SubResource("bar_box")
 bar_panel/constants/track_width = 120

@@ -94,12 +94,19 @@ Revert the commit. The viewer is a program of its own: no simulation code reads 
 - `SharedState.open_event` remembers what was left (also nothing) with tick and map middle, pauses, jumps and asks for the place; `back()` returns them, at most 100 steps.
 - An opened event is a kind with ordinary pages and facts; the head's buttons come from the kinds field `moves`.
 - The event value "tick" is now "began" (a fact value named "tick" tripped the code test). `Events` keeps four cuts and finds by id; `weight` no longer errors on a body with no kind.
+- Step 3. A fight is over after 15 quiet ticks (the web page's 3 stays only for the timeline, `WEB_PAGE_QUIET_TICKS`). Kind and number of a name never break apart. News rows are counted in units of 14 px (big 6, normal 5, small 5; a wheel turn 5).
+- The time bar marks big events, and normal ones whose row says `on_time_bar`, up to `watched_until`. `Now` leads back to it; in a growing file with nothing to go back to, to its newest tick. The part of the slider after it is not made quieter.
+- Mouse-over is Godot's tooltip from the lists (facts, news rows, marks at the edge), with an opaque theme panel.
+- An opened building shows its kind's word and who is inside (`inside`, by `lodged_in`). Names inside the news sentences are still not links.
 
 ## Test Summary
 - `test/core/events_test.gd` 14 of 14, `test/map` 82 of 82, `test/hud` 48 of 48, every script loads 1 of 1.
 - Nightly record: 198 events; 41 deaths (25 ended a fight), 116 fights, 13 births, 1 risen, 0 arrived, 25 level ups, 2 peoples gone.
 - Step 2: `test/core` 98 of 98, `test/hud` 56 of 56, `test/map` 87 of 87. `test/art` not run. No speed or memory measurement.
 - Pictures looked at (`viewer/reports/news`, nightly record, not in git): `busy_wide`, `busy_narrow`, `opened_death`, `opened_killer`, `went_back` (dimmed rows); the died-out people is the big row. Placing the bodies took 2.1 to 5.4 ms a tick over these runs.
+- Step 3: `test/core` 98 of 98 (file by file), `test/hud` 66 of 66, `test/map` 87 of 87, every script loads 1 of 1. `test/art` not run. No speed or memory measurement.
+- Nightly record with 15 quiet ticks: 135 events; 41 deaths (25 ended a fight), 53 fights (was 116), 13 births, 1 risen, 0 arrived, 25 level ups, 2 peoples gone.
+- Pictures looked at (`viewer/reports/news3`, nightly record, not in git): `news_at_3000`, `time_bar_after_going_back`, `inn_with_people` (Human 5 and 8), `mouse_over_news`, `crowd_with_peoples`.
 
 ## Files Changed
 - `viewer/core/derived/{events,world_event,tally}.gd` (new), `fight.gd`, `fights.gd`; `viewer/core/{clock,record,source}.gd`.
@@ -108,6 +115,9 @@ Revert the commit. The viewer is a program of its own: no simulation code reads 
 - `docs/viewer/{viewer_core,hud}.md`; this ticket's `test_plan.md` and `investigation.md`.
 - Step 2: `viewer/core/{shared_state,source}.gd`, `core/derived/events.gd`; `viewer/hud/news_panel.{gd,tscn}`, `news_row.tscn` (new), `panel_source.gd`, `hud.gd`, `hud_telling.gd`, `thing_panel.{gd,tscn}`, `hud_theme.tres`, `hud_lists.gd`, `list_rows.gd`, `forms/{links,when}_form.gd`, `lists/{kinds,pages,facts,words}.json`.
 - `viewer/{main.gd,start/run_parts.gd,map/map_view.gd,tools/save_picture.gd}`; tests `test/hud/news_test.gd`, `heard_for_tests.gd`, `test/map/event_open_test.gd` (new), `test/hud/hud_test.gd`, `test/core/{shared_state,events}_test.gd`.
+- `docs/viewer/{viewer_core,hud,map}.md`.
+- Step 3: `viewer/core/{source}.gd`, `core/derived/{fights,moments,creature_values}.gd`; `viewer/hud/{hud,hud_telling,time_bar,news_panel,number_panel,hud_lists,list_reader,list_rows}.gd`, `forms/hud_form.gd`, `forms/bar_form.tscn`, `news_row.tscn`, `hud_theme.tres`, `lists/{events,words,facts,pages,kinds}.json`.
+- `viewer/{main.gd,map/edge_marks.gd}`, `tools/{save_picture,creature_texts}.gd`; tests `test/hud/{not_ahead,building}_test.gd` (new), `news_test.gd`, `telling_test.gd`, `thing_panel_test.gd`, `hud_test.gd`, `test/core/worked_out_test.gd`, `test/map/event_open_test.gd`.
 - `docs/viewer/{viewer_core,hud,map}.md`.
 
 ## Completion Summary

@@ -38,6 +38,15 @@
 	{"name": "ev_when", "text": "When"},
 	{"name": "ev_blows", "text": "Blows"},
 	{"name": "ev_led_to", "text": "What led to it"},
+	{"name": "t_building", "text": "Building"},
+	{"name": "inside", "text": "Who is inside"},
+
+	{"name": "town_hall", "text": "Town hall"},
+	{"name": "shop", "text": "Shop"},
+	{"name": "inn", "text": "Inn"},
+	{"name": "tavern", "text": "Tavern"},
+	{"name": "healer_hut", "text": "Healer's hut"},
+	{"name": "mine_entrance", "text": "Mine entrance"},
 
 	{"name": "human", "text": "Human"},
 	{"name": "goblin", "text": "Goblin"},

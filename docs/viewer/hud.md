@@ -33,6 +33,9 @@ A `{name}` in an event's sentence is a value of the event (`who`, `whom`, `cause
 
 `leave_out`: `missing` hides the line when the value is not recorded, `null` when it is known to be empty, `both` in either case, `never` (default) shows it always.
 
+## An opened building
+Its title is the word of its `kind` (without a word, the plain name). Its one page lists who is inside at the shown tick, the living bodies whose `lodged_in` is the building, each a link; nobody is a quiet "none".
+
 ## Time bar and mouse-over
 - The bar (`hud/time_bar.gd`) marks the gaps of the record and, up to `clock.watched_until`, the events: every big one, and a normal one whose row has `on_time_bar`. Nothing after that tick is marked. Size and colours are theme values of `bar_panel` (`mark_width`, `mark_height`, `mark_big`, `mark_normal`).
 - `Now` goes to `clock.watched_until` when one went back, else, in a growing file, to its newest tick. The key End goes to the end.
@@ -52,5 +55,5 @@ Colours, sizes and fonts are only in `viewer/hud/hud_theme.tres`. A test fails w
 
 ## Check it
 - `viewer/tools/count_record.gd <record>` holds the first page of ten creatures against the file and names raw names that have no word.
-- `viewer/tools/save_picture.gd` saves a picture with things opened one after the other (`creature:39`, `event:<id>`) and, with `back=<tick>`, goes back in time after that. It prints the ids of the big events in the news.
+- `viewer/tools/save_picture.gd` saves a picture with things opened one after the other (`creature:39`, `event:<id>`) and, with `back=<tick>`, goes back in time after that; `over=<x>,<y>` rests the mouse there until its tooltip shows. It prints the ids of the big events in the news.
 - `viewer/tools/measure_map.gd <record> hud` times pictures with the HUD hidden and shown.

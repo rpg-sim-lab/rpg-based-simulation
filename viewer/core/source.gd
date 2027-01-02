@@ -82,6 +82,8 @@ func value(thing: Thing, name: String, tick: int) -> FactValue:
 		Thing.EVENT:
 			return _of_event(str(thing.id), name, tick)
 		Thing.BUILDING:
+			if name == "inside":
+				return _worked_out.creatures.inside(thing.id, _picture_of(tick))
 			for building: Dictionary in record.static_world.buildings:
 				if building.get("id") == thing.id:
 					return _field(building, name)

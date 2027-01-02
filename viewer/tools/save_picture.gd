@@ -4,7 +4,8 @@ extends SceneTree
 ## the part of the tick (0 to 1: how far the bodies are on their way from the tick before; without it they are
 ## there), the size of the window as <width>x<height>, things to open in the HUD one after the other
 ## (`creature:9`, `world`, `event:death/2/4`), `back=<tick>` to go to an earlier tick afterwards, `peoples` to turn
-## the peoples switch on and `grey` to save the picture without colour.
+## the peoples switch on, `over=<x>,<y>` to rest the mouse on that point of the window until its tooltip shows, and
+## `grey` to save the picture without colour.
 ## The HUD is drawn when a size or a thing is given. An opened event takes the map to its place.
 
 ## Ticks from the asked one on that are placed to time what one tick costs.
@@ -15,7 +16,7 @@ func _initialize() -> void:
 	var words: PackedStringArray = OS.get_cmdline_user_args()
 	if words.size() < 6 or words.size() > 14:
 		_stop("words: <record> <tick> <zoom> <tile x> <tile y> <png path> [<part>] [<width>x<height>] [<thing>...] "
-			+ "[back=<tick>] [peoples] [grey]")
+			+ "[back=<tick>] [peoples] [over=<x>,<y>] [grey]")
 		return
 	var part: float = 1.0
 	var window: Vector2i = Vector2i.ZERO
@@ -23,11 +24,15 @@ func _initialize() -> void:
 	var back: int = -1
 	var peoples: bool = false
 	var grey: bool = false
+	var over: Vector2 = Vector2.INF
 	for word: String in words.slice(6):
 		if word == "peoples":
 			peoples = true
 		elif word == "grey":
 			grey = true
+		elif word.begins_with("over="):
+			var at: PackedStringArray = word.trim_prefix("over=").split(",")
+			over = Vector2(at[0].to_float(), at[1].to_float())
 		elif word.is_valid_float():
 			part = word.to_float()
 		elif word.split("x").size() == 2 and word.split("x")[0].is_valid_int():
@@ -67,6 +72,7 @@ func _initialize() -> void:
 	if window != Vector2i.ZERO or not opened.is_empty():
 		var hud: Hud = Hud.make(source, view.shared)
 		hud.set_pictures(view.event_picture)
+		edges.told = hud.mark_text
 		view.shared.go_to_asked.connect(func(asked: Vector2i) -> void: tile[0] = asked)
 		root.add_child(hud)
 		for thing: String in opened:
@@ -93,6 +99,13 @@ func _initialize() -> void:
 	var spent: float = (Time.get_ticks_usec() - start) / 1000.0
 	print("painted %d squares in %.0f ms (%.0f ms a square)" % [squares, spent, spent / maxi(1, squares)])
 	await process_frame
+	if over != Vector2.INF:
+		var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+		motion.position = over
+		motion.global_position = over
+		root.push_input(motion)
+		# Longer than Godot waits before it shows a tooltip.
+		await create_timer(1.5).timeout
 	await RenderingServer.frame_post_draw
 	var picture: Image = root.get_texture().get_image()
 	print("screen %s, picture %s, the asked tile is at %s" % [screen, picture.get_size(), view.position + middle * zoom])

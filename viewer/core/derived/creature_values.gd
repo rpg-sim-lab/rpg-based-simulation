@@ -14,6 +14,8 @@ var _at_death: PictureBuilder = null
 var _last_fields: Dictionary = {}
 var _living: Array[Thing] = []
 var _living_ids: Array = []
+## building id -> [body ids, the same as things]
+var _inside: Dictionary = {}
 
 
 func _init(record: RunRecord, deaths: DeathIndex) -> void:
@@ -88,6 +90,28 @@ func living(picture: WorldPicture) -> FactValue:
 		for id: int in ids:
 			_living.append(Thing.new(Thing.CREATURE, id))
 	return FactValue.known(_living)
+
+
+## The living bodies lodged in a building at the picture's tick, by kind then id. The same list again while
+## nobody came or went.
+func inside(building: Variant, picture: WorldPicture) -> FactValue:
+	if picture.is_gap:
+		return FactValue.not_recorded()
+	var found: Array = []
+	for id: int in picture.bodies():
+		var fields: Dictionary = picture.fields(id)
+		if fields.get("lodged_in") == building and not PictureBuilder.is_dead(fields):
+			found.append([str(_record.body_facts(id).get("kind", "")), id])
+	found.sort()
+	var ids: Array = found.map(func(entry: Array) -> int: return entry[1])
+	var held: Array = _inside.get(building, [])
+	if held.is_empty() or held[0] != ids:
+		var things: Array[Thing] = []
+		for id: int in ids:
+			things.append(Thing.new(Thing.CREATURE, id))
+		held = [ids, things]
+		_inside[building] = held
+	return FactValue.known(held[1])
 
 
 ## A dead body wants nothing.

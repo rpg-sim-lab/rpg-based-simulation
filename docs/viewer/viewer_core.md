@@ -44,6 +44,7 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 | world | `living` | creatures as `Thing`s, by kind and then id; the same list while nobody comes or goes |
 | creature | `kills`, `fights` | list of `Death`, list of `Fight` |
 | creature | `heading`, `timeline` | text, list of `{tick, text}`, as on the web page |
+| building | `inside` | the living bodies whose `lodged_in` is the building at that tick, as `Thing`s, by kind and then id |
 | building | any field of the header | as recorded |
 | people | `name` | text |
 | people, world | `alive`, `alive_change` (over one day) | whole number |
