@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-MAP-MARKS-FIGHTS-AND-DEATHS-AND-SELECTS-BY-CLICK
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [live-map]
 ---
@@ -15,7 +15,7 @@ tags: [live-map]
 The map marks fights and deaths, and a click selects
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -112,3 +112,7 @@ Step 2: `core/peoples_looks.gd`, `core/data/peoples_looks.json`, `map/{map_pick,
 Step 3: `core/{peoples_looks,shared_state}.gd`, `core/data/{peoples_looks,keys}.json`, `map/{opened_arrow,mark_layer,map_view,object_layer,thing_node,body_places,body_looks}.gd`, `main.gd`, `data/{map_looks,stand_in_shapes}.json`, `tools/save_picture.gd`, `test/map/{marks,opened,body_looks}_test.gd`, `docs/viewer/{map,viewer_core}.md`.
 
 ## Completion Summary
+Fights and deaths stand on the map, at its edge when they are outside, a click opens a creature, building or event, and a switch tells the peoples apart by colour and shape.
+
+- Known gap: The marks for fight and death are stand-ins until their pictures are released; the lists name them already.
+- Known gap: With a people of 200 members open a made-up big world draws about 14 % fewer pictures a second, where 10 % was the limit (rpg-private#2 8311329370).
