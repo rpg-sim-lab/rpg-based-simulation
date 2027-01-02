@@ -45,6 +45,7 @@ class GoalChoiceCandidate:
     has_position: bool
     outcome: GoalChoiceOutcome
     from_committed_intention: bool
+    land_price: float  # what the land of the goal took off its score before the modifiers; 0 for a goal the land costs nothing
 
     def to_dict(self) -> Dict[str, Any]:
         """JSON-ready form; floats rounded to four places."""
@@ -57,6 +58,7 @@ class GoalChoiceCandidate:
             "has_position": self.has_position,
             "outcome": self.outcome.value,
             "from_committed_intention": self.from_committed_intention,
+            "land_price": round(self.land_price, _ROUND),
         }
 
 
@@ -131,7 +133,8 @@ def build_record(entity_id: int, tick: int, scores: Tuple[Sequence[Any], Sequenc
     winner_row: Optional[GoalChoiceCandidate] = None
     nonpositive = 0
     for rank, score in enumerate(final_scores, start=1):
-        if score.utility <= 0:
+        land_price = getattr(score, "land_price", 0.0)
+        if score.utility <= 0 and not land_price:  # a goal the land priced to nothing stays listed, with its price
             nonpositive += 1
             continue
         committed = _is_committed(score)
@@ -144,6 +147,7 @@ def build_record(entity_id: int, tick: int, scores: Tuple[Sequence[Any], Sequenc
             has_position=score.target_pos is not None,
             outcome=_outcome(score, winner, floor, not_taken),
             from_committed_intention=committed,
+            land_price=land_price,
         )
         candidates.append(row)
         if row.outcome is GoalChoiceOutcome.WINNER:

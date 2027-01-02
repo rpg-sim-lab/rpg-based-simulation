@@ -7,10 +7,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from src.content.common_knowledge_seed import warmed_catalog
-from src.content_semantics.faction import (
-    get_faction_id_str,
-    get_faction_semantics_service,
-)
+from src.core.species import species_of
 from src.core.state import EntityState, RegionState
 
 HAZARD_SETTINGS_FILE = "data/content/world/hazard_settings.yaml"
@@ -24,19 +21,20 @@ def hazard_full_health_ticks(catalog: Optional[Any] = None) -> int:
     return int(record.full_health_ticks)
 
 
-def hazard_rate(region: RegionState, entity: EntityState) -> float:
-    """The health points ``region`` takes from ``entity`` per tick, a share of its ``max_hp`` scaled by hazard_level, calamity_intensity and MIASMA.
+def hazard_tolerance_of(entity: EntityState, hazard_kind: str) -> float:
+    """The share of ``hazard_kind``'s damage ``entity``'s body takes (BODY-08): its species row's ``hazard_tolerance``, 1.0 for a hazard it does not name and for a body without a species row."""
+    species = warmed_catalog().get_species(species_of(entity))
+    return 1.0 if species is None else species.hazard_tolerance.get(hazard_kind, 1.0)
 
-    0.0 for a body that endures the hazard: its faction declares endurance (FactionDefinition.hazard_immunities) for this region's hazard_kind, regardless of hostility to any
-    other faction present. A hazard_kind nobody is flagged as enduring affects every faction equally, including mutually hostile ones.
-    # NOTE: If species-level hazard_immunities is ever added to SpeciesDefinition, this
-    # resolution must be revisited to union faction- and species-level endurance sets.
+
+def hazard_rate(region: RegionState, entity: EntityState) -> float:
+    """The health points ``region`` takes from ``entity`` per tick, a share of its ``max_hp`` scaled by hazard_level, calamity_intensity, MIASMA and the body's tolerance.
+
+    What the land does follows the species alone (`hazard_tolerance_of`): no faction, role or home changes it. 0.0 for a body that takes none of this region's hazard_kind.
     """
-    if region.hazard_kind in get_faction_semantics_service().get_hazard_immunities(get_faction_id_str(entity)):
-        return 0.0
     level = region.hazard_level * (1.0 + region.calamity_intensity)
     if "MIASMA" in region.active_modifiers:
         level *= 1.5
     if level <= 0.0:
         return 0.0
-    return level * entity.combat.max_hp / hazard_full_health_ticks()
+    return hazard_tolerance_of(entity, region.hazard_kind) * level * entity.combat.max_hp / hazard_full_health_ticks()

@@ -98,7 +98,7 @@ peace (not before M3).
 
 ### Hazard Impacts
 As `Hazard Level` increases, entities within the region suffer (`Hazard Level` is open-ended: authored values run to 4.0 and the generator authors above 1.0; owner decision 12):
-*   **Passive HP Drain**: a body loses a share of its `max_hp`, so how long it lasts depends on the land and not on its size. The loss is `r = level * (1 + calamity) * (1.5 if MIASMA) * max_hp / D` HP per tick, with `D` = 1200 ticks (12 hours; `full_health_ticks` in `data/content/world/hazard_settings.yaml`; a record whose value is not above 0 stops the kernel from being built). It is paid in whole HP: on tick `t` = world tick + entity id the body loses `floor((t + 1) * r) - floor(t * r)`, with no stored remainder. The total is exact while the hazard level is constant. While it changes (trauma above 50 raises it every tick), the time to die can be off by about a third for a body of 60 max health and by about 13% at 120. No tick takes more than the rate rounded up. Natural healing (ch01) keeps running. From full health a body that is not weakened lasts `1 / (level/D - 1/9600)` ticks awake and `1 / (level/D - 1/4800)` resting:
+*   **Passive HP Drain**: a body loses a share of its `max_hp`, so how long it lasts depends on the land and not on its size. The loss is `r = share * level * (1 + calamity) * (1.5 if MIASMA) * max_hp / D` HP per tick, where `share` is what the body's kind takes of this hazard ("Hazard Tolerance" below; 1 when it has none), with `D` = 1200 ticks (12 hours; `full_health_ticks` in `data/content/world/hazard_settings.yaml`; a record whose value is not above 0 stops the kernel from being built). It is paid in whole HP: on tick `t` = world tick + entity id the body loses `floor((t + 1) * r) - floor(t * r)`, with no stored remainder. The total is exact while the hazard level is constant. While it changes (trauma above 50 raises it every tick), the time to die can be off by about a third for a body of 60 max health and by about 13% at 120. No tick takes more than the rate rounded up. Natural healing (ch01) keeps running. From full health a body that is not weakened lasts `1 / (level/D - 1/9600)` ticks awake and `1 / (level/D - 1/4800)` resting:
 
     | level | awake | resting |
     |---|---|---|
@@ -112,56 +112,23 @@ As `Hazard Level` increases, entities within the region suffer (`Hazard Level` i
 *   **Settled land and the near wild are survivable** (owner decision 30, rule ENV-08): towns, settlements, camps and the near edge of the wild carry no standing ambient hazard (`trading_hometown`, `survivor_outpost` and the `wolf_den_near_forest` `near_forest` are 0.0 in content); lethal ambient danger belongs to deep or cursed land. A visit to deep land and back costs health and does not kill a healthy body; staying there does.
 *   **Suppression**: If a region is "Suppressed," nobody can sabotage, recruit or steal there. It changes no body's values: a body that enters keeps its attack, defence, speed and readiness. No world switches it on today.
 
-#### Native Endurance to a Region's Hazard Kind
-Every region carries a `hazard_kind` tag (e.g. `"PHYSICAL"` — the default, `"NATURAL_TERRAIN"`,
-`"TOXIC_GAS"`, `"UNDEAD_CORRUPTION"`, `"ARCANE_CORRUPTION"`) describing *what kind* of hazard its
-passive drain represents. Separately, a faction's catalog definition may declare
-`hazard_immunities` — the set of `hazard_kind` values its members endure without harm (e.g.
-`wild_beast_pack` and `goblin_warband` both declare `hazard_immunities: ["NATURAL_TERRAIN"]`,
-since wolves and goblins are native to their own forest habitats; `undead_remnants` declares
-`hazard_immunities: ["UNDEAD_CORRUPTION"]`, since undead endure the corruption of their own
-battlefield for a distinct in-fiction reason from ordinary wilderness endurance). `"TOXIC_GAS"`
-remains synthetic/test-only (used only in unit tests, `tests/unit/world/test_regional_consequences.py`);
-`"UNDEAD_CORRUPTION"` is an authored production value as of
-TCK-20260703-SIMQ-UPLIFT3-WORLD-CORPUS (`data/content/world_modules/undead_battlefield.yaml`).
-`"ARCANE_CORRUPTION"` is an authored production value as of
-TCK-20260708-GENERATED-FRONTIER-LATE-TICK-POPULATION-COLLAPSE
-(`data/content/world_modules/moon_cult_ruins.yaml`'s `moon_cave` region, matched by
-`arcane_circle`'s `hazard_immunities`).
+#### Hazard Tolerance: What A Body's Own Kind Endures
+Every region carries a `hazard_kind` tag (`"PHYSICAL"`, the default, `"NATURAL_TERRAIN"`, `"UNDEAD_CORRUPTION"`, `"ARCANE_CORRUPTION"`, `"TOXIC_GAS"`) that says *what kind* of harm its drain is. How much of it a body takes is a property of its **species** (BODY-08, divergence 2.370): `hazard_tolerance` in `data/content/living/species.yaml` maps a hazard kind to the share of the damage the body takes, 0 to 1. A kind of hazard the row does not name takes 1, and so does a body without a species row.
 
-When computing Passive HP Drain for an entity, `EnvironmentService.calculate_hazard_drain`
-resolves the entity's catalog faction id and checks it against the region's `hazard_kind`:
-if the entity's faction endures that hazard kind, drain is **zero**; otherwise the drain
-formula above applies unchanged. This endurance check is **unconditional** — it applies before
-and independent of `calamity_intensity` scaling or the `MIASMA` modifier, and it does not
-consult hostility relationships between factions. Current play: calamity_intensity has no producer (ENV-06 not built) and is 0.0 in every region, so the drain formula reduces to plain `hazard_level` in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES).
+| hazard | takes nothing | takes half |
+|---|---|---|
+| `NATURAL_TERRAIN` | wolf, spider, goblin, orc, lizardfolk, small plant eater, spirit, troll, slime, dragonkin | human, elf, dwarf |
+| `UNDEAD_CORRUPTION` | undead | |
+| `ARCANE_CORRUPTION` | spirit, dragonkin | elf |
 
-This means endurance is strictly a property a faction declares for itself, never an inference
-from being hostile (or not) to another faction. A hazard kind that no faction present has
-declared endurance for hurts **every** faction standing in it equally — for example, if a hero
-party and a wolf pack fight each other inside a `"TOXIC_GAS"` region, both sides take full,
-unmitigated drain, because neither faction lists `"TOXIC_GAS"` in its `hazard_immunities`. A
-faction being bucketed as hostile-to-heroes (e.g. `legacy_engine_bucket: "MONSTER_HORDE"`)
-confers no hazard endurance by itself.
+*   The drain is multiplied by this share (`hazard_rate` in `src/content_semantics/land_hazard.py`, the one rule the drain, the choice of a resting tile and the price of land read). The table above is for a share of 1; at 0.5 a body lasts as it would on land of half the level.
+*   **Faction, role, side and home change nothing.** A human bandit, a human merchant and a human guard on the same road lose the same share of their health. Two enemies fighting on land neither tolerates both pay in full.
+*   **Nobody's home harms him** (ENV-08). No start group of a shipped world stands on land that takes health from it; a test counts every one of them. Arenas built for tests are exempt by name.
+*   Hazard names and the range 0 to 1 of a species row are checked when the content loads. The `hazard_kind` of a region is not checked.
 
-`RegionState.hazard_kind` defaults to `"PHYSICAL"` and `FactionDefinition.hazard_immunities`
-defaults to an empty list, so this mechanism is fully opt-in per content: existing regions and
-factions with neither field authored behave exactly as before (full, unmitigated drain for
-every entity). Content must explicitly author both a region's `hazard_kind` and a faction's
-matching `hazard_immunities` entry for the exemption to take effect.
+Current play: `calamity_intensity` has no producer (ENV-06 not built) and is 0.0 in every region, so the drain is the plain `hazard_level` times the share (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES).
 
-> **Compiled-instance staleness note**: `data/worlds/sandbox_world/`'s compiled/resolved
-> artifacts are generated ahead-of-time from the source catalog and do not pick up this
-> mechanism's effect until they are recompiled — that recompile is the responsibility of
-> `TCK-20260701-SANDBOX-MONSTER-BALANCE`, not this chapter's authoring change.
->
-> `TCK-20260703-SIMQ-UPLIFT3-WORLD-CORPUS` extended this mechanism corpus-wide: 7 modules
-> (`orc_clan_territory`, `bandit_road_trade_pressure`, `old_mine_resource_loop`,
-> `forest_warden_grove`, `undead_battlefield`, `nomadic_herd`, `sunken_swamp_border`) gained
-> `hazard_kind` + matching native-faction `hazard_immunities`, and the 8 worlds whose compiled
-> state predated these fixes (`simq_routing_test`, `dungeon_crawl`, `generated_frontier_3_42`,
-> `frontier_extended`, `frontier_living_world`, `swamp_border_world`, `highland_traverse`,
-> `wilderness_survival`) were recompiled to pick them up.
+What a body does about land that harms it: ch04, "The Price Of Land" and "Leaving Land That Harms".
 
 ---
 

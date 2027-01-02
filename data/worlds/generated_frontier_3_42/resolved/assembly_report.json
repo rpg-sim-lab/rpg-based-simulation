@@ -27,7 +27,7 @@
     "spirit_court",
     "wild_fauna"
   ],
-  "regions_count": 8,
+  "regions_count": 9,
   "entities_count": 14,
   "catalog_validation": [
     {
@@ -101,6 +101,12 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Attribute 'endurance' is active but never consumed by any downstream component",
       "target": "endurance"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Attribute 'vitality' is active but never consumed by any downstream component",
+      "target": "vitality"
     },
     {
       "severity": "WARNING",
@@ -908,7 +914,7 @@
   "summary": {
     "status": "SUCCESS",
     "blocking_errors_count": 0,
-    "warnings_count": 144
+    "warnings_count": 145
   },
   "blocking_errors": [],
   "warnings": [
@@ -983,6 +989,12 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Attribute 'endurance' is active but never consumed by any downstream component",
       "target": "endurance"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Attribute 'vitality' is active but never consumed by any downstream component",
+      "target": "vitality"
     },
     {
       "severity": "WARNING",
@@ -1788,13 +1800,13 @@
     }
   ],
   "fingerprints": {
-    "catalog": "14c0b32c97c563771bfd4822fc47d8390284c3813b91e4d95b3995f3d023a5bc",
+    "catalog": "1b38f13e947dd8c9cea0a0d9e00999cce474d99f7e7c4faef1a622d716e9abb3",
     "modules": {
       "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
       "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
       "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
       "goblin_camp_forage": "d2d74ef3e6ebbfebdbfd2b7863a5f80cbc3a58c2851d312f721998b4e82b2338",
-      "moon_cult_ruins": "221540c964e3501b5484973b794233e06a5a3217fd9f6398a34c85b9ab9c11ac",
+      "moon_cult_ruins": "bf0bef80381a91c8e0e5bb0dbd99d698dc86a4e725801d40d5c9ab7a8602fd7b",
       "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2",
       "orc_clan_territory": "02abfce18452995800d8d465805467bd132999ce3253d01d389b1c34ca49fc54"
     }
