@@ -62,7 +62,7 @@ def _declare(root: Path, diet: List[str], alignment: str) -> None:
     _append(root / "entities" / "inventory_profiles.yaml", {"id": POUCH, "starting_items": {MEAT: PIECES}, "starting_gold": 0.0})
     _append(root / "entities" / "entity_archetypes.yaml", {
         "id": ARCHETYPE, "display_name": "Thornling Forager", "species": KIND, "faction": BAND, "role": "scout",
-        "stat_profile": "orc_brute_base", "combat_profile": "opportunist_raider", "cognition_profile": "practical_humanoid",
+        "stat_profile": "orc_brute_base", "cognition_profile": "practical_humanoid",
         "drive_profile": "opportunistic_raider", "inventory_profile": POUCH, "traits": ["humanoid", "tool_user"], "defend_weight": 0.0})
 
 

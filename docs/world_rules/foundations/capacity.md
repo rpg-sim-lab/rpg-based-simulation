@@ -38,6 +38,7 @@ cognition_capacity.py`) produces `max_active_projects`, `max_leads`, and `max_co
 among the independent bounds on one
 `CognitionProfile`, each derived from a different combination of attributes (`avg_mind` for
 projects, `perception` for leads, `wisdom` for concerns), never collapsed into one shared pool.
+Only tests call this derivation; in the game every body keeps the fixed limits it starts with.
 
 **Scenarios:** [CTR-S06](../scenarios/foundational-batch-03.md#ctr-s06).
 
@@ -50,9 +51,9 @@ projects, `perception` for leads, `wisdom` for concerns), never collapsed into o
 
 **Disposition: ACCEPT.**
 
-**Repository evidence: SUPPORTED.** `CapacityService.derive_profile()`'s `fatigue_multiplier`
-reduces every derived limit (0.5× when sleep debt or hunger exceeds 70, 0.8× above 40) — capacity
-is a live function of biological state, not a static ceiling set once at creation.
+**Repository evidence: NOT IN THE GAME.** A derivation that reduces every limit under hunger or
+sleep debt (0.5× above 70, 0.8× above 40) is written, but only tests call it: in the game the
+limits are fixed. The rule stays allowed; nothing uses it today.
 
 **Scenarios:** [CTR-S06](../scenarios/foundational-batch-03.md#ctr-s06).
 

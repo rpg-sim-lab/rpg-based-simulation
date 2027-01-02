@@ -48,14 +48,15 @@
       "role_id": "sentinel",
       "faction_id": "undead_remnants",
       "traits": [
-        "undead"
+        "undead",
+        "heavy_arms"
       ],
       "themes": [
         "undead",
         "ruin"
       ],
       "stat_profile_id": "undead_sentinel_base",
-      "combat_profile_id": "undead_slam",
+      "special_attack_id": null,
       "cognition_profile_id": "undead_fixated",
       "drive_profile_id": "undead_purpose_bound",
       "need_profile_id": "undead_purpose",

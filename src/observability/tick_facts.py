@@ -124,3 +124,15 @@ def attacks(prior: AuthoritativeState, current: AuthoritativeState, update: Any)
             continue
         outcome = "kill" if getattr(combat, "outcome_kind", None) == "KILL" else "hit"
         yield attacker, victim, outcome, damage
+
+
+def blows_of(update: Any, attacker_id: int, victim_id: int) -> List[Any]:
+    """The tick's damaging blows of one attacker at one victim of ``attacks``."""
+    return [b for b in update.entity_updates[victim_id].combat.fight_blows if b.attacker_id == attacker_id]
+
+
+def struck_with(blows: List[Any]) -> Dict[str, List[str]]:
+    """What ``blows`` were struck with, for a record's row: ``skills`` the skill ids and ``normal_attacks`` the rows of the ordinary blows, each left out when none.
+    Read from the blows alone, never from what the attacker holds now."""
+    found = {"skills": [b.skill_id for b in blows if b.skill_id], "normal_attacks": [b.normal_attack_id for b in blows if b.normal_attack_id]}
+    return {key: ids for key, ids in found.items() if ids}

@@ -35,17 +35,23 @@ def attack_interval(readiness_speed: Optional[float] = None, recovery_scale: flo
 
 
 def longest_default_attack_interval(catalog: Optional[Any] = None) -> int:
-    """The longest interval, in ticks, between the blows of a body that is weakened: ``ceil(full_readiness / (readiness_per_tick x MIN_RECOVERY_SCALE)) + 1``."""
-    return attack_interval(recovery_scale=MIN_RECOVERY_SCALE, catalog=catalog)
+    """The longest interval, in ticks, between the blows of a body that is weakened: ``ceil(full_readiness / (readiness_per_tick / largest pace x MIN_RECOVERY_SCALE)) + 1``.
+    The largest pace is that of the normal attack rows: a slow weapon or way of striking must still lie inside the hold."""
+    cat = warmed_catalog() if catalog is None else catalog
+    pace = max([1.0, *(row.pace for row in getattr(cat, "normal_attacks", {}).values())])
+    return attack_interval(blow_settings(cat).readiness_per_tick / pace, MIN_RECOVERY_SCALE, cat)
 
 
 def swing_spread(interval: int, catalog: Optional[Any] = None) -> int:
-    """How much further apart than ``interval`` two landings of one body can be: the longest swing less the shortest, over the blow row's share and every skill row's own."""
+    """How much further apart than ``interval`` two landings of one body can be: the longest swing less the shortest, over the blow row's share and every skill row's own, and over the
+    paces of the normal attack rows (a body that changes its weapon swings next at another pace; ``interval`` is that of the largest)."""
     cat = warmed_catalog() if catalog is None else catalog
     if known_action(BLOW_ROW, cat) is None:  # a test fixture catalog with no action rows
         return 0
     shares = [None, *(row.swing_share for row in getattr(cat, "skills", {}).values() if row.swing_share is not None)]
-    lengths = [swing_length(BLOW_ROW, interval, share, cat) for share in shares]
+    paces = [1.0, *(row.pace for row in getattr(cat, "normal_attacks", {}).values())]
+    quickest = max(1, int(interval * min(paces) / max(paces)))
+    lengths = [swing_length(BLOW_ROW, ticks, share, cat) for ticks in (quickest, interval) for share in shares]
     return max(lengths) - min(lengths)
 
 

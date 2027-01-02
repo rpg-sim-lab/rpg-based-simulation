@@ -26,7 +26,8 @@ def _goblin_attacks(orc_at: Tuple[float, float]) -> Stage:
     def stage(state: AuthoritativeState) -> AuthoritativeState:
         goblin = state.entities[GOBLIN_ID]
         orc = state.entities[ORC_ID]
-        goblin = replace(goblin, navigation=replace(goblin.navigation, position=(0.0, 0.0)),
+        # Sturdy enough to outlive the orc's heavy strike of the same tick, so its own blow still counts.
+        goblin = replace(goblin, navigation=replace(goblin.navigation, position=(0.0, 0.0)), combat=replace(goblin.combat, hp=200, max_hp=200),
                          task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": ORC_ID}))
         # The orc strikes back only at a body that struck it (no attack on sight): a blow already landed, which it feels would kill it, so it does
         # not flee. At thirty tiles the goblin is out of reach and the same blow engages nobody.

@@ -36,6 +36,7 @@ files 10; src 60-200; layers 3
 Crafting and repairing happen at once today. Each becomes a row of the common action record. Owner: way C and its first numbers #1093 8171370268, the wakes 8171585807, a deal is settled at its end 8173992764.
 
 ## Scope
+Taken out on 2027-01-01: repair, with its goal, is TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR and goes first. Craft waits until a body can know a recipe (#1093 8118261397).
 1. The sort make; a recipe's row may give its own length.
 2. Materials are taken and the thing is made at the end.
 
@@ -51,7 +52,8 @@ New recipes, the item's quality from the maker's skill.
 ## Related Tickets
 - TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC
 - TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING (first)
-- TCK-20261226-A-BODY-LEARNS-A-RECIPE-AND-CRAFTS-FOR-SALE
+- TCK-20261226-A-BODY-LEARNS-A-RECIPE-AND-CRAFTS-FOR-SALE (first)
+- TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR (first)
 
 ## Related Docs
 docs/mechanics/03_economic_laws.md

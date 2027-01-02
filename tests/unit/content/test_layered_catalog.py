@@ -22,7 +22,7 @@ def test_layered_catalog_validation_errors():
                 "faction": "missing_faction",
                 "role": "missing_role",
                 "stat_profile": "missing_stats",
-                "combat_profile": "missing_combat",
+                "special_attack": "missing_combat",
                 "cognition_profile": "missing_cognition",
                 "drive_profile": "missing_drive",
                 "inventory_profile": "missing_inventory",
@@ -208,9 +208,7 @@ def test_phase23_reference_graph_and_dead_active_data():
 
         # Stat, combat, drive, cognition, need, sense, body profiles, roles, inventory
         with open(os.path.join(tmp_dir, "entities", "stat_profiles.yaml"), "w") as f:
-            yaml.dump([{"id": "guard_stats", "display_name": "Guard Stats"}], f)
-        with open(os.path.join(tmp_dir, "entities", "combat_profiles.yaml"), "w") as f:
-            yaml.dump([{"id": "guard_combat", "display_name": "Guard Combat"}], f)
+            yaml.dump([{"id": "guard_stats", "display_name": "Guard Stats", "own_magic": 8.0}], f)
         with open(os.path.join(tmp_dir, "entities", "inventory_profiles.yaml"), "w") as f:
             yaml.dump([{"id": "guard_inv", "display_name": "Guard Inv"}], f)
         with open(os.path.join(tmp_dir, "social", "roles.yaml"), "w") as f:
@@ -223,7 +221,6 @@ def test_phase23_reference_graph_and_dead_active_data():
             "faction": "town_council",
             "role": "guard_role",
             "stat_profile": "guard_stats",
-            "combat_profile": "guard_combat",
             "cognition_profile": "practical_human",
             "drive_profile": "human_drives",
             "inventory_profile": "guard_inv",

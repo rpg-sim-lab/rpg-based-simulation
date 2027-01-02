@@ -185,7 +185,6 @@ def mock_catalog_repo():
                 "faction": "monster_faction",
                 "role": "beast",
                 "stat_profile": "rat_stats",
-                "combat_profile": "beast_combat",
                 "cognition_profile": "beast_cognition",
                 "drive_profile": "beast_drive",
                 "inventory_profile": "beast_inventory",
@@ -197,7 +196,6 @@ def mock_catalog_repo():
                 "faction": "monster_faction",
                 "role": "beast",
                 "stat_profile": "wolf_stats",
-                "combat_profile": "beast_combat",
                 "cognition_profile": "beast_cognition",
                 "drive_profile": "beast_drive",
                 "inventory_profile": "beast_inventory",
@@ -215,7 +213,8 @@ def mock_catalog_repo():
                 "max_hp": 15,
                 "atk": 4,
                 "def": 1,
-                "attack_range": 1
+                "attack_range": 1,
+                "own_magic": 8.0
             },
             {
                 "id": "wolf_stats",
@@ -223,7 +222,8 @@ def mock_catalog_repo():
                 "max_hp": 45,
                 "atk": 12,
                 "def": 3,
-                "attack_range": 1
+                "attack_range": 1,
+                "own_magic": 8.0
             }
         ]
         with open(os.path.join(tmp_dir, "entities", "stat_profiles.yaml"), "w", encoding="utf-8") as f:

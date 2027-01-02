@@ -13,7 +13,7 @@ from src.content.blow_settings import full_readiness
 from src.content.body_states import skills_barred
 from src.content.skills import SkillRow, active_skill
 from src.core.skills import SkillCategory
-from src.engine.blow_numbers import attack_of, defence_against
+from src.engine.blow_numbers import attack_of, defence_against, ordinary_blow
 from src.engine.blow_time import bar_rate, ticks_to_fill
 from src.engine.combat import CombatResolutionSystem
 from src.engine.legality import LegalityServiceV2
@@ -26,16 +26,17 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class Blow:
-    """One blow a body can strike: the skill row (None: the plain blow), its attack before armour and its reach in tiles."""
+    """One blow a body can strike: the skill row (None: the plain blow), its attack before armour and its reach in tiles. ``plain_sort`` is the plain blow's sort."""
 
     skill: SkillRow | None
     attack: float
     reach: float
+    plain_sort: SkillCategory = SkillCategory.PHYSICAL
 
     @property
     def sort(self) -> SkillCategory:
-        """Physical or magical, by the skill's row; the plain blow is physical."""
-        return SkillCategory.PHYSICAL if self.skill is None else self.skill.category
+        """Physical or magical: by the skill's row, for the plain blow by the row of the normal attack."""
+        return self.plain_sort if self.skill is None else self.skill.category
 
     def order(self) -> dict[str, str]:
         """The task words that strike this blow."""
@@ -43,7 +44,8 @@ class Blow:
 
 
 def _plain_blow(entity: EntityState) -> Blow:
-    return Blow(None, entity.combat.atk, entity.combat.range)
+    plain = ordinary_blow(entity)
+    return Blow(None, plain.attack, entity.combat.range, plain.sort)
 
 
 def known_blows(entity: EntityState) -> list[Blow]:

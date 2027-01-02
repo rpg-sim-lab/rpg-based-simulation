@@ -57,7 +57,7 @@ def test_resolved_archetype_preserves_identity_metadata(repos):
             assert "goblin" in entity.themes, f"Expected 'goblin' in themes, got {entity.themes}"
 
             # Profile IDs preserved
-            assert entity.combat_profile_id == "opportunist_raider", f"Expected combat_profile_id='opportunist_raider', got {entity.combat_profile_id!r}"
+            assert entity.special_attack_id is None, f"a goblin raider has only the basic blows, got {entity.special_attack_id!r}"
             assert entity.drive_profile_id == "opportunistic_raider", f"Expected drive_profile_id='opportunistic_raider', got {entity.drive_profile_id!r}"
 
             # Need and sense profiles come from the goblin species defaults

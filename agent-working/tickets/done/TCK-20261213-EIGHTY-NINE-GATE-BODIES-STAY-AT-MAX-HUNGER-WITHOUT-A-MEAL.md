@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL
-phase: open
+phase: done
 date: 2026-12-13
 tags: []
 ---
@@ -15,7 +15,13 @@ tags: []
 Eighty-nine bodies in the gate worlds stay at maximum hunger for more than 1,500 ticks without a meal
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+DUPLICATE
+
+## Disposition Rationale
+Same cause as TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT, which carries it on. In daily run 53211483095 (code 5612b462eb) 71 bodies stood at hunger 95 or more for over 1,500 ticks without a meal: 31 spiders, 31 wolves, 6 small plant eaters, 3 goblins and no human; many of the hunters knew no way to food. The plant eaters are to be read again after #1547.
 
 ## Tier
 standard
@@ -114,11 +120,16 @@ The trace stage changes no source.
 - 2026-12-22 (rpg-planner), read from issue #1097 (scheduled run 50809376361, head d7e2567c0, before #1203): V9 fails in 12 of 15 cells, 56 bodies (89 in 14 cells on 2026-12-13). urban_political/43 is a cell outside the known entry (human 27, open since t3101, 1 searched cell remembered), so it is unowned and red. The known entry (tools/test_architecture/rpg_gate_known.yaml) is extended from 2026-12-27 to 2027-01-17 for the same 14 cells; urban_political/43 stays red and the trace waits for M1 to close (owner, #1093 7947128948).
 - 2026-12-22 (rpg-planner), read from the scheduled run 51061886588 (head 5558e3d30, after #1203): V9 fails in 14 of 15 cells, 60 bodies. urban_political/45 (human 16, open since t3101) and urban_political/46 (humans 23 and 5, open since t1901 and later) are new against the run before; both are inside the known entry. urban_political/43 stays the one unowned cell. The trace waits for M1 to close, as above.
 
+Nothing was built (closed 2027-01-02).
+
 ## Test Summary
+No tests run for this close: code and recorded runs were read.
 
 ## Files Changed
+This ticket.
 
 ## Completion Summary
+Closed without a build. Same cause as TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT, which carries it on. In daily run 53211483095 (code 5612b462eb) 71 bodies stood at hunger 95 or more for over 1,500 ticks without a meal: 31 spiders, 31 wolves, 6 small plant eaters, 3 goblins and no human; many of the hunters knew no way to food. The plant eaters are to be read again after #1547.
 
 ## Carried From Closed Tickets
 - Carries TCK-20261103-BROKE-HUNGRY-WORKERS-STILL-TAKE-NO-SHIFT-ON-MAIN: report why broke, hungry frontier workers take no shift while ways are open (the three counts, marked read or inferred) and get rpg-designer's ruling; no hot-loop change for counts.
