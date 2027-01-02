@@ -159,10 +159,7 @@ No crafting row, no smith skill, no thing left behind, no change to wear, to `bu
 8. Blacksmiths also start with kits (two), not only merchants.
 The kit's goal way stays in: the design wants it.
 
-## Left for run 2
-Steps 1 to 3 are built. Left:
-- `mend_settings.mend_at_or_below` is read by nobody: step 4's offer uses it, on top of `mending.mend_offer` (review ruling 4).
-- Review ruling 7 (the comment that `places` and `serves` bind the smith only) belongs on the gear goal's `mend` row, which step 4 adds.
+## Left after run 3
+Steps 1 to 5 are built. Left:
 - Review ruling 8 needed no change: `blacksmith_toolkit` already holds two repair kits.
-- Step 4 asks a smith with `{"action": "REPAIR", "target_id": <building id>}` and a kit with no `target_id`.
 - Step 6: ch03, ch04, `known_limitations.md`, the conservation contract, parity (two ledger notes name `execute_repair`) and the price divergence.

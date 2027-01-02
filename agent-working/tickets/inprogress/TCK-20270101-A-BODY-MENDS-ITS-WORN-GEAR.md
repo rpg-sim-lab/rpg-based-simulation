@@ -77,6 +77,14 @@ Step 3 is built: mending takes 40 ticks. Nobody asks for it yet (step 4).
 - Blacksmiths already start with two repair kits (`blacksmith_toolkit`, used by `village_blacksmith`): nothing to change for review ruling 8.
 - The unbound-file pin is 303 again.
 
+Steps 4 and 5 are built: a body asks for the repair.
+- `ErrandAct.MEND`, a second row in `gear_settings.options` and a second row in `errand_ways.WAYS` (`from_reach`, so a kit is used at once and a smith is walked to).
+- `mending.lifted_pieces` (on `mend_offer`) and `mending.needs_mending` answer the offer, the errand's "something to do" and its ARRIVED. The gain is the largest worth times missing share among the lifted pieces (`EquipmentService.mend_worth`).
+- The kit's errand target is `body_target(own id)`. With a kit carried only the kit's way is offered. Both engine reads reach `strategy.errand` through `ErrandWorld`.
+- A partial mend that leaves a piece at the line with no coin for it ends the errand REFUSED, as the plan says; the place rests a day either way.
+
+How a guard comes by more than the kept 20 coins (read from code, not run): it starts with exactly 20 (`guard_basic_kit`), and the paid ways in are a quest's coin reward and a shift's wage, which only the hunger goal's earn step opens, for a body the inn would not serve a meal. So a guard mends only after such income; looting and selling loot were not traced.
+
 Older tests restated to the new price and the 40 ticks:
 - `unit/resource/test_durability_repair.py` `test_repair_cost_calculation`: the ask mends nothing; the end charges half the value's share.
 - `unit/resource/test_rewards_repair_and_fees.py`, three repair tests: they called `execute_repair`, which is gone; they now run the last tick of the action.
@@ -95,3 +103,4 @@ The one left, `unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py::te
 - `data/content/actions/action_rows.yaml`, `mend_settings.yaml`, `data/content/world/items.yaml`
 - `docs/mechanics/content_usage_matrix.md`
 - `tests/unit/engine/test_body_actions.py`, `test_mending.py`, `test_true_map_place_lookups_have_an_allowlist.py`, `tests/unit/content/test_mend_settings.py`, `tests/unit/tools/test_mechanism_registry_completeness_check.py`
+- Steps 4 and 5: `src/core/strategic.py`, `core/equipment.py`, `engine/errand_ways.py`, `engine/mending.py`, `strategy/errand.py`, `ai/goals/live_record_route.py`, `ai/goals/gear_scorer.py` (docstring), `data/content/strategy/gear_settings.yaml`, `tests/unit/engine/test_gear_mend_errand.py` (new), `tests/unit/content/test_gear_settings.py`, `tests/mechanic_scenarios/test_a_body_mends_its_worn_gear.py` (new)
