@@ -104,10 +104,11 @@ def test_a_meal_is_recorded_from_its_first_to_its_last_tick_and_hunger_falls_aft
 
     _assert_the_record_follows(frames, states, body_id)
     meal = next(s.entities[body_id].action for s in states if s.entities[body_id].action is not None and s.entities[body_id].action.action == "eat")
-    during = [frames[t][0] for t in range(meal.since_tick, meal.until_tick) if t in frames]
-    assert during and all(_shown(view["action"]) == _action(meal) for view in during)
-    assert all(view["hunger"] >= HUNGRY for view in during)
-    assert min(view["hunger"] for t, (view, _, _) in frames.items() if t > meal.until_tick) < HUNGRY - 10
+    held = [s.tick for s in states if _action(s.entities[body_id].action) == _action(meal)]
+    assert len(held) >= meal.until_tick - meal.since_tick, ("from its first to its last tick", held, meal)
+    assert [t for t in sorted(frames) if _shown(frames[t][0]["action"]) == _action(meal)] == held
+    assert all(frames[t][0]["hunger"] >= HUNGRY for t in held)
+    assert min(view["hunger"] for t, (view, _, _) in frames.items() if t > held[-1]) < HUNGRY - 10
 
 
 @pytest.mark.parametrize("who", KINDS)
@@ -124,7 +125,7 @@ def test_a_broken_off_meal_ends_in_the_record_at_that_tick_and_the_bar_holds_acr
     def put(state):
         swinging = replace(bandit, action=ActionRecord("blow", ActionTarget(TargetSort.BODY, body_id), since_tick=state.tick, until_tick=state.tick + 1))
         struck = state.entities[body_id]
-        hardy = replace(struck, combat=replace(struck.combat, hp=200, max_hp=200))
+        hardy = replace(struck, combat=replace(struck.combat, hp=200, max_hp=200, readiness=40.0))  # a bar that has to fill again
         return replace(state, entities={**state.entities, body_id: hardy, FOE_ID: swinging})
 
     states = _states(run_scenario(mid, ticks=30, seed=SEED, stage=put, observe=lambda s: s, trace=lambda s: s))
@@ -136,7 +137,8 @@ def test_a_broken_off_meal_ends_in_the_record_at_that_tick_and_the_bar_holds_acr
     assert stopped <= meal.until_tick and _shown(frames[stopped][0]["action"]) != _action(meal)
     assert states[-1].entities[body_id].combat.hp < 200
     assert any(bar_rate(s.entities[body_id]) < s.entities[body_id].combat.readiness_speed for s in states), "a slowed stretch"
-    assert any(s.entities[body_id].combat.readiness < states[0].entities[body_id].combat.readiness for s in states), "the bar was spent"
+    assert any(later.entities[body_id].combat.readiness > earlier.entities[body_id].combat.readiness
+               for earlier, later in zip(states, states[1:])), "the bar filled again"
 
 
 @pytest.mark.parametrize("who", KINDS)

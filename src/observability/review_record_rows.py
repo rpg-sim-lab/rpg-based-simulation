@@ -84,7 +84,7 @@ def _left_its_line(written: Any, now: Any, ticks: int) -> bool:
     value, gain = written
     full = full_readiness()
     line = value if value >= full else min(value + gain * ticks, full)
-    return abs(now[0] - line) > _BAR_SLACK
+    return bool(abs(now[0] - line) > _BAR_SLACK)
 
 
 @dataclass(frozen=True, slots=True)
