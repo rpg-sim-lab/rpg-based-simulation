@@ -35,6 +35,8 @@ files 5; src 0; layers 1
 ## Request Summary
 Hold (#1093 8028516695): frontend work slows until rendering is decided. This ticket is on hold completely.
 
+Update 2027-01-02: the rendering direction is decided: a Godot viewer (rpg-private#2 8299664388, docs/viewer/viewer_wiring_plan.md). Following a body and its trail become part of the viewer's map. Do not build this on the web map; it stays on hold until the owner says what becomes of the web map (wiring plan, section 7).
+
 Child 4 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRONICLE. Sites were read on main 99249d9f9 by a survey (inspected, nothing run). Confirm each against a live server first.
 
 ## Scope
@@ -44,7 +46,7 @@ Child 4 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRO
 
 ## Out of Scope
 - Any change to goal scoring, strategy, cognition, tactical or self-model code, or to the simulation. This is read models and frontend only.
-- A new renderer, a new page layout or the HUD design system (parked HUD plan).
+- The Godot viewer, a new page layout or the HUD design system (parked HUD plan).
 - Trails for bodies that are not selected.
 
 ## Acceptance Criteria

@@ -55,19 +55,20 @@ Working code to follow: frontend/src/lib/reviewRecord/{record,timeline,scene}.ts
 | # | Work | Seat | When |
 |---|---|---|---|
 | A | role `viewer-planner`, folder ownership, worker rights, architecture record for Godot | lead | setup |
-| B | correct the old plans and the held tickets (list: section 6) | viewer-planner | setup |
-| C | design page: sizes, look, first screen; owner looks | viewer-planner + rpg-designer | setup |
+| B | correct the old plans and the held tickets (section 6) | viewer-planner | setup, done |
+| C | design with the owner: sizes, look, first screen, HUD | viewer-designer (meaning of an act: rpg-designer) | setup |
 | D | hunger, sleepiness, action in the record | rpg-planner (u24) | before the end of milestone 1 |
 | E | six figures | asset seats | after C |
 | F | reader, then map and bodies, then click a body | viewer-planner, workers | build, after milestone 1 |
 | G | export for watching on a normal computer | viewer-planner | with F |
 Setup = text and tickets only, no game or viewer code. RPG work goes first on the host.
 
-## 6. Texts to correct (B)
-render_and_art_program_roadmap.md 52-54, 151-153, 461, 656-661, 834, 918-919; live_map_rendering_..._milestone_plan.md 50, 105, 161, 287, 310, 375, 389-391; render-and-art/01 24-26, 49, 61-65, README 69-72; retire 05 and 06; todos/watching-the-world: epic 55, 87, MAP-FOLLOWS 42, 47, PANELS-WAIT 42, 51, 79-80, BODY-INSPECTOR 36, SEQUENCE 6, 10. Also stale: engine/contracts/frontend.md 12, 102-106, 112; api_protocol_contract.md 52. ADR of the asset store (D8, D14, D16, D19, D20) names a second client as a reason to look again.
+## 6. Older texts (B)
+Corrected 2027-01-02 (TCK-20270102-THE-OLDER-RENDER-PLANS-SAY-THAT-GODOT-SHOWS-THE-GAME): the render and art roadmap, the live map milestone plan, the detailed plans (05 and 06 are historical) and the tickets in `todos/watching-the-world/`. Where an older plan and this page disagree, this page wins.
+Left to their owners: the frontend and API contracts under `docs/engine/contracts/` (rpg-planner). The ADR of the asset store names a second client as a reason to look again: when the viewer starts to read the export.
 
 ## 7. Open questions, asked when they are due, one at a time
-1. With the design page: figure size and view (proposal: 16x16 to fit the ground tiles, one figure per kind plus a role mark); the system the viewer runs on for watching; whether it shows everything or only what a followed body knows (proposal: everything).
+1. With the design (viewer-designer asks): figure size and view (proposal: 16x16 to fit the ground tiles, one figure per kind plus a role mark); the system the viewer runs on for watching; whether it shows everything or only what a followed body knows (proposal: everything).
 2. What becomes of the live web map and the held web panels (proposal: keep the map as a work tool, drop the panels).
 3. Before step 2: export of animation frames from the asset store, a font and its licence.
 Seat's own choice: GDScript or C#, test tool, CI time.
