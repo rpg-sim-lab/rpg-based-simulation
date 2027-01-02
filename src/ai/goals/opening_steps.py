@@ -384,7 +384,7 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
 def opening_steps(entity: EntityState, state: AuthoritativeState) -> List[OpeningStep]:
     """Every opening step, in the order they are tried (forage, scavenge, hunt, then earn-then-buy, then ask, then seek-work, then search), each open or with its reason."""
     entity = hunger_ranked_body(entity, state)
-    steps =[_forage_step(entity, state), _scavenge_step(entity, state), _hunt_step(entity, state), _earn_then_buy_step(entity, state), _ask_step(entity, state)]
+    steps = [_forage_step(entity, state), _scavenge_step(entity, state), _hunt_step(entity, state), _earn_then_buy_step(entity, state), _ask_step(entity, state)]
     steps = steps + [_seek_work_step(entity, state, steps)]
     return steps + [_search_step(entity, state, steps)]
 
