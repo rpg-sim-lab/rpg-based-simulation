@@ -49,7 +49,7 @@ The three guards that already check the store by provider or run id; what the st
 4. The variable is set for the code under test only, never for the whole test session.
 
 ## Related Tickets
-Child of TCK-20261219-SEAT-COMMUNICATION-EPIC. TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY (criterion 10; must be merged first).
+Came out of TCK-20261219-SEAT-COMMUNICATION-EPIC; no longer part of it since 2027-01-02, as its text already said "not needed for the flip". TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY (criterion 10; must be merged first).
 
 ## Related Docs
 docs/agent-monitoring/README.md (Host store for hook-written rows)

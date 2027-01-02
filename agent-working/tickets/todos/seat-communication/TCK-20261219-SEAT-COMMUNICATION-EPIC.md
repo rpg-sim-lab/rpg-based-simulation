@@ -27,7 +27,19 @@ refactor
 P1
 
 ## Epic Status
-Updated 2026-12-24 by agent-working-planner-u24 (kept by the planner; read by the owner index, W7).
+**State on 2027-01-02: every child ticket is closed. Criterion AC2 is not met as written, so the close waits for the owner's word on it.**
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| AC1 | met | 67 worker runs on u24 ended with "ok"; planners start and end workers themselves. The merge stays the owner's |
+| AC2 | NOT met | messages that open with "fyi" or "ack", sent by u24 seats: 50 on 12-28, 20 on 12-29, 12 on 12-30, 17 on 12-31, 113 on 01-01, 51 on 01-02 (day not over). What fell is the share of turns that another seat starts: planners, designers and lead 75% to 54%, implementers 67% to 42% |
+| AC3 | met | 0 messages with a host "GO" since 12-28; the queue file holds start, end and rc of each job |
+| AC4 | met | agent-working/agent-monitoring/reports/seat-comms-after-2026-12-29.md. It credits no saving to a single change |
+| AC5 | met | plan at 19902700f, section 6, lists each step of the owner as removed, kept or to be decided |
+
+Closed last: MONITORING-STORE-CHECKS-AFTER-THE-SWITCH, SEAT-COMMS-GO-LIVE, and the earlier child CONTEXT-LAYERING-CLAUDE-MD. FOUR-TEST-GUARDS moved to the todo folder; it is on hold.
+
+Earlier state, updated 2026-12-24 by agent-working-planner-u24 (kept by the planner; read by the owner index, W7).
 Epic doc: https://claude.ai/artifact/BkkV36kd3QPgWPA4serYRf (lead-kept detailed record, owner #1093 7884338970).
 The epic goes first on u24 until it closes (#1093 7978533475).
 

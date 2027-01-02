@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-SEAT-COMMS-GO-LIVE
-phase: open
+phase: done
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 Cut over to per-ticket implementers, status lines and the host queue, with the one owner diff bundle
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -31,6 +31,12 @@ R2
 
 ## Estimate
 files 10; src 0; layers 1
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The single cut that this ticket planned was replaced by one start per piece (#1093 7879876328). All three pieces are live, each through its own PR, and the after-report left this ticket for TCK-20261219-SEAT-COMMS-AFTER-REPORT. The start times stand in agent-working/agent-monitoring/reports/seat-comms-after-2026-12-29.md:16 and agent-working/agent-monitoring/reports/seat-comms-after-2026-12-29.md:54. Nothing is left to build here.
 
 ## Request Summary
 Child of TCK-20261219-SEAT-COMMUNICATION-EPIC. Owner approval #1093 7865194672 (plan 19902700f; D1 b, D2 b, D3 yes, D4 b), on decisions 7864997584 and 7865004854.
@@ -77,9 +83,21 @@ Gate, one bundle, one switch.
 Flip lifetime back and regenerate the cards.
 
 ## Implementation Notes
+| Piece | Live since | Merged as | Owner's approval |
+|---|---|---|---|
+| C3 host queue | 2026-12-21T18:51:14Z | #1184, #1202 | #1093 7921008571 |
+| C2 status lines | 2026-12-22T08:43:11Z | #1218, #1220 | #1093 7865194672 |
+| C1 background workers | first runs 2026-12-23; full switch 2026-12-26T15:15:42Z | #1243, #1247, #1252 | #1093 7978657505, 7984123846, 8096321376 |
+
+- AC1: all three are merged. That the queue was empty at the start of C3 is not shown by a record I found.
+- AC2: met, see the table. AC3: met, in the after-report and in the epic.
+- Headless attribution on a real run: `startup_inventory.py --days 4` gives 99 worker sessions their role (90 rpg-implementer, 7 testing-implementer, 2 agent-working-implementer-u24).
 
 ## Test Summary
+No code. The figures come from read-only runs on u24desktop on 2027-01-02.
 
 ## Files Changed
+this ticket
 
 ## Completion Summary
+The host queue, the status lines and the background workers are all in use; start times and approvals are in the table.
