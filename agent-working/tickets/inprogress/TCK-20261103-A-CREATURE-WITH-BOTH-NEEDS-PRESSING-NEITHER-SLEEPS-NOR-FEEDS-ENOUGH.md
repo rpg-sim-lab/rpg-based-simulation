@@ -86,6 +86,18 @@ Counts first:
 - ENG's gate: rpg-designer counts its wild_creature watch as answered, not cleared, and ENG's row discloses this.
 - A' for persons (TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED).
 
+## Problem
+A wild creature with hunger and sleep both pressing collapsed again and again in the long runs, and stood awake in between.
+
+## Approach
+Count first, then repair what the counts show: full project places (TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES) and the rest rules of this batch.
+
+## Durable state, lifecycle and clocks
+None.
+
+## Revert Path
+Nothing of its own to revert.
+
 ## Acceptance Criteria
 - Counts 1-4 reported, [D]/[I] marked; rpg-designer rules on shape.
 - Hot-loop: no for counts.
