@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-VIEWER-KNOWS-EVERY-TICK-OF-A-RECORDED-RUN
-phase: open
+phase: done
 date: 2027-01-02
 tags: [live-map]
 ---
@@ -15,7 +15,7 @@ tags: [live-map]
 The viewer knows every tick of a recorded run
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -109,6 +109,8 @@ Step 3 of 3 (what must be worked out): `viewer/core/derived` (fights, moments, t
 - No record header holds the ticks of a day; the setting is 2400.
 - The key names in `core/data/keys.json` are a first proposal.
 
+Step 4: the Viewer workflow on GitHub, and `viewer/` belongs to viewer-planner in the session registry.
+
 ## Test Summary
 Step 1: 21 gdUnit tests pass (12 reading, 8 picture, 1 every script loads). With the death-tick drop taken out of `PictureBuilder`, `test_a_body_is_there_on_its_death_tick_and_not_after` and `test_the_picture_holds_what_the_record_says` fail.
 
@@ -116,11 +118,21 @@ Step 2: 43 gdUnit tests pass (22 new: 7 clock, 4 growing record, 11 state and so
 
 Step 3: 60 gdUnit tests pass (17 new: 9 worked-out values, 8 action shown and the signal). The five shared timelines and headings are equal line for line. With the gap rule taken out of `Fights`, `test_a_gap_cuts_a_fight` fails.
 
-Measured with `tools/measure_open.gd` on `/data/vboxuser/review-sample/review_record.jsonl` (2400 ticks, 39 bodies, 0 gaps; seats' host): open 214 ms, record 29 MB, program peak 84 MB, play all ticks 520 ms (0.22 ms a tick), longest jump 11.6 ms, timeline of one body 33 ms, all 8 deaths 1 ms. A 7200-tick nightly record was NOT measured, so that acceptance criterion is not yet shown.
+Measured with `tools/measure_open.gd` on `/data/vboxuser/review-sample/review_record.jsonl` (2400 ticks, 39 bodies, 0 gaps; seats' host): open 214 ms, record 29 MB, program peak 84 MB, play all ticks 520 ms (0.22 ms a tick), longest jump 11.6 ms, timeline of one body 33 ms, all 8 deaths 1 ms.
+
+The same tool on a nightly record (frontier_living_world, seed 43, 7200 ticks, 69 bodies, 41 deaths), run by the planner: open 507 ms, record 91 MB, program peak 151 MB, play all ticks 1274 ms, longest jump 10.6 ms. All deaths and, on the smaller record, all 63 blows equal an independent count in Python.
+
+Step 4: `tests/tools/test_viewer_workflow.py` (3 passed) checks `.github/workflows/viewer.yml`, which runs the Godot tests when `viewer/` changes; `tests/tools/test_session_viewer_domain.py` checks who owns `viewer/`.
 
 ## Files Changed
 Step 1: `viewer/project.godot`, `viewer/README.md`, `viewer/core/*`, `viewer/test/core/*`, the `.uid` files beside these scripts.
 Step 2, new in `viewer/core/`: `record_feed.gd`, `clock.gd`, `thing.gd`, `shared_state.gd`, `source.gd`, `fact_value.gd`; changed: `record.gd`, `record_reader.gd`, `picture_builder.gd`, `world_picture.gd`. New tests: `clock_test.gd`, `growing_record_test.gd`, `shared_state_test.gd`.
 Step 3, new: `viewer/core/derived/*`, `viewer/core/key_list.gd`, `viewer/core/data/keys.json`, `viewer/tools/measure_open.gd`, `docs/viewer/viewer_core.md`, `worked_out_test.gd`, `action_shown_test.gd`; changed: `source.gd`, `record.gd`, `record_feed.gd`, `picture_builder.gd`, `viewer/README.md`.
+Step 4: `.github/workflows/viewer.yml`, `registries/session_roles.yaml` and the viewer role cards, `tests/tools/test_viewer_workflow.py`, `tests/tools/test_session_viewer_domain.py`.
 
 ## Completion Summary
+The core opens a recorded run and gives any tick of it, the same way for a closed and a growing file. Map and HUD build on it.
+
+- Known gap: records above 60 MB unpacked are refused until they are read in parts.
+- Known gap: no record holds a running action yet; its field name is a guess kept in one place.
+

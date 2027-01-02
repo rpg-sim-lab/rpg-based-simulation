@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-MAP-SHOWS-THE-GROUND-AND-EVERY-CREATURE
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [live-map]
 ---
@@ -15,7 +15,7 @@ tags: [live-map]
 The map shows the ground and every creature
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -84,7 +84,7 @@ Tile layers for the ground, one batch draw for the bodies; sorted from back to f
 Revert the commit. The viewer is a program of its own: no simulation code reads it.
 
 ## Implementation Notes
-All three steps are built; the ticket is not closed (the planner's look and the web comparison are open).
+Built in four steps, one worker run each.
 
 Step 1, pictures and the ground:
 - `viewer/tools/get_art.py` with the pin `viewer/art/release.json`; the export lands in `viewer/art/export/` (ignored).
@@ -119,7 +119,8 @@ Step 4, high speed and a film:
 | 55 of the record, before | 65-74 (24-38 ms) | 72-75 (17-33 ms) | 46-50 (40-61 ms) |
 | 55 of the record, after | 52-69 (30-287 ms) | 49-69 (33-85 ms) | 51-60 (32-129 ms) |
 
-- The host was loaded in the later runs (ground painting, unchanged code, 17 to 21 ms a square; frames of 455 ms). The lower speed 1 and dragging figures after are taken to be that load; no run proves it.
+- The host was loaded in the later runs. Repeated by the planner with the finished code (load average 6): 150 made-up bodies: speed 1 41-53, dragging 47-60, speed 16 37-48; the record's own 55 bodies: 68-93, 75-99, 69-83. Nothing became slower.
+- Looked at by the planner: the nightly and the sample record in all three steps, a gap, and a 30-second film. Positions and fields of 65 ticks equal an independent reading in Python; the web page's expected timelines come out the same. The web page itself was not put beside the picture.
 - `tools/measure_open.gd`: play all ticks 1870 ms before, 1905 and 1963 ms after; longest jump 13.3 ms before, 97.5 and 13.1 ms after.
 - Ground skip of step 3: the same saved view took 19 ms a square before and 14 ms after.
 - gdUnit4: 112 test cases, 0 failures; the ground rules run on all of `visual_assets/ground/ground_test_values.json`.
@@ -138,3 +139,8 @@ Step 4, high speed and a film:
 - `docs/viewer/map.md`, `docs/viewer/viewer_core.md`
 
 ## Completion Summary
+A recorded run can be watched: ground with variants and borders, buildings, resources, places and every creature, in three zoom steps, dragged, zoomed and played by hand.
+
+- Known gap: 60 pictures a second are reached with the record's own bodies, not with 150 made-up ones (37 to 60, software rendering on a shared host).
+- Known gap: figures of creatures are plain stand-ins until art is opened; names without a picture (guild hall, city, hero) show a stand-in with the name.
+- Known gap: the name under a place can lie over a body that stands below it.
