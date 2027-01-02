@@ -19,7 +19,7 @@ from tools.sessions import roster as roster_mod
 from tools.sessions import state
 from tools.sessions import validate as validate_mod
 from tools.sessions.host_queue import identity
-from tools.sessions.roster import RosterError, load_authority, load_roster
+from tools.sessions.roster import Authority, Roster, RosterError, load_authority, load_roster
 from tools.sessions.validate import complexity_report, main, validate
 
 REAL_ROOT = Path(__file__).resolve().parents[2]
@@ -190,6 +190,44 @@ def test_real_manifest_gives_every_designer_and_planner_its_own_worktree():
         wt = next(w for w in roster.worktrees if w.name == r.worktree)
         assert wt.writer == r.role
         assert (r.worktree == r.role) == (r.function != "implementer")
+
+
+def _missing_worker_setup(roster: Roster, authority: Authority, settings: set[str]) -> list[str]:
+    """What keeps a staffed planner from starting workers; for a lead planner, a grant that it must not have."""
+    found = []
+    for p in (r for r in roster.roles if r.function == "planner" and r.seat_status == "staffed"):
+        granted = any("start_headless_worker" in g.actions for g in authority.grants_for(p.role))
+        if p.domain == "lead":
+            found += [f"{p.role}: a lead has no workers, but it has the grant start_headless_worker"] if granted else []
+            continue
+        workers = [r.role for r in roster.roles if r.domain == p.domain and r.function == "implementer" and p.role in r.accepts_dispatch_from]
+        if not granted:
+            found.append(f"{p.role}: no grant start_headless_worker in session_authority.yaml")
+        if not workers:
+            found.append(f"{p.role}: no implementer role of domain {p.domain} accepts dispatch from it")
+        elif not settings & set(workers):
+            found.append(f"{p.role}: no registries/headless/<role>.json for any of {workers}")
+    return found
+
+
+def test_every_building_domain_has_its_worker_setup_and_a_lead_has_none() -> None:
+    settings = {p.stem for p in (REAL_ROOT / "registries" / "headless").glob("*.json")}
+    assert _missing_worker_setup(load_roster(REAL_ROOT), load_authority(REAL_ROOT), settings) == []
+
+
+def test_each_missing_part_of_a_worker_setup_is_named() -> None:
+    roster, authority = load_roster(REAL_ROOT), load_authority(REAL_ROOT)
+    settings = {p.stem for p in (REAL_ROOT / "registries" / "headless").glob("*.json")}
+    no_file = _missing_worker_setup(roster, authority, settings - {"viewer-implementer"})
+    assert no_file == ["viewer-planner: no registries/headless/<role>.json for any of ['viewer-implementer']"]
+    grants = dict(authority.grants)
+    swapped = dataclasses.replace(authority, grants=tuple({**grants, "lead-planner": grants["viewer-planner"], "viewer-planner": ()}.items()))
+    assert sorted(_missing_worker_setup(roster, swapped, settings)) == [
+        "lead-planner: a lead has no workers, but it has the grant start_headless_worker",
+        "viewer-planner: no grant start_headless_worker in session_authority.yaml",
+    ]
+    no_role = dataclasses.replace(roster, roles=tuple(r for r in roster.roles if r.role != "viewer-implementer"))
+    assert _missing_worker_setup(no_role, authority, settings) == ["viewer-planner: no implementer role of domain viewer accepts dispatch from it"]
 
 
 def test_unstaffed_seat_needs_named_holder(fixture_root):
