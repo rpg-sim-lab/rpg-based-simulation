@@ -249,7 +249,8 @@ def _on_a_visit(who: str, bag: tuple, *, hunger: float):
 
     def apply(state, body):
         inn = _inn_of(state)
-        objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target=str(inn.id), status=ObjectiveStatus.ACTIVE)
+        objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target=str(inn.id), target_position=(inn.position[0], inn.position[1]),
+                                   status=ObjectiveStatus.ACTIVE)
         project = ProjectState(id="visit", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
         visitor = replace(body, strategic=replace(body.strategic, projects={"visit": project}, current_project_id="visit", current_objective_id="o1"),
                           inventory=replace(body.inventory, items=[ItemStack(item, 1) for item in bag]))
