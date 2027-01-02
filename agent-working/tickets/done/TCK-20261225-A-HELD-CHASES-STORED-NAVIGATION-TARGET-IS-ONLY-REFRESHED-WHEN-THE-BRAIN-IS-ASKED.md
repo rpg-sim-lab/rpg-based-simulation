@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-HELD-CHASES-STORED-NAVIGATION-TARGET-IS-ONLY-REFRESHED-WHEN-THE-BRAIN-IS-ASKED
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The stored navigation target of a held chase is only refreshed when the brain is asked
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -60,7 +60,7 @@ How often the brain is asked.
 - docs/engine/known_limitations.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261225-A-HELD-CHASES-STORED-NAVIGATION-TARGET-IS-ONLY-REFRESHED-WHEN-THE-BRAIN-IS-ASKED/
 
 ## Related Code Areas
 - src/engine/candidate_selector.py
@@ -85,7 +85,71 @@ Revert the commit.
 ## Implementation Notes
 No code. Acceptance point 1 is met by the written limit (`docs/engine/known_limitations.md`, section 4): movement follows the living quarry and the wake on arrival passes the readiness gate. Acceptance point 2 is the scene of TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES (a hunter behind a walker in the real kernel).
 ## Test Summary
-Documentation only; the scene is the one of the chase ticket.
+Every mechanic scenario with the units of engine, combat, movement, content, performance and API: 7,161 passed, 2 failed, both mended. With the last repair in, every scene, arena and the units of engine, combat, strategic, systems and AI again: 7,211 passed, 5 failed, settled: four arena tests met only the memory limit of that long check (alone: 11 passed) and one scene had no case left in its pinned world (moved to two seeds that have some, passed). Integration, simulation quality, refactor, arena, architecture and kernel tests on the last code: 2,354 passed, one failed, known red on main (bravery quartile). The unit run over engine, combat, tactical, strategic, AI, tools and architecture before the last repairs: 8,644 passed, 2 failed, both mended.
+
 ## Files Changed
-docs/engine/known_limitations.md
+- data/content/movement/pursuit_settings.yaml
+- docs/engine/contracts/substrate_baseline_contract.md
+- docs/engine/contracts/tactical_contract.md
+- docs/engine/deterministic_execution.md
+- docs/engine/kernel.md
+- docs/engine/known_limitations.md
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/parity_ledger/combat_movement.yaml
+- src/content/pursuit_settings.py
+- src/content/schema.py
+- src/core/approach_memory.py
+- src/engine/apply_plan.py
+- src/engine/candidate_selector.py
+- src/engine/carcass.py
+- src/engine/checkpoint.py
+- src/engine/checkpoint_fields.py
+- src/engine/domain/cognition.py
+- src/engine/domain/combat_actions.py
+- src/engine/known_places.py
+- src/engine/patches.py
+- src/engine/scheduler.py
+- src/engine/tactical.py
+- src/engine/tactical_approach.py
+- src/engine/tactical_hold.py
+- src/engine/world_dynamics.py
+- src/perf/benchmark_record.py
+- src/systems/strategic_systems/goal_end.py
+- src/systems/strategic_systems/intelligence.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/arena/test_arena_quests.py
+- tests/arena/test_arena_regional_control.py
+- tests/mechanic_scenarios/test_a_badly_hurt_quarry_is_run_down.py
+- tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py
+- tests/mechanic_scenarios/test_a_body_asks_for_news.py
+- tests/mechanic_scenarios/test_a_hunter_goes_to_the_prey_its_blow_killed.py
+- tests/mechanic_scenarios/test_a_territorial_body_moves_its_home.py
+- tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
+- tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py
+- tests/mechanic_scenarios/test_decision32_notice_and_decide.py
+- tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py
+- tests/unit/combat/test_anti_stalemate.py
+- tests/unit/combat/test_tactical_destinations.py
+- tests/unit/content/test_pursuit_settings.py
+- tests/unit/engine/canonical_reference.py
+- tests/unit/engine/test_canonical_digest_equals_reference.py
+- tests/unit/engine/test_checkpoint_group_fields.py
+- tests/unit/engine/test_checkpoint_schema.py
+- tests/unit/engine/test_closing_bodies_meet.py
+- tests/unit/engine/test_combat_actions_learning_wiring.py
+- tests/unit/engine/test_diagonal_melee_pair_strikes.py
+- tests/unit/engine/test_fight_record.py
+- tests/unit/engine/test_flight_leg_done_wakes_the_brain.py
+- tests/unit/engine/test_hash_scheduler.py
+- tests/unit/engine/test_held_move_mode_overwrite.py
+- tests/unit/engine/test_held_pursuit_redecided.py
+- tests/unit/engine/test_proof_digest_contract.py
+- tests/unit/movement/test_choose_gait.py
+- tests/unit/perf/test_benchmark_record.py
+- tests/unit/perf/test_long_run_record.py
+- tests/unit/perf/test_proof_digest_populated_parity.py
+
 ## Completion Summary
+No code: no reader takes the stored target of a held chase for the place of the quarry, and the limit is written in the known limitations of the engine. The chase scene holds a chase across ticks without a turn of the brain.
