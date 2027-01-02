@@ -19,6 +19,14 @@ from src.core.state import (
     ResourceNodeState,
     TaskComponent,
 )
+from src.core.strategic import (
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectKind,
+    ProjectState,
+    ProjectStatus,
+)
 from src.engine import danger_reports, tactical
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import carry_on_proposal, decide
@@ -44,7 +52,7 @@ def test_each_list_of_act_names_is_made_from_the_table():
     assert danger_reports._RELEASABLE_ACTIONS == frozenset({"INTERACT", "WORK", "REPAIR", "EQUIP"})
 
 
-@pytest.mark.parametrize("action,ends", [("WORK", False), ("REPAIR", False), ("EQUIP", False),(REST_AWAKE, False), ("EAT", True), ("BUY", True)])
+@pytest.mark.parametrize("action,ends", [("WORK", False), ("REPAIR", False), ("EQUIP", False), (REST_AWAKE, False), ("EAT", True), ("BUY", True)])
 def test_a_request_for_a_record_outlives_its_success(action, ends):
     assert actions._survival_action_ends(action, True, "SUCCESS", ({}, _body())) is ends
 
@@ -106,6 +114,19 @@ def test_a_running_act_of_a_body_without_a_project_keeps_its_head_start(action, 
 
     assert winner.proposal.action is None and winner.proposal.bid == decision_settings().floor
     assert winner.head_start == action_settings().head_start > 0
+
+
+def test_going_on_with_a_putting_on_bids_the_floor_however_strong_the_project_is():
+    step = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_position=(30.0, 30.0))
+    project = ProjectState(id="p1", kind=ProjectKind.TRAVEL, status=ProjectStatus.ACTIVE, objectives=[step], active_objective_id=step.id, score=100.0)
+    body = _at_work("put_on_armour", TargetSort.SELF, BODY)
+    body = replace(body, strategic=replace(body.strategic, projects={project.id: project}, current_project_id=project.id, current_objective_id=step.id))
+    state = AuthoritativeState(tick=2, seed=1, entities={BODY: body})
+    reading = read_danger(body, state)
+
+    winner = decide(body, state, reading, [carry_on_proposal(body, reading)]).choice.winner
+
+    assert (winner.proposal.bid, winner.head_start) == (decision_settings().floor, action_settings().head_start)
 
 
 def test_a_body_with_no_action_and_no_project_has_nothing_to_carry_on():

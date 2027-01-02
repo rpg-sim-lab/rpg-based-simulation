@@ -1,6 +1,6 @@
 """Putting on carried gear, and letting go of gear that left the bag. A worn slot is a reference into the bag: wearing adds and removes no item.
 
-Who can wear is the body model's ``equipment_slots``; the gain worth a turn is its ``wear_min_gain``, and ``wear_reach_loss`` weighs a weapon that would shorten its reach. A body with no declared model wears nothing on its own."""
+Who can wear is the body model's ``equipment_slots``; the gain worth putting an item on is its ``wear_min_gain``, and ``wear_reach_loss`` weighs a weapon that would shorten its reach. A body with no declared model wears nothing on its own."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -26,8 +26,8 @@ def wearable_now(entity: EntityState, item_id: str) -> Optional[EquipSlot]:
     _, body = get_kind_properties(species_of(entity))
     if body is None or not any(stack.item_id == item_id and stack.quantity > 0 for stack in entity.inventory.items):
         return None
-    gains = EquipmentService.wear_gains(entity, (item_id,), body.equipment_slots, wear_rule(body.wear_reach_loss), False)
-    return next((slot for gain, _, slot in gains if gain > body.wear_min_gain), None)
+    found = EquipmentService.worth_wearing(entity, (item_id,), body.equipment_slots, body.wear_min_gain, wear_rule(body.wear_reach_loss))
+    return found[0][2] if found else None
 
 
 def take_off_what_left(entity: EntityState, changes: Dict[str, Any]) -> bool:

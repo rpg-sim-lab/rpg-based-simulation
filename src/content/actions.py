@@ -12,6 +12,7 @@ from src.content.action_schema import (
     FROM_BAR,
     FROM_TARGET,
     MEND_SETTINGS_FILE,
+    NEW_PLAN,
     ActionContentError,
     ActionRowDefinition,
     ActionSettingsDefinition,
@@ -42,6 +43,12 @@ def action_row(action_id: str, catalog: Optional[Any] = None) -> ActionRowDefini
     if row is None:
         raise ActionContentError(f"{ACTION_ROWS_FILE}: no action {action_id!r}")
     return row
+
+
+def outlives_a_new_plan(action_id: str) -> bool:
+    """True when an ordinary new plan leaves a running action of this row going: its ``stopped_by`` does not name ``new_plan``. A strike is left to the blow part."""
+    row = action_row(action_id)
+    return row.sort != "strike" and NEW_PLAN not in row.stopped_by
 
 
 def request_of(record: ActionRecord) -> ActionRequest:

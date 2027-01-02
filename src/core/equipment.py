@@ -293,6 +293,11 @@ class EquipmentService:
         return gains
 
     @staticmethod
+    def worth_wearing(entity: EntityState, item_ids: Iterable[str], worn_kinds: Collection[str], min_gain: float, rule: WearRule) -> List[Tuple[float, str, EquipSlot]]:
+        """The ``(gain, item_id, slot)`` of ``item_ids`` that score more than ``min_gain`` above what is worn in their slot."""
+        return [found for found in EquipmentService.wear_gains(entity, item_ids, worn_kinds, rule, False) if found[0] > min_gain]
+
+    @staticmethod
     def _wearable(entity: EntityState, item_id: str, worn_kinds: Collection[str]) -> Optional[Tuple[ItemDefinition, EquipSlot]]:
         """The item and the slot it would take, or None when the body does not wear its kind or the slot is broken."""
         item_defn = ItemRegistry.get(item_id)
@@ -330,7 +335,7 @@ class EquipmentService:
         durability belongs to the slot, so the new item would give nothing there. Ties go to the lower item id (``wear_gains``).
         """
         carried = (stack.item_id for stack in entity.inventory.items if stack.quantity > 0)
-        candidates = [(-gain, item_id, slot) for gain, item_id, slot in EquipmentService.wear_gains(entity, carried, worn_kinds, rule, False) if gain > min_gain]
+        candidates = [(-gain, item_id, slot) for gain, item_id, slot in EquipmentService.worth_wearing(entity, carried, worn_kinds, min_gain, rule)]
         if not candidates:
             return None
         _, item_id, slot = min(candidates)

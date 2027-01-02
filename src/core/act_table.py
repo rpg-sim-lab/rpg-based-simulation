@@ -17,7 +17,7 @@ class ActRow:
     sort: str  # the sort of action the request asks for (a ``_SORTS`` key of the action step)
     keys: Tuple[Tuple[str, Tuple[TargetSort, ...]], ...]
     keyless: Optional[TargetSort] = None  # the target when the payload has none of the keys; None asks for nothing
-    releasable: bool = True  # a danger report may pull the body off it
+    releasable: bool = True  # a danger report may pull the body off a request that waits to start; a running action is let go of for a report whatever this says
 
 
 ACT_TABLE: Mapping[str, ActRow] = MappingProxyType({

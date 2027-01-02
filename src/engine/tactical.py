@@ -162,7 +162,7 @@ def _act_at_hand(state: "AuthoritativeState", entity: "EntityState", meal: Optio
     """What a body with nothing to compare does with what it has on it: eat first, else put on carried gear."""
     if meal is not None:
         return _eat(state, entity, meal)
-    wear = gear_at_hand(entity)
+    wear = gear_at_hand(state, entity)
     if wear is None:
         return None
     return _leave(entity, note_reflex(state, entity, ReflexId.EQUIP_CARRIED, (), wear), state.tick)

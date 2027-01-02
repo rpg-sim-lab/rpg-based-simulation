@@ -1,5 +1,5 @@
 """Putting on a weapon or armour takes the ticks of its row: the new piece is worn after the last one, a hard hit stops it with nothing lost, and it does not begin under
-blows. A caster does not trade its staff for a sword, and does trade it for a better staff. (TCK-20270102-CHANGING-GEAR-TAKES-TIME)
+blows. A new plan does not stop it, a cry for help does. A caster does not trade its staff for a sword or for another staff. (TCK-20270102-CHANGING-GEAR-TAKES-TIME)
 
 Real kernel, default flags. A guard and a goblin of a compiled world, each alone on calm land with the gear in its bag."""
 from __future__ import annotations
@@ -12,6 +12,7 @@ import pytest
 
 from src.content import actions as content_actions
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.models.inventory import ItemStack
 from src.core.state import EquipSlot
 from tests.helpers.chosen_fight import choosing, struck_by
@@ -95,20 +96,85 @@ def test_a_hard_hit_before_the_end_leaves_the_old_piece_worn_and_the_new_one_in_
 
     def put(state):
         swinging = replace(bandit, action=ActionRecord("blow", ActionTarget(TargetSort.BODY, body_id), since_tick=state.tick, until_tick=state.tick + 1))
-        return replace(state, entities={**state.entities, FOE_ID: swinging})
+        struck = state.entities[body_id]
+        hardy = replace(struck, combat=replace(struck.combat, hp=200, max_hp=200))  # so that the blow ends the act and not the body
+        return replace(state, entities={**state.entities, body_id: hardy, FOE_ID: swinging})
 
     hit = run_scenario(mid, ticks=10, seed=SEED, stage=put, observe=lambda s: s, until=lambda s: s.entities[body_id].action is None)
 
     after = hit.observed.entities[body_id]
-    assert hit.first_tick is not None and after.combat.hp < body.combat.hp, "the blow under way lands and ends the action"
+    assert hit.first_tick is not None and after.combat.alive and after.combat.hp < 200, "the blow under way lands and ends the action"
     assert after.equipment.slots == {HAND: "rusted_sword"}
     assert "iron_sword" in {stack.item_id for stack in after.inventory.items}
     calm = run_scenario(mid, ticks=10, seed=SEED, observe=lambda s: s).observed.entities[body_id]
     assert calm.equipment.slots == {HAND: "iron_sword"}, "control: with no bandit the same act ends"
 
 
+def _some_ticks_into_armour(who: str):
+    """The state a few ticks into putting the leather armour on."""
+    body_id = _subject(who)
+    mid = _run(who, _scene(who, "leather_armor"), until=lambda s: s.entities[body_id].action is not None).final_state
+    assert mid.entities[body_id].action.action == "put_on_armour"
+    return _run_on(mid, who, ticks=3).final_state
+
+
+def _run_on(state, who: str, *, ticks: int, stage_=None, until=None):
+    body_id = _subject(who)
+    return run_scenario(state, ticks=ticks, seed=SEED, stage=stage_, observe=lambda s: s, until=until,
+                        trace=lambda s: (s.tick, s.entities[body_id].action, s.entities[body_id].strategic.current_project_id,
+                                         s.entities[body_id].navigation.position, dict(s.entities[body_id].equipment.slots)))
+
+
+def _tiles(a, b) -> float:
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+
+@pytest.mark.parametrize("who", KINDS)
+def test_an_ordinary_new_plan_does_not_start_the_armour_again(who):
+    body_id = _subject(who)
+    mid = _some_ticks_into_armour(who)
+    record, plan = mid.entities[body_id].action, mid.entities[body_id].strategic.current_project_id
+
+    def hungry(state):
+        body = state.entities[body_id]
+        return replace(state, entities={**state.entities, body_id: replace(body, biological=replace(body.biological, hunger=70.0))})
+
+    run = _run_on(mid, who, ticks=record.until_tick - mid.tick + 2, stage_=hungry)
+
+    assert any(project != plan for _, running, project, *_ in run.trace if running is not None), "the stage gives it a new plan while it puts the armour on"
+    assert {running for _, running, *_ in run.trace if running is not None} == {record}, "the one act goes on to the end it had"
+    assert run.final_state.entities[body_id].equipment.slots == {TORSO: "leather_armor"}
+
+
+@pytest.mark.parametrize("who", KINDS)
+def test_a_cry_for_help_stops_the_armour_and_it_goes_on_after_the_answer(who):
+    body_id, ally_id = _subject(who), FOE_ID + 1
+    mid = _some_ticks_into_armour(who)
+    body = mid.entities[body_id]
+    here = body.navigation.position
+    place = (here[0] + 12.0, here[1])
+    ally = replace(body, id=ally_id, action=None, inventory=replace(body.inventory, items=[]), navigation=replace(body.navigation, position=place))
+
+    def cry(state):
+        heard = DangerReport(kind=DangerKind.ATTACK, affected_id=ally_id, place=place, first_tick=state.tick - 1, last_tick=state.tick - 1, sense=DangerSense.HEARD)
+        listener = state.entities[body_id]
+        listener = replace(listener, cognition=replace(listener.cognition, memory=replace(listener.cognition.memory, dangers=(heard,))))
+        return replace(state, entities={**state.entities, body_id: listener, ally_id: ally})
+
+    gone = _run_on(mid, who, ticks=60, stage_=cry, until=lambda s: _tiles(s.entities[body_id].navigation.position, here) >= 4)
+
+    assert gone.first_tick is not None, "it goes"
+    assert all(running is None and not slots for _, running, _, position, slots in gone.trace if _tiles(position, here) >= 1), "nothing is begun on the way"
+
+    answered = _run_on(gone.final_state, who, ticks=400, until=lambda s: TORSO in s.entities[body_id].equipment.slots)
+
+    assert answered.final_state.entities[body_id].equipment.slots == {TORSO: "leather_armor"}
+
+
 @pytest.mark.parametrize("who", KINDS)
 def test_nobody_begins_to_change_gear_under_blows(who):
+    """The whole path: a struck body with a live enemy beside it begins nothing. It does not show that the row refuses the start (here the comparison of the danger
+    comes first); ``test_wear_start.py`` asks the action step itself."""
     body_id = _subject(who)
     x, y = (int(v) for v in _compiled().entities[body_id].navigation.position)
     bandit = choosing(make_entity(FOE_ID, kind="human", pos=(float(x + 1), float(y)), hp=900, max_hp=900, atk=1, def_stat=60, readiness=100, attack_range=1,
@@ -133,12 +199,15 @@ def _mage():
                        properties={"faction_id": "hero_guild", "archetype_id": "arcane_mage"})
 
 
-@pytest.mark.parametrize("carried,worn_after", [("iron_sword", "wooden_staff"), ("apprentice_staff", "apprentice_staff")],
-                         ids=["a_sword_worth_less_to_it", "a_better_staff"])
-def test_a_caster_changes_its_staff_only_for_a_better_one(carried, worn_after):
-    run = _run("guard", _scene("guard", "wooden_staff", carried, worn={HAND: "wooden_staff"}, body_as=_mage()))
+@pytest.mark.parametrize("carried,worn,worn_after", [("iron_sword", "wooden_staff", "wooden_staff"), ("apprentice_staff", "wooden_staff", "wooden_staff"),
+                                                    ("apprentice_staff", None, "apprentice_staff")],
+                         ids=["a_sword_worth_less_to_it", "another_staff_worth_the_same", "control_empty_handed_it_takes_the_staff"])
+def test_a_caster_keeps_its_staff_for_anything_worth_no_more(carried, worn, worn_after):
+    """A caster's blow is magical, so a staff's Attack adds nothing to it: one staff is worth as much as another."""
+    bag = (carried,) if worn is None else (worn, carried)
+    run = _run("guard", _scene("guard", *bag, worn={} if worn is None else {HAND: worn}, body_as=_mage()))
 
-    assert [what for _, what, *_ in _puts(run)] == ([] if worn_after == "wooden_staff" else [worn_after])
+    assert [what for _, what, *_ in _puts(run)] == ([] if worn else [worn_after])
     assert run.final_state.entities[_subject("guard")].equipment.slots == {HAND: worn_after}
 
 

@@ -61,10 +61,9 @@ from src.engine.mending import (
     mend_transfer,
     smith_serves,
 )
-from src.engine.observed_acts import distance_to
 from src.engine.pipeline_phases.actor_validity import acts_refused
 from src.engine.sleep_debt import SLEEP_ACTIONS, must_collapse
-from src.engine.tactical_threat import perceived_threats, strike_reach, under_blows
+from src.engine.tactical_rest import may_not_begin
 from src.engine.wear import wear_choice, wearable_now
 from src.engine.work_shift import (
     SHIFT_ACTION,
@@ -84,8 +83,6 @@ _ROW_OF = {TargetSort.GROUND_ITEM: "pick_up", TargetSort.CORPSE: "loot", TargetS
 
 #: Key in ``rejections_delta`` counting work broken off by a hit, a move or another choice.
 INTERACTION_RESET_KEY = "INTERACTION_RESET"
-#: Key in ``rejections_delta`` counting a start refused because blows fall on the body.
-UNDER_BLOWS_KEY = "ACTION_UNDER_BLOWS"
 
 
 def pending_task(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Tuple[Optional[str], Mapping]:
@@ -206,7 +203,7 @@ def _corpse_offered(state: AuthoritativeState, update: StateUpdate, entity: Enti
         return None
     if taken is None:
         return corpse.position, corpse_offer(entity, state, corpse)
-    # The coin went with the first taker (the resolver moves all of it at once); what is left of the goods is offered.
+    # Of the takers of one tick the coin goes to the lowest id (the resolver works in id order and moves all of it at once); what is left of the goods is offered.
     left = replace(corpse, items=remove_stacks(list(corpse.items), [ItemStack(item_id, quantity) for item_id, quantity in taken.items()]), gold=0)
     return corpse.position, corpse_offer(entity, state, left) or None
 
@@ -231,7 +228,9 @@ def _find_take(state: AuthoritativeState, update: StateUpdate, entity: EntitySta
         return None
     position, items = offer
     if items is None:
-        return _Thing(position, ReasonCode.SOURCE_DEPLETED, source_kind=target.sort.value)
+        node = state.resource_nodes.get(target.number) if target.sort is TargetSort.NODE else None
+        barred = node is not None and not can_gather_item(entity, node.yields_item)
+        return _Thing(position, ReasonCode.CANNOT_GATHER if barred else ReasonCode.SOURCE_DEPLETED, source_kind=target.sort.value)
     return _Thing(position, None, InventoryService.can_add_items(entity.inventory, items), target.sort.value, tuple(items))
 
 
@@ -343,7 +342,11 @@ def _end_mend(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: Act
 def _find_wear(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest,
                taken: Mapping[ActionTarget, Counter[str]]) -> Optional[_Thing]:
     """The item named, open while it is carried and still worth wearing."""
-    return _Thing(entity.navigation.position, None if wearable_now(entity, request.what) is not None else ReasonCode.SOURCE_MISSING)
+    reason = None
+    if wearable_now(entity, request.what) is None:
+        carried = any(stack.item_id == request.what and stack.quantity > 0 for stack in entity.inventory.items)
+        reason = ReasonCode.ITEM_NOT_WORTH_WEARING if carried else ReasonCode.SOURCE_MISSING
+    return _Thing(entity.navigation.position, reason)
 
 
 def _refuse_wear(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, thing: _Thing) -> Optional[StateUpdate]:
@@ -392,13 +395,6 @@ def _counted(update: StateUpdate, key: str) -> StateUpdate:
 def _noted(update: StateUpdate, reason: Optional[str]) -> StateUpdate:
     """``update`` with the reason a sort's end returned counted, when it returned one."""
     return update if reason is None else _counted(update, reason)
-
-
-def _under_blows(state: AuthoritativeState, entity: EntityState) -> bool:
-    """`tactical_threat.under_blows` over the hostile bodies near enough to strike."""
-    near = [other for e_id, other in state.entities.items()
-            if e_id != entity.id and distance_to(entity, other.navigation.position) <= strike_reach(other)]
-    return bool(near) and under_blows(entity, perceived_threats(entity, near, state), state.tick)
 
 
 # -------------------------------------------------------------------------------------------------- the common order: stop, end, start
@@ -523,9 +519,9 @@ def _start(state: AuthoritativeState, update: StateUpdate, ent_upd: Optional[Ent
         return refused
     action_id, length = sort.plan(state, entity, request)
     row = action_row(action_id)
-    if "under_blows" in row.not_begun and _under_blows(state, entity):
+    if (barred := may_not_begin(state, entity, row)) is not None:
         turn.answered = True
-        return _counted(update, UNDER_BLOWS_KEY)
+        return _counted(update, barred)
     if entity.stamina.current < row.stamina_per_tick * length:
         turn.answered = True  # it cannot pay for the whole: the request is taken up and the body decides anew
         return update

@@ -19,7 +19,12 @@ from typing import (
     Tuple,
 )
 
-from src.content.actions import action_row, action_settings, request_of
+from src.content.actions import (
+    action_row,
+    action_settings,
+    outlives_a_new_plan,
+    request_of,
+)
 from src.content.decision_settings import decision_settings
 from src.content.power_settings import power_settings
 from src.core.creature_cards import card_of
@@ -179,9 +184,9 @@ def eat_here_proposal(entity: "EntityState", subject: IntentSubject) -> Proposal
 def carry_on_proposal(entity: "EntityState", reading: DangerReading) -> Optional[Proposal]:
     """The current project's own bid, or None when it is not offered: no active project, a finished objective, a chosen fight whose target is perceived,
     or a retreat project while there is danger (its next step is the flight proposal). A body with a running action and no active project offers going
-    on at the floor, so that the running action gets its head start."""
+    on at the floor, so that the running action gets its head start; so does one whose running action no new plan stops, which is no part of the project."""
     project = _active_project(entity)
-    if project is None:
+    if project is None or (entity.action is not None and outlives_a_new_plan(entity.action.action)):
         if entity.action is None or not may_carry_on(entity, reading):
             return None
         return Proposal(None, None, decision_settings().floor)
