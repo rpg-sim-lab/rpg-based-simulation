@@ -12,18 +12,11 @@ from src.engine.behavior_consumers import get_perception_gate
 from src.engine.hostility import relation
 from src.engine.perceived_neighbours import uncapped_perceived
 from src.engine.tile_distance import manhattan_tile_distance
+from src.engine.way_in_range import way_in_range
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
     from src.engine.judgement_context import JudgementContext
-
-
-def _in_home_range(entity: "EntityState", position: Tuple[float, float]) -> bool:
-    """A territorial animal hunts within its own range: past its leash radius the tactical pass returns it home before any objective is pursued."""
-    nav = entity.navigation
-    if not nav.leash_radius or nav.leash_radius <= 0 or nav.home_position is None:
-        return True
-    return abs(position[0] - nav.home_position[0]) + abs(position[1] - nav.home_position[1]) <= nav.leash_radius
 
 
 def huntable_prey(entity: "EntityState", state: "JudgementContext") -> Tuple["EntityState", ...]:
@@ -36,6 +29,6 @@ def huntable_prey(entity: "EntityState", state: "JudgementContext") -> Tuple["En
     wide = uncapped_perceived(entity, state, radius=get_perception_gate().sight_bound(entity))
     prey = [
         other for other in wide
-        if can_eat(entity, other) and _in_home_range(entity, other.navigation.position) and relation(entity, other, state=state, perceived=wide) is Relation.PREDATION
+        if can_eat(entity, other) and way_in_range(entity, other.navigation.position) and relation(entity, other, state=state, perceived=wide) is Relation.PREDATION
     ]
     return tuple(sorted(prey, key=lambda other: (manhattan_tile_distance(entity.navigation.position, other.navigation.position), other.id)))

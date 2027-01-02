@@ -70,12 +70,12 @@ def can_eat_item(eater: "EntityState", item_id: str) -> bool:
 def carries_food(entity: "EntityState") -> bool:
     """True when the body carries food it can eat. It eats that once hungry enough, so earning is then no way to food. Read by the sale half, the shift half, the earn step, the SEARCH blocker and a waiting
     body's choice of another place, so they cannot disagree."""
-    return any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items)
+    return first_meal(entity, entity.inventory.items) is not None
 
 
 def first_meal(eater: "EntityState", stacks: Iterable["ItemStack"]) -> Optional["ItemStack"]:
-    """The first of ``stacks`` that ``eater`` can eat a unit of, or None: the one diet test of a meal, asked by the meal itself and by what a body sees on a carcass."""
-    return next((s for s in stacks if s.quantity > 0 and food_hunger_recovery(s.item_id) > 0.0 and can_eat_item(eater, s.item_id)), None)
+    """The first of ``stacks`` that ``eater`` can eat a unit of, or None: the one diet test of a meal (the meal itself, carried food, what a body sees on a carcass). A slot with no quantity counts as one."""
+    return next((s for s in stacks if getattr(s, "quantity", 1) > 0 and food_hunger_recovery(s.item_id) > 0.0 and can_eat_item(eater, s.item_id)), None)
 
 
 def kind_can_eat_item(species_id: Optional[str], item_id: str) -> bool:

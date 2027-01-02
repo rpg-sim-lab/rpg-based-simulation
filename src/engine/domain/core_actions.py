@@ -13,7 +13,6 @@ from src.core.lodging_rules import REST_AWAKE
 from src.core.models.inventory import ItemStack
 from src.core.species import species_of
 from src.engine.appraisal import (
-    can_eat_item,
     can_gather_item,
     first_meal,
     refuses_body_kind,
@@ -89,14 +88,13 @@ def interact_start(entity: EntityState, state: Any, target_id: Any) -> Dict[int,
 
 def carried_meal(entity: EntityState, current_tick: int) -> List[ResourceTransferIntent]:
     """One transfer that consumes the first carried food item and applies its hunger recovery, or none when nothing edible is carried."""
-    for stack in entity.inventory.items:
-        recovery = food_hunger_recovery(stack.item_id)
-        if recovery > 0.0 and stack.quantity > 0 and can_eat_item(entity, stack.item_id):
-            return [ResourceTransferIntent(
-                source_id=entity.id, source_kind="CARRIED_FOOD", transfer_kind="EAT", is_group_required=False,
-                items_remove=[ItemStack(item_id=stack.item_id, quantity=1)],
-                biological_upd=BiologicalUpdate(hunger_delta=-recovery, last_meal_tick_set=current_tick))]
-    return []
+    stack = first_meal(entity, entity.inventory.items)
+    if stack is None:
+        return []
+    return [ResourceTransferIntent(
+        source_id=entity.id, source_kind="CARRIED_FOOD", transfer_kind="EAT", is_group_required=False,
+        items_remove=[ItemStack(item_id=stack.item_id, quantity=1)],
+        biological_upd=BiologicalUpdate(hunger_delta=-food_hunger_recovery(stack.item_id), last_meal_tick_set=current_tick))]
 
 
 def eat_update(entity: EntityState, current_tick: int) -> EntityUpdate:

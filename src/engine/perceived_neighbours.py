@@ -64,7 +64,7 @@ class SensoryFilter:
             dist = max(1.0, abs(ent.navigation.position[0] - sx) + abs(ent.navigation.position[1] - sy))
             score += 100.0 / dist
             
-            # 2. Hostility
+            # 2. Hostility: the faction verdict on purpose (CONFLICT-05), not ``relation``, which reads the uncapped set this cap feeds. A wild creature gets none and ranks by distance.
             if ent.combat.alive and are_entities_hostile(subject, ent, noticing_context(subject, ent, distance=dist, tick=tick, bodies=bodies)):
                 score += 200.0
                 # Nemesis modifier (Domain 4)
@@ -156,7 +156,9 @@ def perceived_hostiles(
     *,
     max_targets: int = DEFAULT_MAX_TARGETS,
 ) -> List["EntityState"]:
-    """The live neighbours the subject perceives, within ``radius`` and the saliency cap (by default the target-perception ones), that the catalog calls hostile to `entity`."""
+    """The live neighbours the subject perceives, within ``radius`` and the saliency cap (by default the target-perception ones), that the catalog calls hostile to `entity`.
+
+    The faction verdict only, as the name says: a wild creature gets none, so prey and predators are not listed here (``hostility.relation`` answers for those)."""
     neighbors = perceived_neighbours(entity, state, radius, max_targets=max_targets)
     ex, ey = entity.navigation.position
     return [
