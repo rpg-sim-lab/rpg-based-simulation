@@ -42,7 +42,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
 | **Tactical / Strategic Cognition** | A Pursuit Move Ends in Attack Reach; No Strategic Navigation Point for an Entity-Typed Objective (§2.68) | **Bug Fix** | RATIFIED |
 | **Knowledge Gateway MCP / Packet Cache** | Level 2 Packet-Cache Freshness/Verification Column Co-location | **Bounded** | RATIFIED |
 | **Engine / Progression** | ALLOCATE_AP Action-Router Branch Kept Dormant | **Bounded** | ACTIVE |
-| **Engine / Combat** | Wounds Permanent; `heal_wound()`/`get_diagnosis_quality()` Removed | **Bug Fix** | ACTIVE |
+| **Engine / Combat** | Wounds Permanent; `heal_wound()`/`get_diagnosis_quality()` Removed | **Bug Fix** | REPLACED (2.382) |
 | **Social/Clan** | Clan Succession-on-Death | **Intentional Gameplay Change** | RATIFIED |
 | **Engine / Progression** | Post-Spawn `class_id` Mutation via `class_id_set` (DEV-006) | **Intentional Gameplay Change** | ACTIVE |
 | **Economy / Social** | Teaching Gated on Trust, Not Gold: TRAIN_COST Removed Entirely (DEV-007) | **Intentional Gameplay Change** | ACTIVE |
@@ -2594,7 +2594,7 @@ The following legacy behaviors have been intentionally omitted or retired.
   `docs/event_ledger/entity.yaml::ENTITY-018` for the corrected reachability record (`wound_healed`/
   `scar_gained` scope only — `wound_sustained`'s separate event-layer bug is owned by
   `TCK-20260829-HOTFIX-WOUND-SCAR-EVENT-EXTRACTOR-TUPLE-BLIND`, not corrected here).
-- **Status**: ACTIVE
+- **Status**: REPLACED by 2.382 (wounds heal, in kinds). The text above describes the code as it was; the test named above is gone.
 
 ### DEV-007 — Teaching Gated on Trust, Not Gold: TRAIN_COST Removed Entirely (TCK-20260831-TRUST-GATED-TEACHING)
 - **Subsystem**: Economy / Social
@@ -4905,3 +4905,18 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Considered and left out**: letting a collapsed body sleep through hunger until 95. The repeated collapses it was meant for came from asking projects that took all places (2.379); with that gone no body collapsed twice in the three measured worlds.
 - **Rationale**: **Intentional Gameplay Change** (one goal for tiredness) and **Bug Fix**.
 - **Verification**: `tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py`, `tests/unit/engine/test_a_bed_is_chosen_from_known_places.py`, `tests/unit/strategic/test_a_rest_here_project_keeps_its_record_to_the_bed.py`.
+
+### 2.382 Wounds Heal, In Kinds (ch01 section 6, ch02 section 5; owner rpg-private#2 8287635272; replaces DEV-005; TCK-20270102-WOUNDS-HEAL-IN-KINDS)
+- **Legacy Behavior**: a blow of more than 25% of full health left a wound that never healed. Its kind was a word made from its size alone, the damage tags of the blow were read by nobody, and its attack and defence penalties were cut to whole numbers. No scar was ever made.
+- **New Behavior**:
+  - A blow of 25% of full health or more, 25% included, leaves one wound. Its kind is a data row chosen by the blow's damage tags and its share of full health: bruise, cut or deep wound.
+  - Attack and defence lost to a wound keep fractions; largest health stays a whole number.
+  - A physical skill takes the tags of the normal attack the body would strike with when the blow begins; a magical skill or attack and an area blow take the default kind, a cut.
+  - Claws and teeth strike by the fists row, so beasts bruise until their own rows come.
+  - A wound does not slow a step.
+  - A wound heals with time, twice as fast in a body that sleeps or rests, also while the body starves and while it fights. A healed wound leaves the body; current health does not change.
+  - A deep wound leaves a scar with a share of its numbers, and a body holds at most five; the weakest goes.
+  - The lines for taking cover and for guarding an ally read the summed severity of the wounds; scars count in neither.
+  - A wound from an old save gets a kind from the data and has healed nothing; its saved penalties stay.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Verification**: `tests/mechanic_scenarios/test_wounds_heal_in_kinds.py`, `tests/unit/engine/test_wound_healing.py`, `tests/unit/content/test_wound_kinds.py`.

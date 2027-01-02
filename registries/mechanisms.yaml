@@ -1141,7 +1141,7 @@ mechanisms:
 
   - id: trauma
     layer: entity
-    summary: "Heavy blows leave wounds that weaken a creature, and a wound is told apart from a permanent scar. Wounds are in play; nothing produces permanent scars yet."
+    summary: "Heavy blows leave wounds, in kinds, that weaken a creature until they have healed, sooner with rest. Only a deep wound leaves a permanent scar."
     systems: [combat]
     depends_on: [combat_resolution]
     state: done

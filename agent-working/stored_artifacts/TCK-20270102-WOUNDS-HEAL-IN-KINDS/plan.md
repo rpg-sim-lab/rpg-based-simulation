@@ -112,6 +112,7 @@ No burns, poison, body parts, bleeding, healer, herb, "nurse my wound" goal or p
 
 5. Step 4: the recompute helper is a module function in `apply.py` (the class is at its length limit); the passive step reads the health it needs from the combat record, not from an argument.
 6. Step 5: the scene's rows are given to the reader, not written into a catalog; strikers are staged as just hit so that a wolf may be struck; no red run on main.
+7. Step 6: the count reads `wounds` from the review record; time in cover is not shown (the record does not tell it apart); the compliance checklist is historical and left unchanged.
 
 ## Anti-Drift Notes
 - Wrong in play if most fighters are always wounded: wounds have no limit in number, and a body at full health does not rest for a wound, so it heals at the waking pace plus its nights.

@@ -82,7 +82,8 @@ originating event still being active.
 
 - **Rules invoked:** BODY-04, BODY-06 (persistence).
 - **Result: covered.** `WoundState`/`ScarState` are durable records, independent of whether the
-  originating combat encounter continues — reused directly from Batch 01's own evidence.
+  originating combat encounter continues — reused directly from Batch 01's own evidence. A wound stays
+  until it has healed; the scar a deep wound leaves stays for good.
 
 ## LB-S07 — Recovery
 
@@ -97,6 +98,8 @@ without declared semantics.
   and form goals around it, but nothing fulfills that need. This is recorded as the confirmed
   absence BODY-05 already names, not a violation of the "no spontaneous healing" standard
   (there is no healing at all to be spontaneous or otherwise).
+- **Since then:** recovery is declared and realised: health heals naturally, and a wound heals with time,
+  sooner with rest (Mechanics Bible 01, section 6). The result above is kept as the finding of its date.
 
 ## LB-S08 — Survival pressure
 

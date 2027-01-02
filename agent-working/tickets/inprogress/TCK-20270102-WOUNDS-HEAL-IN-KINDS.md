@@ -140,6 +140,17 @@ Step 5 (the scene, `tests/mechanic_scenarios/test_wounds_heal_in_kinds.py`):
 - A compiled person holds 0 defence until its first recompute, which floors it at 1; the expected stats after healing take that floor.
 - The scene was run only after the engine code was written; no red run on main was made.
 
+Step 6a (the daily count):
+- `body_fields` of the review record holds `wounds`, the sorted kinds, one entry per wound; `healed_ticks` is not written. No test pinned the field list.
+- `nightly_batch_wounds.py` sums a record by day, fighters (a fight mark that day) apart from the others; `daily_report_wounds.py` shows it after "Is worn gear mended?".
+- "Wounds at once, per wounded body" is a mean over wounded ticks: the record holds no wound ids. Guarding is the guard movement mode. Time in cover is left out: the record does not tell it from other repositioning. "Wounds per wounded body" and "time guarding or in cover" are also asked for the PR text (design-fit note 11).
+
+Step 6b (the documents):
+- Divergence 2.382 replaces DEV-005, which is marked REPLACED.
+- `docs/compliance/checklist.md` is left as it is: it is historical and states no permanent wound. `docs/core/state.md` and `entities.md` only name the fields. `survival-needs.md` speaks of health healing, not wound records.
+- Also brought into line: `registries/world_glossary.jsonl` (two entries said a wound does not heal) and one paragraph of `character_building_design.md`.
+- The parity and event ledger validators were not run by hand (a read-only command was refused); the tests under `tests/tools` cover them in the queued check.
+
 Tests whose expectation changed (step 3):
 - `test_rpg_depth.py`: the healed-wound test and the two apply tests for `scars_add` and `wounds_heal` are gone (no such fields); one test added for wounds and scars rounded once.
 - `test_level_up_growth.py`: a wound in the list counts; there is no healed one to leave out.
