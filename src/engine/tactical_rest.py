@@ -169,7 +169,7 @@ def _answers_a_report(entity: EntityState) -> bool:
     """Whether the step the body is on is the answer to a heard or reported danger."""
     project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
     step = None if project is None else next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    return step is not None and is_report_objective(project, step)
+    return project is not None and step is not None and is_report_objective(project, step)
 
 
 def gear_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[EntityUpdate]:

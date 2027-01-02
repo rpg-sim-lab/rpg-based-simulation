@@ -11,6 +11,7 @@ from functools import lru_cache
 import pytest
 
 from src.content import actions as content_actions
+from src.content.activity_settings import sleep_numbers
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.models.inventory import ItemStack
@@ -135,13 +136,16 @@ def test_an_ordinary_new_plan_does_not_start_the_armour_again(who):
     mid = _some_ticks_into_armour(who)
     record, plan = mid.entities[body_id].action, mid.entities[body_id].strategic.current_project_id
 
-    def hungry(state):
+    def needy(state):
         body = state.entities[body_id]
-        return replace(state, entities={**state.entities, body_id: replace(body, biological=replace(body.biological, hunger=70.0))})
+        tired = (sleep_numbers().rest_start_debt + sleep_numbers().pull_full) / 2
+        return replace(state, entities={**state.entities, body_id: replace(body, biological=replace(body.biological, hunger=70.0, sleep_debt=tired),
+                                                                          inventory=replace(body.inventory, gold=100))})
 
-    run = _run_on(mid, who, ticks=record.until_tick - mid.tick + 2, stage_=hungry)
+    run = _run_on(mid, who, ticks=record.until_tick - mid.tick + 2, stage_=needy)
 
-    assert any(project != plan for _, running, project, *_ in run.trace if running is not None), "the stage gives it a new plan while it puts the armour on"
+    plans = [(tick, project) for tick, running, project, *_ in run.trace if running is not None]
+    assert any(project != plan for _, project in plans), f"the stage gives it a new plan while it puts the armour on: was {plan!r}, then {plans}"
     assert {running for _, running, *_ in run.trace if running is not None} == {record}, "the one act goes on to the end it had"
     assert run.final_state.entities[body_id].equipment.slots == {TORSO: "leather_armor"}
 

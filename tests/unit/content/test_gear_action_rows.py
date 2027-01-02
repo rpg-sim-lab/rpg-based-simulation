@@ -42,8 +42,8 @@ def test_every_weapon_and_armour_names_its_row_and_the_rows_hold_the_values() ->
             assert wear_row_of(item_id, repo) == ("put_on_weapon" if "weapon" in item.categories else "put_on_armour")
     for row_id, ticks in (("put_on_weapon", 5), ("put_on_armour", 20)):
         row = action_row(row_id, repo)
-        assert (row.sort, row.ticks, row.quicker_with, row.stamina_per_tick, row.bar, row.when_stopped, row.not_begun) == (
-            "wear", ticks, "agility", 0.0, "waits", "lost", ["under_blows"])
+        assert (row.sort, row.ticks, row.quicker_with, row.stamina_per_tick, row.bar, row.when_stopped, row.stopped_by, row.not_begun) == (
+            "wear", ticks, "agility", 0.0, "waits", "lost", ["target_leaves", "own_choice"], ["under_blows", "harmful_land"])
 
 
 @pytest.mark.parametrize("change", [{"ticks": 0}, {"quicker_with": "luck_of_the_draw"}], ids=["no_length", "no_such_attribute"])
