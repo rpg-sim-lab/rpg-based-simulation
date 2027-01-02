@@ -35,3 +35,4 @@ One worker run. No change under `src/` or `data/`, no change of a check, an alar
 - The land is shown as a curve over the run: share visited after 3 hours, 12 hours, 1, 2 and 3 days (ticks 300, 1,200, 2,400, 4,800, 7,200). `visited_by_day` becomes `visited_at`: `[[tick, squares], ...]`, the ticks in the settings (`curve_ticks`) in place of `day_ticks`. A run that ends earlier has no number for the later ticks.
 - "Exploring and making" is a section of its own, not a table under "World at a glance". It stays apart from the stability score: no score, no limit.
 - Cross-check, all runs together: 26, 44, 48, 52, 53% of the land on batch 53211483095 (rpg-designer's script); compare its definitions with these before a difference is called an error.
+- Named places reached are a curve too, at the same ticks: `reached` becomes `reached_at`, `[[tick, places], ...]` (first version approved: rpg-private#2 8298142992).
