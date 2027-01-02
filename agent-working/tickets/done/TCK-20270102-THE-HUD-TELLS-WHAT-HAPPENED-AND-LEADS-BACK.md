@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-HUD-TELLS-WHAT-HAPPENED-AND-LEADS-BACK
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [live-map]
 ---
@@ -15,7 +15,7 @@ tags: [live-map]
 The HUD tells what happened and leads back
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -121,3 +121,7 @@ Revert the commit. The viewer is a program of its own: no simulation code reads 
 - `docs/viewer/{viewer_core,hud,map}.md`.
 
 ## Completion Summary
+The news tell what was watched happening, an event opens at its moment and place with who, whom and what led to it, and the way leads back. The time bar marks deaths and big events up to what was watched; buildings say who is inside; pointing at a fact explains it.
+
+- Known gap: Names inside a sentence of the news are no links; they are in the opened event.
+- Known gap: The part of the time bar not yet watched is drawn like the rest.
