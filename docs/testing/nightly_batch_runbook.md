@@ -145,13 +145,14 @@ rpg-planner. `hero_guild_routing` (16 people, 31 bodies) has not been measured i
 A scheduled run of main and an early batch get one plain comment on an issue of a private repository (see "Where the report is posted"; the older
 reports are on issue #1355). It never changes the batch's result, and it is apart from the technical report above, which keeps its own rules. A pull
 request number names its repository (`owner/name#12`). It starts with an "In short" line written by a
-fixed rule from the numbers, then five sections. A number that cannot be computed shows "–", never 0.
+fixed rule from the numbers, then five numbered sections and "Exploring and making" after the third. A number that cannot be computed shows "–", never 0.
 
 | Section | What it shows |
 |---|---|
 | 1. What changed | one table of the items (at most five), the owner's answer or the reply words, what moved too little to be an item (⚪), "still so" lines, hidden and watched items; each item in full is folded under it |
 | 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world with its Danger column, and how the score works |
 | 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ, what creatures do, rest, levels, money and inns, how far creatures of one kind grow apart, how strong they are, who stands still for long |
+| Exploring and making | the share of the land visited and of the named places reached over the run, per kind and per world |
 | 4. History | one row per batch: total, Life, Land and towns, starved, hazard and combat deaths |
 | 5. Can you trust this run? | hard checks, runs completed, the duration, both runs and the merges between them, what could not be read, days without a report |
 
@@ -287,6 +288,24 @@ of the run close it. It is counted above `longer_than` ticks, under the goal hel
 where it stands, so such a body counts while it holds its goal. A search for food pauses in the dark on purpose: read the night column. A blow closes a stand, so
 health lost in one comes from hunger or the surroundings. Never an alarm
 and no part of the stability score. A run without the numbers is left out and counted.
+
+### Exploring and making
+
+A section of its own, after section 3. It is information: no score, no limit, no alarm. Each run's numbers are made by `nightly_batch_explore.py` from
+the review record and travel in the `explore` key of its `activity` block; the settings are in `explore` of `nightly_batch/daily_report_activity.yaml`.
+
+- **Land.** Each map is cut into squares of 10 x 10 tiles (`square_tiles`); a square counts when it has a tile with terrain. A square is visited when a
+  living creature stood in it. The square where a creature began or was born never counts for that creature.
+- **Curves.** The share of the squares visited, and of the named places reached, after 3 hours, 12 hours, 1, 2 and 3 days (`curve_ticks`), all runs added
+  together. A run that ends earlier has no number for the later ticks; the later columns count only the runs that lasted.
+- **Curious.** How many squares were first entered by a creature that held a `curiosity` goal. On one tick the lower body id enters first.
+- **Named places** are the buildings and resource nodes at the start. One is reached when a creature, on a tick in which it moved, stands on its tile or
+  on one of the four beside it.
+- **Kinds.** The share of the land of the runs a kind lived in, and the squares per creature (middle and highest). Kinds whose drive profile holds a
+  curiosity drive stand first; the others are under "moved about". This is read from `data/content/living/drive_profiles.yaml` and `species.yaml`; when
+  they cannot be read, all kinds are in one list.
+- **Worlds.** The share of the land visited by the end, lowest first.
+- A run without the numbers (a record that is not whole, or a map that cannot be read) is left out and counted.
 
 ### The items
 

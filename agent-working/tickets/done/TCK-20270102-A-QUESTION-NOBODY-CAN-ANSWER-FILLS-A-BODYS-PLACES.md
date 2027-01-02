@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A body asks only someone it knows, and once at a time about one thing
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -30,6 +30,21 @@ P1
 A lead that turns out false leaves an open question (`UnknownFact`, priority 0.7). `InformationNeedDetector` (`src/engine/domain/cognition_extras.py`) starts an ACTIVE `INFORMATION_SEEKING` project for it on every decision, because the link that should prevent a second one (`seeking_project_id`) is read and never written. Only `paid_information.py` ends such a project, and no shipped world has an informant. Three of them fill all places of a body, and no goal that needs a new place starts until its need escalates.
 
 Measured (urban_political 44, t5600 to 6230, a subagent's count): 24 of 25 living bodies hold three. With at most one each: standing without a goal near the inn 9,411 to 624 body-ticks, meals 9 to 19, collapses 6 to 0.
+
+## Problem
+A lead that failed left a question. The body started an asking project about it although it knew nobody to ask, and because such a project could not end, it started another every ten ticks until all project places were taken. It could then no longer choose to eat or sleep: it stood at an inn door, or collapsed again and again.
+
+## Approach
+- A body starts asking only when it knows a living informant itself; the payment step asks the same people.
+- Every asking ends: answered, nobody left to ask, refused, or out of time. The question stays noted and is left alone for a quiet spell.
+- "Already asking" is read from the body's own projects; the saved field `seeking_project_id` is gone and the state digest is `flat-sha256-v11` (an old save loads, and its stuck projects end at the next decision).
+- The concurrent executor's packet now carries the information providers, so a worker answers as the sequential executor does.
+
+## Durable state, lifecycle and clocks
+One saved field removed (`seeking_project_id`); no new one.
+
+## Revert Path
+Revert the pull request; no world data and no content file changes.
 
 ## Scope
 rpg-designer's rule (2027-01-02): a body starts asking only when it knows somebody it could ask, and has one asking project at most about the same thing. Without such a person the question stays noted and takes no place.
@@ -87,13 +102,46 @@ agent-working/stored_artifacts/TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A
 | INFORMATION (adventure route) | `ADVENTURE_ROUTE` goal, ASK_INFORMATION family (weak weapon; needs a town centre, no informant) | not traced | not traced |
 | other route, quest, contract, detour and goal projects | their own writers | not traced in this change | not traced |
 
-### Moved pins
-None moved in the folders run. Only bodies with an open question change their state hash. SimQ, slow worlds and `tests/tools` were not run; no measurement was run.
+### Found in review and repaired
+- The worker packet did not carry `information_providers`, so any body with an open question stopped a run with the profile's own executor. The packet carries it now (`_carried_as_they_are`, `src/engine/executor.py`) and the scene runs with both executors.
+- An answer that had grown old counted as failed, so the body asked and paid again after every quiet spell. Only an answer that proved wrong opens the question again.
+- Several live projects about one thing (an old save) were answered one by one. One answer ends them all.
+- A project paid for in the tick its time ran out was recorded `TIME_SPENT`. The phase no longer pays for a project whose time is up.
 
-### Left to do
-- `docs/mechanics/04_strategic_cognition.md` and parity STRAT-229 are not updated (docs were outside this step).
-- After an answer the question stays noted, so the body asks and pays again once the quiet spell is over.
-- `test_bravery_quartile_combat_rate_2x` fails (top 0.3456, bottom 0.2811, ratio 1.23 against 1.5). No body in its world ever held an open question (temporary assertion over 24 seeds, same numbers), so this change does not move it.
+### Measured (urban_political, seed 44, 7,200 ticks, main against this branch)
+| | main | this branch |
+|---|---|---|
+| bodies whose project places are all taken by asking projects | 24 of 25 | 0 |
+| bodies that stood on one tile for more than 1,000 ticks awake | 20 | 1 |
+| collapses | 9 | 3 |
+| starved | 0 | 0 |
+
+Before the repair, frontier_living_world 45 and crowded_frontier 45 showed no stuck project in 5,000 ticks.
+
+### Moved pins
+None. The state digest lost one key and is `flat-sha256-v11`; the pinned fixture holds no open question, so its value is the same.
+
+### Limits
+- No shipped world registers an information provider, so today every open question stays noted.
+- The answer itself costs nothing yet: a payment to a creature names no payee, so the resolver debits nothing (`is_no_payee`, `src/core/conservation.py`). It was so before this change.
+- When three stronger goals hold all places, a new asking project is dropped in the tick it is proposed and proposed again later. It takes no place.
+
+### Not caused by this change
+- `test_bravery_quartile_combat_rate_2x` fails on main too. No body in its world ever held an open question.
+
+## Test Summary
+- Real kernel: `tests/integration/scenarios/test_a_question_with_nobody_to_ask_takes_no_place.py` (human and goblin, both executors; the control with a known informant asks once and gets its answer).
+- `tests/unit/cognition/test_asking_ends.py`: the four ends, the quiet spell, an old save with three stuck projects, one answer for duplicates.
+- Wide run over the unit, integration, scenario, architecture and static tests: 13,872 passed. Two structure checks named the new packet helper and are updated; three tests that ran out of time under load pass alone; `test_bravery_quartile_combat_rate_2x` fails on main too.
+- `test_the_sequential_and_the_concurrent_executor_give_the_same_world[frontier_living_world]` ran over its ten minutes on this host; the three other worlds are equal, and a tick costs the same as on main (110 s against 118 s processor time for 600 ticks).
+- SimQ: an asking project's start and end are recorded project events; no scorer reads them and none is worth adding before a shipped world has an informant.
+
+## Files Changed
+- src/core/creature_cards.py, self_model.py, strategic.py, worker_protocol.py; src/engine/executor.py, checkpoint.py, checkpoint_schema.py, domain/cognition.py, domain/cognition_extras.py, pipeline_phases/paid_information.py; src/perf/benchmark_record.py; src/systems/strategic_systems/intelligence.py
+- docs/mechanics/04_strategic_cognition.md, divergence 2.379, STRAT-229, the digest docs
+
+## Completion Summary
+A body asks only when it knows somebody it could ask, once at a time about one thing, and every asking ends. Before, a question nobody could answer started a new asking project every ten ticks until all project places were taken, and the body could no longer choose to eat or sleep. In three days of a town world, bodies that stood on one tile for over 1,000 ticks fell from 20 to 1 and collapses from 9 to 3, with nobody starved.
 
 ## Validation Plan
 
