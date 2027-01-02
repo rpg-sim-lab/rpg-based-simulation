@@ -335,7 +335,7 @@ transcripts live.
 
 `tools/sessions/seat_hook.py` is the in-session half: on `UserPromptSubmit` and `PostToolUse` it tells a seat at or over
 the limit to reset at its next non-critical stop, once per crossing, and writes a `context_over` row to its branch's shard
-([schema.md](schema.md)). It is silent for subagents and on any error. It runs only once the owner has added it to
+([schema.md](schema.md)). It is silent for subagents, for headless workers (their row is still written) and on any error. It runs only once the owner has added it to
 `.claude/settings.json`; the block is in `TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`.
 
 Every seat is launched with the compaction window (rpg-private#2 8302005420; built in

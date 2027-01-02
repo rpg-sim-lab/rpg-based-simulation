@@ -20,6 +20,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 from tools.sessions import context_size as cs  # noqa: E402
 from tools.sessions import guard, seat_hook  # noqa: E402
+from tools.sessions.headless_runs import MARKER  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
 from tools.sessions import seat_notes as sn  # noqa: E402
 from tools.sessions.roster import handover_rel, load_roster  # noqa: E402
@@ -39,6 +40,7 @@ def _git(root: Path, *args: str, when: int | None = None) -> str:
 @pytest.fixture()
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv(cs.PILOT_WINDOW_ENV, raising=False)
+    monkeypatch.delenv(MARKER, raising=False)
     root = tmp_path / "repo"
     root.mkdir()
     _git(root, "init", "-q")
@@ -332,3 +334,33 @@ def test_the_hook_process_steers_a_bound_seat(repo: Path, seat: str) -> None:
     assert result.returncode == 0, result.stderr
     assert f"handover note path (.claude/handover/{seat}.md)" in result.stdout
     assert [row["seat"] for row in _rows(repo)] == [seat]
+
+
+@pytest.mark.parametrize("worker", [True, False])
+def test_a_headless_worker_gets_no_line_but_its_row(repo: Path, monkeypatch: pytest.MonkeyPatch, worker: bool) -> None:
+    """A worker has no note to update, no reset and no next ticket; a seat with the same reads gets every line."""
+    _seated(monkeypatch, PILOT)
+    monkeypatch.setenv(cs.PILOT_WINDOW_ENV, "283000")  # a worker inherits it from its planner
+    if worker:
+        monkeypatch.setenv(MARKER, "r1")
+    said = []
+    for context in (225_000, 250_000, 275_000):
+        payload = {"session_id": "s-1", "cwd": str(repo), "hook_event_name": "PostToolUse",
+                   "transcript_path": str(_transcript(repo, [_usage(context)]))}
+        said.append(seat_hook.run(payload) is not None)
+    said.append(seat_hook.run(_precompact(repo)) is not None)
+    assert said == [not worker] * 4
+    files = sorted((repo / AGENT_MONITORING / "data").glob("*/*.context_over.jsonl"))
+    (row,) = [json.loads(line) for path in files for line in path.read_text().splitlines()]
+    assert (row["session_role"], row["context"]) == (PILOT, 250_000)
+    assert len(_rows(repo)) == (0 if worker else 1)
+
+
+@pytest.mark.parametrize("worker", [True, False])
+def test_a_compacted_headless_worker_gets_no_owner_rules(monkeypatch: pytest.MonkeyPatch, worker: bool) -> None:
+    if worker:
+        monkeypatch.setenv(MARKER, "r1")
+    else:
+        monkeypatch.delenv(MARKER, raising=False)
+    payload = {"hook_event_name": "SessionStart", "source": "compact", "session_id": "s-1", "cwd": str(REPO_ROOT)}
+    assert (seat_hook.run(payload) is None) is worker
