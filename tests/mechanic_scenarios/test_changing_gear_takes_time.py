@@ -11,11 +11,12 @@ from functools import lru_cache
 import pytest
 
 from src.content import actions as content_actions
-from src.content.activity_settings import sleep_numbers
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.models.inventory import ItemStack
 from src.core.state import EquipSlot
+from src.engine.biological_needs import need_rates
+from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
 from tests.helpers.chosen_fight import choosing, struck_by
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.entities import make_entity
@@ -137,10 +138,10 @@ def test_an_ordinary_new_plan_does_not_start_the_armour_again(who):
     record, plan = mid.entities[body_id].action, mid.entities[body_id].strategic.current_project_id
 
     def needy(state):
+        # A busy body weighs its plan only in the tick a need crosses its line, so the hunger stands just under it.
         body = state.entities[body_id]
-        tired = (sleep_numbers().rest_start_debt + sleep_numbers().pull_full) / 2
-        return replace(state, entities={**state.entities, body_id: replace(body, biological=replace(body.biological, hunger=70.0, sleep_debt=tired),
-                                                                          inventory=replace(body.inventory, gold=100))})
+        hunger = ESCALATION_ONSET * HUNGER_LINE - 1.5 * need_rates(body)[0]
+        return replace(state, entities={**state.entities, body_id: replace(body, biological=replace(body.biological, hunger=hunger), inventory=replace(body.inventory, gold=100))})
 
     run = _run_on(mid, who, ticks=record.until_tick - mid.tick + 2, stage_=needy)
 
