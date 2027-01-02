@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST
 
 ## Title
-A lodger that got up to eat does not reliably go back to its rest
+A body that got up still tired goes back to bed
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -47,6 +47,8 @@ Getting up to eat (done by the source ticket). Homes as a rest place (TCK-202612
 
 ## Related Tickets
 - TCK-20261224-A-LODGED-BODY-STAYS-IN-BED-WITH-A-PRESSING-HUNGER-AND-AN-OPEN-WAY-TO-FOOD
+
+overlap scan: 2 hits at most, none duplicate (the other need tickets of this batch, or other goals)
 
 ## Related Docs
 - docs/mechanics/04_strategic_cognition.md
@@ -81,6 +83,8 @@ Revert the commit.
 ## Test Summary
 - `tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py`.
 - SimQ: no scorer reads this yet; the sleep ledger records each sleep and the strategic events record each end of a project.
+
+- Wide run on 6b33bf44a with main 15252e3c7 (tests/unit, integration, mechanic_scenarios, api, visual_assets, architecture, cli, tools, not slow): 33,393 passed, 10 failed. Three were pins of the removed need (repaired, pass); six pass when run alone; `test_bravery_quartile_combat_rate_2x` is red on main.
 
 ## Files Changed
 - src/ai/goals/scorers.py, src/strategy/resting_in_place.py, src/engine/sleep_debt.py, src/content/schema.py, data/content/strategy/activity_settings.yaml, src/systems/strategic_systems/intelligence.py

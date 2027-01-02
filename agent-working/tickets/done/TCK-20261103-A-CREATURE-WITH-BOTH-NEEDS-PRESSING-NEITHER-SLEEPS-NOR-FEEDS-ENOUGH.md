@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH
-phase: inprogress
+phase: done
 date: 2026-11-03
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH
 
 ## Title
-A wild creature with hunger and sleep both pressing collapses again and again instead of sleeping or feeding enough: counts first
+A body with hunger and tiredness both pressing eats and sleeps
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -106,6 +106,8 @@ Nothing of its own to revert.
 - TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED (A')
 - TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED (ENG)
 
+overlap scan: 2 hits at most, none duplicate (the other need tickets of this batch, or other goals)
+
 ## Related Docs
 - docs/world_rules/life-body/survival-needs.md (SURV-02, SURV-07); docs/mechanics/01_entity_anatomy.md (staged sleep debt)
 
@@ -133,6 +135,8 @@ agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT
 | crowded_frontier 45, 5,000 | collapses | - | 0 | 0 |
 
 Starved: 0 in every run. Eight long stands are left in frontier_living_world: six undead with no needs and nobody in view (wanted), two of them counted twice while they recover.
+
+- Wide run on 6b33bf44a with main 15252e3c7 (tests/unit, integration, mechanic_scenarios, api, visual_assets, architecture, cli, tools, not slow): 33,393 passed, 10 failed. Three were pins of the removed need (repaired, pass); six pass when run alone; `test_bravery_quartile_combat_rate_2x` is red on main.
 
 ## Files Changed
 - No source change of its own; docs/guidelines/intentional_divergences.md 2.380 names the rule left out.

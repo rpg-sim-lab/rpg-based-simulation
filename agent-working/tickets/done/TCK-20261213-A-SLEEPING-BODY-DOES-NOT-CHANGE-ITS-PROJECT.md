@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
-phase: inprogress
+phase: done
 date: 2026-12-13
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
 
 ## Title
-A sleeping body does not change its project until it wakes
+A sleeping body keeps its goal until it is rested or woken
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -65,6 +65,8 @@ Effects, by reading:
 - TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE
 - TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA
 
+overlap scan: 2 hits at most, none duplicate (the other need tickets of this batch, or other goals)
+
 ## Related Docs
 - docs/guidelines/intentional_divergences.md (2.267)
 - docs/mechanics/04_strategic_cognition.md
@@ -106,6 +108,8 @@ Revert the PR.
 ## Test Summary
 - `tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py` (real kernel, human and goblin, inn and home, debt 50 and 10; a hit and a strong hunger give the choice back).
 - SimQ: no scorer reads this yet; the sleep ledger records each sleep and the strategic events record each end of a project.
+
+- Wide run on 6b33bf44a with main 15252e3c7 (tests/unit, integration, mechanic_scenarios, api, visual_assets, architecture, cli, tools, not slow): 33,393 passed, 10 failed. Three were pins of the removed need (repaired, pass); six pass when run alone; `test_bravery_quartile_combat_rate_2x` is red on main.
 
 ## Files Changed
 - src/engine/interruption.py, src/engine/pipeline.py, src/systems/strategic_systems/intelligence.py

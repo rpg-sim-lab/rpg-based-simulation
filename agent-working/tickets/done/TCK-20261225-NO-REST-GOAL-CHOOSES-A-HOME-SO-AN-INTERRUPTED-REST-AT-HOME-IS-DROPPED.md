@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261225-NO-REST-GOAL-CHOOSES-A-HOME-SO-AN-INTERRUPTED-REST-AT-HOME-IS-DROPPED
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261225-NO-REST-GOAL-CHOOSES-A-HOME-SO-AN-INTERRUPTED-REST-AT-HOME-IS-DROPPED
 
 ## Title
-No rest goal chooses a home, so an interrupted rest at home is dropped
+A rest goal finds its bed by the service a place shows, so a home is a bed
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -47,6 +47,8 @@ The scored brain.
 
 ## Related Tickets
 - TCK-20261224-A-LODGED-BODY-STAYS-IN-BED-WITH-A-PRESSING-HUNGER-AND-AN-OPEN-WAY-TO-FOOD
+
+overlap scan: 2 hits at most, none duplicate (the other need tickets of this batch, or other goals)
 
 ## Related Docs
 - docs/mechanics/04_strategic_cognition.md (recovering goes only to a bed that is a way)
@@ -80,6 +82,8 @@ Revert the commit.
 - Changed old test: `test_a_home_is_not_an_inn_and_a_body...` is now `test_a_home_is_a_bed_by_its_sign...` (plan rule 4: a home is a bed).
 ## Test Summary
 - `tests/unit/engine/test_a_bed_is_chosen_from_known_places.py`; the home bed rows of `tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py`.
+
+- Wide run on 6b33bf44a with main 15252e3c7 (tests/unit, integration, mechanic_scenarios, api, visual_assets, architecture, cli, tools, not slow): 33,393 passed, 10 failed. Three were pins of the removed need (repaired, pass); six pass when run alone; `test_bravery_quartile_combat_rate_2x` is red on main.
 
 ## Files Changed
 - src/ai/goals/ways.py, src/engine/known_places.py, src/engine/tactical_rest.py

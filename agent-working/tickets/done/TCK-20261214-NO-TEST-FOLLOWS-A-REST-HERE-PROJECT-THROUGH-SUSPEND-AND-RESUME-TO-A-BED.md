@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-NO-TEST-FOLLOWS-A-REST-HERE-PROJECT-THROUGH-SUSPEND-AND-RESUME-TO-A-BED
-phase: inprogress
+phase: done
 date: 2026-12-14
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261214-NO-TEST-FOLLOWS-A-REST-HERE-PROJECT-THROUGH-SUSPEND-AND-RESUME-TO-A-BED
 
 ## Title
-No test follows a rest-here project through suspend, a move, another project and resume to a bed
+One test follows a rest in place through a pause to a bed
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -58,6 +58,8 @@ Existing one-step tests at d131b1033: tests/unit/strategic/test_recover_goes_onl
 ## Related Tickets
 - TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE
 - TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
+
+overlap scan: 2 hits at most, none duplicate (the other need tickets of this batch, or other goals)
 
 ## Related Docs
 - docs/mechanics/04_strategic_cognition.md (The Project Lifecycle)
@@ -120,6 +122,8 @@ From the code: the candidate names the inn, `_resting_record_taken_up` takes onl
 - `tests/unit/strategic`: passes, by `tools/sessions/worker_tests.sh`, which ran more than one process (it takes no options).
 - Ruff on the new file and `codebase.health check`: pass, no new finding.
 - `tests/unit/strategic/test_a_rest_here_project_keeps_its_record_to_the_bed.py`: 14 cases, a fatigue and a recover record, the contested tile won and lost.
+
+- Wide run on 6b33bf44a with main 15252e3c7 (tests/unit, integration, mechanic_scenarios, api, visual_assets, architecture, cli, tools, not slow): 33,393 passed, 10 failed. Three were pins of the removed need (repaired, pass); six pass when run alone; `test_bravery_quartile_combat_rate_2x` is red on main.
 
 ## Files Changed
 - `tests/unit/strategic/test_a_rest_here_project_keeps_its_record_to_the_bed.py` (new)

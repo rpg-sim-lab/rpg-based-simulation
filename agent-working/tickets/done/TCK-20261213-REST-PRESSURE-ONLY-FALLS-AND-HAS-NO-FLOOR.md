@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-REST-PRESSURE-ONLY-FALLS-AND-HAS-NO-FLOOR
-phase: inprogress
+phase: done
 date: 2026-12-13
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261213-REST-PRESSURE-ONLY-FALLS-AND-HAS-NO-FLOOR
 
 ## Title
-Rest pressure only falls and has no floor, so readers gated on it never fire
+The third tiredness number that nothing raised is removed
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -56,6 +56,8 @@ Seen by rpg-implementer in the orc nap rows of the day/night rerun (2026-12-13, 
 - TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE (the rest-loop fix, where it was seen)
 - TCK-20260902-ATTRIBUTE-CLAMP-WIRING-GAP (an earlier patch-writer clamp gap)
 
+overlap scan: 2 hits at most, none duplicate (the other need tickets of this batch, or other goals)
+
 ## Related Docs
 - docs/mechanics/01_entity_anatomy.md
 
@@ -90,6 +92,8 @@ Revert the one commit; the field goes back to unbounded.
 - urban_political 44, 2,400 ticks, with and without the field: the whole state compared every 50 ticks is identical but for the two unread flags above.
 - `tests/unit/engine/test_proof_digest_contract.py::test_v12_is_v11_without_the_rest_pressure`: put back at 0 it gives the v11 digest.
 - The pinned events of `test_event_extractor_characterization.py` are recorded again: 379 full records of main and of this branch compared, 42 differ, none once the two removed keys `rest_pressure` and `rest_pressure_delta` are dropped.
+
+- Wide run on 6b33bf44a with main 15252e3c7 (tests/unit, integration, mechanic_scenarios, api, visual_assets, architecture, cli, tools, not slow): 33,393 passed, 10 failed. Three were pins of the removed need (repaired, pass); six pass when run alone; `test_bravery_quartile_combat_rate_2x` is red on main.
 
 ## Files Changed
 - src/core/state.py, src/core/update_models/body.py, src/core/builder.py, src/engine/patches.py, src/engine/checkpoint.py, src/engine/checkpoint_schema.py, src/engine/semantic_entity_index.py, src/engine/domain/core_actions.py, src/domains/combat_engagement/perception.py, src/observability/extraction/vitals.py, src/systems/world_systems/routine.py, src/systems/strategic_systems/work_queue.py, their tests and docs
