@@ -241,7 +241,7 @@ mechanisms:
       - src/engine/tactical_rest.py::food_at_hand
       - src/engine/tactical_rest.py::gear_at_hand
       - src/engine/wear.py::wear_choice
-      - src/engine/wear.py::wear_update
+      - src/engine/wear.py::wearable_now
       - src/engine/wear.py::take_off_what_left
       - src/content/wear_fields.py::WearFields
       - src/strategy/resting_in_place.py::walk_left_over
@@ -3214,6 +3214,7 @@ mechanisms:
       - src/engine/action_apply.py
       - src/core/action_record.py
       - src/core/busy.py
+      - src/core/act_table.py
       - src/content/actions.py
       - src/content/action_schema.py
       - src/content/action_checks.py

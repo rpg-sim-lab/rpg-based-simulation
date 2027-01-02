@@ -69,6 +69,15 @@ def names_target(target_id: Optional[str], target: ActionTarget) -> bool:
 
 
 @dataclass(frozen=True, slots=True)
+class ActionRequest:
+    """What a body asks to do: the sort of action, at what, and ``what`` of it. Two requests are the same only when all three are equal. Never saved."""
+
+    sort: str  # a sort of action (``act_table``, and the action step's ``_SORTS``); a running action's is its row's
+    target: ActionTarget
+    what: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class ActionRecord:
     """What the body does (a row of ``data/content/actions``), with what, since when and until when. ``until_tick`` is its last working tick."""
 

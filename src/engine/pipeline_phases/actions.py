@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Callable, Mapping, cast
 from src.content.blow_settings import full_readiness
 from src.content.recover_settings import is_recovered
 from src.content.skills import skill_of_record
+from src.core.act_table import ASKS_ONLY
 from src.core.action_record import ActionRecord, ActionUpdate, SwingEnd
 from src.core.busy import landing_due, swinging
 from src.core.combat_constants import SINGLE_TARGET_BLOWS
@@ -79,17 +80,17 @@ _ENDS_HELD_BUY_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.
 # Every failure the router reports for a LESSON ends the task: the teacher is gone or out of reach, has nothing to teach, the coin is short or today's lesson was taken.
 _ENDS_HELD_LESSON_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.TARGET_INVALID.value, ReasonCode.INSUFFICIENT_GOLD.value, ReasonCode.IDEMPOTENCY_VIOLATION.value})
 
-_ENDS_HELD_REASONS_BY_ACTION = {**dict.fromkeys(SINGLE_TARGET_BLOWS, _ENDS_HELD_ATTACK_REASONS), "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value}), "BUY": _ENDS_HELD_BUY_REASONS, "LESSON": _ENDS_HELD_LESSON_REASONS}
+_ENDS_HELD_REASONS_BY_ACTION = {**dict.fromkeys(SINGLE_TARGET_BLOWS, _ENDS_HELD_ATTACK_REASONS), "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "BUY": _ENDS_HELD_BUY_REASONS, "LESSON": _ENDS_HELD_LESSON_REASONS}
 
 
-_SURVIVAL_ACTIONS = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "REPAIR")
+_SURVIVAL_ACTIONS = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "BUY", "LESSON", *ASKS_ONLY)
 
 
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, held: tuple) -> bool:
     """A survival action that succeeded ends its task, except a request for a shift of work or a repair, which the action step takes up (body_actions.py), a sleep (a collapse, a
     rest in place, a rest at a bed), which is held until the debt is below the wake line (sleep_debt.py), and an awake rest (``REST_AWAKE``), which its success never ends.
     ``held`` is (the task payload, the acting entity)."""
-    if not (is_survival and outcome == "SUCCESS") or action in (REST_AWAKE, "WORK", "REPAIR"):
+    if not (is_survival and outcome == "SUCCESS") or action in (REST_AWAKE, *ASKS_ONLY):
         return False
     return is_rested_enough(held[1].biological.sleep_debt) if action in SLEEP_ACTIONS else True
 
