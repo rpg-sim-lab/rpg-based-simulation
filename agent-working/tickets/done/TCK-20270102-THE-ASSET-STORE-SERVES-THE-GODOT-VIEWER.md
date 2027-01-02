@@ -92,4 +92,4 @@ Older rows are left as they were written; the status line names the ones that D2
 docs/architecture/visual_asset_foundation_adr.md, docs/assets/store_contract.md, five files in todos/the-viewer-gets-its-pictures/, this ticket
 
 ## Completion Summary
-The decision is recorded and the four tickets are filed. Nothing is built; two tickets wait for the owner to open building, two for his order of real art.
+The decision is recorded and the four tickets are filed. Nothing is built; two tickets wait for the owner's yes to build them, two for his order of real art.

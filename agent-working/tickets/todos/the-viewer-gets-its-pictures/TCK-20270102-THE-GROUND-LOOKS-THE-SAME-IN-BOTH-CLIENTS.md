@@ -65,8 +65,8 @@ none yet
 frontend/src/visualAssets/pickDetail.ts, frontend/src/visualAssets/terrainBorders.ts, tests/visual_assets/
 
 ## Assumptions / Open Questions
-Building has not been opened. Where an alias such as `plain` is used, the hash takes the KEY of the target, not the recorded name; the values must show this.
-Parked: waits on decision rpg-private#2 8300255602 since 2027-01-02
+Building is open for the viewer's core and map (rpg-private#2 8303924550); whether that covers this ticket is asked by asset-planner. Where an alias such as `plain` is used, the hash takes the KEY of the target, not the recorded name; the values must show this.
+Parked: waits on decision rpg-private#2 8303924550 since 2027-01-02
 
 ## Durable state, lifecycle and clocks
 N/A: constants and test data, nothing is written at run time

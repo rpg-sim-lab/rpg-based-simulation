@@ -4,8 +4,8 @@ What the asset store adds for the Godot viewer (ADR D26; viewer_wiring_plan.md s
 
 | # | Ticket | Waits for |
 |---|---|---|
-| 1 | TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES | the owner opens building |
-| 2 | TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS | the owner opens building |
+| 1 | TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES | the owner's yes to build it |
+| 2 | TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS | the owner's yes to build it |
 | 3 | TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE | the owner orders real art |
 | 4 | TCK-20270102-FIGHTS-DEATHS-AND-ACTIONS-GET-A-PICTURE | the owner orders real art |
 

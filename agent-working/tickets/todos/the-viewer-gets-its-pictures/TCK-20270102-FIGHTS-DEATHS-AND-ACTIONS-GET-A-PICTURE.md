@@ -36,9 +36,9 @@ files 30; src 0; layers 1
 Map and HUD share small pictures for what happens and what a creature does. Most are missing, and two that exist also mark places.
 
 ## Scope
-1. Fight (crossed swords) and death (skull), from the existing drawings, readable on any ground.
+1. `icon.event.fight` (crossed swords) and `icon.event.death` (skull), from the existing drawings, readable on any ground.
 2. Enemy camp: a plain tent. Boss arena: a horned monster head from the front (rpg-private#2 8303922147). The owner sees both before they are used.
-3. One picture per kind of running action: gather light, gather heavy, pick up, search a body, work for pay, blow.
+3. One picture per kind of running action, `icon.action.<recorded name>`: `harvest_light`, `harvest_heavy`, `pick_up`, `loot` (search a body), `paid_shift` (work for pay), `blow`, `repair` (mend worn gear). The rows of `data/content/actions` are the list; check it again before drawing.
 4. Job marks for the 13 roles without one.
 5. The other pictures of the HUD list, in its three steps, when they are ordered.
 

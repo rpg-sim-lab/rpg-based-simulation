@@ -66,8 +66,8 @@ none yet
 visual_assets/store/runtime_export.py, visual_assets/store/cli.py, visual_assets/store/contracts/; to follow: the switches `--animation` and `--slices`
 
 ## Assumptions / Open Questions
-Building has not been opened.
-Parked: waits on decision rpg-private#2 8300255602 since 2027-01-02
+Building is open for the viewer's core and map (rpg-private#2 8303924550); whether that covers this ticket is asked by asset-planner.
+Parked: waits on decision rpg-private#2 8303924550 since 2027-01-02
 
 ## Durable state, lifecycle and clocks
 one generated file per export, written once with the export, never changed; no clock
