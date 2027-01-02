@@ -4,7 +4,7 @@ layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-HUD-TELLS-WHAT-HAPPENED-AND-LEADS-BACK
-phase: open
+phase: inprogress
 date: 2027-01-02
 tags: [live-map]
 ---
@@ -15,7 +15,7 @@ tags: [live-map]
 The HUD tells what happened and leads back
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
@@ -64,7 +64,7 @@ World view, filters of the news that reach the map, messages that interrupt.
 - docs/observability/review_record.md
 
 ## Related Stored Artifacts
-none yet
+agent-working/stored_artifacts/TCK-20270102-THE-HUD-TELLS-WHAT-HAPPENED-AND-LEADS-BACK/
 
 ## Related Code Areas
 viewer/ (new); to follow: frontend/src/lib/reviewRecord/, frontend/src/visualAssets/
