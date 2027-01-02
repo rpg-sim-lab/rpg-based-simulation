@@ -11,7 +11,13 @@ from math import floor
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from src.content.action_schema import OWN_CHOICE, TARGET_LEAVES
-from src.content.actions import action_row, action_ticks, harvest_action_for, request_of
+from src.content.actions import (
+    action_row,
+    action_ticks,
+    harvest_action_for,
+    request_of,
+    wear_row_of,
+)
 from src.core.act_table import ACT_TABLE
 from src.core.action_record import (
     ActionClearReason,
@@ -30,10 +36,11 @@ from src.core.busy import (
 )
 from src.core.enums import ReasonCode
 from src.core.inventory import InventoryService, remove_stacks
-from src.core.state import ItemStack
+from src.core.state import EquipSlot, ItemStack
 from src.core.updates import (
     ChestUpdate,
     EntityUpdate,
+    EquipmentUpdate,
     ResourceTransferIntent,
     StaminaUpdate,
     TaskUpdate,
@@ -58,6 +65,7 @@ from src.engine.observed_acts import distance_to
 from src.engine.pipeline_phases.actor_validity import acts_refused
 from src.engine.sleep_debt import SLEEP_ACTIONS, must_collapse
 from src.engine.tactical_threat import perceived_threats, strike_reach, under_blows
+from src.engine.wear import wear_choice, wearable_now
 from src.engine.work_shift import (
     SHIFT_ACTION,
     shift_offered,
@@ -97,6 +105,8 @@ def requested_action(state: AuthoritativeState, entity: EntityState, ent_upd: Op
     if work_kind != "ENTITY_ACT" or act is None or payload.get("outcome") == "FAILURE":
         return None
     what = payload.get("what", "")
+    if act.sort == "wear" and not what:  # a saved request from before the item was named: the one worth wearing now
+        what = (wear_choice(entity) or (None, ""))[1]
     things: Dict[TargetSort, Mapping] = {  # where the number of a target of each sort the act table looks up is found
         TargetSort.NODE: state.resource_nodes, TargetSort.GROUND_ITEM: state.ground_items, TargetSort.CORPSE: state.corpses,
         TargetSort.CHEST: state.chests, TargetSort.BUILDING: state.buildings,
@@ -148,6 +158,10 @@ class _Turn:
     def transfer(self, intent: ResourceTransferIntent) -> None:
         """One more transfer of this body."""
         self.out = self.out.merge(EntityUpdate(entity_id=self.entity.id, resource_transfers=[intent]))
+
+    def put_on(self, slot: EquipSlot, item_id: str) -> None:
+        """``item_id`` goes into ``slot``."""
+        self.out = self.out.merge(EntityUpdate(entity_id=self.entity.id, equipment=EquipmentUpdate(wear={slot: item_id})))
 
     def pay(self, price: float) -> None:
         """``price`` of stamina, when the row has one."""
@@ -325,6 +339,31 @@ def _end_mend(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: Act
     return None
 
 
+# -------------------------------------------------------------------------------------------------- the ``wear`` sort: a carried weapon or armour put on
+def _find_wear(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest,
+               taken: Mapping[ActionTarget, Counter[str]]) -> Optional[_Thing]:
+    """The item named, open while it is carried and still worth wearing."""
+    return _Thing(entity.navigation.position, None if wearable_now(entity, request.what) is not None else ReasonCode.SOURCE_MISSING)
+
+
+def _refuse_wear(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, thing: _Thing) -> Optional[StateUpdate]:
+    """``update`` when the item may not be put on, None when it may."""
+    return None if thing.open else update
+
+
+def _plan_wear(state: AuthoritativeState, entity: EntityState, request: ActionRequest) -> Tuple[str, int]:
+    """The row the item is put on by and its length for this body."""
+    action_id = wear_row_of(request.what)
+    return action_id, action_ticks(action_id, entity.attributes)
+
+
+def _end_wear(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: ActionRecord, share: Optional[float]) -> None:
+    """The item goes on. The apply step leaves the slot as it is when the item has left the bag in the same tick."""
+    slot = wearable_now(turn.entity, record.what)
+    if slot is not None:
+        turn.put_on(slot, record.what)
+
+
 @dataclass(frozen=True, slots=True)
 class _Sort:
     """What one sort of action does at its target. ``find``, ``refuse`` and ``plan`` get the whole request; ``end`` may return the key that counts why it gave nothing."""
@@ -340,6 +379,7 @@ _SORTS: Dict[str, _Sort] = {
     "take": _Sort(_find_take, _refuse_take, _plan_take, _end_take, False),
     "work": _Sort(_find_work, _refuse_work, _plan_work, _end_work, True),
     "mend": _Sort(_find_mend, _refuse_mend, _plan_mend, _end_mend, True),
+    "wear": _Sort(_find_wear, _refuse_wear, _plan_wear, _end_wear, True),
 }
 
 

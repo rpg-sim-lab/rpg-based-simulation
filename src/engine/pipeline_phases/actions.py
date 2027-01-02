@@ -80,10 +80,10 @@ _ENDS_HELD_BUY_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.
 # Every failure the router reports for a LESSON ends the task: the teacher is gone or out of reach, has nothing to teach, the coin is short or today's lesson was taken.
 _ENDS_HELD_LESSON_REASONS = frozenset({ReasonCode.SOURCE_MISSING.value, ReasonCode.TARGET_INVALID.value, ReasonCode.INSUFFICIENT_GOLD.value, ReasonCode.IDEMPOTENCY_VIOLATION.value})
 
-_ENDS_HELD_REASONS_BY_ACTION = {**dict.fromkeys(SINGLE_TARGET_BLOWS, _ENDS_HELD_ATTACK_REASONS), "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "EQUIP": frozenset({ReasonCode.SOURCE_MISSING.value}), "BUY": _ENDS_HELD_BUY_REASONS, "LESSON": _ENDS_HELD_LESSON_REASONS}
+_ENDS_HELD_REASONS_BY_ACTION = {**dict.fromkeys(SINGLE_TARGET_BLOWS, _ENDS_HELD_ATTACK_REASONS), "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, REST_AWAKE: _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS, "BUY": _ENDS_HELD_BUY_REASONS, "LESSON": _ENDS_HELD_LESSON_REASONS}
 
 
-_SURVIVAL_ACTIONS = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "EQUIP", "BUY", "LESSON", *ASKS_ONLY)
+_SURVIVAL_ACTIONS = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "BUY", "LESSON", *ASKS_ONLY)
 
 
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, held: tuple) -> bool:

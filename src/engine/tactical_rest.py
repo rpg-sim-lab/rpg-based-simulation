@@ -142,10 +142,11 @@ def food_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[Mea
 
 
 def gear_at_hand(entity: EntityState) -> Optional[EntityUpdate]:
-    """The EQUIP task of a body that carries something better than what it wears, or None. No goal bids on it: it costs one turn where the body stands."""
-    if wear_choice(entity) is None:
+    """The EQUIP task of a body that carries something better than what it wears, or None. No goal bids on it: the body stands where it is and puts the named item on."""
+    choice = wear_choice(entity)
+    if choice is None:
         return None
-    return _act_here_update(entity, {"action": "EQUIP", "reason": "EQUIP_CARRIED"})
+    return _act_here_update(entity, {"action": "EQUIP", "what": choice[1], "reason": "EQUIP_CARRIED"})
 
 
 def _act_here_update(entity: EntityState, payload: Dict[str, Any]) -> EntityUpdate:

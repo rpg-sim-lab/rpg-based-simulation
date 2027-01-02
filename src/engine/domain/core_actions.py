@@ -13,7 +13,6 @@ from src.core.lodging_rules import REST_AWAKE
 from src.core.models.inventory import ItemStack
 from src.core.species import species_of
 from src.engine.appraisal import can_eat_item, can_gather_item, refuses_body_kind
-from src.engine.wear import wear_update
 from src.core.updates import (
     BiologicalUpdate, EntityUpdate, IdentityUpdate, 
     NavigationUpdate, ResourceTransferIntent, StaminaUpdate
@@ -173,7 +172,7 @@ class CoreActions:
         elif action == REST_AWAKE:
             # Awake: no rest pressure is lowered and no sleep debt paid off. Healing and stamina accrue passively while the act is held (apply.py).
             return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}
-        return {entity.id: wear_update(entity)} if action == "EQUIP" else {}
+        return {}
 
     @staticmethod
     def execute_recruit(

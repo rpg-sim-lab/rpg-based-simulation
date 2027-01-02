@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from src.core.state import EntityState
 
 #: The acts that need no full readiness bar. The router and the action phase both read this one list.
-ACTS_NEEDING_NO_BAR = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "EQUIP", "BUY", "LESSON", *ACTION_REQUESTS)
+ACTS_NEEDING_NO_BAR = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "BUY", "LESSON", *ACTION_REQUESTS)
 
 
 def _survival_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:

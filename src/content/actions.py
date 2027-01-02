@@ -73,6 +73,16 @@ def items_used_by(action_id: str, catalog: Optional[Any] = None) -> tuple[str, .
     return tuple(sorted(item_id for item_id, item in getattr(cat, "items", {}).items() if item.used_by_action == action_id))
 
 
+def wear_row_of(item_id: str, catalog: Optional[Any] = None) -> str:
+    """The row the weapon or armour ``item_id`` is put on by: the one its item row names. An item with none (one added to a registry by hand) is an error."""
+    cat = warmed_catalog() if catalog is None else catalog
+    item = getattr(cat, "items", {}).get(item_id)
+    action_id = None if item is None else item.used_by_action
+    if action_id is None or action_row(action_id, cat).sort != "wear":
+        raise ActionContentError(f"data/content/world/items.yaml: row {item_id!r} names no row of sort 'wear' (used_by_action)")
+    return action_id
+
+
 def swing_length(action_id: str, blow_ticks: int, own_share: Optional[float] = None, catalog: Optional[Any] = None) -> int:
     """How many ticks a ``from_bar`` strike lasts for a body with ``blow_ticks`` between two blows. ``own_share`` is a skill's ``swing_share``; None takes the row's."""
     row = action_row(action_id, catalog)

@@ -51,7 +51,7 @@ class MendSettingsDefinition(CatalogBaseDefinition):
 
 class ActionRowDefinition(CatalogBaseDefinition):
     """One action. The sorts are the ones the code carries out: a new sort needs code."""
-    sort: Literal["take", "work", "strike", "mend"]
+    sort: Literal["take", "work", "strike", "mend", "wear"]
     ticks: Union[int, Literal["from_target", "from_bar"]] = Field(..., union_mode="left_to_right", description="length in ticks, from_target or from_bar")
     share: Optional[float] = Field(None, gt=0.0, lt=1.0, strict=True, allow_inf_nan=False, description="from_bar only: share of the time between two blows")
     stopped_by: List[Literal["target_leaves", "own_choice"]] = Field(default=["target_leaves", "own_choice"], description="what ends it early")

@@ -36,20 +36,20 @@ def _body(**changes):
 
 
 def test_each_list_of_act_names_is_made_from_the_table():
-    assert busy.ACTION_REQUESTS == ("INTERACT", "WORK", "REPAIR")
-    assert act_table.ASKS_ONLY == ("WORK", "REPAIR")
+    assert busy.ACTION_REQUESTS == ("INTERACT", "WORK", "REPAIR", "EQUIP")
+    assert act_table.ASKS_ONLY == ("WORK", "REPAIR", "EQUIP")
     assert busy._TAKEN_FROM == (TargetSort.NODE, TargetSort.GROUND_ITEM, TargetSort.CORPSE, TargetSort.CHEST)
     assert set(ACTS_NEEDING_NO_BAR) == {"EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "INTERACT", "REPAIR"}
     assert set(actions._SURVIVAL_ACTIONS) == {"EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "REPAIR"}
-    assert danger_reports._RELEASABLE_ACTIONS == frozenset({"INTERACT", "WORK", "REPAIR"})
+    assert danger_reports._RELEASABLE_ACTIONS == frozenset({"INTERACT", "WORK", "REPAIR", "EQUIP"})
 
 
-@pytest.mark.parametrize("action,ends", [("WORK", False), ("REPAIR", False), (REST_AWAKE, False), ("EAT", True), ("BUY", True)])
+@pytest.mark.parametrize("action,ends", [("WORK", False), ("REPAIR", False), ("EQUIP", False),(REST_AWAKE, False), ("EAT", True), ("BUY", True)])
 def test_a_request_for_a_record_outlives_its_success(action, ends):
     assert actions._survival_action_ends(action, True, "SUCCESS", ({}, _body())) is ends
 
 
-@pytest.mark.parametrize("action", ["INTERACT", "WORK", "REPAIR"])
+@pytest.mark.parametrize("action", ["INTERACT", "WORK", "REPAIR", "EQUIP"])
 def test_a_request_is_an_act_in_hand_and_needs_no_full_bar_to_be_scheduled(action):
     body = _body(task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": action, "target_id": PLACE}))
 
@@ -85,6 +85,10 @@ def _asked(payload):
 def test_the_table_says_what_a_task_asks_for(payload, expected):
     wanted = None if expected is None else ActionRequest(expected[0], ActionTarget(expected[1], expected[2]))
     assert _asked(payload) == wanted
+
+
+def test_a_request_to_put_something_on_names_the_item():
+    assert _asked({"action": "EQUIP", "what": "iron_sword"}) == ActionRequest("wear", ActionTarget(TargetSort.SELF, BODY), "iron_sword")
 
 
 def _at_work(action, sort, number):

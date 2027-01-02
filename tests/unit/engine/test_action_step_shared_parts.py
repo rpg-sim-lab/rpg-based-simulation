@@ -84,6 +84,7 @@ def test_a_meal_with_two_effects_lands_both(source_kind):
 #: Whether stamina comes back to a body with an empty readiness bar while the row runs. Every row of the catalog stands here.
 _STAMINA_COMES_BACK = {
     "harvest_heavy": False, "harvest_light": True, "pick_up": True, "loot": True, "paid_shift": False, "repair": True, "blow": False,
+    "put_on_weapon": True, "put_on_armour": True,
 }
 
 

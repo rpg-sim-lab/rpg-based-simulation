@@ -24,6 +24,7 @@ ACT_TABLE: Mapping[str, ActRow] = MappingProxyType({
     "INTERACT": ActRow("take", (("target_id", (TargetSort.NODE, TargetSort.GROUND_ITEM, TargetSort.CORPSE, TargetSort.CHEST)),)),
     "WORK": ActRow("work", (("target_id", (TargetSort.BUILDING,)),)),
     "REPAIR": ActRow("mend", (("target_id", (TargetSort.BUILDING,)),), keyless=TargetSort.SELF),
+    "EQUIP": ActRow("wear", (), keyless=TargetSort.SELF),  # the payload's ``what`` names the item
 })
 
 #: The task actions that ask for an action record.
