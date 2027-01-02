@@ -93,10 +93,21 @@ Step 1 of 3 (read a record, give any tick) is in `viewer/core`: RecordReader, Ru
 - A tick in a gap, or outside the record, gives a picture with `is_gap` true, no bodies and the marks the file holds for it.
 - Messages differ from the web page in one word ("this viewer reads version 1").
 
+Step 2 of 3 (clock, shared state, sources): RecordFeed, PlayClock, Thing, SharedState, Source, FactValue.
+- A growing file is fed to `RecordFeed.append`, not to `RunRecord.append` as plan.md said: there is no record before the header line is in. `read_bytes` goes through the same code and then reads the unterminated last line.
+- `RunRecord.stamp(tick)` changes with every key, tick or mark row of a tick; `PictureBuilder` does not reuse a picture whose stamp changed.
+- `SharedState` is made per source, on its clock. `close()` puts the thing on the back list too.
+- `PlayClock.ticks_per_second` starts at 5 (no design names a value).
+- Building ids come from the static world; a people's id is a name, so `Thing.id` is a whole number or a String. An event and the world have no values yet.
+- Nothing signals that a growing record got more rows for the shown tick; the map or HUD ticket has to.
+
 ## Test Summary
 Step 1: 21 gdUnit tests pass (12 reading, 8 picture, 1 every script loads). With the death-tick drop taken out of `PictureBuilder`, `test_a_body_is_there_on_its_death_tick_and_not_after` and `test_the_picture_holds_what_the_record_says` fail.
 
+Step 2: 43 gdUnit tests pass (22 new: 7 clock, 4 growing record, 11 state and sources). With the stamp check taken out of `PictureBuilder`, `test_a_picture_already_given_is_right_again_when_more_rows_arrive` fails.
+
 ## Files Changed
 Step 1: `viewer/project.godot`, `viewer/README.md`, `viewer/core/*`, `viewer/test/core/*`, the `.uid` files beside these scripts.
+Step 2, new in `viewer/core/`: `record_feed.gd`, `clock.gd`, `thing.gd`, `shared_state.gd`, `source.gd`, `fact_value.gd`; changed: `record.gd`, `record_reader.gd`, `picture_builder.gd`, `world_picture.gd`. New tests: `clock_test.gd`, `growing_record_test.gd`, `shared_state_test.gd`.
 
 ## Completion Summary

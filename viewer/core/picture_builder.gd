@@ -4,6 +4,8 @@ extends RefCounted
 
 var _record: RunRecord = null
 var _last: WorldPicture = null
+## The record's stamp of the last picture's tick when it was built.
+var _last_stamp: int = 0
 
 
 func _init(record: RunRecord) -> void:
@@ -14,11 +16,12 @@ func picture(tick: int) -> WorldPicture:
 	# A gap is not kept: a file that grows may still record the tick.
 	if not _record.is_recorded(tick):
 		return WorldPicture.new(tick, {}, _record.marks_at(tick), _record.static_world, true)
-	if _last != null and _last.tick == tick:
+	var fresh: bool = _last != null and _record.stamp(_last.tick) == _last_stamp
+	if fresh and _last.tick == tick:
 		return _last
 	var from: int = 0
 	var bodies: Dictionary = {}
-	if _last != null and _last.tick == tick - 1 and not _record.is_key(tick):
+	if fresh and _last.tick == tick - 1 and not _record.is_key(tick):
 		from = tick
 		bodies = _last.bodies()
 	else:
@@ -26,6 +29,7 @@ func picture(tick: int) -> WorldPicture:
 	for at: int in range(from, tick + 1):
 		bodies = _step(bodies, at)
 	_last = WorldPicture.new(tick, bodies, _record.marks_at(tick), _record.static_world)
+	_last_stamp = _record.stamp(tick)
 	return _last
 
 

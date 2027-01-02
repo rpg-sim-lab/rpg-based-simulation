@@ -14,7 +14,9 @@ var _bodies: Dictionary = {}
 func _init(at_tick: int, bodies: Dictionary, tick_marks: Array, world: StaticWorld, gap: bool = false) -> void:
 	tick = at_tick
 	_bodies = bodies
-	marks = tick_marks
+	# A copy: the record's list grows with a growing file, a picture does not change.
+	marks = tick_marks.duplicate()
+	marks.make_read_only()
 	static_world = world
 	is_gap = gap
 

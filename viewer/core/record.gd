@@ -20,6 +20,7 @@ var _keys: Dictionary = {}
 var _changes: Dictionary = {}
 var _key_ticks: PackedInt32Array = []
 var _footer: Dictionary = {}
+var _stamps: Dictionary = {}
 var _seq: int = 0
 var _stale: bool = true
 var _has_ticks: bool = false
@@ -51,10 +52,21 @@ func add_row(row: Dictionary) -> void:
 			_body_facts[row["id"]] = row
 		"mark":
 			_marks.get_or_add(row["t"], []).append(row)
+			_touch(row["t"])
 		"key":
 			_add_tick(row, true)
 		"tick":
 			_add_tick(row, false)
+
+
+## Changes whenever a row of this tick arrives, so that a picture of a growing record is not kept too long.
+func stamp(tick: int) -> int:
+	return _stamps.get(tick, 0)
+
+
+## The footer is in: the run will record no more.
+func is_closed() -> bool:
+	return not _footer.is_empty()
 
 
 func first_tick() -> int:
@@ -155,6 +167,11 @@ func _add_tick(row: Dictionary, is_key_row: bool) -> void:
 		_key_ticks.insert(_key_ticks.bsearch(tick), tick)
 	else:
 		_changes[tick] = bodies
+	_touch(tick)
+
+
+func _touch(tick: int) -> void:
+	_stamps[tick] = stamp(tick) + 1
 
 
 ## A tick written twice keeps only the later row.
