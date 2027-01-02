@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "30204bf287e1791c7bb8ea0f610ac5976fa0c740",
+  "close_ts": "2027-01-02T07:46:43Z",
+  "closure_id": "TCK-20270102-EVERY-SEAT-RUNS-WITH-THE-COMPACTION-WINDOW#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-EVERY-SEAT-RUNS-WITH-THE-COMPACTION-WINDOW",
+    "claude-TCK-20270102-EVERY-SEAT-RUNS-WITH-THE-COMPACTION-WINDOW-1798876001475"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "059eb5b1-8229-4ff5-b291-75cc2c356f99": "lead-planner"
+  },
+  "session_ids": [
+    "059eb5b1-8229-4ff5-b291-75cc2c356f99"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-EVERY-SEAT-RUNS-WITH-THE-COMPACTION-WINDOW",
+  "tier": "hotfix",
+  "writer": "hand"
+}
