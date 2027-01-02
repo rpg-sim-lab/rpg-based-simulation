@@ -58,7 +58,7 @@ DRAGONKIN = (5, 5, 3, 3, 2, 2)
 
 
 def _body(kind: str = "human", bravery: float = 0.5, role: EntityRole = EntityRole.MONSTER, *, entity_id: int = 1,
-          outcomes: tuple[str, ...] = (), wounds: int = 0, healed: bool = False, **attributes: int):
+          outcomes: tuple[str, ...] = (), wounds: int = 0, **attributes: int):
     body = (V2EntityBuilder(entity_id).kind(kind).location(0.0, 0.0)
             .identity(role=role, evolution_level=1, personality=PersonalityComponent(bravery=bravery))
             .aptitude(vit_apt=1.0, str_apt=1.0, end_apt=1.0, agi_apt=1.0)
@@ -68,7 +68,7 @@ def _body(kind: str = "human", bravery: float = 0.5, role: EntityRole = EntityRo
         model = OpponentModel(subject_key="entity.9", estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=outcomes)
         body = replace(body, cognition=replace(body.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats={"entity.9": model}))))
     if wounds:
-        recorded = tuple(WoundState(id=f"w{i}", kind="SLASH", severity=0.5, tick_inflicted=1, healed=healed) for i in range(wounds))
+        recorded = tuple(WoundState(id=f"w{i}", kind="SLASH", severity=0.5, tick_inflicted=1) for i in range(wounds))
         body = replace(body, combat=replace(body.combat, wounds=recorded))
     return replace(body, attributes=replace(body.attributes, **attributes)) if attributes else body
 
@@ -219,11 +219,10 @@ def test_the_order_of_the_open_attributes_breaks_a_tie():
     assert _place_points(dict.fromkeys(OPEN, 1.0), 2, dict.fromkeys(OPEN, STILL)) == {"strength": 1, "vitality": 1, "endurance": 0, "agility": 0, "perception": 0, "spirit": 0}
 
 
-def test_unhealed_wounds_alone_move_points_to_vitality():
+def test_wounds_alone_move_points_to_vitality():
     on = settings_with_only(LevelUpReason.WOUNDS)
     strength, vitality = _split(_body("dragonkin", wounds=3), on)  # large wits: at medium wits this push alone rounds back
     assert vitality > strength
-    assert _split(_body("dragonkin", wounds=3, healed=True), on) == (5, 5)
     assert _split(_body("dragonkin", wounds=3), settings_with_only()) == (5, 5)
 
 

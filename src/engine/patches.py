@@ -760,12 +760,8 @@ class WoundPatch(ComponentPatch):
         if self.wound_update:
             new_com = changes.get("combat", entity.combat)
             new_wounds = list(new_com.wounds)
-            new_scars = list(new_com.scars)
             new_wounds.extend(self.wound_update.wounds_add)
-            new_scars.extend(self.wound_update.scars_add)
-            if self.wound_update.wounds_heal:
-                new_wounds = [w if w.id not in self.wound_update.wounds_heal else replace(w, healed=True) for w in new_wounds]
-            new_com = replace(new_com, wounds=tuple(new_wounds), scars=tuple(new_scars))
+            new_com = replace(new_com, wounds=tuple(new_wounds), scars=tuple(new_com.scars))
             changes["combat"] = new_com
 
 

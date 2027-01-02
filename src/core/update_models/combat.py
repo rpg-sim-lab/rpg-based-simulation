@@ -10,7 +10,7 @@ from src.core.update_models.social import SocialUpdate
 from src.core.update_models.strategic import StrategicUpdate
 
 if TYPE_CHECKING:
-    from src.core.state import EquipSlot, ScarState, WoundState
+    from src.core.state import EquipSlot, WoundState
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,24 +155,18 @@ class CombatUpdate:
 
 @dataclass(frozen=True, slots=True)
 class WoundUpdate:
-    """New wounds and scar transitions."""
+    """New wounds."""
     wounds_add: List[WoundState] = field(default_factory=list)
-    wounds_heal: List[str] = field(default_factory=list)  # wound IDs to heal
-    scars_add: List[ScarState] = field(default_factory=list)
 
     def is_noop(self) -> bool:
-        """True when no wound is added or healed and no scar is added."""
-        return not self.wounds_add and not self.wounds_heal and not self.scars_add
+        """True when no wound is added."""
+        return not self.wounds_add
 
     def merge(self, other: WoundUpdate) -> WoundUpdate:
-        """Fold `other` in: the wound and scar lists concatenate."""
+        """Fold `other` in: the wound lists concatenate."""
         if not other or other.is_noop():
             return self
-        changes: Dict[str, Any] = {}
-        if other.wounds_add: changes["wounds_add"] = self.wounds_add + other.wounds_add
-        if other.wounds_heal: changes["wounds_heal"] = self.wounds_heal + other.wounds_heal
-        if other.scars_add: changes["scars_add"] = self.scars_add + other.scars_add
-        return replace(self, **changes)
+        return replace(self, wounds_add=self.wounds_add + other.wounds_add)
 
 
 #: Under compute pressure the update compactor drops a stamina change smaller than this. A price a tick below it could be lost, so the content load refuses one.

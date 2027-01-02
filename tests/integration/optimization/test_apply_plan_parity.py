@@ -35,7 +35,7 @@ def test_apply_plan_full_pipeline_parity():
     # 2. Build multi-domain state update using legal worker proposals (NavigationUpdate target)
     e_upds = {
         1: EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(15.0, 15.0))),
-        2: EntityUpdate(entity_id=2, wound_update=WoundUpdate(wounds_add=[], scars_add=[])),
+        2: EntityUpdate(entity_id=2, wound_update=WoundUpdate(wounds_add=[])),
         50: EntityUpdate(entity_id=50, property_updates={"test_prop": 42})
     }
     

@@ -104,23 +104,22 @@ class WoundService:
 
     @staticmethod
     def get_wound_severity(wounds: list) -> float:
-        """The summed severity of the unhealed wounds: how badly a body is wounded, as shares of full health."""
-        return without_float_noise(sum(w.severity for w in wounds if not w.healed))
+        """The summed severity of a body's wounds: how badly it is wounded, as shares of full health."""
+        return without_float_noise(sum(w.severity for w in wounds))
 
     @staticmethod
     def get_wound_stat_penalties(wounds: list) -> Dict[str, float]:
-        """Sum all active (unhealed) wound penalties."""
+        """Sum the penalties of a body's wounds."""
         # VERIFIED v2: wound_stat_impact
         total_atk = 0.0
         total_def = 0.0
         total_speed = 0.0
         total_max_hp = 0.0
         for w in wounds:
-            if not w.healed:
-                total_atk += w.atk_penalty
-                total_def += w.def_penalty
-                total_speed += w.speed_penalty
-                total_max_hp += w.max_hp_penalty
+            total_atk += w.atk_penalty
+            total_def += w.def_penalty
+            total_speed += w.speed_penalty
+            total_max_hp += w.max_hp_penalty
         return {
             "atk_penalty": total_atk,
             "def_penalty": total_def,
@@ -134,14 +133,17 @@ class WoundService:
         total_atk = 0.0
         total_def = 0.0
         total_speed = 0.0
+        total_max_hp = 0.0
         for s in scars:
             total_atk += s.atk_penalty
             total_def += s.def_penalty
             total_speed += s.speed_penalty
+            total_max_hp += s.max_hp_penalty
         return {
             "atk_penalty": total_atk,
             "def_penalty": total_def,
             "speed_penalty": total_speed,
+            "max_hp_penalty": total_max_hp,
         }
 
 
@@ -343,17 +345,23 @@ class SkillScalingService:
         base_stats["max_stamina"] = largest_stamina(effective_attributes.endurance)
 
         # Apply wound penalties
+        lost_hp = 0.0
         if wounds:
             wound_pen = WoundService.get_wound_stat_penalties(wounds)
             base_stats["atk"] = max(1.0, base_stats["atk"] - wound_pen["atk_penalty"])
             base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - wound_pen["def_penalty"])
-            base_stats["max_hp"] = max(1, base_stats["max_hp"] - int(wound_pen["max_hp_penalty"]))
+            lost_hp += wound_pen["max_hp_penalty"]
 
         # Apply scar penalties
         if scars:
             scar_pen = WoundService.get_scar_stat_penalties(scars)
             base_stats["atk"] = max(1.0, base_stats["atk"] - scar_pen["atk_penalty"])
             base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - scar_pen["def_penalty"])
+            lost_hp += scar_pen["max_hp_penalty"]
+
+        # Wounds and scars come off the largest health together, rounded once.
+        if wounds or scars:
+            base_stats["max_hp"] = max(1, base_stats["max_hp"] - int(without_float_noise(lost_hp)))
 
         # The end of the derivation: one rounding against float noise, after wounds and scars.
         base_stats["atk"] = without_float_noise(base_stats["atk"])

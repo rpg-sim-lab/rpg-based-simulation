@@ -103,8 +103,7 @@ class WoundState:
     def_penalty: float = 0.0
     speed_penalty: float = 0.0
     max_hp_penalty: float = 0.0
-    healed: bool = False
-    scar_created: bool = False
+    healed_ticks: int = 0  # how far the wound has healed, in ticks of the row's heal_ticks
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +115,7 @@ class ScarState:
     atk_penalty: float = 0.0
     def_penalty: float = 0.0
     speed_penalty: float = 0.0
+    max_hp_penalty: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)

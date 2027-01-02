@@ -74,14 +74,24 @@ def test_wound_healed_fires():
     ent_with_wound = replace(prior_ent, combat=combat_with_wound)
     state_with_wound = replace(state, entities={**state.entities, eid: ent_with_wound})
 
-    healed_wound = replace(wound, healed=True)
-    combat_healed = replace(combat_with_wound, wounds=[healed_wound])
+    combat_healed = replace(combat_with_wound, wounds=[])  # a healed wound leaves the list
     ent_healed = replace(ent_with_wound, combat=combat_healed)
     state_healed = replace(state, entities={**state.entities, eid: ent_healed})
 
     events = extractor.extract(state_with_wound, state_healed, None, mode=None)
     matches = [e for e in events if e.event_type == "wound_healed"]
     assert len(matches) == 1
+
+
+def test_a_body_that_died_does_not_heal_its_wounds():
+    state, eid, prior_ent = _wound_fixture_states()
+    wound = WoundState(id="w1", kind="cut", severity=0.5, tick_inflicted=state.tick)
+    wounded = replace(prior_ent, combat=replace(prior_ent.combat, wounds=[wound]))
+    dead = replace(wounded, combat=replace(wounded.combat, wounds=[], alive=False, hp=0))
+
+    events = EventExtractor().extract(
+        replace(state, entities={**state.entities, eid: wounded}), replace(state, entities={**state.entities, eid: dead}), None, mode=None)
+    assert not [e for e in events if e.event_type == "wound_healed"]
 
 
 def test_scar_gained_fires():
