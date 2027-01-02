@@ -84,7 +84,7 @@ Leave out by tile area; what is in view is a pooled scene per thing, sorted by G
 Revert the commit.
 
 ## Implementation Notes
-Step 1 of 3 (creatures and things in view). Ground (step 2) and long records (step 3) are open.
+Steps 1 (creatures and things in view) and 2 (ground) of 3 are built. Long records (step 3) are open.
 
 - A tick is built once, on one table; the tick before is kept and not built again.
 - Only what is in view is placed and drawn: a table from squares of 8x8 tiles to things, and a margin (`view_margin_pixels`).
@@ -102,8 +102,19 @@ Measured on the seats' host (software rendering, 1280x720), made-up 640x400 worl
 
 Not met: speed 16 (every frame has new ticks and all bodies move) and a jump under 50 ms (up to 99 ticks of 800 rows are walked from the key). The nightly world is not slower (speed 1: 75-87 -> 108-123). The node count still grows while crossing the map, from ground squares (step 2). Nodes are faster than own drawing at speed 1 and dragging, and about 10-20% slower at speed 16 (own drawing 36-41). Atlas and MultiMeshInstance2D were not measured.
 
+Step 2, the ground:
+- Own squares, not `TileMapLayer` (much slower while dragging here, numbers in `docs/viewer/proven_ways.md`).
+- Squares are painted on `WorkerThreadPool` by a painter with its own picture library; the frame only hands the texture over. The first picture is still painted at once.
+- Above `ground_squares_kept` (96) the furthest squares are let go, never one in or around the view.
+
+Measured on the made-up 640x400 world, software rendering, dragging 40 pixels a frame: zoom 1 longest ground frame 15 ms, none over 16 ms; zoom 2 one frame of 19 ms. A second drag over squares already painted has such frames too (17 ms; on the nightly world up to 71 ms), so they are the host's. A square takes 38-40 ms to paint there, 23 of them border pieces; 11-12 ms on the nightly world. At that drag speed at zoom 1 (about 9000 pixels a second) the painting does not keep up and ground is missing in most frames; at zoom 2 none is missing. Whole viewer with 800 bodies: 79-97 pictures a second at speed 1 and dragging, 34-37 at speed 16, longest frame 30-54 ms at every zoom, also standing; memory while crossing 295-296 MB, level.
+
+HUD, ms added per picture on the nightly record (three runs, middle): speed 1 creature 1.8, world 1.9; speed 16 creature 2.2, world 3.0. Above the 2 ms limit at speed 16; the bars are about 1.2 ms of it, the rest is the open panel (refresh 0.3-0.8 ms a tick). Not repaired.
+
 ## Test Summary
 Full viewer tests: 174 cases, 0 failures. Pictures of the nightly record at every zoom, and of a made-up record with number plates and the gap line, equal the old drawing to the pixel.
+
+Step 2: full viewer tests 179 cases, 0 failures; new `ground_keeping_test.gd` (painted beside the frames equals painted at once, number kept, come back the same, one screen back paints nothing, a closed world). Pictures of the nightly record at zoom 1, 2, 3, 4 and 6 equal those before step 2 to the pixel.
 
 ## Files Changed
 - `viewer/core/`: picture_builder.gd, source.gd, derived/action_shown.gd
@@ -112,5 +123,6 @@ Full viewer tests: 174 cases, 0 failures. Pictures of the nightly record at ever
 - `viewer/tools/`: measure_map.gd, compare_pictures.gd (new)
 - `viewer/test/`: picture_walk_test.gd, leaving_out_test.gd (new), body_looks_test.gd
 - `docs/viewer/`: map.md, proven_ways.md
+- Step 2: `viewer/map/ground_painting.gd` (new), map_view.gd; `viewer/data/map_looks.json`; `viewer/tools/measure_ground.gd` (new); `viewer/test/map/ground_keeping_test.gd` (new)
 
 ## Completion Summary
