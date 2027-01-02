@@ -1,0 +1,221 @@
+extends GdUnitTestSuite
+## A click opens, and what is open or under the mouse is marked.
+
+const Rows = preload("../core/record_rows_for_tests.gd")
+
+
+static func _body(x: int, y: int, people: String = "goblin_warband") -> Dictionary:
+	return {"position": [x, y], "faction_id": people, "lodged_in": null}
+
+
+## Body 1 walks right, 2 lives in the inn, 3 stands in front of the inn, 4 dies at tick 2 and goes at tick 3,
+## 5 is born at tick 2.
+func _record_file() -> String:
+	var header: Dictionary = Rows.header()
+	header["world"] = {"terrain": {"width": 60, "height": 40, "names": [], "runs": []},
+		"buildings": [{"id": 100, "kind": "inn", "position": [10, 5]}, {"id": 101, "kind": "shop",
+			"position": [16, 5]}]}
+	var lodged: Dictionary = _body(10, 5)
+	lodged["lodged_in"] = 100
+	var rows: Array = [Rows.key(0, {"1": _body(5, 5), "2": lodged, "3": _body(16, 5, "moon_cult"),
+			"4": _body(8, 8)}),
+		Rows.change(1, {"1": {"position": [6, 5]}}),
+		Rows.mark(2, "death", 4), Rows.change(2, {"4": {"hp": 0, "alive": false}, "5": _body(12, 8)}),
+		Rows.mark(3, "gone", 4), Rows.change(3, {}), {"type": "footer", "t": 3}]
+	var lines: PackedStringArray = [JSON.stringify(header)]
+	for index: int in rows.size():
+		var row: Dictionary = (rows[index] as Dictionary).duplicate()
+		row["seq"] = index + 1
+		lines.append(JSON.stringify(row))
+	var path: String = create_temp_dir("opened").path_join("opened.jsonl")
+	FileAccess.open(path, FileAccess.WRITE).store_string("\n".join(lines) + "\n")
+	return path
+
+
+func _main(tick: int = 0) -> Node2D:
+	var main: Node2D = (load("res://main.tscn") as PackedScene).instantiate()
+	main.words = ["--record", _record_file(), "--tick", str(tick)]
+	add_child(main)
+	auto_free(main)
+	main.set_process(false)
+	main.camera.center_on(Vector2(11, 6) * 16.0, main.hud.free_area().get_center())
+	main._apply()
+	return main
+
+
+## The screen pixel of a point given in tiles.
+func _screen(main: Node2D, x: float, y: float) -> Vector2:
+	return main.view.position + Vector2(x, y) * 16.0 * main.camera.zoom
+
+
+func _mouse(main: Node2D, at: Vector2, pressed: bool) -> void:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = at
+	event.pressed = pressed
+	main._unhandled_input(event)
+
+
+func _click(main: Node2D, at: Vector2) -> void:
+	_mouse(main, at, true)
+	_mouse(main, at, false)
+
+
+func _shapes(main: Node2D) -> Array:
+	return main.view.objects.opened.shapes.map(func(shape: Dictionary) -> String: return shape["shape"])
+
+
+func _middles(objects: ObjectLayer) -> Array:
+	return objects.member_lines.lines.map(func(line: Rect2) -> Vector2: return line.get_center())
+
+
+func _opened(main: Node2D) -> String:
+	var thing: Thing = main.hud.shared.shown()
+	return "" if thing == null else "%s %s" % [thing.kind, thing.id]
+
+
+func test_a_click_opens_the_body_or_building_under_it_and_the_camera_stays() -> void:
+	var main: Node2D = _main()
+	var at: Vector2 = main.view.position
+	for zoom: int in [1, 2, 4]:
+		main.view.set_zoom(zoom)
+		main.camera.zoom = zoom
+		main.camera.center_on(Vector2(11, 6) * 16.0)
+		main._apply()
+		main.hud.shared.close()
+		at = main.view.position
+		_click(main, _screen(main, 5.5, 5.5))
+		assert_str(_opened(main)).is_equal("creature 1")
+		_click(main, _screen(main, 10.5, 5.5))
+		assert_str(_opened(main)).is_equal("building 100")
+		# Ground opens nothing and closes nothing.
+		_click(main, _screen(main, 13.5, 3.5))
+		assert_str(_opened(main)).is_equal("building 100")
+		# A body before the building it stands in front of.
+		_click(main, _screen(main, 16.5, 5.5))
+		assert_str(_opened(main)).is_equal("creature 3")
+		assert_vector(main.view.position).is_equal(at)
+	assert_int(main.source.clock.tick).is_equal(0)
+
+
+func test_a_drag_and_a_press_not_seen_open_nothing() -> void:
+	var main: Node2D = _main()
+	var from: Vector2 = _screen(main, 5.5, 5.5)
+	_mouse(main, from, true)
+	main.camera.move(from + Vector2(40, 0))
+	main.camera.move(from)
+	_mouse(main, from, false)
+	assert_str(_opened(main)).is_empty()
+	# The press began on a panel: only the release comes.
+	_mouse(main, _screen(main, 5.5, 5.5), false)
+	assert_str(_opened(main)).is_empty()
+
+
+func test_the_ring_follows_the_body_and_stays_where_it_was_last() -> void:
+	var main: Node2D = _main()
+	var layer: OpenedLayer = main.view.objects.opened
+	main.hud.shared.open(Thing.new(Thing.CREATURE, 1))
+	assert_array(_shapes(main)).is_equal([OpenedLayer.RING])
+	assert_float(layer.shapes[0]["center"].x).is_equal(5.5 * 16.0)
+	# Half of the way between two ticks.
+	main.source.clock.jump(1)
+	main.view.refresh(0.5)
+	assert_float(layer.shapes[0]["center"].x).is_equal(6.0 * 16.0)
+	main.hud.shared.open(Thing.new(Thing.CREATURE, 2))
+	assert_array(_shapes(main)).is_equal([OpenedLayer.CORNERS])
+	# Dead at tick 2, gone at tick 3: the ring stays on its tile.
+	main.hud.shared.open(Thing.new(Thing.CREATURE, 4))
+	for tick: int in [2, 3]:
+		main.source.clock.jump(tick)
+		assert_array(_shapes(main)).is_equal([OpenedLayer.RING])
+		assert_float(layer.shapes[0]["center"].x).is_equal(8.5 * 16.0)
+	# Before its birth there is no place.
+	main.hud.shared.open(Thing.new(Thing.CREATURE, 5))
+	main.source.clock.jump(1)
+	assert_array(_shapes(main)).is_empty()
+
+
+func test_back_restores_the_thing_and_its_ring_and_closing_takes_it_away() -> void:
+	var main: Node2D = _main()
+	main.hud.shared.open(Thing.new(Thing.CREATURE, 1))
+	main.hud.shared.open(Thing.new(Thing.BUILDING, 101))
+	assert_array(_shapes(main)).is_equal([OpenedLayer.CORNERS])
+	main.hud.shared.back()
+	assert_array(_shapes(main)).is_equal([OpenedLayer.RING])
+	main.hud.shared.close()
+	assert_array(_shapes(main)).is_empty()
+
+
+func test_an_event_has_its_tile_marked() -> void:
+	var main: Node2D = _main()
+	main.hud.shared.open(Thing.new(Thing.EVENT, Vector3i(20, 10, 1)))
+	assert_array(_shapes(main)).is_equal([OpenedLayer.CORNERS])
+	assert_that(main.view.objects.opened.shapes[0]["rect"]).is_equal(Rect2(320, 160, 16, 16))
+
+
+func test_a_people_has_a_line_at_each_member_in_view_also_at_a_building() -> void:
+	var main: Node2D = _main()
+	var objects: ObjectLayer = main.view.objects
+	main.hud.shared.open(Thing.new(Thing.PEOPLE, "goblin_warband"))
+	for zoom: int in [1, 2]:
+		main.view.set_zoom(zoom)
+		# Bodies 1 and 4 outside, and the inn with body 2 in it.
+		assert_array(objects.member_lines.lines).has_size(3)
+		assert_that(objects.member_lines.color).is_equal(Color.html("#FF8E00"))
+		assert_array(_shapes(main)).is_empty()
+	# A line moves with its body: half way from (5,5) to (6,5) at the next tick.
+	main.source.clock.jump(1)
+	var before: Array = _middles(objects)
+	main.view.refresh(0.5)
+	assert_array(_middles(objects)).is_not_equal(before)
+	# The dead are no members; one is born.
+	main.source.clock.jump(2)
+	assert_array(objects.member_lines.lines).has_size(3)
+	main.hud.shared.close()
+	assert_array(objects.member_lines.lines).is_empty()
+	assert_that(main.view.peoples.color_of("nobody_knows_them")).is_equal(Color.html("#A0A0A0"))
+
+
+func test_the_outline_under_the_mouse_is_weaker_and_follows_the_world() -> void:
+	var main: Node2D = _main()
+	var layer: OpenedLayer = main.view.objects.opened
+	main._mouse = _screen(main, 5.5, 5.5)
+	main._look_under_mouse()
+	assert_array(_shapes(main)).is_equal([OpenedLayer.RING])
+	assert_float(layer.shapes[0]["strength"]).is_equal(0.5)
+	# The world moves on under the still mouse: the body has left the tile.
+	main.source.clock.jump(1)
+	main._look_under_mouse()
+	assert_array(_shapes(main)).is_empty()
+	# What is open has one outline only, at full strength.
+	main.hud.shared.open(Thing.new(Thing.CREATURE, 1))
+	main._mouse = _screen(main, 6.5, 5.5)
+	main._look_under_mouse()
+	assert_array(_shapes(main)).is_equal([OpenedLayer.RING])
+	assert_float(layer.shapes[0]["strength"]).is_equal(1.0)
+
+
+func test_over_a_panel_nothing_is_under_the_mouse_and_a_click_stays_with_it() -> void:
+	var main: Node2D = _main()
+	main.hud.shared.open(Thing.new(Thing.WORLD, null))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# Its corner: no link of the page lies there.
+	var on_panel: Vector2 = main.hud.panels["opened"].get_global_rect().position + Vector2(3, 3)
+	# The map lies so that a body is under the panel.
+	main.camera.center_on(Vector2(5.5, 5.5) * 16.0, on_panel)
+	main._apply()
+	for pressed: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = on_panel
+		event.global_position = on_panel
+		event.pressed = pressed
+		get_viewport().push_input(event)
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = on_panel
+	motion.global_position = on_panel
+	get_viewport().push_input(motion)
+	main._look_under_mouse()
+	assert_str(_opened(main)).is_equal("world <null>")
+	assert_object(main.view.hovered).is_null()

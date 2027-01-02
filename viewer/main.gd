@@ -1,7 +1,7 @@
 extends Node2D
 ## The program: opens a record (command line, file window, dropped file), hands real time to its source, turns
-## mouse and keys into calls of the camera and the clock, and writes the tick into the window title. It draws no
-## map itself.
+## mouse and keys into calls of the camera and the clock, a click into opening what lies under it, and writes the
+## tick into the window title. It draws no map itself.
 
 ## Seconds between two looks for more of a growing file.
 const READ_EVERY: float = 1.0
@@ -36,6 +36,11 @@ var _keys: Dictionary = {}
 var _held: Dictionary = {}
 var _move_speed: float = 0.0
 var _since_read: float = 0.0
+## The press that holds is of the left button: its release may be a click.
+var _left_pressed: bool = false
+## Where the mouse is, null when not over the window; and what was looked at there last.
+var _mouse: Variant = null
+var _looked: Array = []
 
 const MOVES: Dictionary = {
 	"move_up": Vector2.DOWN, "move_down": Vector2.UP, "move_left": Vector2.RIGHT, "move_right": Vector2.LEFT,
@@ -145,6 +150,8 @@ func _close() -> void:
 	_held.clear()
 	_since_read = 0.0
 	_refused = ""
+	_left_pressed = false
+	_looked = []
 
 
 func _on_files_dropped(files: PackedStringArray) -> void:
@@ -219,7 +226,24 @@ func _process(delta: float) -> void:
 		if source.record.revision != revision or not _tail.refusal.is_empty():
 			_tell_problems()
 	source.advance(delta)
+	_look_under_mouse()
 	_title()
+
+
+## Also a motion a panel takes: over one, nothing of the map is under the mouse.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_mouse = event.position
+
+
+## Looks again only when the mouse, the map or what is placed on it changed.
+func _look_under_mouse() -> void:
+	var over_panel: bool = get_viewport().gui_get_hovered_control() != null
+	var now: Array = [_mouse, view.position, view.scale, view.placed, over_panel]
+	if now == _looked:
+		return
+	_looked = now
+	view.hover(null if _mouse == null or over_panel else view.thing_at(_mouse))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -240,8 +264,11 @@ func _notification(what: int) -> void:
 	# The release of a key or button is not seen by a window without focus.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_held.clear()
+		_left_pressed = false
 		if camera != null:
 			camera.release()
+	elif what == NOTIFICATION_WM_MOUSE_EXIT:
+		_mouse = null
 
 
 func title_line() -> String:
@@ -253,14 +280,23 @@ func title_line() -> String:
 func _button(event: InputEventMouseButton) -> void:
 	match event.button_index:
 		MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE:
+			# A press on a panel or an edge mark does not come here, so its release opens nothing.
 			if event.pressed:
+				_left_pressed = event.button_index == MOUSE_BUTTON_LEFT
 				camera.press(event.position)
-			else:
-				camera.release()
+			elif camera.release() and _left_pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				_open_at(event.position)
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 			if event.pressed:
 				camera.zoom_by(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1, event.position)
 				_apply()
+
+
+## Only the shared state changes: the camera stays. Ground opens and closes nothing.
+func _open_at(screen_point: Vector2) -> void:
+	var thing: Thing = view.thing_at(screen_point)
+	if thing != null:
+		hud.shared.open(thing)
 
 
 ## The keys that work with and without a record. True when the key was one of them.

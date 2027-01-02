@@ -1,7 +1,7 @@
 class_name ObjectLayer
 extends Node2D
-## Shows what is near the view: places under all, then buildings, resources and bodies together from back to
-## front (Godot's y sorting), then names and numbers. Each is a `ThingNode` of a pool that only grows to the
+## Shows what is near the view: places under all, then what marks the opened thing (`opened`), then buildings,
+## resources and bodies together from back to front (Godot's y sorting), then names and numbers. Each is a `ThingNode` of a pool that only grows to the
 ## most that were near at once. Text keeps its size on the screen at every zoom.
 
 ## What `ObjectPlaces` worked out, of it what is near the view.
@@ -31,6 +31,8 @@ var looks: Dictionary = {}:
 	set(value):
 		looks = value
 		_make_styles()
+## A tile, in map pixels.
+var tile_pixels: int = 16
 var zoom: int = 1:
 	set(value):
 		zoom = value
@@ -38,6 +40,16 @@ var zoom: int = 1:
 		_show_bodies()
 		_show_gap()
 
+## On the ground: over the places and their names, under every figure and building.
+var opened: OpenedLayer = OpenedLayer.new()
+
+## The lines of the members of the opened people, under every figure as well.
+var member_lines: MemberLine = MemberLine.new()
+
+## The tiles and building ids with members of the opened people, and its colour; set by `show_members`.
+var _member_tiles: Dictionary = {}
+var _member_buildings: Dictionary = {}
+var _member_color: Color = Color.WHITE
 var _under: Array = []
 var _standing: Array = []
 var _textures: Dictionary = {}
@@ -55,6 +67,8 @@ var _no_box: StyleBoxEmpty = StyleBoxEmpty.new()
 
 func _init() -> void:
 	add_child(_places_pool)
+	add_child(opened)
+	add_child(member_lines)
 	# One sorted whole of two lists: on one foot line the later one, the bodies, is in front.
 	var sorted: Node2D = Node2D.new()
 	sorted.y_sort_enabled = true
@@ -66,11 +80,55 @@ func _init() -> void:
 
 ## Moves the bodies to `part` of the way from the tick before, 1 for the recorded tile. Nothing else changes.
 func move(part: float) -> void:
+	var moved: bool = false
 	for index: int in _by_id.size():
 		var entry: Dictionary = _by_id[index]
 		if entry["from"] != entry["end"]:
 			entry["foot"] = (entry["from"] as Vector2).lerp(entry["end"], part)
 			_stand(_body_pool.get_child(index), entry["foot"])
+			moved = true
+	if moved and not _member_tiles.is_empty():
+		_place_lines()
+
+
+## A thin line at the feet of each body and building named, and of no other. The line's edge, width and dark
+## colour are those of `opened`.
+func show_members(tiles: Dictionary, buildings: Dictionary, color: Color) -> void:
+	if tiles == _member_tiles and buildings == _member_buildings and color == _member_color:
+		return
+	_member_tiles = tiles
+	_member_buildings = buildings
+	_member_color = color
+	_place_lines()
+
+
+## Puts the lines where their bodies and buildings now stand.
+func _place_lines() -> void:
+	var out: Array[Rect2] = []
+	if not _member_buildings.is_empty():
+		for index: int in mini(_standing.size(), _standing_pool.get_child_count()):
+			var entry: Dictionary = _standing[index]
+			if entry.get("family") == "building" and _member_buildings.has(entry["id"]):
+				out.append(_line_under(_standing_pool.get_child(index), entry, 0.0))
+	if not _member_tiles.is_empty():
+		for index: int in _by_id.size():
+			var entry: Dictionary = _by_id[index]
+			if _member_tiles.has(entry["tile"]):
+				out.append(_line_under(_body_pool.get_child(index), entry, 0.8 * tile_pixels))
+	member_lines.show_lines(out, _member_color, opened.outline, opened.edge_pixels / float(zoom))
+
+
+## Under the picture of `entry`, `wide` map pixels long, for 0 as long as most of the picture.
+func _line_under(node: ThingNode, entry: Dictionary, wide: float) -> Rect2:
+	var sprite: Dictionary = entry["sprites"][0]
+	var size: Vector2 = (sprite["image"] as Image).get_size()
+	var at: Vector2 = Vector2(sprite["at"]) - Vector2(entry.get("end", entry["foot"]))
+	var pixel: float = 1.0 / zoom
+	var long: float = wide if wide > 0.0 else 0.8 * size.x
+	var tall: float = opened.line_pixels * pixel
+	# Under the figure or under the dot.
+	var center: Vector2 = node.position + Vector2(at.x + size.x / 2.0, at.y + size.y + 2.0 * pixel)
+	return Rect2(center - Vector2(long, tall) / 2.0, Vector2(long, tall))
 
 
 ## The shown nodes from back to front as Godot draws them: the places, then by foot line and, on one line, as
@@ -141,6 +199,7 @@ func _show_things() -> void:
 	_fill(_places_pool, _under)
 	_fill(_standing_pool, _standing)
 	_show_counts()
+	_place_lines()
 
 
 func _show_bodies() -> void:
@@ -151,6 +210,7 @@ func _show_bodies() -> void:
 	_fill(_body_pool, _by_id)
 	for index: int in _by_id.size():
 		(_body_pool.get_child(index) as ThingNode).show_count(_by_id[index], 0, self)
+	_place_lines()
 
 
 func _show_counts() -> void:

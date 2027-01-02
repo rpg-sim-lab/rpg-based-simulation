@@ -28,6 +28,9 @@ What the watcher sees is decided in `docs/viewer/live_map_design.md`; what the m
 | `map/object_layer.gd`, `map/thing_node.gd`, `map/map_text.gd` | a node from a pool for each thing near the view, its pictures and texts; Godot sorts them from back to front. Between two ticks only the places of the bodies move |
 | `core/derived/shown_marks.gd`, `map/mark_layer.gd` | which fights and deaths show at a tick; their pictures above everything else on the map, one size on the screen at every zoom step: in the far step in the middle of the tile, from the middle step on above the head of the figure there |
 | `map/edge_places.gd`, `map/edge_marks.gd` | for a fight or death out of the free area: a button at its edge, on the line from the middle to the place, with an arrow; marks that would overlap are joined and numbered. A click asks `SharedState.go_to`; `main.gd` moves the camera, zoom, selection and clock stay |
+| `map/map_pick.gd` | what lies under a point: bodies before buildings, the front one as drawn first, by a picture's rectangle of at least `click_pixels`. A click opens it (a drag, a press on a panel and a click on the ground do not); the mouse over it shows the same outline weaker. Selecting changes `SharedState` only, the camera stays |
+| `map/opened_places.gd`, `map/opened_layer.gd` | where the opened thing is, and its outline on the ground: a ring at a creature's feet (kept at its last tile when it dies or leaves), corners around a building or an event's tile |
+| `map/member_line.gd` | of an opened people, a line in its colour at the feet of every member and under every building with members inside; all in one `MultiMesh`, under the figures |
 | `art/` | the pictures of the export, the ground rules, stand-ins |
 
 Names of places lie under the figures.
@@ -44,6 +47,8 @@ Names of places lie under the figures.
 | ticks a fight mark and a death mark stand; screen pixels for a pixel of their picture | `fight_mark_ticks`, `death_mark_ticks`, `mark_screen_scale` |
 | seconds of playing at the clock's speed a mark stands at least (more ticks at higher speed, also while paused); screen pixels between a head and its mark; how high a figure is where none stands | `mark_least_seconds`, `mark_gap_pixels`, `figure_pixels` |
 | edge marks: distance from the free area's edge, most shown | `edge_margin_pixels`, `edge_marks_most` |
+| smallest side a click finds; width of an outline or member line and of its dark edge; strength under the mouse | `click_pixels`, `opened_line_pixels`, `opened_edge_pixels`, `hover_strength` |
+| colour and shape of each people | `core/data/peoples_looks.json`, read by `core/peoples_looks.gd` |
 | keys | `core/data/keys.json` |
 | recorded family to picture key | `data/key_prefixes.json` |
 | stand-in shapes | `data/stand_ins.json`, `data/stand_in_shapes.json` |
@@ -56,11 +61,12 @@ Names of places lie under the figures.
 
 ## Tools
 - `tools/save_picture.gd`: the map of one tick as a PNG; with a window size or a thing to open, with the HUD.
-- `tools/measure_map.gd`: pictures a second, longest frame, time to paint the ground; with 150 made-up bodies, or with `own` the record's; with `big <width> <height> <bodies> <ticks>` a made-up world of that size, its longest jump, memory and nodes.
+- `tools/measure_map.gd`: pictures a second, longest frame, time to paint the ground; with 150 made-up bodies, or with `own` the record's; with `big <width> <height> <bodies> <ticks>` a made-up world of that size, its longest jump, memory and nodes; with `open` after those, frames with nothing and with a people of about 200 members open.
 - `tools/measure_ground.gd`: the ground alone: where the time of a square goes, frames while dragging, memory; `big` or a record.
 - `tools/list_marks.gd`: the ticks of a record with fight or death marks and their tiles.
+- `tools/list_places.gd`: at one tick of a record, the bodies with a people, the buildings with who is inside, the members of each people.
 - `tools/compare_pictures.gd`: how many pixels of two saved pictures differ.
 - `tools/play_film.gd`: plays a stretch of a record in the program and quits; with the engine's movie option it is a film (`viewer/README.md`).
 
 ## Not there yet
-Selecting by click, the peoples switch, bars over the figures, real figures.
+The peoples switch, bars over the figures, real figures.

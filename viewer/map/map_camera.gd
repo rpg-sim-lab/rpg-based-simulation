@@ -95,9 +95,12 @@ func move(at: Vector2) -> void:
 	_last = at
 
 
-func release() -> void:
+## True when what ends was a click: a press that did not become a drag.
+func release() -> bool:
+	var click: bool = _pressed and not _dragging
 	_pressed = false
 	_dragging = false
+	return click
 
 
 func _hold() -> void:

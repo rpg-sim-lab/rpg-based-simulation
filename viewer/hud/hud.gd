@@ -32,9 +32,15 @@ static func make(of: Source, state: SharedState, with: HudLists = HudLists.read(
 
 
 ## The thing a word of the picture tools names: `<kind>:<id>`, or `<kind>` alone for the only one of its kind.
+## An id that is no whole number is a name, as of a people.
 static func thing_of(word: String) -> Thing:
 	var parts: PackedStringArray = word.split(":")
-	return Thing.new(parts[0], parts[1].to_int() if parts.size() > 1 else null)
+	if parts.size() < 2:
+		return Thing.new(parts[0], null)
+	var id: Variant = parts[1]
+	if parts[1].is_valid_int():
+		id = parts[1].to_int()
+	return Thing.new(parts[0], id)
 
 
 func setup(of: Source, state: SharedState, with: HudLists) -> void:

@@ -4,7 +4,9 @@ extends SceneTree
 ## record is played as it is; with `hud` after it, it is played from its middle at one zoom step with the HUD
 ## hidden, with a creature open and with the world open. In place of a record, `big <width> <height> <bodies>
 ## <ticks>` plays a made-up world of that size, and after the frame rates takes the longest jump and what memory
-## and how many nodes there are before and after the view crosses the whole map.
+## and how many nodes there are before and after the view crosses the whole map. With `open` after that, the made-up
+## world is played at the zoom steps 1, 2 and 4 only, each run twice in turns without and with a people open (one
+## body in four is a member, all of them in the village), and nothing else is taken.
 
 const BODIES: int = 150
 ## In a block of so many tiles across, around the middle of the world.
@@ -20,11 +22,15 @@ const VILLAGE: Vector2i = Vector2i(60, 40)
 const BLOCK: int = 20
 const TILES_A_BUILDING: int = 2000
 const TILES_A_RESOURCE: int = 500
+## The people of the villagers of the big world, and of the others.
+const MEMBERS_OF: String = "town_council"
+const OTHERS_OF: String = "goblin_warband"
 
 
 func _initialize() -> void:
 	var words: PackedStringArray = OS.get_cmdline_user_args()
-	var big: bool = words.size() == 5 and words[0] == "big"
+	var open: bool = words.size() == 6 and words[0] == "big" and words[5] == "open"
+	var big: bool = open or (words.size() == 5 and words[0] == "big")
 	var hud: bool = words.size() == 2 and words[1] == "hud"
 	var own: bool = big or hud or (words.size() == 2 and words[1] == "own")
 	var header: Dictionary = {} if big or not (words.size() == 1 or own) else _header(words[0])
@@ -52,6 +58,10 @@ func _initialize() -> void:
 		await _measure_hud(main, int(steps[steps.size() / 2]))
 		quit(0)
 		return
+	if open:
+		await _measure_open(main)
+		quit(0)
+		return
 	for step: Variant in steps:
 		for run: Array in [[1, false], [16, false], [1, true]]:
 			await _measure(main, int(step), run[0], run[1], own)
@@ -59,6 +69,19 @@ func _initialize() -> void:
 		await _measure_jumps(main)
 		await _measure_crossing(main)
 	quit(0)
+
+
+## What an opened people costs.
+func _measure_open(main: Node2D) -> void:
+	for zoom: int in [1, 2, 4]:
+		for run: Array in [[1, false], [16, false], [1, true]]:
+			for turn: int in 4:
+				main.hud.shared.close()
+				if turn % 2 == 1:
+					main.hud.shared.open(Thing.new(Thing.PEOPLE, MEMBERS_OF))
+				print("%s:" % ("people open" if turn % 2 == 1 else "nothing open"))
+				await _measure(main, zoom, run[0], run[1], true)
+				print("    %d member lines" % main.view.objects.member_lines.lines.size())
 
 
 ## A jump to far ticks and back, each with the picture it makes.
@@ -133,7 +156,8 @@ static func _big_world(width: int, height: int, count: int, ticks: int) -> RunRe
 	for tick: int in ticks:
 		var bodies: Dictionary = {}
 		for id: int in count:
-			bodies[str(id)] = {"position": [tiles[id].x + (tick + id) % 2, tiles[id].y]}
+			bodies[str(id)] = {"position": [tiles[id].x + (tick + id) % 2, tiles[id].y],
+				"faction_id": MEMBERS_OF if id % VILLAGER_EVERY == 0 else OTHERS_OF}
 		record.add_row({"type": "key" if tick % KEY_EVERY == 0 else "tick", "t": tick, "bodies": bodies,
 			"seq": count + 1 + tick})
 	return record

@@ -87,10 +87,20 @@ Step 1 of 3 (marks, edge marks, going there). `ShownMarks` (core) answers from (
 - `icon.event.fight` and `icon.event.death` are not in release rc-0013: crossed swords and a skull are stand-ins.
 - Settings stand at their starting values. At speed 16 a fight mark stands 0.1 s and a death mark 0.25 s of real time; motion was not watched.
 
+Before step 2: marks stand above the head from the middle step on, and for at least `mark_least_seconds` of playing at the clock's speed.
+
+Step 2 of 3 (a click opens, what is open is marked). `MapPick`, `OpenedPlaces`, `OpenedLayer`, `MemberLine` (map); `PeoplesLooks` (core).
+- Own search over the drawn pictures instead of `Area2D` (`docs/viewer/proven_ways.md`).
+- An event's id is `Vector3i(tile x, tile y, tick)` until the event list ticket decides it.
+- A death mark on a tile where a living body stands sits above that body's head.
+- A member line of a back figure can be hidden by the figure in front.
+- Not met: with a people of about 200 members open the made-up 640x400 world draws about 14% fewer pictures a second (limit 10%). Tried: a line node each, one shape redrawn with a point list, a child node per figure, one `MultiMesh`. Identical runs differ by about 20% on this host.
+
 ## Test Summary
-Godot tests, whole viewer: 200 cases, 0 failures. Pictures of the nightly record in `viewer/reports/marks/`. Speed on the made-up 640x400 world was not measured.
+Godot tests, whole viewer: 210 cases, 0 failures. Pictures of the nightly record in `viewer/reports/marks/` and `viewer/reports/opened/`. Speed: `tools/measure_map.gd big 640 400 800 400 open`, see above.
 
 ## Files Changed
 `viewer/`: `core/derived/shown_marks.gd`, `core/shared_state.gd`, `map/{mark_layer,edge_places,edge_marks,map_view,thing_node}.gd`, `main.gd`, `data/{map_looks,stand_ins}.json`, `tools/{save_picture,list_marks}.gd`, `test/core/shown_marks_test.gd`, `test/map/marks_test.gd`. Docs: `docs/viewer/{map,viewer_core}.md`.
+Step 2: `core/peoples_looks.gd`, `core/data/peoples_looks.json`, `map/{map_pick,opened_places,opened_layer,member_line,object_layer,map_view,map_camera}.gd`, `main.gd`, `hud/hud.gd`, `data/map_looks.json`, `tools/{measure_map,list_places}.gd`, `test/map/opened_test.gd`, `docs/viewer/map.md`.
 
 ## Completion Summary

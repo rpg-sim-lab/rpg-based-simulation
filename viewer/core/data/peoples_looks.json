@@ -1,0 +1,133 @@
+{
+ "outline": "#101010",
+ "colors": {
+  "sky": "#579FFF",
+  "orange": "#FF8E00",
+  "yellow": "#FCDE1B",
+  "pale": "#DAF7EF",
+  "pink": "#C99FB6",
+  "violet": "#A921D5"
+ },
+ "shapes": {
+  "round": [
+   "...XXX...",
+   ".XXoooXX.",
+   ".XoooooX.",
+   "XoooooooX",
+   "XoooooooX",
+   "XoooooooX",
+   ".XoooooX.",
+   ".XXoooXX.",
+   "...XXX..."
+  ],
+  "square": [
+   "XXXXXXXXX",
+   "XoooooooX",
+   "XoooooooX",
+   "XoooooooX",
+   "XoooooooX",
+   "XoooooooX",
+   "XoooooooX",
+   "XoooooooX",
+   "XXXXXXXXX"
+  ],
+  "diamond": [
+   ".....X.....",
+   "....XoX....",
+   "...XoooX...",
+   "..XoooooX..",
+   ".XoooooooX.",
+   "XoooooooooX",
+   ".XoooooooX.",
+   "..XoooooX..",
+   "...XoooX...",
+   "....XoX....",
+   ".....X....."
+  ],
+  "unknown": [
+   "...XXX...",
+   ".XXoooXX.",
+   ".XoXXXoX.",
+   "XoX...XoX",
+   "XoX...XoX",
+   "XoX...XoX",
+   ".XoXXXoX.",
+   ".XXoooXX.",
+   "...XXX..."
+  ]
+ },
+ "peoples": {
+  "town_council": {
+   "color": "sky",
+   "shape": "square"
+  },
+  "moon_cult": {
+   "color": "sky",
+   "shape": "diamond"
+  },
+  "goblin_warband": {
+   "color": "orange",
+   "shape": "diamond"
+  },
+  "dragon_cult": {
+   "color": "orange",
+   "shape": "square"
+  },
+  "swamp_tribe": {
+   "color": "orange",
+   "shape": "round"
+  },
+  "wild_beast_pack": {
+   "color": "yellow",
+   "shape": "round"
+  },
+  "merchant_league": {
+   "color": "yellow",
+   "shape": "square"
+  },
+  "dwarven_mine_clan": {
+   "color": "yellow",
+   "shape": "diamond"
+  },
+  "wild_fauna": {
+   "color": "pale",
+   "shape": "diamond"
+  },
+  "orc_clan": {
+   "color": "pale",
+   "shape": "round"
+  },
+  "neutral": {
+   "color": "pale",
+   "shape": "square"
+  },
+  "bandit_company": {
+   "color": "pink",
+   "shape": "round"
+  },
+  "hero_guild": {
+   "color": "pink",
+   "shape": "square"
+  },
+  "forest_wardens": {
+   "color": "pink",
+   "shape": "diamond"
+  },
+  "undead_remnants": {
+   "color": "violet",
+   "shape": "round"
+  },
+  "spirit_court": {
+   "color": "violet",
+   "shape": "diamond"
+  },
+  "arcane_circle": {
+   "color": "violet",
+   "shape": "square"
+  }
+ },
+ "unknown": {
+  "color": "#A0A0A0",
+  "shape": "unknown"
+ }
+}
