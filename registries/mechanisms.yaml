@@ -2925,6 +2925,11 @@ mechanisms:
       - src/engine/work_wake.py::held_work_is_threatened
       - src/engine/serves.py::serves
       - src/engine/service_admission.py::no_bed_for
+      - src/engine/mending.py::mend_offer
+      - src/engine/mending.py::mend_transfer
+      - src/engine/door_answer.py::door_answer
+      - src/engine/wait_or_go.py::leaves_crowd
+      - src/ai/goals/crowd_route.py::crowded_out_update
     verified:
       instrument: code_trace
       verdict: observed
@@ -3562,7 +3567,7 @@ mechanisms:
     systems: [world]
     depends_on: []
     state: done
-    implemented_by: [src/world/environment.py::EnvironmentService, src/content_semantics/land_hazard.py::hazard_rate]
+    implemented_by: [src/world/environment.py::EnvironmentService, src/content_semantics/land_hazard.py::hazard_rate, src/engine/land_cost.py::land_cost, src/ai/goals/land_price.py::price_land, src/ai/goals/leave_land_scorer.py::LeaveLandScorer]
     verified:
       instrument: corpus_run
       verdict: observed

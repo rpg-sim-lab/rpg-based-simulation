@@ -226,6 +226,7 @@ unscored_events:
   strength_errand_started: a body sets out to get stronger (now a lesson); no pillar scores it until the one SimQ update (TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE)
   strength_errand_ended: the errand ends (arrived, died or given up); no pillar scores it until the one SimQ update (TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE)
   visit_ended_unserved: a visit ends because the place could not serve the body; no pillar scores it until the one SimQ update (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE)
+  left_harmful_land: a walk off harmful land ends on harmless land; whether leaving was wise is not scored (TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT)
   search_started: a body begins walking unseen ground; no pillar scores it until the one SimQ update (TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN)
   search_ended: a search ends, found, exhausted or given up; no pillar scores it until the one SimQ update (TCK-20261226-A-CURIOUS-BODY-SEARCHES-THE-UNKNOWN)
   body_collapsed: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)

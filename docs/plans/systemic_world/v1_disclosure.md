@@ -66,7 +66,7 @@ row or roadmap item in `owner_decision_memo.md` / `roadmap.md`) and what happens
 
 | # | Disclosure | Source | After v1 |
 |---|---|---|---|
-| H1 | Subjects do not leave or avoid a draining regional hazard. Slow ground keeps travellers in it longer. Since the route step (2.128), frontier worker deaths shift from combat to hazard (combat 32 → 18, hazard 14 → 21, unattributed hazard 5 → 14), while total frontier worker deaths fall (67 → 59). | decision 75 (b); 2.128 (c) | owed to the owner after v1 |
+| H1 | CLOSED after v1 by divergences 2.370 to 2.372: a body weighs what land costs it and leaves land that harms it; what stays open is in Bible ch04, "Limits of both rules". As disclosed at v1: Subjects do not leave or avoid a draining regional hazard. Slow ground keeps travellers in it longer. Since the route step (2.128), frontier worker deaths shift from combat to hazard (combat 32 → 18, hazard 14 → 21, unattributed hazard 5 → 14), while total frontier worker deaths fall (67 → 59). | decision 75 (b); 2.128 (c) | owed to the owner after v1 |
 
 ## S. Social, trust and factions
 

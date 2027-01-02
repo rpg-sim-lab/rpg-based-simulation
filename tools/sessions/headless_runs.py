@@ -27,6 +27,7 @@ from tools.sessions.resolve import instance_ids
 
 RUNS_DIR = "_runs"
 MARKER = "HEADLESS_RUN_ID"
+DEADLINE = "HEADLESS_DEADLINE"  # epoch seconds at which the worker is ended; `host_wait.sh` reads it
 RECORD_VERSION = 1
 QUIET_AFTER_S = 20 * 60
 KILL_GRACE_S = 10

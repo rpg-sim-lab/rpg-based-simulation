@@ -38,7 +38,7 @@ mode = os.environ.get("FAKE_MODE", "ok")
 if mode == "ignore-term":
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
 tools = ["Bash", "Read", "Edit", "Write"] + (["SendMessage"] if mode == "bad-tools" else [])
-say(type="system", subtype="init", tools=tools)
+say(type="system", subtype="init", tools=tools, deadline=os.environ["HEADLESS_DEADLINE"])
 if mode == "untrusted":
     print("Ignoring 49 permissions.allow entries: this workspace has not been trusted.", file=sys.stderr, flush=True)
 if mode in ("ignore-term", "bad-tools", "hang", "untrusted"):
@@ -166,6 +166,14 @@ def test_a_tool_process_that_outlives_claude_keeps_the_run_open_until_it_ends(wo
     started = time.monotonic()
     done = _run(world)
     assert done.status == "ok" and time.monotonic() - started >= 1.5 and hr.marked_processes(done.run_id) == []
+
+
+def test_a_worker_knows_when_it_will_be_ended(world):
+    begin = int(time.time())
+    done = _run(world, timeout_s=900)
+    stream = hr.run_dir(world[1], "TCK-1", done.run_id) / "stream.jsonl"
+    told = int(json.loads(stream.read_text(encoding="utf-8").splitlines()[0])["deadline"])
+    assert begin + 900 <= told <= time.time() + 900
 
 
 def test_a_worker_that_ignores_term_is_killed_at_the_deadline_and_is_stalled(world, monkeypatch):

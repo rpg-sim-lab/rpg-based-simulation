@@ -375,7 +375,11 @@ def test_wider_scope_numbers_pinned():
     # TCK-20261229-WORK-COSTS-STAMINA-AND-A-BLOW-LEAVES-NO-REST: src/content/action_checks.py (the load checks of the action rows) is bound under
     # resource_harvesting, beside the schema of the rows, so the count stays.
     # 303 -> 303 (TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR): +src/engine/mending.py, not yet cited by a mechanism (rpg-planner binds); -src/engine/repair.py, deleted.
-    assert wider["unbound_files"] == 303
+    # 303 -> 305 (TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT): +src/engine/land_cost.py and +src/ai/goals/land_price.py, not yet cited by a mechanism (rpg-planner binds).
+    # 305 -> 306 (same ticket): +src/ai/goals/leave_land_scorer.py, not yet cited by a mechanism (rpg-planner binds).
+    # 306 -> 299 (TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR): -src/engine/repair.py, deleted; now cited: mending.py, door_answer.py, wait_or_go.py and crowd_route.py under
+    # town_services, land_cost.py, land_price.py and leave_land_scorer.py under regional_hazard_drain.
+    assert wider["unbound_files"] == 299
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

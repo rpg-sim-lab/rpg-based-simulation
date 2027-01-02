@@ -18,8 +18,9 @@ from src.strategy.errand import errand_objective, resting
 
 def _bid(option: GearOptionRow, gain: float, place_id: str, position: tuple[float, float]) -> GoalScore:
     utility = min(option.bid_cap, option.bid_base + option.bid_per_gain * gain)
+    way = way_of(GoalKind.GEAR, option.act.value)
     return GoalScore(kind=GoalKind.GEAR, utility=utility, target_id=place_id, target_pos=position, errand_act=option.act.value,
-                     metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
+                     metadata={"obj_kind": ObjectiveKind.REACH_LOCATION}, stay_ticks=None if way is None else way.stay_ticks)
 
 
 def _prospect(entity: EntityState, state: AuthoritativeState, option: GearOptionRow, accept: Callable[[KnownPlace], bool]) -> Optional[tuple[float, KnownPlace]]:

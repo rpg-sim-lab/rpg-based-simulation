@@ -35,6 +35,8 @@ BLOCK_BYTES = 256 * 1024
 
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _MERGE = re.compile(r"gh pr merge (\d+)")
+_MERGE_WORD = re.compile(r"\bmerge\b", re.IGNORECASE)
+_PR_NAME = re.compile(r"(?:#|\bPR )(\d+)\b")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s")
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _MARKS = re.compile(r"[*`]|~~|__|(?m:^\s*(?:#+|>|[-+]|\d+\.)\s+)")
@@ -84,6 +86,12 @@ def _merge_question(paragraphs: list[str], pr: int) -> str:
     return next((p for p in reversed(paragraphs) if _is_question(p) and named.search(p)), f"Merge PR #{pr}?")
 
 
+def _asked_pr(question: str) -> int | None:
+    """The PR of a merge question without a merge command, when it names exactly one: its merge then closes the ask."""
+    named = {int(n) for n in _PR_NAME.findall(question)}
+    return named.pop() if len(named) == 1 and _MERGE_WORD.search(question) else None
+
+
 def _clip_tail(text: str) -> str:
     """The end of a long ask: the question stands there."""
     return text if len(text) <= ASK_CHARS else "…" + text[-(ASK_CHARS - 1):]
@@ -97,7 +105,7 @@ def asks_in(text: str) -> list[dict]:
     if merges:
         found = [(question or _merge_question(paragraphs, pr), pr) for pr in merges]
     else:
-        found = [(question, None)] if question else []
+        found = [(question, _asked_pr(question))] if question else []
     return [{"text": _clip_tail(safe_text(" ".join(ask.split()))), "pr": pr} for ask, pr in found]
 
 
@@ -151,6 +159,15 @@ def _rows_from_end(path: str) -> Iterator[bytes]:
             end = start
 
 
+def _is_human(row: dict) -> bool:
+    """A message of the owner. Some hosts write no `origin`, only `turnOrigin`; there `promptSource` tells a message from
+    the output of a command he ran in the window."""
+    origin = row.get("origin") or (row.get("attachment") or {}).get("origin")
+    if origin:
+        return origin.get("kind") == "human"
+    return row.get("turnOrigin") == "human" and bool(row.get("promptSource"))
+
+
 def newest_human(path: str, since: dt.datetime) -> dt.datetime | None:
     """The time of the newest record a human wrote after `since`; the file is read only that far back. Raises
     `OSError` when the transcript cannot be read."""
@@ -158,8 +175,7 @@ def newest_human(path: str, since: dt.datetime) -> dt.datetime | None:
         try:
             row = json.loads(raw)
             at = parse_time(row["timestamp"])
-            origin = row.get("origin") or (row.get("attachment") or {}).get("origin") or {}
-            human = origin.get("kind") == "human"
+            human = _is_human(row)
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
         if at is None:

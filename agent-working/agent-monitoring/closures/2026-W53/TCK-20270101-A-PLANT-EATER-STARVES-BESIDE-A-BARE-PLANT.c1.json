@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5612b462ebe9e4488ff96cb91339ccf9639b1a01",
+  "close_ts": "2027-01-01T22:55:24Z",
+  "closure_id": "TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT",
+    "claude-TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT-1798844123156"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81899860-f69c-4da0-a486-bce16580e8ee": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "81899860-f69c-4da0-a486-bce16580e8ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT",
+  "tier": "standard",
+  "writer": "hand"
+}

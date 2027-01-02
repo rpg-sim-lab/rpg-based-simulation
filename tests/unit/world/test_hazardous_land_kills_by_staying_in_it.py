@@ -20,8 +20,9 @@ from src.world.environment import EnvironmentService, hazard_full_health_ticks
 LEVELS = (1.0, 2.0, 3.0, 4.0)
 
 
-def _state(level: float, max_hp: int, faction_id: str = "town_council", resting: bool = False) -> AuthoritativeState:
-    body = (V2EntityBuilder(7).kind("human").location(5.0, 5.0).identity(properties={"faction_id": faction_id})
+def _state(level: float, max_hp: int, kind: str = "undead", resting: bool = False) -> AuthoritativeState:
+    """``kind`` is by default one with no protection against natural land, so it takes the whole drain the level sets."""
+    body = (V2EntityBuilder(7).kind(kind).location(5.0, 5.0)
             .combat(hp=max_hp, max_hp=max_hp).lifecycle(active=True, age_ticks=0, max_age_ticks=10**9).build())
     if resting:
         body = replace(body, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "SLEEP"}))
@@ -52,8 +53,8 @@ def test_the_time_to_death_is_the_designed_one_for_a_small_and_a_large_body(leve
 
 
 @pytest.mark.parametrize("level", LEVELS)
-def test_a_faction_that_endures_the_land_loses_nothing(level: float) -> None:
-    state = _state(level, 100, faction_id="wild_beast_pack")
+def test_a_species_at_home_on_the_land_loses_nothing(level: float) -> None:
+    state = _state(level, 100, kind="wolf")
     region, wolf = state.regions["deep"], state.entities[7]
     assert all(EnvironmentService.calculate_hazard_drain(region, wolf, tick) == 0 for tick in range(hazard_full_health_ticks()))
 

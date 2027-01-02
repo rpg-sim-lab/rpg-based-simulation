@@ -1,27 +1,27 @@
 {
-  "manifest_id": "prov_8a51519a95c02cfe",
+  "manifest_id": "prov_9936e6824215979d",
   "world_id": "simq_scale_stress_seed42",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "14c0b32c97c563771bfd4822fc47d8390284c3813b91e4d95b3995f3d023a5bc",
+  "catalog_fingerprint": "1b38f13e947dd8c9cea0a0d9e00999cce474d99f7e7c4faef1a622d716e9abb3",
   "module_fingerprints": {
     "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "d2d74ef3e6ebbfebdbfd2b7863a5f80cbc3a58c2851d312f721998b4e82b2338",
-    "moon_cult_ruins": "221540c964e3501b5484973b794233e06a5a3217fd9f6398a34c85b9ab9c11ac",
+    "moon_cult_ruins": "bf0bef80381a91c8e0e5bb0dbd99d698dc86a4e725801d40d5c9ab7a8602fd7b",
     "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2",
     "orc_clan_territory": "02abfce18452995800d8d465805467bd132999ce3253d01d389b1c34ca49fc54",
     "river_crossing": "31b408206c2116cc3c7162e49d97e4b690bbe3f3adf689f3d44aed6a2ab16e56",
     "sunken_swamp_border": "11e37d8a23ded39f278c7bcb0acedc5dcbe626076765d6caa18fcd4b4befb8fd",
     "undead_battlefield": "f6c0b36a0b8d6baa8314f5569b08d2d217e0a5c2d00439362e668dbdd9e71087",
     "wolf_den_near_forest": "705d6afb6e0b2992d1fde612cc46a9f55d6e9eddd4cda6c15e864b76f3e62d81",
-    "forest_warden_grove": "c41ff99559a8e7f6603051db5d5fff790fd4cbf4b35a3d50a5ff48eccc33c6ea"
+    "forest_warden_grove": "f24f7d5bd1154ca4721dda5a9e61095fe7600d9e4bd3e2c91282568bace72f4c"
   },
   "composition_fingerprint": "dd358694e8bb6cf9ed8dea16947a1e8d4f83ea1e645fd7ab37242b41e27bd9a7",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "8a51519a95c02cfedb93909928afc064adf23fa02de75a07dedf602ab7c84fc4",
-  "created_at": "2026-12-29T18:52:05.442848Z",
+  "content_fingerprint": "9936e6824215979d050ad824c33ff5a510932ae276eeeb8c659986f950a576e2",
+  "created_at": "2027-01-01T18:51:54.597825Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -1039,7 +1039,28 @@
           110
         ],
         "terrain": "cave",
-        "hazard_level": 4.0,
+        "hazard_level": 1.0,
+        "ecology_source": []
+      }
+    },
+    "moon_cave_hollow": {
+      "element_id": "moon_cave_hollow",
+      "element_type": "region",
+      "source_module": "moon_cult_ruins",
+      "recipe_type": "region",
+      "parameters": {},
+      "profiles": {
+        "biome": "moon_cave"
+      },
+      "details": {
+        "bounds": [
+          101,
+          71,
+          107,
+          77
+        ],
+        "terrain": "cave",
+        "hazard_level": 0.0,
         "ecology_source": []
       }
     },
@@ -1062,7 +1083,7 @@
       },
       "details": {
         "count": 4,
-        "spawn_region": "moon_cave",
+        "spawn_region": "moon_cave_hollow",
         "archetype_source": "apprentice_mage",
         "population_recipe_source": "moon_cult_apprentice_circle"
       }
@@ -2079,13 +2100,13 @@
       },
       "details": {
         "bounds": [
-          40,
+          61,
           70,
           80,
           120
         ],
         "terrain": "forest",
-        "hazard_level": 1.5,
+        "hazard_level": 0.0,
         "ecology_source": [
           "sacred_grove_ecology"
         ]
@@ -2497,34 +2518,6 @@
     },
     "cover__sacred_grove__1": {
       "element_id": "cover__sacred_grove__1",
-      "element_type": "resource",
-      "source_module": "forest_warden_grove",
-      "recipe_type": "biome_cover",
-      "parameters": {},
-      "profiles": {
-        "resource_type": "cover_patch_medium"
-      },
-      "details": {
-        "count": 12,
-        "region": "sacred_grove"
-      }
-    },
-    "cover__sacred_grove__2": {
-      "element_id": "cover__sacred_grove__2",
-      "element_type": "resource",
-      "source_module": "forest_warden_grove",
-      "recipe_type": "biome_cover",
-      "parameters": {},
-      "profiles": {
-        "resource_type": "cover_patch_medium"
-      },
-      "details": {
-        "count": 12,
-        "region": "sacred_grove"
-      }
-    },
-    "cover__sacred_grove__3": {
-      "element_id": "cover__sacred_grove__3",
       "element_type": "resource",
       "source_module": "forest_warden_grove",
       "recipe_type": "biome_cover",

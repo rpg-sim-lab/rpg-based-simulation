@@ -4,6 +4,7 @@ from typing import Dict, Optional, Tuple
 from src.ai.goals.base import GoalScorer, GoalScore
 from src.ai.goals.present_threat import present_threat_to
 from src.content.occupation_roles import is_adventuring, role_of
+from src.core.cognition import known_place
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import GoalKind, ProjectKind
 from src.domains.adventure.schema import RouteFamily
@@ -67,6 +68,12 @@ def _supports_adventure_routing(entity: EntityState, cache: Dict[str, bool]) -> 
         profile_def = get_cognition_profile_definition(profile_id)
         cache[profile_id] = bool(profile_def and profile_def.supports_adventure_routing)
     return cache[profile_id]
+
+
+def _node_position(entity: EntityState, node_id: Optional[int]) -> Optional[Tuple[float, float]]:
+    """Where the body remembers the route's node, for the price of its land; None for a route that names no node the body knows."""
+    node = None if node_id is None else known_place(entity, f"node:{node_id}")
+    return None if node is None else node.position
 
 
 def _no_route(family: RouteFamily, raw_score: float) -> GoalScore:
@@ -239,6 +246,7 @@ class AdventureGoalScorer(GoalScorer):
             target_id=target_id,
             target_pos=target_pos,
             metadata={"route_family": family, "raw_score": raw_score},
+            land_pos=_node_position(entity, selected.target_node_id),
         )
 
     @staticmethod
