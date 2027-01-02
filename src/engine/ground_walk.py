@@ -8,7 +8,7 @@ from collections import Counter
 from typing import Any, Callable, Optional, Tuple
 
 from src.content.perception_settings import PerceptionSettings, perception_settings
-from src.core.cognition import PLACE_ID_PREFIX, known_places_of
+from src.core.cognition import CLASS_SIGHTING, PLACE_ID_PREFIX, known_places_of
 from src.core.navigation_purpose import TargetPurpose
 from src.engine.known_places import PROBE_NIGHT, PROBE_OK, walk_probe
 from src.engine.search_cells import (
@@ -38,7 +38,7 @@ def least_known_order(state: Any, body: Any, settings: PerceptionSettings) -> Ca
     here = (float(body.navigation.position[0]), float(body.navigation.position[1]))
     spatial = body.cognition.memory.spatial
     held: Counter[Tuple[int, int]] = Counter(compass_sector(here, cell_centre(c, side)) for c in spatial.swept_cells if is_swept(spatial, c, now, forget))
-    held.update(compass_sector(here, p.position) for place_class in PLACE_ID_PREFIX for p in known_places_of(body, place_class))
+    held.update(compass_sector(here, p.position) for place_class in PLACE_ID_PREFIX if place_class != CLASS_SIGHTING for p in known_places_of(body, place_class))
 
     def order(cell: Cell) -> Tuple[int, float, int, int]:
         centre = cell_centre(cell, side)

@@ -9,6 +9,7 @@ from typing import Optional, Tuple
 
 import pytest
 
+from src.core.cognition import PREY_SIGHTING_ID, known_place
 from src.core.models.inventory import ItemStack
 from src.core.models.world_records import CorpseState
 from src.core.state import AuthoritativeState, EntityState, RegionState
@@ -114,6 +115,32 @@ def test_a_wolf_does_not_set_out_again_and_again_for_prey_that_has_company_far_o
 
     assert _hunts_begun(alone.trace) >= 1, alone.trace
     assert _hunts_begun(company.trace) <= 1, company.trace
+
+
+def _sighting(state: AuthoritativeState) -> Optional[Tuple[float, float]]:
+    place = known_place(state.entities[HUNTER], PREY_SIGHTING_ID)
+    return None if place is None else place.position
+
+
+def test_a_hunter_that_loses_its_prey_goes_where_it_last_saw_it_and_then_on():
+    hunting = run_scenario(_world(_wolf(), _small_game(14.0)), ticks=60, observe=_row, trace=_row,
+                           until=lambda s: _quarry(s.entities[HUNTER]) == PREY and _sighting(s) is not None)
+    assert hunting.first_tick is not None, hunting.trace
+    seen_at = _sighting(hunting.final_state)
+    prey = hunting.final_state.entities[PREY]
+    gone = replace(prey, navigation=replace(prey.navigation, position=(5.0, 75.0)))
+    lost = replace(hunting.final_state, entities={**hunting.final_state.entities, PREY: gone})
+
+    def held_and_place(s: AuthoritativeState):
+        return _sighting(s), s.entities[HUNTER].navigation.position
+
+    run = run_scenario(lost, ticks=120, observe=held_and_place, trace=held_and_place)
+
+    reached = [i for i, (_, at) in enumerate(run.trace) if abs(at[0] - seen_at[0]) + abs(at[1] - seen_at[1]) <= 1.0]
+    assert reached, run.trace
+    after = run.trace[reached[0]:]
+    assert after[-1][0] is None, after
+    assert any(abs(at[0] - seen_at[0]) + abs(at[1] - seen_at[1]) > 3.0 for _, at in after), after
 
 
 def _carcass_world(food: str) -> AuthoritativeState:

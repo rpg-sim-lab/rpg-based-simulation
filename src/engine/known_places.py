@@ -35,6 +35,7 @@ from src.core.cognition import (  # noqa: F401  (the readers moved to src.core.c
     CLASS_CARCASS,
     CLASS_NODE,
     PLACE_ID_PREFIX,
+    PREY_SIGHTING_ID,
     KnownPlace,
     PlaceSign,
     RefusalPurpose,
@@ -49,6 +50,7 @@ from src.core.species import species_of
 from src.core.state import PlaceKind
 from src.core.updates import EntityUpdate
 from src.engine.appraisal import (
+    HUNT_HUNGER,
     can_eat_item,
     can_use_inn_meal,
     first_meal,
@@ -58,6 +60,7 @@ from src.engine.appraisal import (
 from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.carcass import CORPSE_ID_BASE, body_meat
+from src.engine.huntable_prey import huntable_prey
 from src.engine.news import heard_place
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.search_cells import (
@@ -863,6 +866,23 @@ def _walk_sight(state: Any, e: Any, settings: PerceptionSettings) -> Optional[st
     return None if brief is None else walk_probe(state, e, settings, brief.classes)
 
 
+def _prey_sighting(state: Any, e: Any, settings: PerceptionSettings, tick: int, due: bool) -> Tuple[Optional[KnownPlace], Tuple[str, ...]]:
+    """``(written, gone)`` for the one place where the body last saw game. On a perception tick it is written where the nearest prey it would hunt stands now. A sighting not written this
+    tick is gone once it is older than ``prey_sighting_ticks``, or once a body hungry enough to hunt stands at it and perceives none there or elsewhere that it would hunt (none at all, or only
+    prey it now judges too strong). A fed body is not looking for game, so its standing there says nothing. Read-only, no RNG."""
+    prey = huntable_prey(e, state) if due else ()
+    if prey:
+        position = prey[0].navigation.position
+        return KnownPlace(PREY_SIGHTING_ID, PREY_SIGHTING_ID, (float(position[0]), float(position[1])), tick, PlaceSign()), ()
+    held = known_place(e, PREY_SIGHTING_ID)
+    if held is None:
+        return None, ()
+    stands = (int(e.navigation.position[0]), int(e.navigation.position[1])) == (int(held.position[0]), int(held.position[1]))
+    if tick - held.last_seen_tick > settings.prey_sighting_ticks or (due and stands and e.biological.hunger >= HUNT_HUNGER):
+        return None, (PREY_SIGHTING_ID,)
+    return None, ()
+
+
 def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionSettings, tick: int) -> Any:
     """The cognition write one subject needs this tick (``existing`` is any update an earlier phase staged for it), or None when its memory would not change."""
     every, per_kind, refresh = settings.place_perception_every_ticks, settings.known_places_per_kind, settings.known_place_refresh_ticks
@@ -873,7 +893,10 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     heard = heard_place(state, e)   # after the body's own sight: hearsay never overwrites it
     if heard is not None:
         perceived.append(heard)
-    gone = gone_places(state, e, settings, due)
+    sighting, faded = _prey_sighting(state, e, settings, tick, due)
+    if sighting is not None:
+        perceived.append(sighting)
+    gone = gone_places(state, e, settings, due) + faded
     base = read_through_cognition(e.cognition, existing)
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
     new_spatial = with_refusals(new_spatial, {**arrival_refusals(state, e), **crowd_refusals(state, e)}, settings)   # the door's verdict where the subject stands, and a crowded place it leaves

@@ -20,7 +20,7 @@ from typing import List, Optional, Tuple
 from src.ai.goals.base import OpeningStepKind
 from src.content.actions import action_ticks, gather_ticks
 from src.content.perception_settings import perception_settings
-from src.core.cognition import KnownPlace, RefusalPurpose
+from src.core.cognition import PREY_SIGHTING_ID, KnownPlace, RefusalPurpose, known_place
 from src.core.items import food_hunger_recovery
 from src.core.state import (
     AuthoritativeState,
@@ -281,6 +281,17 @@ def food_search_probe(entity: EntityState, state: AuthoritativeState) -> str:
     return search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if keeps_coin(entity) else ())
 
 
+def _remembered_game(entity: EntityState) -> Optional[Tuple[float, float]]:
+    """Where the body last saw game, while that is inside its range and it has not searched that cell since (a mark older than the sighting does not count), or None."""
+    place = known_place(entity, PREY_SIGHTING_ID)
+    if place is None or not LeashService.way_in_range(entity, place.position):
+        return None
+    searched = entity.cognition.memory.spatial.swept_cells.get(cell_of(place.position, perception_settings().search_cell_tiles))
+    if searched is not None and searched > place.last_seen_tick:
+        return None
+    return (float(place.position[0]), float(place.position[1]))
+
+
 def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[OpeningStep]) -> OpeningStep:
     """SEARCH (M1 item 4 S2a, rpg-designer Q5): the very LAST step. A subject that knows no way to meet its need, with every earlier step closed, walks a deterministic leg, never holds: homed and OUTSIDE its range, it heads
     home; otherwise it walks to the nearest UNSWEPT world-anchored cell of its area (``src.engine.search_cells``: side ``search_cell_tiles``, marks written by the known-places phase, forgotten after
@@ -300,6 +311,10 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
         return OpeningStep(OpeningStepKind.SEARCH, False, NO_SEARCHABLE_FOOD)   # nothing in its diet can be searched for: the body holds (a named observer row for a body with no kind or sense profile)
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
     night = probe == PROBE_NIGHT   # starving in the dark: it searches at a reduced reach, and the brain weighs that against rest
+    # Game it saw and lost comes before any other ground: it goes there first, then outward by the cells.
+    game = _remembered_game(entity)
+    if game is not None:
+        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=game, purpose=purpose, night=night)
     # RULE 0: a body that KNOWS a place in a settlement region (the places S1's settlement_region_types declares) but no food building there walks first to the nearest such known place, where food ways are found.
     settlement = _nearest_known_settlement_place(state, entity, (px, py))
     if settlement is not None:
