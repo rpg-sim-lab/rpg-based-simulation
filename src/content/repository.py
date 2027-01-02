@@ -145,7 +145,11 @@ from src.content.settings_schema import (
     SkillDefinition,
     StrengthSettingsDefinition,
     UpkeepSettingsDefinition,
+    WOUND_KINDS_FILE,
+    WoundKindsDefinition,
+    WoundKindsError,
 )
+from src.content.wound_kind_checks import check_wound_kinds
 
 T = TypeVar("T", bound=CatalogBaseDefinition)
 
@@ -227,7 +231,8 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("movement.walking_settings", "movement/walking_settings.yaml", WalkingSettingsDefinition, "walking_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("combat.body_states", "combat/body_states.yaml", BodyStateDefinition, "body_states", required=False),  # the states a body enters by a measure of itself; in the catalog fingerprint
-    ContentFamilySpec("strategy.recover_settings", "strategy/recover_settings.yaml", RecoverSettingsDefinition, "recover_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("combat.wound_kinds", "combat/wound_kinds.yaml", WoundKindsDefinition, "wound_kinds", required=False),  # the kinds of wound and their numbers, one record; in the catalog fingerprint
+    ContentFamilySpec("strategy.recover_settings","strategy/recover_settings.yaml", RecoverSettingsDefinition, "recover_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("world.hazard_settings", "world/hazard_settings.yaml", HazardSettingsDefinition, "hazard_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("world.upkeep_settings", "world/upkeep_settings.yaml", UpkeepSettingsDefinition, "upkeep_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
@@ -280,6 +285,8 @@ def _schema_error_text(family: str, item: dict, err: Exception) -> str:
         raise AttributeUsesError(attribute_uses_error_text(item, err)) from err
     if family == "combat.blow_settings":
         raise BlowSettingsError(f"{BLOW_SETTINGS_FILE}: {err}") from err
+    if family == "combat.wound_kinds":
+        raise WoundKindsError(f"{WOUND_KINDS_FILE}: {err}") from err
     if family == "entities.stat_profiles" and isinstance(err, ValidationError) and any(e["loc"][:1] == ("own_magic",) for e in err.errors()):
         raise OwnMagicError(f"data/content/entities/stat_profiles.yaml: row {item.get('id')!r}: own_magic must be a number of 0 or more, not {item.get('own_magic')!r}") from err
     if family == "living.species" and "sense_profile" in item and item["sense_profile"] is None:
@@ -559,6 +566,7 @@ class CatalogRepository(ProfileLookups):
         self.walking_settings: Dict[str, WalkingSettingsDefinition] = {}
         self.item_sort_weights: Dict[str, ItemSortWeightsDefinition] = {}
         self.body_states: Dict[str, BodyStateDefinition] = {}
+        self.wound_kinds: Dict[str, WoundKindsDefinition] = {}
         self.skills: Dict[str, SkillDefinition] = {}
         self.recover_settings: Dict[str, RecoverSettingsDefinition] = {}
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
@@ -719,8 +727,7 @@ class CatalogRepository(ProfileLookups):
 
         check_species_declarations(self)
         check_normal_attacks(self, schema_errors.get(ATTACKS_FILE))
-
-        # Detect ignored files
+        check_wound_kinds(self)
         ignored_files = self._find_ignored_files()
 
         check_action_rows(self)  # before the content fingerprint
@@ -911,7 +918,7 @@ class CatalogRepository(ProfileLookups):
             "action_rows": self.action_rows, "action_settings": self.action_settings,
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
-            "body_states": self.body_states,
+            "body_states": self.body_states, "wound_kinds": self.wound_kinds,
             "skills": self.skills,
             "recover_settings": self.recover_settings,
             "power_settings": self.power_settings,
