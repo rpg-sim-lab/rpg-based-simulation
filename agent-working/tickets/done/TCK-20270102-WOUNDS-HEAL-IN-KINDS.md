@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-WOUNDS-HEAL-IN-KINDS
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 Wounds heal, in kinds
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -72,7 +72,7 @@ A hard blow leaves a wound of a kind that fits the blow. It weakens the body unt
 - `docs/parity_ledger/combat_movement.yaml`
 
 ## Related Stored Artifacts
-- `agent-working/stored_artifacts/TCK-20270102-WOUNDS-HEAL-IN-KINDS/` (plan, investigation, test plan)
+agent-working/stored_artifacts/TCK-20270102-WOUNDS-HEAL-IN-KINDS/
 
 ## Related Code Areas
 - `src/engine/combat.py`, `src/engine/rpg_depth.py`, `src/engine/apply.py`, `src/engine/tactical.py`
@@ -171,17 +171,96 @@ Tests whose expectation changed:
 - `test_direct_combat_outcomes.py`: attack and defence penalties are fractions, speed is 0, bare hands give bruise and deep wound.
 
 ## Test Summary
-Steps 4 and 5, queued checks:
-- At 2113932d35: unit core, combat, observability, progression, content, tools, tactical, architecture, static: 6933 passed, 1 skipped.
-- At 2113932d35: unit engine, perf, kernel, integration combat, apply plan parity, three scenes: 4770 passed, 3 skipped, 3 failed (all in the new scene) and 4 mypy errors.
-- After the fixes: mypy clean on `apply.py`, `wound_healing.py`, `rpg_depth.py` (a6aef0b9a1); the new scene 4 passed (9f50026388).
-
-Step 6, at 8943c0b6c3:
-- Queued: unit observability, unit tools, the review-record scene through the real kernel and the wounds scene: 3837 passed, 1 skipped; mypy clean on `review_record_rows.py`.
-- Queued: `tests/static`, `tests/architecture`: 660 passed.
-- Light runs of the `tests/tools` files that read what changed: 450 passed and 1231 passed. The whole of `tests/tools` was not run: it runs out of memory at 2G.
-- The first job, with all paths together, showed two failures before it ran out of memory; their names were not printed. Every path of it passed in the smaller runs, except the `tests/tools` files not picked.
+- On the finished code 653a7bf915, job q1688: units of core, combat, engine and content, the scene of changing gear, hazardous land: 6173 passed, 3 skipped; mypy clean on the changed source files of the last repairs.
+- On the same head, job q1689: units of tools and observability, static tests, three healing scenes and the scene of this ticket: 4091 passed, 1 skipped.
+- Before the repairs after review, jobs q1679 and q1683: units of observability and tools, the review record through the real kernel, the scene, static and architecture tests: 3837 and 660 passed.
+- Scene: two kinds of body take wounds in the real kernel, heal, and keep a scar after a deep one; controls in the same file: a sleeping body needs half the time, a light blow leaves nothing.
+- This PR's CI is the full round.
 
 ## Files Changed
+- data/content/combat/wound_kinds.yaml
+- docs/brainstorm/render-and-art/visual-system-planning.md
+- docs/brainstorm/rpg_expected_schemas.html
+- docs/brainstorm/rpg_feature_atlas.html
+- docs/brainstorm/rpg_simulation_wiring_map.html
+- docs/core/update_intents.md
+- docs/engine/contracts/substrate_baseline_contract.md
+- docs/engine/contracts/tactical_contract.md
+- docs/engine/deterministic_execution.md
+- docs/engine/known_limitations.md
+- docs/event_ledger/entity.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/content_usage_matrix.md
+- docs/mechanics/damage_formula_contract.md
+- docs/observability/review_record.md
+- docs/parity_ledger/combat_movement.yaml
+- docs/plans/systemic_world/character_building_design.md
+- docs/simulation_quality/event_type_coverage.md
+- docs/world_rules/scenarios/life-body-batch-05.md
+- registries/mechanisms.yaml
+- registries/world_glossary.jsonl
+- src/content/matrix_settings.py
+- src/content/repository.py
+- src/content/schema.py
+- src/content/settings_schema.py
+- src/content/wound_kind_checks.py
+- src/content/wound_kinds.py
+- src/core/state.py
+- src/core/update_models/combat.py
+- src/engine/apply.py
+- src/engine/checkpoint.py
+- src/engine/checkpoint_fields.py
+- src/engine/checkpoint_schema.py
+- src/engine/combat.py
+- src/engine/level_up_choice.py
+- src/engine/natural_healing.py
+- src/engine/patches.py
+- src/engine/rpg_depth.py
+- src/engine/tactical.py
+- src/engine/wound_healing.py
+- src/observability/extraction/vitals.py
+- src/observability/review_record_rows.py
+- src/perf/benchmark_record.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/integration/combat/test_wound_healing_permanence.py
+- tests/integration/observability/test_kernel_event_recording.py
+- tests/integration/optimization/test_apply_plan_parity.py
+- tests/mechanic_scenarios/test_wounds_heal_in_kinds.py
+- tests/unit/combat/test_direct_combat_outcomes.py
+- tests/unit/combat/test_tactical_wound_scar_wiring.py
+- tests/unit/combat/test_the_blow_picks_the_kind_of_wound.py
+- tests/unit/content/test_wound_kinds.py
+- tests/unit/core/test_rpg_depth.py
+- tests/unit/engine/test_canonical_digest_equals_reference.py
+- tests/unit/engine/test_checkpoint_group_fields.py
+- tests/unit/engine/test_checkpoint_old_wounds.py
+- tests/unit/engine/test_checkpoint_schema.py
+- tests/unit/engine/test_fight_record.py
+- tests/unit/engine/test_hash_scheduler.py
+- tests/unit/engine/test_proof_digest_contract.py
+- tests/unit/engine/test_wound_healing.py
+- tests/unit/observability/test_event_extractor_vitals.py
+- tests/unit/observability/test_review_record.py
+- tests/unit/observability/test_wound_healed_needs_a_living_body.py
+- tests/unit/perf/test_benchmark_record.py
+- tests/unit/perf/test_long_run_record.py
+- tests/unit/perf/test_proof_digest_populated_parity.py
+- tests/unit/progression/test_level_up_growth.py
+- tests/unit/progression/test_level_up_rounding.py
+- tests/unit/tools/test_daily_report_wounds.py
+- tools/test_architecture/daily_report_explore.py
+- tools/test_architecture/daily_report_mending.py
+- tools/test_architecture/daily_report_power.py
+- tools/test_architecture/daily_report_sections.py
+- tools/test_architecture/daily_report_stand.py
+- tools/test_architecture/daily_report_wounds.py
+- tools/test_architecture/nightly_batch_activity.py
+- tools/test_architecture/nightly_batch_mending.py
+- tools/test_architecture/nightly_batch_record.py
+- tools/test_architecture/nightly_batch_wounds.py
+- tools/test_architecture/report_common.py
 
 ## Completion Summary
+A blow that takes a quarter of full health or more leaves one wound: a bruise, a cut or a deep wound, by the blow's damage tags and its size. A wound weakens attack, defence and largest health until it has healed (about 1, 3 and 6 days awake, twice as fast asleep or resting); a deep one leaves a scar for good, at most five on a body. All numbers are in one data record. Ended wounds and scars are recorded as events, and the daily report counts wounded bodies by day and kind.
