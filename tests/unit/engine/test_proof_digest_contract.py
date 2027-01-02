@@ -68,6 +68,9 @@ FIXTURE_DIGEST_V12 = "4ec46c9278c9779a31491804aa212bc89be886c762f4f29f0c6645ffd4
 FIXTURE_DIGEST_V13 = FIXTURE_DIGEST_V12
 # v13 `get_hash` of `_wounded_state()`: `_carried_state()` with one wound and one scar on the hero. It must never change without a new scheme version.
 FIXTURE_DIGEST_V13_WOUNDED = "c0b60f95b739c88bf952a6acac1543a6ed2cf94ee4660bf1486f6b4cebb6d9de"
+# v14 (`flat-sha256-v14`) `get_hash` of `_carried_state()` and of `_wounded_state()`: v13 without `last_meal_tick` in a body's needs. Never change one without a new scheme version.
+FIXTURE_DIGEST_V14 = "0" * 64
+FIXTURE_DIGEST_V14_WOUNDED = "0" * 64
 # The seven per-creature social keys of v6 and the values they had for a body that knows nobody, put back by `_v6_form`.
 V7_FOLDED: dict = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
@@ -165,13 +168,19 @@ def _evolved_state(scenario: str, ticks: int = 8) -> AuthoritativeState:
 # 1. Byte-identity of the flat hash
 # ---------------------------------------------------------------------------
 
-def test_flat_hash_of_carried_fixture_is_pinned_under_v13():
-    assert PROOF_DIGEST_SCHEME == "flat-sha256-v13"
-    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V13
+def test_flat_hash_of_carried_fixture_is_pinned_under_v14():
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v14"
+    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V14
 
 
-def test_flat_hash_of_a_wounded_fixture_is_pinned_under_v13():
-    assert CanonicalStateHasher.get_hash(_wounded_state()) == FIXTURE_DIGEST_V13_WOUNDED
+def test_flat_hash_of_a_wounded_fixture_is_pinned_under_v14():
+    assert CanonicalStateHasher.get_hash(_wounded_state()) == FIXTURE_DIGEST_V14_WOUNDED
+
+
+def test_v13_is_v14_with_the_last_meal_tick():
+    """Migration proof: put the key back at the zero it held here and both v13 digests are reproduced exactly, so nothing else moved."""
+    assert _digest_of(_v13_form(_carried_state())) == FIXTURE_DIGEST_V13
+    assert _digest_of(_v13_form(_wounded_state())) == FIXTURE_DIGEST_V13_WOUNDED
 
 
 def test_v12_is_v11_without_the_rest_pressure():
@@ -235,9 +244,18 @@ def test_v6_hashes_a_marriage_and_a_trusted_source_without_their_removed_field()
     assert hashed["source_trust"]["2"] == {"entity_id": 2, "trust": 0.7, "interactions": 3}
 
 
-def _v11_form(state: AuthoritativeState) -> Dict[str, Any]:
-    """The v11 canonical data of a state whose bodies never rested: v12 data with `rest_pressure` at 0."""
+def _v13_form(state: AuthoritativeState) -> Dict[str, Any]:
+    """The v13 canonical data of a state whose bodies never ate: v14 data with `last_meal_tick` at 0."""
     data = json.loads(json.dumps(CanonicalStateHasher.to_canonical_data(state)))  # a copy: never edit the entities' cached dicts
+    for entity in data["entities"].values():
+        assert "last_meal_tick" not in entity["biological"]
+        entity["biological"]["last_meal_tick"] = 0
+    return data
+
+
+def _v11_form(state: AuthoritativeState) -> Dict[str, Any]:
+    """The v11 canonical data of a state whose bodies never rested: v13 data (v12's on this fixture) with `rest_pressure` at 0."""
+    data = _v13_form(state)
     for entity in data["entities"].values():
         assert "rest_pressure" not in entity["biological"]
         entity["biological"]["rest_pressure"] = 0.0
