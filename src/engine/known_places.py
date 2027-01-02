@@ -63,7 +63,7 @@ from src.engine.carcass import CORPSE_ID_BASE, body_meat
 from src.engine.huntable_prey import huntable_prey
 from src.engine.news import heard_place
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
-from src.engine.perception_signals import LIVING_SCENT_LEVEL, STILL_ACTIVITY_LEVEL
+from src.engine.perception_signals import body_presence_signals
 from src.engine.search_cells import (
     area_tiers,
     cell_of,
@@ -134,7 +134,7 @@ def _signals(settings: PerceptionSettings, place_class: str, food: bool = False)
     """What a place of ``place_class`` gives off. ``food`` is True for a node whose yield is food (``food_hunger_recovery > 0``): then the declared ``food_scent`` is its scent (an ore node stays scentless).
     ``SEARCH_PREY`` is no place: living game gives off what a still small living body does."""
     if place_class == SEARCH_PREY:
-        return {"visibility": settings.size_visibility["small"], "noise": STILL_ACTIVITY_LEVEL, "vibration": STILL_ACTIVITY_LEVEL, "scent": LIVING_SCENT_LEVEL, "life_signal": LIVING_SCENT_LEVEL}
+        return {"visibility": settings.size_visibility["small"], **body_presence_signals()}
     sig = settings.place_signals[place_class]
     out = {"visibility": sig["visibility"]}
     if "scent" in sig:

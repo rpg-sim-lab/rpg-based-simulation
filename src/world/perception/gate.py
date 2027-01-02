@@ -31,7 +31,7 @@ from src.core.derived_stats import attribute_amount
 from src.core.species import SenseProfileError, species_of  # noqa: F401  (SenseProfileError is re-exported for callers of the gate)
 from src.core.state import AttributeComponent
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
-from src.engine.perception_signals import LIVING_SCENT_LEVEL, STILL_ACTIVITY_LEVEL
+from src.engine.perception_signals import body_presence_signals
 
 logger = logging.getLogger(__name__)
 
@@ -133,7 +133,7 @@ def still_body_ceiling() -> float:
     """The best score a STILL living body can get on any channel but vision, from a baseline observer at distance 0 and the default alertness: the larger of hearing x a still body's noise and smell x a living
     body's scent (and the other baseline senses against the other still signals, which are none). A threshold at or below it would let a still body be heard or smelled, so vision (by size) would stop being the only way
     to see one. 0.135 with today's ladder (0.6 x 0.3 x 0.75)."""
-    still = {"noise": STILL_ACTIVITY_LEVEL, "vibration": STILL_ACTIVITY_LEVEL, "scent": LIVING_SCENT_LEVEL, "life_signal": LIVING_SCENT_LEVEL}
+    still = body_presence_signals()
     alert = 0.5 + 0.5 * DEFAULT_ALERTNESS
     best = 0.0
     for sense_field, signal_key in _SENSE_TO_SIGNAL.items():
