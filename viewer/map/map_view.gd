@@ -12,6 +12,8 @@ var source: Source = null
 var shared: SharedState = null
 var objects: ObjectLayer = null
 var painter: GroundPainter = null
+## The pictures of this view.
+var library: ArtLibrary = null
 var tile_pixels: int = 16
 ## data/map_looks.json, read once in `setup`.
 var looks: Dictionary = {}
@@ -36,7 +38,7 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	looks = _json(LOOKS_PATH)
 	var rules: GroundRules = GroundRules.read(art_folder.path_join("ground_rules.json"))
-	var library: ArtLibrary = ArtLibrary.new(art_folder, rules)
+	library = ArtLibrary.new(art_folder, rules)
 	var stand_in: StandIn = StandIn.new()
 	var world: StaticWorld = source.record.static_world
 	tile_pixels = rules.tile_pixels

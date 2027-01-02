@@ -64,6 +64,8 @@ class World:
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
         subprocess.run(["git", "init", "-q", "-b", "main", str(self.main)], check=True)
         _write(self.main, ".gitignore", "__pycache__/\n*.log\ntmp/*\nreports/*\ndata/runs/\n.claude/worktrees/\nvisual_assets/catalog/.store.lock*\n")
+        for rel in ("viewer/.gitignore", "viewer/addons/gdUnit4/plugin.gd"):
+            _write(self.main, rel, (_REPO_ROOT / rel).read_text(encoding="utf-8"))
         (self.main / "registries").mkdir()
         shutil.copy(_REPO_ROOT / ROLES_FILE, self.main / ROLES_FILE)
         _write(self.main, AUTHORITY_REL_PATH, grant)
@@ -249,7 +251,18 @@ def test_what_the_wide_tests_leave_goes_too(make):
     assert (done.output.files, done.output.runs) == (len(rels) + 1, (SCORED,))
 
 
+def test_what_the_engine_and_the_art_export_write_into_the_viewer_goes_too(make):
+    world = make()
+    world.run()
+    for rel in ("viewer/.godot/imported/a.ctex", "viewer/art/export/names.json", "viewer/addons/gdUnit4/plugin.gd.uid",
+                "viewer/addons/gdUnit4/src/ui/a.gd.uid", "viewer/addons/gdUnit4/src/ui/a.svg.import"):
+        _write(world.wt, rel, "x")
+    world.end()
+    assert not world.wt.exists()
+
+
 @pytest.mark.parametrize("rel,named", [
+    ("viewer/reports/r.html", "viewer/reports/"), ("viewer/art/.export-a/new/p.png", "viewer/art/.export-a/"),
     ("data/runs/crowded_frontier_42_600/m.json", "data/runs/crowded_frontier_42_600 (not"),
     ("data/runs/disabled-study/m.json", "data/runs/disabled-study (not"), ("logs/uvicorn.log", "logs/uvicorn.log"),
     ("data/runs/workers/w-1.json", "data/runs/workers/w-1.json (not"),

@@ -47,7 +47,7 @@ def test_committed_registry_holds_the_adopted_forest_key_one_optional_key_per_ot
     from visual_assets.review import icon_v2_keys as v2
 
     proof = ["ui.panel_frame", "fx.selection_ring", "fx.campfire"]  # real-art proof keys (TCK-20261011-VISUAL-ASSETS-REAL-ART-KEYS)
-    assert sorted(registry.keys) == sorted(expected + borders + icons + v2.KEYS + af.OBJECT_KEYS + af.ENTITY_KEYS + proof)  # the 18 object markers: 13 nodes, the nest, 4 buildings; the 11 entity markers (TCK-20261013-VISUAL-ASSETS-ENTITY-MARKER-DRAFTS)
+    assert sorted(registry.keys) == sorted(expected + borders + icons + v2.KEYS + af.OBJECT_KEYS + af.ENTITY_KEYS + af.LATER_KEYS + proof)  # the 18 object markers: 13 nodes, the nest, 4 buildings; the 11 entity markers (TCK-20261013-VISUAL-ASSETS-ENTITY-MARKER-DRAFTS)
     for key in proof:
         d = registry.keys[key]
         assert d.optional and d.family == key.split(".")[0] and d.safety_class == "decorative" and d.fallback.kind == "none" and d.variant_axes == () and d.detail is None and d.label is None
@@ -61,7 +61,7 @@ def test_committed_registry_holds_the_adopted_forest_key_one_optional_key_per_ot
     for key in borders:
         d = registry.keys[key]
         assert d.optional and d.family == "border" and d.variant_axes == () and d.detail.values == ("v1", "v2", "v3") and d.detail.default == "v1"
-    others = [d for k, d in registry.keys.items() if k != "terrain.forest" and k not in borders and k not in icons and k not in v2.KEYS and k not in af.OBJECT_KEYS and k not in af.ENTITY_KEYS and k not in proof]
+    others = [d for k, d in registry.keys.items() if k != "terrain.forest" and k not in borders and k not in icons and k not in v2.KEYS and k not in af.OBJECT_KEYS and k not in af.ENTITY_KEYS and k not in af.LATER_KEYS and k not in proof]
     assert len(others) == 22 and all(d.optional and d.family == "terrain" and (d.detail is None if d.key not in af.TERRAIN_VARIANT_AXES else (d.detail.values, d.detail.default) == (af.TERRAIN_VARIANT_AXES[d.key], "base")) and d.variant_axes == () for d in others)
     forest = registry.keys["terrain.forest"]
     assert forest.family == "terrain" and forest.variant_axes == () and not forest.optional
@@ -290,13 +290,13 @@ def test_fallback_problems_name_every_identifying_or_critical_key_left_without_a
     assert fallback_problems(Registry({good.key: good}, {}, "sha256:x"), set()) == []
 
 
-def test_the_committed_registry_carries_a_class_a_structured_fallback_and_53_labels_for_every_key():
+def test_every_committed_key_has_a_class_and_a_fallback_and_every_key_that_carries_meaning_has_a_label():
     registry = load_registry()  # the real read path: every rule above applies to the committed file
     keys = registry.keys
-    assert len(keys) == 94 and all(d.safety_class and d.fallback for d in keys.values())
-    from collections import Counter
-
-    assert Counter((d.family, d.safety_class) for d in keys.values()) == Counter({("terrain", "identifying"): 23, ("border", "decorative"): 3, ("icon", "identifying"): 64, ("icon", "decorative"): 1, ("ui", "decorative"): 1, ("fx", "decorative"): 2})
+    assert all(d.safety_class and d.fallback for d in keys.values())
+    decorative = {k for k, d in keys.items() if d.safety_class == "decorative"}
+    assert decorative == {"border.edge", "border.inner_corner", "border.outer_corner", "icon.plate.location", "ui.panel_frame", "fx.selection_ring", "fx.campfire"}
     labelled = {k: d.label for k, d in keys.items() if d.label is not None}
-    assert len(labelled) == 64 and all(keys[k].label_key == f"label.{k}" for k in labelled) and "icon.plate.location" not in labelled
+    assert set(labelled) == set(keys) - decorative and all(keys[k].label_key == f"label.{k}" for k in labelled)
+    assert labelled["terrain.shallow_water"] == "Shallow water" and labelled["figure.small_plant_eater"] == "Small plant eater"
     assert labelled["icon.tier.sss"] == "Tier SSS" and labelled["icon.status.frame_debuff"] == "Harmful effect" and labelled["icon.item.consumable"] == "Consumable item"
