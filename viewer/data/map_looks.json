@@ -1,0 +1,8 @@
+{
+  "zoom_steps": [1, 2, 3, 4, 6],
+  "held_back": ["icon.marker.enemy_camp", "icon.marker.boss_arena"],
+  "label_pixels": 12,
+  "label_outline_pixels": 4,
+  "label_color": "#ffffff",
+  "label_outline_color": "#000000"
+}

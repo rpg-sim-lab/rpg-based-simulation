@@ -84,9 +84,22 @@ Tile layers for the ground, one batch draw for the bodies; sorted from back to f
 Revert the commit. The viewer is a program of its own: no simulation code reads it.
 
 ## Implementation Notes
+Step 1 of 3 (pictures and the ground) is built.
+- `viewer/tools/get_art.py` with the pin `viewer/art/release.json`; the export lands in `viewer/art/export/` (ignored). The real export of rc-0012 has not been run: the command was refused in the worker run, so nothing has been seen with real pictures or borders.
+- Held back places are data (`data/map_looks.json`, `held_back`) and named by key (`icon.marker.enemy_camp`, `icon.marker.boss_arena`), so that the aliases camp and lair are covered.
+- A record has no name for a place; its kind is written under the plate.
+- Names of things on neighbouring tiles overlap (healer_hut and wood_node in the town).
 
 ## Test Summary
+- gdUnit4: 76 test cases, 0 failures; the ground rules run on all of `visual_assets/ground/ground_test_values.json`.
+- `tests/tools/test_viewer_get_art.py`: 3 passed.
+- With the 4-pixel cap of the border masks taken out, `test_a_mask_is_capped_to_the_edge_and_turned_clockwise` fails.
 
 ## Files Changed
+- `viewer/art/` (release.json, art_library.gd, ground_rules.gd, stand_in.gd)
+- `viewer/map/` (ground_painter.gd, map_view.gd, object_places.gd, object_layer.gd)
+- `viewer/data/` (map_looks.json, key_prefixes.json, stand_ins.json)
+- `viewer/tools/` (get_art.py, save_picture.gd), `viewer/.gitignore`
+- `viewer/test/art/`, `viewer/test/map/`, `tests/tools/test_viewer_get_art.py`
 
 ## Completion Summary
