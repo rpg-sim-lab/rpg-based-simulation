@@ -105,8 +105,10 @@ On 520967bf4f (main with #1548 in), later commits change only tickets:
 - q1626, all scenes, architecture, static, mypy: mypy 0; "1895 passed, 1 xfailed, 1 xpassed, 3 warnings".
 - q1627, units and tools: "12782 passed, 4 skipped, 3 warnings".
 Before that merge: q1603 (integration, simulation quality): 2,648 passed, 1 failed, the known bravery test (TCK-20261227-THE-BRAVERY-TEST-CANNOT-TELL-ITS-LIMIT-FROM-CHANCE). q1609 (scenes): 1,213 passed, mypy 0.
+Online on b2eadb5ef3 one unit test failed: `test_apply_plan_builder_grouping` (a folder the host round had left out). Its body that should get stamina back had an empty bar; it now has a full one, like the other tests staged this way.
 
 ## Files Changed
+- tests/unit/domains/optimization/test_apply_plan_builder.py
 - data/content/actions/action_rows.yaml
 - data/content/actions/action_settings.yaml
 - data/content/combat/blow_settings.yaml
