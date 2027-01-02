@@ -20,15 +20,18 @@ from typing import List, Optional, Tuple
 from src.ai.goals.base import OpeningStepKind
 from src.content.actions import action_ticks, gather_ticks
 from src.content.perception_settings import perception_settings
+from src.content.pursuit_settings import pursuit_settings
+from src.core.busy import swinging
 from src.core.cognition import PREY_SIGHTING_ID, KnownPlace, RefusalPurpose, known_place
 from src.core.items import food_hunger_recovery
 from src.core.state import (
     AuthoritativeState,
     EntityState,
 )
-from src.core.strategic import SEARCH_TARGET_ID
+from src.core.strategic import SEARCH_TARGET_ID, GoalKind, same_kind
 from src.engine import work_shift
 from src.engine.appraisal import carries_food
+from src.engine.decision.strike_candidates import chosen_target
 from src.engine.huntable_prey import huntable_prey
 from src.engine.known_places import (
     CLASS_BUILDING,
@@ -57,6 +60,8 @@ from src.engine.serves import keeps_coin
 from src.engine.service_admission import admits
 from src.engine.shop_sale import spare_quantity
 from src.engine.tactical_destinations import containing_region
+from src.engine.tactical_hold import in_swing_reach
+from src.engine.walking_clock import travel_ticks
 from src.engine.work_shift import (
     meal_position_after,
     shift_takeable,
@@ -131,10 +136,27 @@ def _scavenge_step(entity: EntityState, state: AuthoritativeState) -> OpeningSte
     return OpeningStep(OpeningStepKind.SCAVENGE, True, target_id=known.place_id.split(":", 1)[1], target_pos=known.position, stay_ticks=action_ticks("loot", entity.attributes))
 
 
+def _chosen_prey(entity: EntityState, state: AuthoritativeState) -> Optional[EntityState]:
+    """The prey the hunt goes after: the nearest, but a hunt that runs keeps its quarry while that is still prey, unless another takes less than the switch share of
+    the way there (``pursuit_settings``), so two prey at about the same distance are not swapped back and forth. A body that swings, has its quarry in reach or has hurt
+    it stays with it."""
+    prey = huntable_prey(entity, state)
+    project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
+    running = chosen_target(entity) if project is not None and same_kind(project, GoalKind.HUNGER) else None
+    quarry = next((other for other in prey if other.id == running), None)
+    if quarry is None:
+        return next(iter(prey), None)
+    record = quarry.combat.fight_record
+    if swinging(entity) or in_swing_reach(state, entity, quarry) or (record is not None and record.hurt_by(entity.id)):
+        return quarry
+    limit = pursuit_settings().hunt_switch_travel_share * travel_ticks(entity, quarry.navigation.position)
+    return prey[0] if travel_ticks(entity, prey[0].navigation.position) < limit else quarry
+
+
 def _hunt_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
-    """Decision 44: the nearest prey the subject perceives (``huntable_prey``: as far as its senses carry). Nothing is stored: the objective ends with its target, and the
+    """Decision 44: the prey the subject perceives (``huntable_prey``: as far as its senses carry), the nearest unless a hunt already runs (``_chosen_prey``). Nothing is stored: the objective ends with its target, and the
     relation is read again at every decision, so a subject that is fed or no longer perceives the target stops hunting."""
-    best = next(iter(huntable_prey(entity, state)), None)
+    best = _chosen_prey(entity, state)
     if best is None:
         return OpeningStep(OpeningStepKind.HUNT, False, "no creature it perceives that it can eat and believes it can overcome")
     return OpeningStep(OpeningStepKind.HUNT, True, target_id=str(best.id), target_pos=best.navigation.position, target_entity_id=best.id)

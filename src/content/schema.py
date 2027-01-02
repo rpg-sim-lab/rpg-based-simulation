@@ -790,6 +790,7 @@ class PursuitSettingsDefinition(CatalogBaseDefinition):
     press_on_max: float = Field(..., ge=0.0, le=1.0, description="Upper bound of the chance to press on")
     stalemate_no_gain_limit: int = Field(..., ge=1, strict=True, description="A chase breaks off when its count of decisions without a new nearest distance exceeds this")
     stalemate_back_and_forth_weight: int = Field(..., ge=0, strict=True, description="What a decision counts on top of 1 when the subject stepped back onto a tile of its last four")
+    hunt_switch_travel_share: float = Field(..., gt=0.0, le=1.0, description="A hunt leaves its quarry only for prey whose way takes less than this share of the way to the quarry")
 
     @model_validator(mode="after")
     def validate_bounds(self) -> "PursuitSettingsDefinition":
