@@ -340,6 +340,9 @@ func _key(event: InputEventKey) -> void:
 		"hide_hud":
 			if not event.echo:
 				hud.toggle_hidden()
+		"peoples":
+			if not event.echo:
+				hud.shared.set_filter(SharedState.PEOPLES, not hud.shared.filter(SharedState.PEOPLES, false))
 		"step_back":
 			clock.step(-1)
 		"step_forward":

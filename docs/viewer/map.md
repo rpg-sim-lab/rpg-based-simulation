@@ -32,7 +32,19 @@ What the watcher sees is decided in `docs/viewer/live_map_design.md`; what the m
 | `map/map_pick.gd` | what lies under a point: bodies before buildings, the front one as drawn first, by a picture's rectangle of at least `click_pixels`. A click opens it (a drag, a press on a panel and a click on the ground do not); the mouse over it shows the same outline weaker. Selecting changes `SharedState` only, the camera stays |
 | `map/opened_places.gd`, `map/opened_layer.gd` | where the opened thing is, and its outline on the ground: a ring at a creature's feet (kept at its last tile when it dies or leaves), corners around a building or an event's tile |
 | `map/member_line.gd` | of an opened people, a line in its colour at the feet of every member and under every building with members inside; all in one `MultiMesh`, under the figures |
+| `core/peoples_looks.gd` | the colour and dot shape of each people and the dots made from its pixel rows, once per colour and shape |
 | `art/` | the pictures of the export, the ground rules, stand-ins |
+
+## Which peoples live where
+The switch is the filter `peoples` of `SharedState`, off at the start; the key P turns it (a button of the HUD comes later).
+
+| Step | Off | On |
+|---|---|---|
+| far | every body the plain grey dot | every body the dot of its people |
+| middle, near | no dot | the dot beside the feet, right of the figure (right of the number on a shared tile) |
+| all | building: its number | the number and the dot of the people most numerous inside; of equal numbers the first by id |
+
+A people that is not in the table, or that the record does not tell, has the grey hollow dot. A dot is drawn one screen pixel for a pixel of its rows, twice that from `dot_double_from_zoom`.
 
 Names of places lie under the figures.
 
@@ -49,7 +61,8 @@ Names of places lie under the figures.
 | seconds of playing at the clock's speed a mark stands at least (more ticks at higher speed, also while paused); screen pixels between a head and its mark or arrow; how high a figure is where none stands | `mark_least_seconds`, `mark_gap_pixels`, `figure_pixels` |
 | edge marks: distance from the free area's edge, most shown | `edge_margin_pixels`, `edge_marks_most` |
 | smallest side a click finds; width of an outline or member line and of its dark edge; strength under the mouse | `click_pixels`, `opened_line_pixels`, `opened_edge_pixels`, `hover_strength` |
-| colour and shape of each people | `core/data/peoples_looks.json`, read by `core/peoples_looks.gd` |
+| colour and shape of each people, the unknown and the plain dot | `core/data/peoples_looks.json`, read by `core/peoples_looks.gd` |
+| zoom step from which a dot beside a figure or building is twice as large | `dot_double_from_zoom` |
 | width and height of the arrow over the opened creature | `opened_arrow_pixels` |
 | keys | `core/data/keys.json` |
 | recorded family to picture key | `data/key_prefixes.json` |
@@ -62,7 +75,7 @@ Names of places lie under the figures.
 - **A zoom step**: a whole number in `zoom_steps`, in order.
 
 ## Tools
-- `tools/save_picture.gd`: the map of one tick as a PNG; with a window size or a thing to open, with the HUD.
+- `tools/save_picture.gd`: the map of one tick as a PNG; with a window size or a thing to open, with the HUD; `peoples` turns the switch on, `grey` saves without colour.
 - `tools/measure_map.gd`: pictures a second, longest frame, time to paint the ground; with 150 made-up bodies, or with `own` the record's; with `big <width> <height> <bodies> <ticks>` a made-up world of that size, its longest jump, memory and nodes; with `open` after those, frames with nothing and with a people of about 200 members open.
 - `tools/measure_ground.gd`: the ground alone: where the time of a square goes, frames while dragging, memory; `big` or a record.
 - `tools/list_marks.gd`: the ticks of a record with fight or death marks and their tiles.
@@ -71,4 +84,4 @@ Names of places lie under the figures.
 - `tools/play_film.gd`: plays a stretch of a record in the program and quits; with the engine's movie option it is a film (`viewer/README.md`).
 
 ## Not there yet
-The peoples switch, bars over the figures, real figures.
+A button and a legend for the peoples switch in the HUD, bars over the figures, real figures.

@@ -115,6 +115,8 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	_shown_marks = ShownMarks.new(source.record, int(looks["fight_mark_ticks"]), int(looks["death_mark_ticks"]))
 	_places =BodyPlaces.new(source.record, rules.tile_pixels)
 	_body_looks = BodyLooks.new(library, looks, prefixes, rules.tile_pixels)
+	_body_looks.peoples = peoples
+	shared.filter_changed.connect(_on_filter_changed)
 	source.picture_changed.connect(refresh)
 	shared.opened_changed.connect(_on_opened_changed)
 	refresh()
@@ -143,6 +145,8 @@ func refresh(part: float = -1.0) -> void:
 				return FactValue.known(earlier.fields(id).get(name))
 			return source.value(Thing.new(Thing.CREATURE, id), name, picture.tick - 1)
 		_places.take(picture, before)
+		_body_looks.coloured = shared.filter(SharedState.PEOPLES, false)
+		objects.house_dots = _house_dots()
 		objects.inside = _places.inside
 		objects.gap_line = _gap_line(picture)
 		_take_marks()
@@ -166,6 +170,22 @@ func hover(thing: Thing) -> void:
 	hovered = thing
 	_take_opened()
 	_show_opened()
+
+
+func _on_filter_changed(name: String) -> void:
+	if name == SharedState.PEOPLES:
+		# The bodies look different.
+		_taken = null
+		refresh()
+
+
+## Building id -> the dot of the people most numerous in it; none while the peoples are not told apart.
+func _house_dots() -> Dictionary:
+	var out: Dictionary = {}
+	if _body_looks.coloured:
+		for house: Variant in _places.house_peoples:
+			out[house] = peoples.dot(_places.house_peoples[house])
+	return out
 
 
 func _on_opened_changed() -> void:

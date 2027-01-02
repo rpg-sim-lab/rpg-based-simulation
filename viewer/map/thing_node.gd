@@ -6,6 +6,8 @@ extends Node2D
 ## Names and numbers are drawn above all figures.
 const NAME_ABOVE: int = 1
 const COUNT_ABOVE: int = 2
+## How far right of the foot the number of the bodies on one tile stands, in map pixels.
+const NUMBER_ASIDE: float = 6.0
 
 ## The id of the shown thing.
 var thing_id: Variant = null
@@ -15,6 +17,8 @@ var _pictures: Array[Sprite2D] = []
 var _letters: MapText = null
 var _name: MapText = null
 var _count: MapText = null
+## The dot of the people most numerous in a building, beside its number.
+var _dot: Sprite2D = null
 ## From the foot to the corner of a picture, where a building shows its number.
 var _corner: Vector2 = Vector2.ZERO
 
@@ -35,6 +39,7 @@ func show_entry(entry: Dictionary, layer: ObjectLayer) -> void:
 		if sprite.visible:
 			sprite.texture = layer.texture(sprites[index]["image"])
 			sprite.position = Vector2(sprites[index]["at"]) - foot
+			sprite.scale = Vector2.ONE * float(sprites[index].get("scale", 1.0))
 	if entry.has("letters"):
 		_letters = _text(_letters, 0)
 		layer.write_plate(_letters, Vector2(0.0, entry["top"] - foot.y), entry["letters"])
@@ -58,7 +63,28 @@ func show_count(entry: Dictionary, inside: int, layer: ObjectLayer) -> void:
 			_count.hide()
 		return
 	_count = _text(_count, COUNT_ABOVE)
-	layer.write_plate(_count, _corner if inside > 0 else Vector2(6.0, 0.0), str(number))
+	layer.write_plate(_count, _corner if inside > 0 else Vector2(NUMBER_ASIDE, 0.0), str(number))
+
+
+## Right of the number `show_count` wrote on a building; `image` null takes the dot away. `factor` is screen pixels
+## for a pixel of the dot.
+func show_house_dot(image: Image, number: int, factor: float, layer: ObjectLayer) -> void:
+	if image == null:
+		if _dot != null:
+			_dot.hide()
+		return
+	if _dot == null:
+		_dot = Sprite2D.new()
+		_dot.centered = false
+		_dot.z_index = COUNT_ABOVE
+		add_child(_dot)
+	var wide: float = ThemeDB.fallback_font.get_string_size(str(number), HORIZONTAL_ALIGNMENT_LEFT, -1,
+		int(layer.looks["label_pixels"])).x
+	_dot.texture = layer.texture(image)
+	_dot.scale = Vector2.ONE * factor / layer.zoom
+	# Half of the number's plate, with its side margin, and one pixel of room.
+	_dot.position = _corner + Vector2(ceilf(wide / 2.0) + 3.0, -image.get_height() * factor) / layer.zoom
+	_dot.show()
 
 
 func _text(made: MapText, above: int) -> MapText:

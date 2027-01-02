@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Building id -> number of bodies in it, of the taken picture.
 var inside: Dictionary = {}
+## Building id -> the people most numerous in it, of equal numbers the first by id; "" when the record tells none.
+var house_peoples: Dictionary = {}
 ## Vector2i tile -> the number in `_stacks` of the bodies on it.
 var taken: Dictionary = {}
 
@@ -32,7 +34,7 @@ func _init(record: RunRecord, tile_pixels: int = 16) -> void:
 
 ## `before` is `func(id: int, name: String) -> FactValue` for the tick before the picture's; `part` is how much
 ## of the way from there is done, 1 for the recorded tile.
-## Returns {bodies: [{id, tile, foot, from, mirrored, count, species, job}], inside: {building id: number}};
+## Returns {bodies: [{id, tile, foot, from, mirrored, count, species, job, people}], inside: {building id: number}};
 ## `from` is the foot on the tile it comes from.
 func of(picture: WorldPicture, before: Callable, part: float) -> Dictionary:
 	take(picture, before)
@@ -45,12 +47,17 @@ func take(picture: WorldPicture, before: Callable) -> void:
 	taken = {}
 	_stacks = []
 	_cells.clear()
+	## Building id -> people -> how many of them are in it.
+	var lodged: Dictionary = {}
 	for id: int in picture.ids():
 		var fields: Dictionary = picture.fields(id)
 		var house: Variant = fields.get("lodged_in")
 		# A building the world does not hold cannot show a number: the body stays on its tile.
 		if house != null and _buildings.has(house):
 			inside[house] = inside.get(house, 0) + 1
+			var numbers: Dictionary = lodged.get_or_add(house, {})
+			var people: String = _word(fields, _record.body_facts(id), "faction_id")
+			numbers[people] = numbers.get(people, 0) + 1
 			continue
 		if not fields.get("position") is Array:
 			continue
@@ -64,6 +71,19 @@ func take(picture: WorldPicture, before: Callable) -> void:
 		taken[tile] = _stacks.size()
 		_cells.add(_foot(tile), _stacks.size())
 		_stacks.append([id, tile, from, 1])
+	house_peoples = {}
+	for house: Variant in lodged:
+		house_peoples[house] = _most(lodged[house])
+
+
+static func _most(numbers: Dictionary) -> String:
+	var out: String = ""
+	for people: String in numbers:
+		if people.is_empty():
+			continue
+		if out.is_empty() or numbers[people] > numbers[out] or (numbers[people] == numbers[out] and people < out):
+			out = people
+	return out
 
 
 ## The bodies of the taken picture whose tile is in these squares, as `of` tells them.
@@ -87,6 +107,7 @@ func _told(numbers: Array, part: float) -> Array:
 			"count": stack[3],
 			"species": _word(fields, facts, "kind"),
 			"job": _word(fields, facts, "occupation"),
+			"people": _word(fields, facts, "faction_id"),
 		})
 	return out
 

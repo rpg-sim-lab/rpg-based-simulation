@@ -92,15 +92,23 @@ Before step 2: marks stand above the head from the middle step on, and for at le
 Step 2 of 3 (a click opens, what is open is marked). `MapPick`, `OpenedPlaces`, `OpenedLayer`, `MemberLine` (map); `PeoplesLooks` (core).
 - Own search over the drawn pictures instead of `Area2D` (`docs/viewer/proven_ways.md`).
 - An event's id is `Vector3i(tile x, tile y, tick)` until the event list ticket decides it.
-- A death mark on a tile where a living body stands sits above that body's head.
+- A death mark on a tile where a living body stands sat above that body's head (changed in step 3: it lies on its tile). It still covers the head of a figure standing one tile south.
 - A member line of a back figure can be hidden by the figure in front.
 - Not met: with a people of about 200 members open the made-up 640x400 world draws about 14% fewer pictures a second (limit 10%). Tried: a line node each, one shape redrawn with a point list, a child node per figure, one `MultiMesh`. Identical runs differ by about 20% on this host.
 
+Before step 3: `OpenedArrow` above the opened creature outside, over the marks; a death mark lies on its tile from the middle step on.
+
+Step 3 of 3 (which peoples live where). The filter `peoples` of `SharedState`, key P; `PeoplesLooks` makes the dots; `BodyLooks` and `ThingNode` place them.
+- A building whose lodged bodies have no recorded people shows the unknown dot.
+- A dot beside a figure is drawn at one screen pixel for a pixel up to zoom 3: small beside a figure.
+- No speed measurement: this host's worker run has no form for one.
+
 ## Test Summary
-Godot tests, whole viewer: 210 cases, 0 failures. Pictures of the nightly record in `viewer/reports/marks/` and `viewer/reports/opened/`. Speed: `tools/measure_map.gd big 640 400 800 400 open`, see above.
+Godot tests, whole viewer: 215 cases, 0 failures. Pictures of the nightly record in `viewer/reports/marks/`, `viewer/reports/opened/` and `viewer/reports/peoples/`. Speed: `tools/measure_map.gd big 640 400 800 400 open`, see above.
 
 ## Files Changed
 `viewer/`: `core/derived/shown_marks.gd`, `core/shared_state.gd`, `map/{mark_layer,edge_places,edge_marks,map_view,thing_node}.gd`, `main.gd`, `data/{map_looks,stand_ins}.json`, `tools/{save_picture,list_marks}.gd`, `test/core/shown_marks_test.gd`, `test/map/marks_test.gd`. Docs: `docs/viewer/{map,viewer_core}.md`.
 Step 2: `core/peoples_looks.gd`, `core/data/peoples_looks.json`, `map/{map_pick,opened_places,opened_layer,member_line,object_layer,map_view,map_camera}.gd`, `main.gd`, `hud/hud.gd`, `data/map_looks.json`, `tools/{measure_map,list_places}.gd`, `test/map/opened_test.gd`, `docs/viewer/map.md`.
+Step 3: `core/{peoples_looks,shared_state}.gd`, `core/data/{peoples_looks,keys}.json`, `map/{opened_arrow,mark_layer,map_view,object_layer,thing_node,body_places,body_looks}.gd`, `main.gd`, `data/{map_looks,stand_in_shapes}.json`, `tools/save_picture.gd`, `test/map/{marks,opened,body_looks}_test.gd`, `docs/viewer/{map,viewer_core}.md`.
 
 ## Completion Summary

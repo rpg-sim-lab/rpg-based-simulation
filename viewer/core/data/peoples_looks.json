@@ -129,5 +129,9 @@
  "unknown": {
   "color": "#A0A0A0",
   "shape": "unknown"
+ },
+ "plain": {
+  "color": "#d0d0d0",
+  "shape": "round"
  }
 }

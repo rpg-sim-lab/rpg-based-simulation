@@ -198,6 +198,71 @@ func test_a_people_has_a_line_at_each_member_in_view_also_at_a_building() -> voi
 	assert_that(main.view.peoples.color_of("nobody_knows_them")).is_equal(Color.html("#A0A0A0"))
 
 
+## The pictures of the first body entry at `tile`.
+func _sprites(main: Node2D, tile: Vector2i) -> Array:
+	return (main.view._bodies_at[tile] as Dictionary)["sprites"]
+
+
+func _key(main: Node2D, code: Key) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	main._unhandled_input(event)
+
+
+func test_the_peoples_switch_gives_every_body_the_dot_of_its_people() -> void:
+	var main: Node2D = _main()
+	var peoples: PeoplesLooks = main.view.peoples
+	var houses: Array = main.view.objects._standing_pool.get_children()
+	main.view.set_zoom(1)
+	assert_object(_sprites(main, Vector2i(5, 5))[0]["image"]).is_same(peoples.plain_dot())
+	_key(main, KEY_P)
+	assert_bool(main.hud.shared.filter(SharedState.PEOPLES, false)).is_true()
+	assert_object(_sprites(main, Vector2i(5, 5))[0]["image"]).is_same(peoples.dot("goblin_warband"))
+	assert_object(_sprites(main, Vector2i(16, 5))[0]["image"]).is_same(peoples.dot("moon_cult"))
+	# Beside the feet from the middle step on, right of the figure, twice as large from zoom 4.
+	for zoom: int in [2, 4]:
+		main.view.set_zoom(zoom)
+		var sprites: Array = _sprites(main, Vector2i(5, 5))
+		var dot: Dictionary = sprites[-1]
+		assert_object(dot["image"]).is_same(peoples.dot("goblin_warband"))
+		assert_float(dot["scale"] * zoom).is_equal_approx(2.0 if zoom == 4 else 1.0, 0.001)
+		# The goblins' diamond is 11 pixels high.
+		assert_float(dot["at"].y + 11.0 * dot["scale"]).is_equal_approx(6.0 * 16.0, 0.001)
+		assert_float(dot["at"].x).is_greater(5.5 * 16.0)
+	# The inn shows the dot of the one inside beside its number, the empty shop none.
+	var dots: Array = houses.filter(func(node: ThingNode) -> bool: return node._dot != null and node._dot.visible)
+	assert_array(dots).has_size(1)
+	assert_int((dots[0] as ThingNode).thing_id).is_equal(100)
+	# Closing a panel leaves the switch on.
+	main.hud.shared.open(Thing.new(Thing.WORLD, null))
+	main.hud.shared.close()
+	assert_bool(main.hud.shared.filter(SharedState.PEOPLES, false)).is_true()
+	_key(main, KEY_P)
+	assert_array(_sprites(main, Vector2i(5, 5))).has_size(1)
+	assert_bool((dots[0] as ThingNode)._dot.visible).is_false()
+
+
+func test_every_people_of_the_table_has_its_own_pair_and_an_unknown_one_is_hollow_grey() -> void:
+	var peoples: PeoplesLooks = PeoplesLooks.read()
+	var pairs: Dictionary = {}
+	for people: String in peoples._table["peoples"]:
+		pairs[[peoples.shape_name(people), peoples.color_of(people)]] = people
+	assert_int(pairs.size()).is_equal(17)
+	for people: String in ["", "nobody_knows_them"]:
+		var dot: Image = peoples.dot(people)
+		assert_float(dot.get_pixel(4, 4).a).is_equal(0.0)
+		assert_that(dot.get_pixel(4, 1)).is_equal(Color.html("#A0A0A0"))
+	assert_object(peoples.dot("moon_cult")).is_same(peoples.dot("moon_cult"))
+	assert_vector(Vector2(peoples.dot("moon_cult").get_size())).is_equal(Vector2(11, 11))
+
+
+func test_of_equal_numbers_in_a_building_the_first_people_by_id_shows() -> void:
+	assert_str(BodyPlaces._most({"moon_cult": 2, "dragon_cult": 2, "": 5})).is_equal("dragon_cult")
+	assert_str(BodyPlaces._most({"moon_cult": 3, "dragon_cult": 2})).is_equal("moon_cult")
+	assert_str(BodyPlaces._most({"": 1})).is_equal("")
+
+
 func test_the_outline_under_the_mouse_is_weaker_and_follows_the_world() -> void:
 	var main: Node2D = _main()
 	var layer: OpenedLayer = main.view.objects.opened

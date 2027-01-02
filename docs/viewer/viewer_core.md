@@ -17,7 +17,7 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 - `RunRecord`: the run as recorded. `problems()` and `gaps()` say what is wrong or missing. It keeps the file's bytes once; of a key or change row only where it lies. Every row is parsed and checked once at opening, so damage is found then. `rows_at` is the only way to the rows: it parses them again and keeps the last `rows_kept` ticks. `read_ahead` does that on a worker thread for ticks to come.
 - `PictureBuilder`, `WorldPicture`: every body and field at one tick, that tick's marks, the static world. In a gap `is_gap` is true and there are no bodies.
 - `PlayClock`: play, pause, step, speed (1, 2, 4, 8, 16), jump, jump to now. It stays inside the recorded ticks. `part()` is how much of the way from the tick before is done, for smoothing.
-- `SharedState`: opened things (a list, today one), back list, filters. The map's selection is the opened creature or building.
+- `SharedState`: opened things (a list, today one), back list, filters. The map's selection is the opened creature or building. The filter `peoples` (`SharedState.PEOPLES`, off when unset) colours the map by which peoples live where.
 - `Source`: ONE run. It owns the record, the clock and the values. `SharedState` is made per source, on its clock.
 - `FactValue`: known (also known null) or not recorded. Numbers come through `number()`.
 

@@ -9,6 +9,8 @@ signal filter_changed(name: String)
 signal go_to_asked(tile: Vector2i)
 
 const SELECTABLE: Array[String] = [Thing.CREATURE, Thing.BUILDING]
+## The filter that colours the map by which peoples live where; off when unset.
+const PEOPLES: String = "peoples"
 
 var _clock: PlayClock = null
 var _opened: Array[Thing] = []

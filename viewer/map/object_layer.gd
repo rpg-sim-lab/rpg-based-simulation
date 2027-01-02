@@ -21,6 +21,8 @@ var inside: Dictionary = {}:
 	set(value):
 		inside = value
 		_show_counts()
+## Building id -> the dot shown beside its number; taken over with the next `inside`.
+var house_dots: Dictionary = {}
 ## Shown in `gap_at` when not empty.
 var gap_line: String = "":
 	set(value):
@@ -218,7 +220,10 @@ func _show_counts() -> void:
 	for index: int in mini(_standing.size(), _standing_pool.get_child_count()):
 		var entry: Dictionary = _standing[index]
 		var number: int = inside.get(entry["id"], 0) if entry.get("family") == "building" else 0
-		(_standing_pool.get_child(index) as ThingNode).show_count(entry, number, self)
+		var node: ThingNode = _standing_pool.get_child(index)
+		node.show_count(entry, number, self)
+		node.show_house_dot(house_dots.get(entry["id"]) if number > 0 else null, number,
+			BodyLooks.dot_factor(looks, zoom), self)
 
 
 func _show_gap() -> void:

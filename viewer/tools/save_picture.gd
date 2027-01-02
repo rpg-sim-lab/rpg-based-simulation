@@ -2,7 +2,8 @@ extends SceneTree
 ## Draws the map of one tick and saves it.
 ## Words: record, tick, zoom, tile x, tile y (the middle of the picture), png path, and if wanted, in any order:
 ## the part of the tick (0 to 1: how far the bodies are on their way from the tick before; without it they are
-## there), the size of the window as <width>x<height>, and a thing to open in the HUD (`creature:9`, `world`).
+## there), the size of the window as <width>x<height>, a thing to open in the HUD (`creature:9`, `world`),
+## `peoples` to turn the peoples switch on and `grey` to save the picture without colour.
 ## The HUD is drawn when a size or a thing is given.
 
 ## Ticks from the asked one on that are placed to time what one tick costs.
@@ -11,14 +12,21 @@ const TIMED_TICKS: int = 100
 
 func _initialize() -> void:
 	var words: PackedStringArray = OS.get_cmdline_user_args()
-	if words.size() < 6 or words.size() > 9:
-		_stop("words: <record> <tick> <zoom> <tile x> <tile y> <png path> [<part>] [<width>x<height>] [<thing>]")
+	if words.size() < 6 or words.size() > 11:
+		_stop("words: <record> <tick> <zoom> <tile x> <tile y> <png path> [<part>] [<width>x<height>] [<thing>] "
+			+ "[peoples] [grey]")
 		return
 	var part: float = 1.0
 	var window: Vector2i = Vector2i.ZERO
 	var opened: String = ""
+	var peoples: bool = false
+	var grey: bool = false
 	for word: String in words.slice(6):
-		if word.is_valid_float():
+		if word == "peoples":
+			peoples = true
+		elif word == "grey":
+			grey = true
+		elif word.is_valid_float():
 			part = word.to_float()
 		elif word.split("x").size() == 2 and word.split("x")[0].is_valid_int():
 			window = Vector2i(word.split("x")[0].to_int(), word.split("x")[1].to_int())
@@ -40,6 +48,7 @@ func _initialize() -> void:
 	view.setup(source, SharedState.new(source.clock))
 	view.set_process(false)
 	root.add_child(view)
+	view.shared.set_filter(SharedState.PEOPLES, peoples)
 	var zoom: int = maxi(1, words[2].to_int())
 	view.set_zoom(zoom)
 	_time_ticks(view, source, source.clock.tick)
@@ -72,6 +81,8 @@ func _initialize() -> void:
 	await RenderingServer.frame_post_draw
 	var picture: Image = root.get_texture().get_image()
 	print("screen %s, picture %s, the asked tile is at %s" % [screen, picture.get_size(), view.position + middle * zoom])
+	if grey:
+		picture.convert(Image.FORMAT_L8)
 	DirAccess.make_dir_recursive_absolute(words[5].get_base_dir())
 	var error: Error = picture.save_png(words[5])
 	if error != OK:

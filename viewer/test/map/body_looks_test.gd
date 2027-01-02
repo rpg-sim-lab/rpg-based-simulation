@@ -41,7 +41,7 @@ func test_far_is_a_dot_middle_a_figure_and_near_has_the_job_mark_above_the_head(
 	export.add("icon.entity.smith", ExportForTests.plain(Color.RED, 12, 12))
 	var looks: BodyLooks = _looks(export)
 	var far: Dictionary = looks.entries([_body("human", "smith")], 1)[0]
-	assert_vector(Vector2(far["sprites"][0]["image"].get_size())).is_equal(Vector2(8, 8))
+	assert_vector(Vector2(far["sprites"][0]["image"].get_size())).is_equal(Vector2(9, 9))
 	var middle: Dictionary = looks.entries([_body("human", "smith")], 2)[0]
 	assert_array(middle["sprites"]).has_size(1)
 	assert_vector(middle["sprites"][0]["at"]).is_equal(Vector2(32, 40))
