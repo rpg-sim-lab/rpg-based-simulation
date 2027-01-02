@@ -108,6 +108,25 @@ Revert the fix commit; no data migration is expected.
 
 ## Implementation Notes
 
+### Run 3 (2027-01-02): hunger's steps
+
+Decided:
+- Forage, scavenge, settlement, remembered game, shop, work (also the threatened-work test of the SEARCH blocker), search cell and inn ask `opening_steps.closed_to_hunger`. The hunt does not; the leg home of a body outside its range does not either. With no step, hunger keeps its value and reports no open step.
+- A hunger project on a closed place moves by run 1's `repoint_off_given_up_place`, not the blocker route. The SEARCH blocker no longer holds for a project whose place is closed, so the re-point can reach the search.
+- A thicket or carcass served no need (`need_services_at` reads buildings only), so a starving body could not try it again. The filing now adds EAT where the body remembers food showing within one tile (`navigation_experience_step._needs_served`), on the existing field. `movement.py` is untouched.
+- `true_ways_in_reach` (observer record only) also forgets give-ups, as it already forgot refusals.
+- A search whose every cell is closed or swept reports `SEARCHED_OUT`.
+
+Tried and failed: the first starving scene passed without the EAT mark (the body walked back before the fourth give-up); it now asserts a try inside the closed window. The EAT mark first read the store directly and the one-reader guard failed; it uses `known_places_of`.
+
+Controls: with `closed_to_hunger` switched off the walled scene fails (no meal in 700 ticks); without the EAT mark the starving scene fails. The no-record control compares steps and hunger bids with `given_up` patched out on a compiled world; it is not a run of 3a15b9543.
+
+Changed old tests: none. Moved pins: none in the tests that ran.
+
+Left to do: plan steps 1, 2, 4, 5, 6; no direct unit test for the scavenge, settlement, remembered game, shop, work and search cell filters; the world comparison (the planner's) and ms per tick.
+
+Open findings: one non-strict xfail passed in the scenarios. The content tests rewrite `docs/mechanics/content_usage_matrix.md`; restored. Docs are the planner's: 2.220 and ch04 also need the EAT mark.
+
 ### Run 2 (2027-01-02): the long closing
 
 Decided:
@@ -152,10 +171,11 @@ Left to do: commit 2 (hunger's steps, the inn, and the SEARCH blocker for a need
 Moved pins: none seen (no world-pin run). Changed old tests: the strict xfail `test_a_hero_whose_hall_cannot_be_reached_still_visits` passes unchanged and lost its marker (ruling point 2, the place is closed).
 
 ## Test Summary
+Run 3: tests/unit/ai, strategic, engine, content and tests/architecture: 7,142 passed, 3 skipped, 1 failed (the one-reader guard, fixed, then rerun green with the new tests: 51 passed; the whole set was not rerun). Named mechanic scenarios after the fix: 225 passed, 1 xpassed. mypy no new errors, import contracts 18 kept, code health 0 new.
 Run 2: tests/unit/strategic, ai, engine, content and tests/architecture: 7,135 passed, 3 skipped, 2 errors (the digest tests above). The mechanic scenarios named search, hungry, guild, land, rest, curio, hunt: 222 passed, 1 xpassed. mypy no new errors, import contracts 18 kept, code health 0 new.
 
 ## Files Changed
-src/strategy/destination_suppression.py, src/core/navigation_purpose.py, src/ai/goals/ (scorers, guild_join_scorer, quest_scorer, strength_scorer, ways, live_record_route), tests/mechanic_scenarios/test_guild_join_through_kernel.py. Run 2: src/strategy/experience_due.py, src/systems/strategic_systems/ (navigation_experience_step, blocker_lifecycle docstring), src/content/ (navigation_experience_settings, schema), data/content/strategy/ (two yaml files), tests/unit (given_up_places, giveup_filing, navigation_experience_step, navigation_experience_settings).
+src/strategy/destination_suppression.py, src/core/navigation_purpose.py, src/ai/goals/ (scorers, guild_join_scorer, quest_scorer, strength_scorer, ways, live_record_route), tests/mechanic_scenarios/test_guild_join_through_kernel.py. Run 2: src/strategy/experience_due.py, src/systems/strategic_systems/ (navigation_experience_step, blocker_lifecycle docstring), src/content/ (navigation_experience_settings, schema), data/content/strategy/ (two yaml files), tests/unit (given_up_places, giveup_filing, navigation_experience_step, navigation_experience_settings). Run 3: src/ai/goals/ (opening_steps, ways), src/engine/work_shift.py, src/systems/strategic_systems/navigation_experience_step.py, tests/unit/ai/test_hunger_steps_and_given_up_places.py, tests/mechanic_scenarios/test_hungry_body_leaves_a_walled_thicket.py.
 
 ## Completion Summary
 Not complete.
