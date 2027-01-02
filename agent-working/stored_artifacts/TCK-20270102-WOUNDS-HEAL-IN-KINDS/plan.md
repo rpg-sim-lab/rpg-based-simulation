@@ -108,7 +108,7 @@ No burns, poison, body parts, bleeding, healer, herb, "nurse my wound" goal or p
 1. Step 1: one record of a one-record family with `kinds` rows, not one record per kind, so the rest factor and the most scars sit in the same file with its schema.
 2. Step 2: the cover line's health share (0.4) and both wound severity lines are fields of the same file: without the scar bump a bare 0.4 compare literal would stay, which the tuning gate counts as new.
 3. Step 2: a skill's damage tags are worked out at the strike; no new saved field.
-4. Step 3: the two events already read the id lists (planner ruling 10); step 4 keeps only their tests through the real apply. `test_wound_healing_permanence.py` is deleted in step 3, not 5. The digest is v12.
+4. Step 3: the two events already read the id lists (planner ruling 10); step 4 keeps only their tests through the real apply. `test_wound_healing_permanence.py` is deleted in step 3, not 5. The digest is v13 (main took v12).
 
 ## Anti-Drift Notes
 - Wrong in play if most fighters are always wounded: wounds have no limit in number, and a body at full health does not rest for a wound, so it heals at the waking pace plus its nights.
