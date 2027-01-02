@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=9 format=3]
+[gd_resource type="Theme" load_steps=11 format=3]
 
 [sub_resource type="StyleBoxFlat" id="panel_box"]
 content_margin_left = 16.0
@@ -65,8 +65,80 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxFlat" id="news_big_box"]
+bg_color = Color(0.25, 0.17, 0.14, 1)
+border_width_bottom = 2
+border_color = Color(0.09, 0.1, 0.12, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="news_box"]
+bg_color = Color(0.14, 0.16, 0.2, 1)
+border_width_bottom = 2
+border_color = Color(0.09, 0.1, 0.12, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [resource]
 default_font_size = 18
+news_panel/base_type = &"PanelContainer"
+news_panel/styles/panel = SubResource("panel_box")
+news_panel/constants/width = 300
+news_panel/constants/least_height = 220
+news_panel/constants/row_height = 76
+news_panel/constants/picture = 32
+news_panel/colors/now = Color(1, 1, 1, 1)
+news_panel/colors/later = Color(1, 1, 1, 0.45)
+news_margin/base_type = &"MarginContainer"
+news_margin/constants/margin_left = 6
+news_margin/constants/margin_top = 2
+news_margin/constants/margin_right = 6
+news_margin/constants/margin_bottom = 4
+news_big/base_type = &"Button"
+news_big/constants/units = 2
+news_big/styles/normal = SubResource("news_big_box")
+news_big/styles/hover = SubResource("link_over")
+news_big/styles/pressed = SubResource("link_over")
+news_big/styles/focus = SubResource("bare")
+news_big_text/base_type = &"Label"
+news_big_text/font_sizes/font_size = 22
+news_big_text/colors/font_color = Color(0.97, 0.95, 0.88, 1)
+news_normal/base_type = &"Button"
+news_normal/constants/units = 1
+news_normal/styles/normal = SubResource("news_box")
+news_normal/styles/hover = SubResource("link_over")
+news_normal/styles/pressed = SubResource("link_over")
+news_normal/styles/focus = SubResource("bare")
+news_normal_text/base_type = &"Label"
+news_normal_text/font_sizes/font_size = 17
+news_normal_text/colors/font_color = Color(0.93, 0.94, 0.96, 1)
+news_small/base_type = &"Button"
+news_small/constants/units = 1
+news_small/styles/normal = SubResource("bare")
+news_small/styles/hover = SubResource("link_over")
+news_small/styles/pressed = SubResource("link_over")
+news_small/styles/focus = SubResource("bare")
+news_small_text/base_type = &"Label"
+news_small_text/font_sizes/font_size = 15
+news_small_text/colors/font_color = Color(0.66, 0.69, 0.75, 1)
+news_when/base_type = &"Label"
+news_when/font_sizes/font_size = 13
+news_when/colors/font_color = Color(0.66, 0.69, 0.75, 1)
+move/base_type = &"Button"
+move/colors/font_color = Color(0.56, 0.76, 1, 1)
+move/colors/font_hover_color = Color(0.78, 0.88, 1, 1)
+move/colors/font_disabled_color = Color(0.42, 0.45, 0.5, 1)
+move/styles/normal = SubResource("bare")
+move/styles/disabled = SubResource("bare")
+move/styles/focus = SubResource("bare")
+move/styles/hover = SubResource("link_over")
+move/styles/pressed = SubResource("link_over")
+moves/base_type = &"HBoxContainer"
+moves/constants/separation = 20
 screen/base_type = &"MarginContainer"
 screen/constants/margin_left = 8
 screen/constants/margin_top = 8

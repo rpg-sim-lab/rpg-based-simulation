@@ -16,8 +16,12 @@ class Part:
 static var _slot: RegEx = RegEx.create_from_string("\\{([a-z_]+)\\}")
 
 
-## The value that names the thing's kind, else the kind and the id.
+## An event is named by its sentence; anything else by the value that names its kind, else the kind and the id.
 static func name_of(named: Thing, source: PanelSource, lists: HudLists) -> String:
+	if named.kind == Thing.EVENT:
+		var told: Array[Part] = sentence(named, source, lists)
+		if not told.is_empty():
+			return text_of(told)
 	var kind: HudRows.Kind = lists.kinds.get(named.kind)
 	if kind != null and kind.title_value != "":
 		var title: FactValue = source.value(named, kind.title_value)
@@ -46,6 +50,10 @@ static func sentence(event: Thing, source: PanelSource, lists: HudLists) -> Arra
 	if row.sentence_alone != "" and not _all_there(text, event, source):
 		text = lists.words.text(row.sentence_alone)
 	return _filled(text, event, source, lists)
+
+
+static func day_and_tick(at: DayTick, words: HudWords) -> String:
+	return words.text("day_tick").format({"day": at.day, "tick": at.tick})
 
 
 static func text_of(parts: Array[Part]) -> String:

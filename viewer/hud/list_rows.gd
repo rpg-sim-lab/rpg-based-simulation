@@ -10,6 +10,8 @@ class Kind:
 	var pages: Array[String] = []
 	## The value asked of the source for the name of one thing of this kind.
 	var title_value: String = ""
+	## What the head of the opened thing offers, of `HudLists.MOVES`.
+	var moves: Array[String] = []
 
 
 class Page:

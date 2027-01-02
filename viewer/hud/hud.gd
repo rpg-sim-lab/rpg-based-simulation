@@ -17,6 +17,7 @@ var panels: Dictionary = {}
 var thing_panel: ThingPanel = null
 var number_panel: NumberPanel = null
 var time_bar: TimeBar = null
+var news: NewsPanel = null
 ## How often the panels were drawn again.
 var refreshes: int = 0
 
@@ -77,8 +78,32 @@ func refresh() -> void:
 	refreshes += 1
 	_show_opened()
 	_show_number()
+	news.sync()
 	time_bar.sync()
 	_place()
+
+
+## Opens a thing from wherever it is asked. An event is opened at its moment: the clock and the map go there.
+func open(thing: Thing) -> void:
+	if thing.kind == Thing.EVENT:
+		var moment: Array = _asks.event_moment(thing)
+		if not moment.is_empty():
+			shared.open_event(thing, moment[0], moment[1])
+			return
+	shared.open(thing)
+
+
+## Draws and lays out now what waits for the next frame.
+func settle() -> void:
+	if _dirty:
+		refresh()
+	sort_now()
+
+
+## The name of a picture in the list of events -> its texture or null.
+func set_pictures(of: Callable) -> void:
+	news.picture_of = of
+	mark()
 
 
 ## Lays the containers out now and not with the next frame, so that the free area can be asked at once.
@@ -115,7 +140,9 @@ func _make_panels() -> void:
 	thing_panel = (load("res://hud/thing_panel.tscn") as PackedScene).instantiate()
 	thing_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	thing_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	thing_panel.open_asked.connect(_open)
+	thing_panel.open_asked.connect(open)
+	thing_panel.back_asked.connect(shared.back)
+	thing_panel.go_to_asked.connect(shared.go_to)
 	# As tall as its page; a page higher than the place scrolls inside it.
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -124,15 +151,15 @@ func _make_panels() -> void:
 	_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 	_scroll.add_child(thing_panel)
 	number_panel = (load("res://hud/number_panel.tscn") as PackedScene).instantiate()
-	number_panel.open_asked.connect(_open)
+	number_panel.open_asked.connect(open)
+	news = (load("res://hud/news_panel.tscn") as PackedScene).instantiate()
+	news.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	news.setup(_asks, lists)
+	news.open_asked.connect(open)
 	time_bar = (load("res://hud/time_bar.tscn") as PackedScene).instantiate()
 	time_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	time_bar.setup(source, lists.words)
-	panels = {"opened": _scroll, "number": number_panel, "time": time_bar}
-
-
-func _open(thing: Thing) -> void:
-	shared.open(thing)
+	panels = {"opened": _scroll, "number": number_panel, "news": news, "time": time_bar}
 
 
 func _show_opened() -> void:
@@ -142,6 +169,8 @@ func _show_opened() -> void:
 		return
 	if not thing.equals(thing_panel.thing):
 		_scroll.scroll_vertical = 0
+	thing_panel.creature = shared.last_creature
+	thing_panel.can_go_back = shared.can_go_back()
 	thing_panel.show_thing(thing, _asks, lists)
 	_fit_opened()
 

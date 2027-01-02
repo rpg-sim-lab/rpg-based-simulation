@@ -9,14 +9,17 @@ const WEIGHT_NORMAL: String = "normal"
 const WEIGHT_SMALL: String = "small"
 ## The most events named as having led to one.
 const LED_TO: int = 3
+## How many asked ticks are kept.
+const CUTS_KEPT: int = 4
 
 var _record: RunRecord = null
 ## Every event of the record in order; fights with all their blows.
 var _all: Array[WorldEvent] = []
 var _revision: int = -1
-## The list last asked for, and [tick, revision] of it.
-var _known: Array[WorldEvent] = []
-var _known_of: Vector2i = Vector2i(-1, -1)
+## Vector2i(tick, revision) -> the list asked for, the last few: the HUD and the map ask about different ticks.
+var _cuts: Dictionary = {}
+## The same keys -> {id -> event} of that list, made when an id is looked for.
+var _ids: Dictionary = {}
 
 
 func _init(record: RunRecord) -> void:
@@ -26,8 +29,8 @@ func _init(record: RunRecord) -> void:
 ## The events that began at or before `until`, as known then, in order. Not to be changed by the caller.
 func at(until: int) -> Array[WorldEvent]:
 	var asked: Vector2i = Vector2i(until, _record.revision)
-	if asked == _known_of:
-		return _known
+	if _cuts.has(asked):
+		return _cuts[asked]
 	_take()
 	var out: Array[WorldEvent] = []
 	for event: WorldEvent in _all:
@@ -37,17 +40,26 @@ func at(until: int) -> Array[WorldEvent]:
 			out.append(event)
 		elif event.ended < 0 or until < event.ended:
 			out.append(event if event.known_to <= until else event.as_of(until))
-	_known = out
-	_known_of = asked
+	if _cuts.size() >= CUTS_KEPT:
+		var oldest: Vector2i = _cuts.keys()[0]
+		_cuts.erase(oldest)
+		_ids.erase(oldest)
+	_cuts[asked] = out
 	return out
 
 
 ## The event of this id as known at `until`, else null. The id of a fight that ended in a death finds the death.
 func find(id: String, until: int) -> WorldEvent:
-	for event: WorldEvent in at(until):
-		if event.id == id or event.fight_id == id:
-			return event
-	return null
+	var list: Array[WorldEvent] = at(until)
+	var asked: Vector2i = Vector2i(until, _record.revision)
+	if not _ids.has(asked):
+		var made: Dictionary = {}
+		for event: WorldEvent in list:
+			made.get_or_add(event.id, event)
+			if not event.fight_id.is_empty():
+				made.get_or_add(event.fight_id, event)
+		_ids[asked] = made
+	return (_ids[asked] as Dictionary).get(id)
 
 
 ## At most three events of the day before that led to `event`: first those of the same two, then of the one it
@@ -115,7 +127,8 @@ static func weight(record: RunRecord, event: WorldEvent, rules: Dictionary) -> S
 		return usual
 	var normal: Array = rule.get("normal_kinds", [])
 	for body: int in event.bodies:
-		if record.body_facts(body).get("kind") in normal:
+		var kind: Variant = record.body_facts(body).get("kind")
+		if kind is String and kind in normal:
 			return WEIGHT_NORMAL
 	return WEIGHT_SMALL
 
@@ -124,6 +137,8 @@ func _take() -> void:
 	if _revision == _record.revision:
 		return
 	_revision = _record.revision
+	_cuts = {}
+	_ids = {}
 	_all = []
 	var until: int = _record.last_tick()
 	## Vector2i pair -> its fights, in order

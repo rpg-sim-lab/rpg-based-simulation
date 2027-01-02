@@ -26,6 +26,7 @@ static func of(record: RunRecord, tick: Variant, art_folder: String, screen: Vec
 	out._middle = _middle_of_bodies(out.source.picture(), world, tile)
 	out.camera.center_on(out._middle)
 	out.hud = Hud.make(out.source, out.view.shared)
+	out.hud.set_pictures(out.view.event_picture)
 	return out
 
 

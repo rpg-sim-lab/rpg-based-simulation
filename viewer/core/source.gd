@@ -131,6 +131,25 @@ func event_beside(thing: Thing, by: int, body: Variant, tick: int) -> Thing:
 	return null if found == null else Thing.new(Thing.EVENT, found.id)
 
 
+## [the tick an event began, its place as a tile or null] as known at `tick`; empty for an unknown one.
+func event_moment(thing: Thing, tick: int) -> Array:
+	var event: WorldEvent = events.find(str(thing.id), tick)
+	return [] if event == null else [event.tick, place_of(thing, tick)]
+
+
+## The tile of a creature at `tick`, of a building, or of an event as known at `tick`; null where not recorded.
+func place_of(thing: Thing, tick: int) -> Variant:
+	var at: FactValue = FactValue.not_recorded()
+	match thing.kind:
+		Thing.EVENT:
+			at = value(thing, "place", tick)
+		Thing.CREATURE:
+			at = BodyTrack.position_at(record, thing.id, tick)
+		Thing.BUILDING:
+			at = value(thing, "position", tick)
+	return Vector2i(int(at.data[0]), int(at.data[1])) if at.data is Array else null
+
+
 ## The events up to a tick as things, of one body or of the world with `body` -1.
 func _events(body: int, tick: int) -> FactValue:
 	var asked: Vector3i = Vector3i(tick, record.revision, body)
@@ -156,7 +175,7 @@ func _of_event(id: String, name: String, tick: int) -> FactValue:
 			return FactValue.known(null if event.whom == null else Thing.new(Thing.CREATURE, event.whom))
 		"bodies":
 			return FactValue.known(event.bodies.map(func(body: int) -> Thing: return Thing.new(Thing.CREATURE, body)))
-		"tick":
+		"began":
 			return FactValue.known(DayTick.new(event.tick, ticks_per_day))
 		"place":
 			return BodyTrack.position_at(record, event.placed_by, event.known_to)

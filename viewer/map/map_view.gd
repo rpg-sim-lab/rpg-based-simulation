@@ -49,6 +49,9 @@ var _buildings: Dictionary = {}
 var _bodies_at: Dictionary = {}
 ## The speed the marks were asked for.
 var _mark_speed: int = 0
+## What stands before the name of an event in the keys of the art, and the pictures asked for so far.
+var _event_prefix: String = ""
+var _event_pictures: Dictionary = {}
 var _art_folder: String = ""
 var _rules: GroundRules = null
 var _area: Rect2 = Rect2()
@@ -91,6 +94,7 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	objects.looks = looks
 	objects.tile_pixels = rules.tile_pixels
 	var prefixes: Dictionary = _json(PREFIXES_PATH)
+	_event_prefix = prefixes["event"]
 	_standing = ObjectPlaces.new(library, stand_in, looks, prefixes, rules.tile_pixels).of(world)
 	_standing_cells = CellTable.new(rules.tile_pixels)
 	for index: int in _standing.size():
@@ -121,6 +125,17 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	source.picture_changed.connect(refresh)
 	shared.opened_changed.connect(_on_opened_changed)
 	refresh()
+
+
+## The picture of a kind of event: that of its mark on the map, else that of the art, else null.
+func event_picture(name: String) -> Texture2D:
+	if mark_layer.textures.has(name):
+		return mark_layer.textures[name]
+	if not _event_pictures.has(name):
+		var key: String = library.key_for(_event_prefix, name)
+		var image: Image = null if key.is_empty() else library.picture(key)
+		_event_pictures[name] = null if image == null else ImageTexture.create_from_image(image)
+	return _event_pictures[name]
 
 
 func set_zoom(step: int) -> void:

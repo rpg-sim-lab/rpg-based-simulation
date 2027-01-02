@@ -8,6 +8,8 @@ const LEAVE_OUT: Array[String] = ["missing", "null", "both", "never"]
 ## The panels a row of places can put somewhere, and the parts of the screen it can name.
 const PANELS: Array[String] = ["opened", "number", "time", "news"]
 const PARTS: Array[String] = ["left", "right", "top", "bottom"]
+## The moves the head of an opened thing can offer.
+const MOVES: Array[String] = ["previous", "next", "go_to"]
 const WEIGHTS: Array[String] = [Events.WEIGHT_BIG, Events.WEIGHT_NORMAL, Events.WEIGHT_SMALL]
 
 var words: HudWords = HudWords.new()
@@ -98,12 +100,17 @@ func _read_pages() -> void:
 
 func _read_kinds() -> void:
 	var fields: Dictionary = {
-		"picture": ListReader.Type.TEXT, "pages": ListReader.Type.TEXTS, "title_value": ListReader.Type.TEXT
+		"picture": ListReader.Type.TEXT, "pages": ListReader.Type.TEXTS, "title_value": ListReader.Type.TEXT,
+		"moves": ListReader.Type.TEXTS
 	}
 	for row: Dictionary in _rows("kinds", fields, ["pages"]):
 		var kind: HudRows.Kind = HudRows.Kind.new()
 		_fill(kind, row)
 		kind.pages = _known(row, "pages", pages, "page")
+		for move: String in kind.moves.duplicate():
+			if not move in MOVES:
+				_fault(row, "moves", "no move \"%s\"" % move)
+				kind.moves.erase(move)
 		kinds[kind.name] = kind
 
 

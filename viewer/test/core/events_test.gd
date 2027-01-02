@@ -154,7 +154,7 @@ func test_a_death_and_the_people_it_ends_and_their_links_through_the_source() ->
 	assert_int((source.value(death, "who", 3).data as Thing).id).is_equal(1)
 	assert_int((source.value(death, "whom", 3).data as Thing).id).is_equal(2)
 	assert_array(source.value(death, "place", 3).data).is_equal([1, 1])
-	assert_int((source.value(death, "tick", 3).data as DayTick).tick).is_equal(2)
+	assert_int((source.value(death, "began", 3).data as DayTick).tick).is_equal(2)
 	assert_str(source.value(death, "cause", 3).data).is_equal("COMBAT")
 	assert_int(source.value(death, "blows", 3).data).is_equal(1)
 	assert_dict(source.value(death, "damage", 3).data).is_equal({1: 7})

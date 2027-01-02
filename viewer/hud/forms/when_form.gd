@@ -5,4 +5,4 @@ extends HudForm
 func _show_known(values: FormValues, words: HudWords) -> void:
 	var at: DayTick = values.value.data as DayTick
 	($Shown as Label).text = words.text(str(values.value.data)) if at == null \
-		else words.text("day_tick").format({"day": at.day, "tick": at.tick})
+		else HudTelling.day_and_tick(at, words)

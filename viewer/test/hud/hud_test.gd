@@ -27,23 +27,19 @@ func test_the_panels_stand_where_the_places_list_says_and_are_swapped_by_it_alon
 		opened.set("narrow" if narrow else "wide", case[1])
 		news.set("narrow" if narrow else "wide", case[2])
 		var hud: Hud = _hud(case[0], _record(3, true), lists)
-		var other: PanelContainer = PanelContainer.new()
-		hud.panels["news"] = other
 		hud.shared.open(Thing.new(Thing.CREATURE, 1))
 		hud.refresh()
 		assert_str(str(hud.thing_panel.get_parent().get_parent().name)).is_equal(case[3])
-		assert_str(str(other.get_parent().name)).is_equal(case[4])
+		assert_str(str(hud.news.get_parent().name)).is_equal(case[4])
 
 
 func test_on_a_narrow_window_the_news_stands_below_the_opened_thing() -> void:
 	var hud: Hud = _hud(NARROW, _record(3, true))
-	var other: PanelContainer = PanelContainer.new()
-	hud.panels["news"] = other
 	hud.shared.open(Thing.new(Thing.CREATURE, 1))
 	hud.refresh()
 	assert_bool(hud.is_narrow()).is_true()
-	assert_object(other.get_parent()).is_same(hud.thing_panel.get_parent().get_parent())
-	assert_int(other.get_index()).is_equal(1)
+	assert_object(hud.news.get_parent()).is_same(hud.thing_panel.get_parent().get_parent())
+	assert_int(hud.news.get_index()).is_equal(1)
 
 
 func test_no_panel_covers_another_and_a_long_page_scrolls_in_its_place() -> void:
@@ -59,7 +55,7 @@ func test_no_panel_covers_another_and_a_long_page_scrolls_in_its_place() -> void
 		await get_tree().process_frame
 		await get_tree().process_frame
 		var window: Rect2 = Rect2(Vector2.ZERO, size)
-		var placed: Array[Control] = [hud.number_panel, hud.thing_panel.get_parent(), hud.time_bar]
+		var placed: Array[Control] = [hud.number_panel, hud.thing_panel.get_parent(), hud.news, hud.time_bar]
 		for panel: Control in placed:
 			assert_bool(window.encloses(panel.get_global_rect())).is_true()
 			assert_bool(panel.get_global_rect().intersects(hud.free_area())).is_false()

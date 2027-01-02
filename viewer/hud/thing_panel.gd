@@ -4,8 +4,17 @@ extends PanelContainer
 ## values of the shown page and fetches nothing else. Who listens to `open_asked` decides what is opened.
 
 signal open_asked(thing: Thing)
+signal back_asked
+signal go_to_asked(tile: Vector2i)
+
+## The moves of `HudLists.MOVES` that open another thing -> how far from the shown one.
+const STEPS: Dictionary = {"previous": -1, "next": 1}
 
 var thing: Thing = null
+## The id of the creature opened last, for previous and next; null for none.
+var creature: Variant = null
+## There is something to go back to.
+var can_go_back: bool = false
 
 var _source: PanelSource = null
 var _lists: HudLists = null
@@ -14,6 +23,8 @@ var _chosen: Dictionary = {}
 ## What the made nodes are for: [lists, kind] of the page buttons, [lists, page] of the forms.
 var _buttons_of: Array = []
 var _forms_of: Array = []
+## [lists, kind] of the buttons of the head.
+var _moves_of: Array = []
 
 
 func _notification(what: int) -> void:
@@ -52,6 +63,7 @@ func choose_page(name: String) -> void:
 func refresh() -> void:
 	if thing == null:
 		return
+	_show_head()
 	($Body/Title as Label).text = _name_of(thing)
 	_show_page_buttons()
 	_show_facts()
@@ -63,6 +75,56 @@ func _kind() -> HudRows.Kind:
 
 func _name_of(named: Thing) -> String:
 	return HudTelling.name_of(named, _source, _lists)
+
+
+## Back, when there is a way back, and the moves of the kind; a move with nowhere to go is not to be pressed.
+func _show_head() -> void:
+	var kind: HudRows.Kind = _kind()
+	var row: HBoxContainer = $Body/Head
+	var wanted: Array = [_lists, kind]
+	if wanted != _moves_of:
+		_moves_of = wanted
+		_drop_children(row)
+		row.add_child(_head_button("back", back_asked.emit))
+		var moves: Array[String] = []
+		if kind != null:
+			moves = kind.moves
+		for move: String in moves:
+			row.add_child(_head_button(move, _move.bind(move)))
+	var any: bool = false
+	for node: Node in row.get_children():
+		var button: Button = node
+		var move: String = button.get_meta(&"move")
+		if move == "back":
+			button.visible = can_go_back
+		else:
+			button.disabled = _target(move) == null
+		any = any or button.visible
+	row.visible = any
+
+
+func _head_button(move: String, on_press: Callable) -> Button:
+	var button: Button = Button.new()
+	button.theme_type_variation = &"move"
+	button.text = _lists.words.text(move)
+	button.set_meta(&"move", move)
+	button.pressed.connect(func() -> void: on_press.call())
+	return button
+
+
+## Where a move leads: a thing to open, a tile for the map, or null for nowhere.
+func _target(move: String) -> Variant:
+	if STEPS.has(move):
+		return _source.beside(thing, STEPS[move], creature)
+	return _source.place(thing)
+
+
+func _move(move: String) -> void:
+	var to: Variant = _target(move)
+	if to is Thing:
+		open_asked.emit(to)
+	elif to != null:
+		go_to_asked.emit(to)
 
 
 ## One button a page, when there is more than one.
