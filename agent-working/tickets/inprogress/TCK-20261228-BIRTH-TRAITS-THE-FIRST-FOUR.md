@@ -95,6 +95,15 @@ Run 1 of 2 (plan steps 1 and 2, the record). No trait changes a stat yet; `Tough
 - `child_gift` takes the parents as one pair `(mother's, father's)`: a sixth parameter failed the code health check.
 - `progressionsettings.v7`: `birth_traits` and `most_traits` are required keys; a trait's unknown kind is refused at catalog load (`check_trait_kinds`).
 
+
+Run 2 (plan steps 3 to 5). The tuning-literal row of run 1 is added (ruled `not_tuning`).
+
+- The old way is gone: `Tough`, `Strong`, `Quick`, `trait_graze_chances` and every `traits` argument. A body whose identity holds the words has the stats of one without them; an old blow settings file is refused.
+- A share is taken by `with_shares` (`src/core/derived_stats.py`, refuses two shares on one stat) for the pairs of `trait_shares` (`birth_talent.py`), in two places: `get_effective_stats` (after gear, before wounds and scars; keyword `shares`) and `with_birth_gift`. Health is rounded half up by `whole_health`. The apply and the survivor rebuild hand the shares in.
+- The birth event and the review record's body row carry `traits`; the page shows them beside the talent; the potential adds their scores.
+- The guard on the gift's readers names the apply (a reader) and `trait_shares` (a rule caller: the apply, the survivor rebuild).
+- Left for the next run: the finish line (step 6) and the docs (step 7), among them chapter 01's share and traits, and the docs that still name `flat-sha256-v13`.
+
 ## Test Summary
 Run 1, queued jobs on 195018a573: q1715 5,560 passed, mypy 0. q1716 7,114 passed, 4 skipped, 4 failed, mypy 0. Three of the four are the checkpoint rule lists, fixed after it in 16191495e6 (re-run in the run report). The fourth, `test_no_new_tuning_literals_in_decision_paths`, is open: `_TRAIT_DRAW_STRIDE = 256` needs a ruling from rpg-planner and a row in `tests/architecture/tuning_literal_allowlist.yaml`.
 
