@@ -18,7 +18,9 @@ from src.core.models.inventory import ItemStack
 from src.core.models.world_records import CorpseState
 from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.core.strategic import ObjectiveStatus
+from src.engine.hostility import attack_allowed, has_reason_to_fight_wild
 from src.engine.huntable_prey import huntable_prey
+from src.engine.power_judgement import judge_power
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
@@ -242,3 +244,57 @@ def test_a_wolf_eats_from_a_carcass_that_holds_meat():
     run = _run(_carcass_world("raw_meat"), 60)
 
     assert run.final_state.entities[HUNTER].biological.hunger < 65.0, run.trace
+
+
+def _goblin_of(atk: int) -> EntityState:
+    return _body(PREY, (AT[0] + 4.0, AT[1]), "goblin", "goblin_warband", "goblin_scout", hp=100, atk=atk)
+
+
+def _person_of(atk: int) -> EntityState:
+    return _body(PREY, (AT[0] + 4.0, AT[1]), "human", "town_council", "frontier_guard", hp=100, atk=atk)
+
+
+EQUALS = {"goblin": _goblin_of, "person": _person_of}
+
+
+def _wolf_of(atk: int, hunger: float) -> EntityState:
+    return _body(HUNTER, AT, "wolf", "wild_beast_pack", "hungry_wolf", hp=100, atk=atk, hunger=hunger)
+
+
+def _hunting_person_of(atk: int, hunger: float) -> EntityState:
+    return _body(HUNTER, AT, "human", "town_council", "frontier_guard", hp=100, atk=atk, hunger=hunger)
+
+
+def _gap(hunter: EntityState, other: EntityState) -> int:
+    judged = judge_power(hunter, other, _world(hunter, other))
+    return judged.own_band - judged.perceived_band
+
+
+def _equals(make_hunter, make_other, hunger: float) -> Tuple[EntityState, EntityState]:
+    """A hunter and a body of the same strength that the hunter judges to be in its own band."""
+    pairs = ((make_hunter(atk, hunger), make_other(atk)) for atk in range(1, 200))
+    return next((hunter, other) for hunter, other in pairs if _gap(hunter, other) == 0)
+
+
+def _blows_on_the_other(hunter: EntityState, other: EntityState) -> Optional[int]:
+    """The first tick at which ``other`` has lost health, or None."""
+    return run_scenario(_world(hunter, other), ticks=60, observe=_row, trace=_row,
+                        until=lambda s: s.entities[PREY].combat.hp < other.combat.hp).first_tick
+
+
+@pytest.mark.parametrize("make_other", EQUALS.values(), ids=EQUALS)
+def test_a_starving_wolf_attacks_an_equal_and_a_hungry_one_does_not(make_other):
+    assert _blows_on_the_other(*_equals(_wolf_of, make_other, 95.0)) is not None
+    assert _blows_on_the_other(*_equals(_wolf_of, make_other, 60.0)) is None
+
+
+def test_the_equal_a_starving_wolf_goes_after_may_strike_back_and_has_a_reason_to():
+    wolf, other = _equals(_wolf_of, _goblin_of, 95.0)
+    state = _world(wolf, other)
+
+    assert has_reason_to_fight_wild(other, wolf, state=state)
+    assert attack_allowed(other, wolf, False, state=state) and attack_allowed(wolf, other, False, state=state)
+
+
+def test_a_starving_person_does_not_hunt_a_person():
+    assert _blows_on_the_other(*_equals(_hunting_person_of, _person_of, 95.0)) is None

@@ -96,7 +96,27 @@ None.
 - The read kit's next version stores the first NON-null DeathRecord, and classifies hunt ends by reason (OUT_OF_RANGE as out of range). Both are disclosed defects of kit ecd6f8d8 (rpg-designer).
 - 2026-11-30 note: its rows (frontier_living_world s42 e47, s45 e49) are absent on main a6500f95e in gate runs 46349547413 and 46351293965 (designer's read 5cd36047; cause unread, no attribution). This ticket stays open (HELD by the owner); it is not closed. Its known entry was removed in the same PR as the close of the three row tickets; a returning row reads UNOWNED and turns the gate red.
 
+**2027-01-02, hunt batch run 4 (plan section 5 of TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH).**
+
+Decided:
+- `appraisal.strong_enough_to_start`: band above, or an equal band once hunger is at `STARVING_LINE` and the body can eat the other. Read by `appraise` and `may_start_on`; `can_overcome` is unchanged (WARY reads it). The equal test is the one power judgement, no second comparison.
+- In `may_start_on` the side-defence test now only adds permission, so a starving body with help value 0 keeps its hunger tie against a body that struck its side.
+- The time limit on a hunt is replaced by "a chase ends when it stops gaining" (delivered, divergence 2.361). "Prey easier to catch" is not built; it waits for a new count.
+
+Tried and failed: a scene that made the wolf equal to a person by weakening only the wolf was wrong, as the stronger person drove it off; both sides of an equal pair now have the same attack.
+
+Open: before it has fought an individual, the hunter judges its kind's believed rank, so "equal" can be a body that is really stronger.
+
+Left to do: the gate re-run and the ecosystem report (acceptance 1 to 5), the V9 entry in `tools/test_architecture/rpg_gate_known.yaml` and docs (rpg-planner).
+
+Moved pins: none seen. Changed old tests: none.
+
 ## Test Summary
+
+- `tests/unit/engine`, `ai`, `strategic`, `content`, `tactical`: 6781 passed, 3 skipped.
+- 21 hunt, hungry, search and carcass scenarios with `tests/unit/tools` and `observability`: 3908 passed, 2 skipped, 1 xpassed, 3 failed under load; their 2 files rerun alone: 69 passed.
+- `tests/architecture`: 406 passed. `tests/tools`: 10001 passed, 1 xfailed, 1 failed (`test_paths_under_tmp_are_bound_again_after_the_tmp_mount`: the worker's test temp directory is not under `/tmp`).
+- mypy: no new errors. Import contracts: 18 kept. Code health: 0 new, 0 worse.
 
 ## Files Changed
 

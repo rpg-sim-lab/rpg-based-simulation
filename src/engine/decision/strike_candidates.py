@@ -12,7 +12,7 @@ from src.core.strategic import (
     gives_direction,
     same_kind,
 )
-from src.engine.appraisal import can_eat, can_overcome, strong_enough_to_stand
+from src.engine.appraisal import can_eat, strong_enough_to_stand, strong_enough_to_start
 from src.engine.legality import LegalityServiceV2
 from src.engine.side_defence import perceives_attacker_of_my_side
 
@@ -25,17 +25,17 @@ _PERMITTED_PAIR = frozenset({ReasonCode.LEGAL, ReasonCode.OUT_OF_RANGE, ReasonCo
 
 
 def may_start_on(me: "EntityState", other: "EntityState", state: "JudgementContext", band_gap: Optional[int] = None) -> bool:
-    """False when ``other`` could eat me, has taken no hp from me in the open fight, and I cannot overcome it (a tie is "cannot"). Against a perceived body that a held
-    report names as having struck my side, ``strong_enough_to_stand`` is asked instead (a tie is enough for a body that stands for its side). ``band_gap`` is the caller's judgement of the pair (my band minus the other's), so one turn
-    judges it once."""
+    """False when ``other`` could eat me, has taken no hp from me in the open fight, and I am not ``strong_enough_to_start`` on it (a tie is "cannot", except for a starving body
+    that can eat it). Against a perceived body that a held report names as having struck my side, ``strong_enough_to_stand`` also permits (a tie is enough for a body that
+    stands for its side). ``band_gap`` is the caller's judgement of the pair (my band minus the other's), so one turn judges it once."""
     if not can_eat(other, me):
         return True
     record = me.combat.fight_record
     if record is not None and record.hurt_by(other.id):
         return True
-    if perceives_attacker_of_my_side(me, other, state, wild_only=False):
-        return strong_enough_to_stand(me, other, state, band_gap=band_gap)
-    return band_gap > 0 if band_gap is not None else can_overcome(me, other, state)
+    if perceives_attacker_of_my_side(me, other, state, wild_only=False) and strong_enough_to_stand(me, other, state, band_gap=band_gap):
+        return True
+    return strong_enough_to_start(me, other, state, band_gap=band_gap)
 
 
 def pair_permitted(me: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
