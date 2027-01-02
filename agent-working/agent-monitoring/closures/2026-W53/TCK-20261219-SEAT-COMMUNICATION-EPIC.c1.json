@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "aa742187c321b604dccaecd81ef0112da979b8be",
+  "close_ts": "2027-01-02T11:14:10Z",
+  "closure_id": "TCK-20261219-SEAT-COMMUNICATION-EPIC#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261219-SEAT-COMMUNICATION-EPIC",
+    "claude-TCK-20261219-SEAT-COMMUNICATION-EPIC-1798888447693"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "259fabd8-2614-4389-9882-e8e97164250f": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "259fabd8-2614-4389-9882-e8e97164250f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261219-SEAT-COMMUNICATION-EPIC",
+  "tier": "epic",
+  "writer": "hand"
+}
