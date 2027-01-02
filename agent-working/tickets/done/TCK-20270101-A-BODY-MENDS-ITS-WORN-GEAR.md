@@ -62,6 +62,7 @@ the action record; repair; the gear goal
 None for the owner.
 
 ## Implementation Notes
+- With main (#1557) taken in: what a mend is worth is weighed by the same rule as choosing what to wear (`wear_rule`: a weapon counts with its normal attack). The join had left the old reach number in the call; the type check found it.
 Steps 1 and 2 of the plan are built; nothing changes in play.
 - Step 1: `ActionRequest` (sort, target, `what`) in `body_actions.py` replaces `requested_target` and `_sort_at`; `find`, `refuse` and `plan` get the whole request. `TargetSort.SELF` added. The action record already saved `what`, so no saved field is new.
 - Step 2: sort `mend` and row `repair`, the row value `not_begun`, the one-record family `mend_settings`, the item field `used_by_action` (`use_kind` says a kind of use, not an action row), the worn-piece list and the sum (`engine/mending.py`).
