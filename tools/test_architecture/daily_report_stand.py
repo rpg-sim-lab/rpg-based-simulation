@@ -41,6 +41,13 @@ def _table(rows: List[Row], rows_shown: int) -> List[str]:
     return lines
 
 
+def _needless_line(blocks: Mapping[Tuple[str, int], Mapping[str, Any]]) -> str:
+    """The stands of creatures without needs; a dash where a run's block does not say."""
+    counts = [block.get("without_needs") for block in blocks.values()]
+    found = "–" if any(count is None for count in counts) else f"{sum(counts):,}"
+    return f"Of these, by creatures without needs (the undead and their like): {found}."
+
+
 def lines(cells: Cells, label_of: Callable[[str], str], rows_shown: int) -> List[str]:
     """The sub-section for the runs of today's batch."""
     head = [TITLE, ""]
@@ -55,5 +62,5 @@ def lines(cells: Cells, label_of: Callable[[str], str], rows_shown: int) -> List
     rows = _rows(blocks, label_of)
     total = sum(row[2] for row in rows)
     head += [f"{total:,} {'time' if total == 1 else 'times'} a creature held a goal and stayed on one tile for more than {longer_than:,} ticks "
-             f"({24 * longer_than / per_day:g} hours).", ""]
+             f"({24 * longer_than / per_day:g} hours).", _needless_line(blocks), ""]
     return head + (_table(rows, rows_shown) if rows else []) + [FOOT, ""]

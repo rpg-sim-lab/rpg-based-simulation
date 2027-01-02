@@ -68,9 +68,13 @@ The review record, its rows and its reader in observability.
 N/A: a recorder that only reads; nothing new is saved in the world.
 
 ## Implementation Notes
+One list, `review_record_rows.BODY_FIELDS`. The bar's gain is the difference of the two states: the import contract keeps observability out of the engine module
+that works it out. The header carries `full_readiness`. Open: the file's growth is not measured (script in the stored artifacts).
 
 ## Test Summary
+Scene `test_the_record_shows_needs_and_the_running_action`, the record's unit and real-kernel tests; see the queued job named in the worker's report.
 
 ## Files Changed
+`src/observability/review_record*.py`, `config/simulation_quality/review_record.yaml`, `docs/observability/review_record.md`, their tests.
 
 ## Completion Summary

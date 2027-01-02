@@ -5,7 +5,8 @@ the attacker and the victim of each fight mark, before the tick of the mark is f
 not one of rest, is not lodged and stays on one tile. A step, no goal, a rest goal, a bed, a hit given or taken, absence from a tick (death, gone)
 and the end of the run close it. It is counted when it is longer than ``longer_than`` ticks, under the goal it held for most of it (on a tie the
 goal held first). Summary: ``{"longer_than": n, "groups": [[goal, species, stands, mostly at night, lost health, longest, first tick, body], ...]}``,
-sorted by goal and species. "Mostly at night" is more than half of the stand's ticks; "lost health" is health that fell between two ticks of it (never by
+sorted by goal and species; with ``needless`` (the species whose need profile has neither hunger nor sleep) also
+``"without_needs"``, the stands of those. "Mostly at night" is more than half of the stand's ticks; "lost health" is health that fell between two ticks of it (never by
 a blow, which closes the stand). ``first tick`` and ``body`` say where the longest is; of two equally
 long ones the earlier first tick, then the lower body id.
 """
@@ -49,7 +50,9 @@ class _Group:
 class StandSum:
     """The running sum over one record."""
 
-    def __init__(self, longer_than: int, rest_goals: Collection[str], is_night: Callable[[int], bool]) -> None:
+    def __init__(self, longer_than: int, rest_goals: Collection[str], is_night: Callable[[int], bool],
+                 needless: Optional[Collection[str]] = None) -> None:
+        self.needless = None if needless is None else frozenset(needless)
         self.longer_than = longer_than
         self.rest_goals = frozenset(rest_goals)
         self.is_night = is_night
@@ -97,4 +100,7 @@ class StandSum:
             self.hit(eid)
         groups: List[List[Any]] = [[goal, species, group.stands, group.night, group.lost, -group.best[0], group.best[1], group.best[2]]
                                    for (goal, species), group in sorted(self.groups.items()) if group.best is not None]
-        return {"longer_than": self.longer_than, "groups": groups}
+        block = {"longer_than": self.longer_than, "groups": groups}
+        if self.needless is not None:
+            block["without_needs"] = sum(group[2] for group in groups if group[1] in self.needless)
+        return block

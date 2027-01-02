@@ -88,6 +88,15 @@ def explorers_of(living: Path = LIVING) -> List[str]:
     return sorted(one["id"] for one in species if one.get("drive_profile") in curious)
 
 
+def needless_of(living: Path = LIVING) -> List[str]:
+    """The species whose need profile has neither hunger nor sleep (the undead and their like), read from the two data files."""
+    import yaml  # noqa: PLC0415 - only the shard sums
+
+    profiles, species = (yaml.safe_load((living / name).read_text(encoding="utf-8")) for name in ("need_profiles.yaml", "species.yaml"))
+    none = {p["id"] for p in profiles if p["needs"].get("hunger", "none") == "none" and p["needs"].get("sleep", "none") == "none"}
+    return sorted(one["id"] for one in species if one.get("need_profile") in none)
+
+
 def _new_sum() -> Optional[activity.Activity]:
     try:
         from src.engine.service_prices import REST_PRICE_GOLD  # noqa: PLC0415 - only the shard, which has the game, sums
@@ -109,7 +118,11 @@ def _new_sum() -> Optional[activity.Activity]:
     except Exception:  # noqa: BLE001 - without the data files the kinds are shown in one list
         explorers = None
     try:
-        return activity.Activity(activity.load_settings(), bed_price, is_night, explorers, ticks_per_day)
+        needless: Optional[List[str]] = needless_of()
+    except Exception:  # noqa: BLE001 - without the data files the long stands have no number of their own
+        needless = None
+    try:
+        return activity.Activity(activity.load_settings(), bed_price, is_night, explorers, ticks_per_day, needless)
     except Exception:  # noqa: BLE001 - a bad settings file must not lose the record
         return None
 

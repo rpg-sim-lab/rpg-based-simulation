@@ -18,7 +18,16 @@ from src.observability.review_record import ReviewRecord, load_review_settings
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.entities import make_entity
 from tests.helpers.scenario import run_scenario
-from tests.mechanic_scenarios.test_a_meal_takes_time import FOE_ID, HUNGRY, KINDS, SEED, _alone, _run, _subject, _with_corpse
+from tests.mechanic_scenarios.test_a_meal_takes_time import (
+    FOE_ID,
+    HUNGRY,
+    KINDS,
+    SEED,
+    _alone,
+    _run,
+    _subject,
+    _with_corpse,
+)
 
 pytestmark = [pytest.mark.domain("observability"), pytest.mark.level("mechanic_scenario")]
 
@@ -92,7 +101,8 @@ def test_hunger_rises_in_steps_in_the_record(tmp_path, who):
 
     _assert_the_record_follows(frames, states, body_id)
     seen = [frames[s.tick][0]["hunger"] for s in states]
-    assert seen[0] == 40 and seen[-1] > 40 and all(later - earlier in (0, 5) for earlier, later in zip(seen, seen[1:])), seen
+    rises = [later - earlier for earlier, later in zip(seen, seen[1:]) if later > earlier]  # it may find food and eat, which falls
+    assert seen[0] == 40 and rises and set(rises) == {5}, seen
     assert any(delta == {} for _, _, delta in frames.values()), "a tick with no change adds nothing for the body"
 
 

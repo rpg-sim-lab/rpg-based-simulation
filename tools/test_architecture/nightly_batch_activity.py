@@ -129,7 +129,7 @@ class Activity:
     """The running sum over one record."""
 
     def __init__(self, settings: Settings, bed_price: Optional[int] = None, is_night: Optional[Callable[[int], bool]] = None,
-                 explorers: Optional[Sequence[str]] = None, ticks_per_day: Optional[int] = None) -> None:
+                 explorers: Optional[Sequence[str]] = None, ticks_per_day: Optional[int] = None, needless: Optional[Sequence[str]] = None) -> None:
         self.settings = settings
         self.wounds = None if ticks_per_day is None else nightly_batch_wounds.WoundSum(ticks_per_day)
         self.explorers = explorers
@@ -137,7 +137,7 @@ class Activity:
         self.bed_price = bed_price
         self.stands: Optional[nightly_batch_stand.StandSum] = None
         if is_night is not None:
-            self.stands = nightly_batch_stand.StandSum(settings.stands.longer_than, settings.rows[settings.stands.rest_row], is_night)
+            self.stands = nightly_batch_stand.StandSum(settings.stands.longer_than, settings.rows[settings.stands.rest_row], is_night, needless)
         self.town: Optional[nightly_batch_town.TownSum] = None
         self.row_of = {name: row for row, names in settings.rows.items() for name in names}
         self.species: Dict[int, str] = {}

@@ -214,6 +214,21 @@ def mending(run_artifacts: Any, record: Any) -> Dict[str, Any]:
         return {"not_read": f"{type(exc).__name__}: {exc}"}
 
 
+def restarts(run_artifacts: Any) -> Dict[str, Any]:
+    """Acts begun again and again (``nightly_batch_restarts``), or ``{not_read}``. An event file with fewer rows than the run counted is refused."""
+    kind = nightly_batch_restarts.EVENT_TYPE
+    try:
+        events = [event for event in _read_events(run_artifacts) if event.get("event_type") == kind]
+        stats = getattr(run_artifacts, "event_stats", None)
+        counted = stats["by_type"].get(kind, 0) if stats else 0
+        if len(events) < counted:
+            raise ValueError(f"the event file holds {len(events)} {kind} row(s) of {counted}")
+        record = Path(run_artifacts.run_dir) / nightly_batch_record.RECORD_NAME
+        return nightly_batch_restarts.count(nightly_batch_restarts.read_rows(record), events)
+    except (GateDataMissingError, OSError, KeyError, TypeError, ValueError, AttributeError) as exc:
+        return {"not_read": f"{type(exc).__name__}: {exc}"}
+
+
 def state_digests(state: Any) -> Dict[str, str]:
     try:
         return nightly_batch_state.field_digests(state)
@@ -237,6 +252,7 @@ def compute(run_artifacts: Any) -> List[Dict[str, Any]]:
     cell["land_towns"] = nightly_batch_land_towns.land_towns(run_artifacts)
     cell["power"] = power(run_artifacts, record)
     cell["mending"] = mending(run_artifacts, record)
+    cell["restarts"] = restarts(run_artifacts)
     cell["ticks"] = run_artifacts.ticks
     cell["inheritances"] = inheritances(run_artifacts)
     cell["dead_acts"] = nightly_batch_logic.dead_acts(record, Path(run_artifacts.run_dir), run_artifacts.ticks, run_artifacts.state)

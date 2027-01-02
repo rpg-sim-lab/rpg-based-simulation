@@ -60,9 +60,13 @@ None.
 None.
 
 ## Implementation Notes
+The event has no target and a normal end has no event, so the count joins `action_stopped` with the running action of the review record. No event changed.
+"Without needs" is a species whose need profile has hunger and sleep "none". Not done: no run of a real batch cell was read with the new counts.
 
 ## Test Summary
+`tests/unit/tools/test_daily_report_restarts.py` and the daily report tests; see the queued job named in the worker's report.
 
 ## Files Changed
+`tools/test_architecture/` (nightly_batch_restarts, daily_report_restarts, the stand and metrics files), one new test file.
 
 ## Completion Summary
