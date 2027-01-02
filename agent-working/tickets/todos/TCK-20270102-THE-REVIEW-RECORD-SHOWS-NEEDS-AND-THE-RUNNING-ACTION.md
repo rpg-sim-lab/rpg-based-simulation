@@ -12,7 +12,7 @@ tags: []
 # TCK-20270102-THE-REVIEW-RECORD-SHOWS-NEEDS-AND-THE-RUNNING-ACTION
 
 ## Title
-The review record of a run shows hunger, tiredness and the action each body is in the middle of
+The review record of a run shows hunger, sleep debt and the action each body is in the middle of
 
 ## Status
 OPEN
@@ -30,13 +30,13 @@ P2
 From rpg-designer. A viewer that plays back finished runs starts after the milestone "creatures look after themselves" (rpg-private#2 8299664388) and reads the review record. The record holds no need and no running action: the first key frame of frontier_living_world, seed 42, in run 53211483095 names alive, faction, goal, gold, health, level, lodging, movement mode, breath, position, target and kind of work. With them a crowd at a door or a meal cut short can be seen in our own daily reading too.
 
 ## Scope
-1. Each body's hunger and tiredness, in coarse steps (the step is a value of the recorder), written only when the step changes.
+1. Each body's hunger and sleep debt, each in coarse steps (the step is a value of the recorder), written only when the step changes.
 2. The running action: its row, start, planned end and target, written when it begins, changes or ends.
 3. The reader of the record passes the new fields on; older records without them still load.
 4. The contract document of the record names the fields.
 
 ## Out of Scope
-The viewer. New events, scores or weights. Swings as pictures.
+Stamina (the record already says when a body is out of breath). The viewer. New events, scores or weights. Swings as pictures.
 
 ## Acceptance Criteria
 - Real kernel, default flags, two kinds of body: the record shows a need rising step by step and falling after a meal, and an action from its first to its last tick. Control: an action that is broken off ends in the record at that tick.
