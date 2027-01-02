@@ -31,18 +31,20 @@ From rpg-designer. A viewer that plays back finished runs starts after the miles
 
 ## Scope
 1. Each body's hunger and sleep debt, each in coarse steps (the step is a value of the recorder), written only when the step changes.
-2. The running action: its row, start, planned end and target, written when it begins, changes or ends.
+2. The running action: its row, what of it (the skill or normal attack row, the item), start, planned end and target, written when it begins, changes or ends.
 3. The occupation also stands beside the faction, where it is written when it changes. Today it is written only when a body is first seen, so a body that changed its role keeps showing the old one (found by the viewer's seats; read in the code, not seen in a run).
-4. The reader of the record passes the new fields on; older records without them still load.
-5. The contract document of the record names the fields.
+4. The readiness bar (the live map shows it: rpg-private#2 8302590604): its value and its gain in a tick, written only when the bar leaves the straight line that the last written pair predicts (a blow, a stop while another action runs, hunger or lost sleep slowing it). A full bar stays full without a row.
+5. The reader of the record passes the new fields on; older records without them still load.
+6. The contract document of the record names the fields.
 
 ## Out of Scope
 Stamina (the record already says when a body is out of breath). The viewer. New events, scores or weights. Swings as pictures.
 
 ## Acceptance Criteria
 - Real kernel, default flags, two kinds of body: the record shows a need rising step by step and falling after a meal, and an action from its first to its last tick; a body given another occupation shows the new one from that tick on. Control: an action that is broken off ends in the record at that tick.
+- The bar read back from the record equals the body's own bar at every tick of the scene, also across a blow and a slowed stretch.
 - The state hashes of a run are equal with the recorder on and off.
-- A tick on which nothing of this changes adds nothing to the file; the growth of the file for one daily cell is measured and written in the PR.
+- A tick on which nothing of this changes adds nothing to the file; the growth of the file for one daily cell is measured and written in the PR, the bar's share apart. If the bar alone makes the file much larger, its gain is written in coarse steps.
 
 ## Related Tickets
 - TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME (rides with it)
