@@ -30,7 +30,7 @@ P2
 R1
 
 ## Estimate
-files 3; src 0; layers 1
+files 4; src 0; layers 1
 
 ## Request Summary
 The live map design for the first version is approved (rpg-private#2 8301668278). It gets its page in the repository, and the wiring plan is corrected where it says something else.
@@ -38,6 +38,7 @@ The live map design for the first version is approved (rpg-private#2 8301668278)
 ## Scope
 1. `docs/viewer/live_map_design.md`, as written by viewer-designer.
 2. The wiring plan: shared selection and filters, no moving camera in the first version, nine species instead of six, figure size 16x24, who designs the map and who the HUD, the ticket for the added record fields.
+3. `docs/viewer/hud_references.md`: a reading list for the HUD, as written by hud-designer (rpg-private#2 8301706709).
 
 ## Out of Scope
 The HUD design, the build tickets and the picture list (after the HUD design); viewer code; art.
@@ -82,6 +83,6 @@ Revert the commit; text only.
 ## Test Summary
 
 ## Files Changed
-docs/viewer/live_map_design.md, docs/viewer/viewer_wiring_plan.md
+docs/viewer/live_map_design.md, docs/viewer/hud_references.md, docs/viewer/viewer_wiring_plan.md
 
 ## Completion Summary
