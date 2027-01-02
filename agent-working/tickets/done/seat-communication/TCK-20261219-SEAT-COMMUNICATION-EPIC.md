@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-SEAT-COMMUNICATION-EPIC
-phase: open
+phase: done
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 Agent-working process optimization (re-scoped 12-20, owner #1093 7884003786): seat communication change: short-lived implementers started and ended by planners, status-file lines for fyi/ack, a host lock tool, and before/after metrics
 
 ## Status
-EPIC_SCOPED
+DONE
 
 ## Tier
 epic
@@ -27,7 +27,7 @@ refactor
 P1
 
 ## Epic Status
-**State on 2027-01-02: every child ticket is closed. Criterion AC2 is not met as written, so the close waits for the owner's word on it.**
+**Closed on 2027-01-02. Every child ticket is closed. Criterion AC2 is not met; the owner decided to close the epic that way (rpg-private#2 8305502236).**
 
 | Criterion | Result | Evidence |
 |---|---|---|
@@ -145,7 +145,10 @@ Each child ticket reverts on its own. Go-live is one switch (C5), and switching 
 Not retired: #1093 owner log, gate ledger, the no-gaming-gates rule, host serialization (D5), merge authority.
 
 ## Test Summary
+Each criterion is compared with a record in "Epic Status". The children carry their own tests.
 
 ## Files Changed
+this ticket and its SEQUENCE.md, moved to done; the children name their own files
 
 ## Completion Summary
+Planners start and end disposable workers themselves, host jobs go through a queue, and fyi and ack have status lines as another way. Not reached: seats still send fyi and ack messages (AC2). Fewer turns are started by another seat, 75% to 54% for planners, designers and the lead. The after-report credits no saving to a single change.
