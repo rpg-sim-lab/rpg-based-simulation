@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b4841103a9c220998c99636542b396c1be8f3e0d",
+  "close_ts": "2027-01-02T06:09:58Z",
+  "closure_id": "TCK-20270102-THE-OLDER-RENDER-PLANS-SAY-THAT-GODOT-SHOWS-THE-GAME#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-OLDER-RENDER-PLANS-SAY-THAT-GODOT-SHOWS-THE-GAME",
+    "claude-TCK-20270102-THE-OLDER-RENDER-PLANS-SAY-THAT-GODOT-SHOWS-THE-GAME-1798870195916"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "f06a3fef-c507-4a4c-b501-441b721cff7c": "viewer-planner"
+  },
+  "session_ids": [
+    "f06a3fef-c507-4a4c-b501-441b721cff7c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-OLDER-RENDER-PLANS-SAY-THAT-GODOT-SHOWS-THE-GAME",
+  "tier": "hotfix",
+  "writer": "hand"
+}
