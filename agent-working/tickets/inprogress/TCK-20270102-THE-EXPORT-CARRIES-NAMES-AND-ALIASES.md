@@ -4,7 +4,7 @@ layer: architecture
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES
-phase: open
+phase: inprogress
 date: 2027-01-02
 tags: [architecture, rendering]
 ---
@@ -15,7 +15,7 @@ tags: [architecture, rendering]
 The export carries names and aliases
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -60,14 +60,13 @@ A new release; new keys, names or aliases (23 terrains have no English name: the
 - docs/assets/budgets.md
 
 ## Related Stored Artifacts
-none yet
+agent-working/stored_artifacts/TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES/
 
 ## Related Code Areas
 visual_assets/store/runtime_export.py, visual_assets/store/cli.py, visual_assets/store/contracts/; to follow: the switches `--animation` and `--slices`
 
 ## Assumptions / Open Questions
-Building is open for the viewer's core and map (rpg-private#2 8303924550); whether that covers this ticket is asked by asset-planner.
-Parked: waits on decision rpg-private#2 8303924550 since 2027-01-02
+The owner opened the build of this ticket (rpg-private#2 8304576590).
 
 ## Durable state, lifecycle and clocks
 one generated file per export, written once with the export, never changed; no clock
