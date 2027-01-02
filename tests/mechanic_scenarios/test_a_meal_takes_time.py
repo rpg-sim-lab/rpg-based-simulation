@@ -160,4 +160,4 @@ def test_an_inn_that_closes_during_a_meal_leaves_the_coin_and_says_why(who):
     after = stopped.observed.entities[body_id]
     assert stopped.first_tick is not None
     assert after.inventory.gold == 50 and after.biological.hunger >= HUNGRY
-    assert after.navigation.failure_reason == ReasonCode.PLACE_CLOSED
+    assert after.navigation.last_failure_reason == ReasonCode.PLACE_CLOSED

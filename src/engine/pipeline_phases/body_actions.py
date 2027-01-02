@@ -145,7 +145,7 @@ class _Thing:
     def within(self, position: tuple) -> bool:
         """True when a body at ``position`` can act on it."""
         if self.reach is None:
-            return has_arrived(position, self.position)
+            return bool(has_arrived(position, self.position))
         return abs(position[0] - self.position[0]) + abs(position[1] - self.position[1]) <= self.reach
 
     @property
@@ -440,6 +440,8 @@ def _plan_consume(state: AuthoritativeState, entity: EntityState, request: Actio
 def _end_consume(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: ActionRecord, share: Optional[float]) -> None:
     """The meal, in one transfer. A delivered inn meal ends the body's held refusals of that inn."""
     target = record.target
+    if thing.transfer is None:  # an open meal always has one
+        return
     turn.transfer(replace(thing.transfer, transaction_id=f"eat:{turn.entity.id}:{target.number}:{record.since_tick}"))
     if target.sort is TargetSort.CORPSE:
         turn.taken = target, _Taken(Counter({stack.item_id: stack.quantity for stack in thing.items}))

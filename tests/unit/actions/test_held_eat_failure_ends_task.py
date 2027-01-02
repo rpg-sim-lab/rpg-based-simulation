@@ -64,7 +64,8 @@ def test_a_held_eat_failing_with_each_ending_reason_ends_the_task_with_an_empty_
         corpse = CorpseState(id=CORPSE_ID, original_entity_id=7, position=(11.0, 11.0), items=[], decay_tick=105)
         refined, upd = _step(_state(ent, inn=False, corpses={CORPSE_ID: corpse}), corpse_id=CORPSE_ID)
     assert upd.task.payload_set == {}  # an empty payload hands the subject back to the brain (scheduler is_idle_act)
-    assert upd.navigation.failure_reason == reason and refined.rejections_delta == {f"ACTION_{reason.name}": 1}
+    assert upd.navigation.failure_reason == reason  # the update's field; the applied body carries it as last_failure_reason
+    assert refined.rejections_delta == {f"ACTION_{reason.name}": 1}
     assert upd.action is None and not upd.resource_transfers
 
 

@@ -47,6 +47,7 @@ from src.content.actions import request_of
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
+    from src.core.action_record import ActionRecord
     from src.core.strategic import ObjectiveState
 
 # See TCK-20260824-TACTICAL-WOUND-SCAR-WIRING plan.md "Resolved Design Decisions" for full derivation.
@@ -204,9 +205,8 @@ def _carried_on(entity: "EntityState", update: EntityUpdate, under_danger: bool,
     return _leave(entity, update, tick, HeldAction.EAT_HERE, subject)
 
 
-def _meal_under_way(entity: "EntityState") -> Proposal:
+def _meal_under_way(entity: "EntityState", record: "ActionRecord") -> Proposal:
     """The running meal as a thing to do: it asks for exactly its record, so it gets the head start, and it bids at least the floor, whatever the hunger left."""
-    record = entity.action
     kind = {TargetSort.CORPSE: SubjectKind.CORPSE, TargetSort.BUILDING: SubjectKind.PLACE}.get(record.target.sort)
     subject = IntentSubject(SubjectKind.ITEM, (record.what,)) if kind is None else IntentSubject(kind, (record.target.number,))
     proposal = eat_here_proposal(entity, subject)
@@ -218,7 +218,7 @@ def _ready_proposals(entity: "EntityState", reading: DangerReading, at_hand: Opt
     beside a bid for the meal the hunger project has arrived at: eating is that project's next step."""
     others: List[Proposal] = []
     if eating(entity):  # the meal under way is the only meal on offer, and going on with it leaves the task alone
-        return [_meal_under_way(entity)], None
+        return [_meal_under_way(entity, entity.action)], None
     meal = at_hand or arrived
     if meal is not None:
         others.append(eat_here_proposal(entity, meal[0]))
@@ -329,7 +329,7 @@ class TacticalDecisionSystem:
             action = None if winner is None else winner.proposal.action
             if action is HeldAction.EAT_HERE and meal is not None:
                 return _eat(state, entity, meal)
-            if action is HeldAction.EAT_HERE and eating(entity):
+            if winner is not None and action is HeldAction.EAT_HERE and eating(entity):
                 return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick, action, winner.proposal.subject)
             if winner is not None and (action is HeldAction.FLEE or action is HeldAction.KEEP_AWAY):
                 fled = [t.body for t in decision.reading.threats if t.standing is not ThreatStanding.IN_VIEW]

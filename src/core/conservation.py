@@ -218,7 +218,7 @@ def _corpse_food_result(
     source id, so every meal is traceable to the body it came from. The corpse stays (possibly empty) until it decays."""
     corpse, refused = _corpse_now(state, int(intent.source_id), reservations, corpses_pending)
     if corpse is None:
-        return TransactionResult(accepted=False, reason=refused)
+        return TransactionResult(accepted=False, reason=refused or ReasonCode.SOURCE_MISSING)
     remaining = list(corpse.items)
     for item in intent.items_remove:
         left = item.quantity
