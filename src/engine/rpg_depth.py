@@ -108,6 +108,12 @@ class WoundService:
         return without_float_noise(sum(w.severity for w in wounds))
 
     @staticmethod
+    def largest_health_lost(wounds: list, scars: list) -> int:
+        """The whole number that wounds and scars together take off the largest health, rounded once."""
+        lost = WoundService.get_wound_stat_penalties(wounds)["max_hp_penalty"] + WoundService.get_scar_stat_penalties(scars)["max_hp_penalty"]
+        return int(without_float_noise(lost))
+
+    @staticmethod
     def get_wound_stat_penalties(wounds: list) -> Dict[str, float]:
         """Sum the penalties of a body's wounds."""
         # VERIFIED v2: wound_stat_impact
@@ -345,23 +351,20 @@ class SkillScalingService:
         base_stats["max_stamina"] = largest_stamina(effective_attributes.endurance)
 
         # Apply wound penalties
-        lost_hp = 0.0
         if wounds:
             wound_pen = WoundService.get_wound_stat_penalties(wounds)
             base_stats["atk"] = max(1.0, base_stats["atk"] - wound_pen["atk_penalty"])
             base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - wound_pen["def_penalty"])
-            lost_hp += wound_pen["max_hp_penalty"]
 
         # Apply scar penalties
         if scars:
             scar_pen = WoundService.get_scar_stat_penalties(scars)
             base_stats["atk"] = max(1.0, base_stats["atk"] - scar_pen["atk_penalty"])
             base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - scar_pen["def_penalty"])
-            lost_hp += scar_pen["max_hp_penalty"]
 
         # Wounds and scars come off the largest health together, rounded once.
         if wounds or scars:
-            base_stats["max_hp"] = max(1, base_stats["max_hp"] - int(without_float_noise(lost_hp)))
+            base_stats["max_hp"] = max(1, base_stats["max_hp"] - WoundService.largest_health_lost(wounds or (), scars or ()))
 
         # The end of the derivation: one rounding against float noise, after wounds and scars.
         base_stats["atk"] = without_float_noise(base_stats["atk"])

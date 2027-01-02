@@ -171,6 +171,21 @@ def test_protector_guards_wound_distressed_ally_over_healthier_ally():
     assert update.task.payload_set["target_id"] == 2
 
 
+def test_a_healed_body_with_five_scars_is_not_guarded():
+    protector = _build_entity(1, Faction.HERO_GUILD, pos=(0.0, 0.0), tactical_role="PROTECTOR", group_id=100)
+    leader = _build_entity(10, Faction.HERO_GUILD, pos=(5.0, 5.0))
+    scars = [ScarState(id=f"s{i}", wound_kind="deep_wound", tick_created=0, atk_penalty=1.0, max_hp_penalty=2.0) for i in range(5)]
+    healed = _build_entity(2, Faction.HERO_GUILD, hp=75, max_hp=100, pos=(1.0, 1.0), scars=scars)
+    hostile = _build_entity(99, Faction.MONSTER_HORDE, pos=(0.0, 1.0))
+    group = GroupRecord(id=100, leader_id=10, member_ids={1, 2, 10}, anchor=(0.0, 0.0), roles={1: "PROTECTOR"})
+    protector = choosing(protector, 99)
+    state = AuthoritativeState(tick=1, seed=1, world_time=1, entities={1: protector, 10: leader, 2: healed, 99: hostile}, groups={100: group})
+
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, protector)
+
+    assert update.task.payload_set.get("reason") != "GUARDING_ALLY"
+
+
 def test_the_tactical_wound_read_is_woundservices_sum_of_severity():
     wound = WoundState(
         id="w1", kind="cut", severity=0.6, tick_inflicted=0,

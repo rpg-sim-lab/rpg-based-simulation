@@ -1145,7 +1145,7 @@ mechanisms:
     systems: [combat]
     depends_on: [combat_resolution]
     state: done
-    implemented_by: [src/engine/rpg_depth.py::WoundService, src/content/wound_kinds.py::kind_for, src/content/wound_kind_checks.py::check_wound_kinds]
+    implemented_by: [src/engine/rpg_depth.py::WoundService, src/content/wound_kinds.py::kind_for, src/content/wound_kind_checks.py::check_wound_kinds, src/engine/wound_healing.py::heal_wounds]
     verified:
       instrument: code_trace
       verdict: observed

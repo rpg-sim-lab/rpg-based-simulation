@@ -127,6 +127,13 @@ Step 3 (the record, the save, the digest):
 - Proof digest `flat-sha256-v13`. The pinned fixture holds no wound or scar, so its value is v12's.
 - `test_wound_healing_permanence.py` is deleted here, not in step 5: it read both removed things. The parity ledger, event ledger and DEV-005 still name it; step 6 rewrites them.
 
+Step 4 (healing):
+- `src/engine/wound_healing.py::heal_wounds` is pure; `apply.py::_passive_wound_step` runs it after the passive health step, on the same "asleep or resting" question.
+- The recompute of derived stats is one module function, `apply.py::_recompute_derived_stats`, run after an update and for a healed wound with no update. A healed wound's returned largest health is taken out of a level-up's rise.
+- `WoundService.largest_health_lost` is the one rounded sum of wounds and scars; the stats derivation and the healing step both read it.
+- "A deep wound's scar costs at least 1" follows from the data (0.3 of a wound of at least 5); there is no clamp in code.
+- The registry's `trauma` summary still says nothing produces permanent scars; it is rpg-planner's text and is not changed.
+
 Tests whose expectation changed (step 3):
 - `test_rpg_depth.py`: the healed-wound test and the two apply tests for `scars_add` and `wounds_heal` are gone (no such fields); one test added for wounds and scars rounded once.
 - `test_level_up_growth.py`: a wound in the list counts; there is no healed one to leave out.

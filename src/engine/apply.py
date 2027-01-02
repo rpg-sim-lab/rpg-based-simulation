@@ -7,6 +7,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from src.content.blow_settings import full_readiness
+from src.content.wound_kinds import wound_kinds
 from src.engine.action_apply import apply_action_update, bar_waits, stamina_comes_back
 from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
@@ -90,12 +91,13 @@ from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
 from src.engine.legality import LegalityServiceV2
 from src.engine.natural_healing import hp_gain
-from src.engine.rpg_depth import SkillScalingService, StaminaService
+from src.engine.rpg_depth import SkillScalingService, StaminaService, WoundService
 from src.engine.sleep_debt import debt_change_per_tick, is_asleep
 from src.engine.sleep_debt import recovery_scale as sleep_recovery_scale
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE, hp_loss, recovery_scale
 from src.engine.wear import take_off_what_left
+from src.engine.wound_healing import heal_wounds
 from src.progression.leveling import LevelingService
 from src.progression.veterancy import VeterancyService
 from src.quests.service import QuestService
@@ -148,8 +150,31 @@ def _passive_health_step(entity: Any, comb: Any, bio: Any, tick: int, lifecycle_
     if not entity.combat.alive:
         return comb.hp, 0
     drain = hp_loss(bio.hunger, entity.combat.max_hp, tick, entity.id, lifecycle_cadence) if bio.hunger >= STARVING_LINE else 0
-    heal = hp_gain(comb, bio, is_asleep(entity) or is_resting_awake(entity.task), tick // max(1, lifecycle_cadence), entity.id) if drain == 0 else 0  # decision 42
+    heal = hp_gain(comb, bio, _sleeps_or_rests(entity), tick // max(1, lifecycle_cadence), entity.id) if drain == 0 else 0  # decision 42
     return max(0, comb.hp - drain + heal), drain
+
+
+def _sleeps_or_rests(entity: Any) -> bool:
+    """True when the body sleeps or rests awake: its health and its wounds heal at the resting rate."""
+    return is_asleep(entity) or is_resting_awake(entity.task)
+
+
+def _passive_wound_step(entity: Any, changes: Dict[str, Any], u_ent: Optional[EntityUpdate], tick: int, lifecycle_cadence: int) -> Optional[int]:
+    """The wound healing of ONE body on a life-due tick, written into ``changes``. -> the largest health given back when a wound left, else None.
+
+    Runs after the passive health step. The dead heal nothing, nor does a body whose losses of this tick end it. A wound the tick's update adds starts on the next tick."""
+    comb = changes.get("combat", entity.combat)
+    combat_update = u_ent.combat if u_ent is not None else None
+    if not comb.wounds or not entity.combat.alive or comb.hp <= losses_of(combat_update):
+        return None
+    if combat_update is not None and combat_update.alive_set is False:
+        return None
+    amount = max(1, lifecycle_cadence) * (wound_kinds().rest_factor if _sleeps_or_rests(entity) else 1)
+    wounds, scars, one_left = heal_wounds(comb.wounds, comb.scars, amount, tick)
+    changes["combat"] = replace(comb, wounds=wounds, scars=scars)
+    if not one_left:
+        return None
+    return WoundService.largest_health_lost(comb.wounds, comb.scars) - WoundService.largest_health_lost(wounds, scars)
 
 
 def _rests_for_stamina(entity: Any) -> bool:
@@ -188,6 +213,53 @@ def _health_after_recompute(comb: Any, level_max_rise: int) -> Any:
     return comb if hp == comb.hp else replace(comb, hp=hp)
 
 
+def _recompute_derived_stats(entity: EntityState, changes: dict, levelled: bool, hp_given_back: int) -> None:
+    """The one recompute of the derived stats, written into ``changes``, whatever made them dirty.
+
+    ``hp_given_back`` is the largest health a healed wound returned this tick: it is no gain of a level and gives no current health."""
+    new_att = changes.get("attributes", entity.attributes)
+    new_eq = changes.get("equipment", entity.equipment)
+    new_id = changes.get("identity", entity.identity)
+    new_com = changes.get("combat", entity.combat)
+
+    derived = SkillScalingService.get_effective_stats(
+        new_att, new_eq,
+        wounds=new_com.wounds, scars=new_com.scars,
+        learned_skills=new_id.learned_skills,
+        traits=new_id.traits,
+        current_role=new_com.tactical_role,
+        active_breakthroughs=new_id.active_breakthroughs,
+        class_id=new_id.class_id,
+        base_hp=new_com.base_hp,
+        base_atk=new_com.base_atk,
+        base_def=new_com.base_def,
+        base_evasion=new_com.base_evasion,
+        permanent_max_hp_bonus=new_com.permanent_max_hp_bonus, base_range=new_com.base_range,
+        archetype_id=new_id.properties.get("archetype_id"),
+    )
+
+    new_com = replace(new_com,
+        max_hp=derived["max_hp"],
+        atk=derived["atk"],
+        def_stat=derived["def_stat"],
+        evasion=derived["evasion"],
+        readiness_speed=derived.get("readiness_speed", new_com.readiness_speed),
+        move_cost=derived.get("move_cost", new_com.move_cost),
+        range=derived.get("range", new_com.range),
+        base_range=derived.get("base_range", new_com.base_range),
+        tactical_role=derived.get("tactical_role", new_com.tactical_role)
+    )
+
+    level_max_rise = 0
+    if levelled:
+        level_max_rise = new_com.max_hp - entity.combat.max_hp - hp_given_back
+        new_stam = changes.get("stamina", entity.stamina)
+        changes["stamina"] = replace(new_stam, max_stamina=derived["max_stamina"], current=derived["max_stamina"])
+    else:
+        _set_largest_stamina(entity, changes, derived["max_stamina"])
+    changes["combat"] = _health_after_recompute(new_com, level_max_rise)
+
+
 class ApplyPath:
     """
     The authoritative state application pipeline.
@@ -206,6 +278,7 @@ class ApplyPath:
         prior_state: AuthoritativeState
     ) -> dict:
         changes = {}
+        hp_given_back: Optional[int] = None  # set when a wound left the body this tick
         is_bio_due = should_run(tick, None, cadence.biological)
         is_life_due = should_run(tick, None, cadence.lifecycle)
         
@@ -256,7 +329,8 @@ class ApplyPath:
                         passive_death_cause=passive_cause,
                         passive_death_cause_tick=passive_cause_tick,
                     )
-            
+                hp_given_back = _passive_wound_step(entity, changes, u_ent, tick, cadence.lifecycle)
+
             # Weakened by hunger (owner decision 36): slower recovery. One compare per entity; 1.0 off the weakened path.
             rbio = changes["biological"] if "biological" in changes else entity.biological
             rscale = min(recovery_scale(rbio.hunger), sleep_recovery_scale(rbio.sleep_debt))  # the worse of the hunger and sleep stages
@@ -309,8 +383,9 @@ class ApplyPath:
         
         # --- B. Intentional Logic ---
         if u_ent:
-            changes = ApplyPath._apply_entity_update_to_dict(entity, u_ent, changes)
-        
+            changes = ApplyPath._apply_entity_update_to_dict(entity, u_ent, changes, hp_given_back)
+        elif hp_given_back is not None:
+            _recompute_derived_stats(entity, changes, False, hp_given_back)
         # --- C. Region Maintenance ---
         # A moved entity's region_id is re-resolved by the one position-to-region rule
         # (src.core.region_resolution.resolve_region_among: inclusive edges, first region in the resolved
@@ -704,7 +779,7 @@ class ApplyPath:
         return ApplyPath._fast_replace_entity(entity, changes)
 
     @staticmethod
-    def _apply_entity_update_to_dict(entity: EntityState, update: EntityUpdate, changes: dict) -> dict:
+    def _apply_entity_update_to_dict(entity: EntityState, update: EntityUpdate, changes: dict, hp_given_back: Optional[int] = None) -> dict:
         """
         Authoritative mapping from EntityUpdate to changes dict.
         Merged v5 logic: handling all components in a single pass.
@@ -718,9 +793,10 @@ class ApplyPath:
 
         # PH8 Derived Stats Re-calc
         curr_id = changes.get("identity", entity.identity)
+        took_off = take_off_what_left(entity, changes)  # it edits `changes`, so it runs on every apply
         stats_dirty = (
-            take_off_what_left(entity, changes) or update.attributes is not None or  # take-off first: it edits `changes`, so it runs on every apply
-            update.equipment is not None or 
+            took_off or hp_given_back is not None or update.attributes is not None or
+            update.equipment is not None or
             (update.identity is not None and (
                 update.identity.learned_skills or
                 update.identity.traits_add or
@@ -734,48 +810,9 @@ class ApplyPath:
         )
 
         if stats_dirty:
-            new_att = changes.get("attributes", entity.attributes)
-            new_eq = changes.get("equipment", entity.equipment)
-            new_id = curr_id
-            new_com = changes.get("combat", entity.combat)
-            
-            derived = SkillScalingService.get_effective_stats(
-                new_att, new_eq,
-                wounds=new_com.wounds, scars=new_com.scars,
-                learned_skills=new_id.learned_skills,
-                traits=new_id.traits,
-                current_role=new_com.tactical_role,
-                active_breakthroughs=new_id.active_breakthroughs,
-                class_id=new_id.class_id,
-                base_hp=new_com.base_hp,
-                base_atk=new_com.base_atk,
-                base_def=new_com.base_def,
-                base_evasion=new_com.base_evasion,
-                permanent_max_hp_bonus=new_com.permanent_max_hp_bonus, base_range=new_com.base_range,
-                archetype_id=new_id.properties.get("archetype_id"),
-            )
-            
-            new_com = replace(new_com,
-                max_hp=derived["max_hp"],
-                atk=derived["atk"],
-                def_stat=derived["def_stat"],
-                evasion=derived["evasion"],
-                readiness_speed=derived.get("readiness_speed", new_com.readiness_speed),
-                move_cost=derived.get("move_cost", new_com.move_cost),
-                range=derived.get("range", new_com.range),
-                base_range=derived.get("base_range", new_com.base_range),
-                tactical_role=derived.get("tactical_role", new_com.tactical_role)
-            )
-            
-            level_max_rise = 0
             # Only when the level REALLY rises (the same test `stats_dirty` uses above): XP alone, or any identity update that merely restates the level, gives nothing.
-            if update.identity and update.identity.evolution_level_set is not None and update.identity.evolution_level_set > entity.identity.evolution_level:
-                level_max_rise = new_com.max_hp - entity.combat.max_hp
-                new_stam = changes.get("stamina", entity.stamina)
-                changes["stamina"] = replace(new_stam, max_stamina=derived["max_stamina"], current=derived["max_stamina"])
-            else:
-                _set_largest_stamina(entity, changes, derived["max_stamina"])
-            changes["combat"] = _health_after_recompute(new_com, level_max_rise)
+            levelled = bool(update.identity and update.identity.evolution_level_set is not None and update.identity.evolution_level_set > entity.identity.evolution_level)
+            _recompute_derived_stats(entity, changes, levelled, hp_given_back or 0)
 
         return changes
 
