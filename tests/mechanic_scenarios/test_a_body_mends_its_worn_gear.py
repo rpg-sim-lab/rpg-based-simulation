@@ -13,6 +13,7 @@ from typing import Tuple
 import pytest
 
 from src.ai.goals import gear_scorer
+from src.content import actions as content_actions
 from src.content.perception_settings import perception_settings
 from src.core.cognition import KnownPlace
 from src.core.models.inventory import ItemStack
@@ -21,7 +22,6 @@ from src.core.strategic import GoalKind, ProjectEnd
 from src.engine import known_places
 from src.engine.coin_reserve import coin_reserve
 from src.engine.legality import LegalityServiceV2
-from src.engine.pipeline_phases import body_actions
 from src.engine.spatial_query import SpatialQueryService
 from tests.helpers.chosen_fight import choosing, struck_by
 from tests.helpers.clock import DAWN_WORLD_TIME
@@ -180,11 +180,11 @@ def test_a_rusted_sword_at_0_costs_5(kind):
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_hard_hit_in_the_middle_leaves_sword_and_purses_unchanged(kind):
-    """Two runs of the helper's kernel: twenty ticks, then a bandit is put beside the mending body and the run stops at the tick its action is gone."""
-    twenty = run_scenario(_compiled(), ticks=20, seed=SEED, stage=_scene(kind), observe=lambda s: s)
-    mid = twenty.observed
+    """Runs of the helper's kernel: to the start of the repair and twenty ticks on, then a bandit is put beside the mending body and the run stops at the tick its action is gone."""
+    started = run_scenario(_compiled(), ticks=WALK, seed=SEED, stage=_scene(kind), observe=lambda s: s, until=lambda s: s.entities[_subject()].action is not None)
+    mid = run_scenario(started.observed, ticks=20, seed=SEED, observe=lambda s: s).observed
     body = mid.entities[_subject()]
-    assert body.action is not None and body.action.action == "repair", "it is mending at tick 20"
+    assert body.action is not None and body.action.action == "repair" and _worn(mid) == 30.0, "it is twenty ticks into mending"
     x, y = (int(v) for v in body.navigation.position)
     bandit = choosing(make_entity(FOE_ID, kind="human", pos=(float(x - 1), float(y)), hp=200, max_hp=200, atk=40, def_stat=2, readiness=100, attack_range=1,
                                   properties={"faction_id": "bandit_company", "archetype_id": "bandit_cutpurse"}), _subject())
@@ -242,7 +242,7 @@ def test_with_an_enemy_striking_it_the_kit_repair_does_not_start(kind):
         body = struck_by(staged.entities[_subject()], FOE_ID, tick=staged.tick)
         return replace(staged, entities={**staged.entities, _subject(): body})
 
-    result = _run(struck, _scene(kind, kit=True, knows=False), ticks=8)
+    result = _run(struck, _scene(kind, kit=True, knows=False), ticks=100)
 
     assert _mends(result.treatment) == [] and result.treatment.trace[-1][5] == 1
     assert _mends(result.control) != []
@@ -251,9 +251,14 @@ def test_with_an_enemy_striking_it_the_kit_repair_does_not_start(kind):
 def test_one_changed_row_value_changes_the_length():
     @contextmanager
     def shorter():
-        real = body_actions.action_row
+        real = content_actions.action_row
+
+        def row(action_id, catalog=None):
+            found = real(action_id, catalog)
+            return found.model_copy(update={"ticks": 20}) if action_id == "repair" else found
+
         with pytest.MonkeyPatch.context() as patch:
-            patch.setattr(body_actions, "action_row", lambda action_id: real(action_id).model_copy(update={"ticks": 20}) if action_id == "repair" else real(action_id))
+            patch.setattr(content_actions, "action_row", row)
             yield
 
     result = _run(_scene("guard"), rule_off=shorter)
