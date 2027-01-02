@@ -33,6 +33,7 @@ from src.engine.kernel import Kernel
 from src.observability import review_record
 from src.observability.config import ObservabilityConfig, ObservabilityMode
 from src.observability.reporting.artifact_repository import RunArtifactRepository
+from src.observability.review_record import load_review_settings
 from src.observability.review_record_rows import body_fields
 from src.platform.rng import DeterministicRNG
 from src.worldbuilding.compiler import WorldCompiler
@@ -98,7 +99,7 @@ def _stage(kernel) -> int:
 
 def _followed(prior, current) -> Dict[int, Dict[str, Any]]:
     """What a reader must hold for a tick: every body alive in it, and every body that was alive the tick before (its death tick)."""
-    return {eid: body_fields(e) for eid, e in current.entities.items()
+    return {eid: body_fields(e, load_review_settings()) for eid, e in current.entities.items()
             if e.combat.alive or (eid in prior.entities and prior.entities[eid].combat.alive)}
 
 
@@ -113,7 +114,7 @@ def _run(run_id: str, monkeypatch, on: bool, ticks: int, stage: bool = True, ker
         if stage:
             staged = _stage(kernel)
         if oracle:
-            expected[kernel.state.tick] = {eid: body_fields(e) for eid, e in kernel.state.entities.items() if e.combat.alive}
+            expected[kernel.state.tick] = {eid: body_fields(e, load_review_settings()) for eid, e in kernel.state.entities.items() if e.combat.alive}
         for _ in range(ticks):
             prior = kernel.state
             kernel.tick_once()
@@ -192,7 +193,7 @@ def test_a_real_run_records_arrival_death_and_movement_for_two_kinds_one_not_a_p
 def test_replaying_the_deltas_from_any_key_gives_the_fields_of_every_tick(monkeypatch, tmp_path):
     ObservabilityConfig.set_override_mode(ObservabilityMode.OFF)
     settings = tmp_path / "review_record.yaml"  # a short key interval keeps three keys inside the test's time budget
-    settings.write_text("keyframe_every_ticks: 20\nsize_cap_mb: 200\n", encoding="utf-8")
+    settings.write_text("keyframe_every_ticks: 20\nsize_cap_mb: 200\nneed_step: 5\n", encoding="utf-8")
     monkeypatch.setattr(review_record, "SETTINGS_FILE", settings)
     run = _run("review_round_trip", monkeypatch, on=True, ticks=45, oracle=True)
     rows, expected = run["rows"], run["expected"]
@@ -203,7 +204,12 @@ def test_replaying_the_deltas_from_any_key_gives_the_fields_of_every_tick(monkey
         ticks = [t for t in expected if t >= key_tick]
         assert sorted(frames) == ticks
         for t in ticks:
-            assert frames[t] == expected[t], f"tick {t} from key {key_tick}"
+            # the bar is held as its last written pair, which a reader runs on by its line (test_the_record_shows_needs_and_the_running_action)
+            assert _without_bar(frames[t]) == _without_bar(expected[t]), f"tick {t} from key {key_tick}"
+
+
+def _without_bar(frame: Dict[int, Dict[str, Any]]) -> Dict[int, Dict[str, Any]]:
+    return {eid: {name: value for name, value in fields.items() if name != "readiness"} for eid, fields in frame.items()}
 
 
 class _HeldGovernor(PinnedNormalGovernor):

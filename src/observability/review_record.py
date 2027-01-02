@@ -17,9 +17,11 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 import yaml
 
+from src.content.blow_settings import full_readiness
 from src.core.state import AuthoritativeState
 from src.observability.config import ObservabilityConfig
 from src.observability.review_record_rows import (
+    FIELDS_BY_NAME,
     arrival_how,
     body_facts,
     body_fields,
@@ -46,13 +48,16 @@ BYTES_PER_MB = 1024 * 1024
 SHUTDOWN = "shutdown"
 SIZE_CAP = "size_cap"
 
+Written = Dict[str, Tuple[Any, int]]  # per field of a body: the value last written and the tick it was written on
+
 
 @dataclass(frozen=True, slots=True)
 class ReviewSettings:
-    """The key interval and the size cap, read from config/simulation_quality/review_record.yaml."""
+    """The key interval, the size cap and the step of a need, read from config/simulation_quality/review_record.yaml."""
 
     keyframe_every_ticks: int
     size_cap_mb: int
+    need_step: int
 
 
 def load_review_settings(path: Optional[os.PathLike] = None) -> ReviewSettings:
@@ -61,9 +66,9 @@ def load_review_settings(path: Optional[os.PathLike] = None) -> ReviewSettings:
     with open(target, "r", encoding="utf-8") as fh:
         raw = yaml.safe_load(fh)
     if not isinstance(raw, dict):
-        raise ValueError(f"{target}: expected a mapping with keyframe_every_ticks and size_cap_mb")
+        raise ValueError(f"{target}: expected a mapping with keyframe_every_ticks, size_cap_mb and need_step")
     values = {}
-    for name in ("keyframe_every_ticks", "size_cap_mb"):
+    for name in ("keyframe_every_ticks", "size_cap_mb", "need_step"):
         value = raw.get(name)
         if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
             raise ValueError(f"{target}: {name} must be a positive integer, got {value!r}")
@@ -81,7 +86,7 @@ class ReviewRecord:
         self._started = False
         self._closed = False
         self._last_tick: Optional[int] = None
-        self._followed: Dict[int, Dict[str, Any]] = {}  # last written fields of every body still followed: alive at the last row
+        self._followed: Dict[int, Written] = {}  # last written fields of every body still followed: alive at the last row
         self._seen: Set[int] = set()  # bodies with a body row
         self._ended: Set[int] = set()  # bodies with a death or gone mark
         self._mode: Optional[str] = None
@@ -159,44 +164,62 @@ class ReviewRecord:
         deaths, dead = _death_marks(prior, current, self._ended)
         gone, removed = _gone_marks(prior, current, self._ended | dead)
         rows.extend(_arrival_marks(prior, current, update) + deaths + gone + _fight_marks(prior, current, update))
-        now = {eid: body_fields(e) for eid, e in sorted(current.entities.items()) if e.combat.alive or eid in followed}
+        now = {eid: body_fields(e, self.settings, prior.entities.get(eid)) for eid, e in sorted(current.entities.items())
+               if e.combat.alive or eid in followed}
         now_mode = mode_name(current)
         forced = self._force_key
         if forced or tick % self.settings.keyframe_every_ticks == 0:
-            rows.append({"type": "key", "t": tick, "mode": now_mode, "bodies": {str(eid): f for eid, f in now.items()}})
+            row, written = _key_row(tick, now, now_mode)
         else:
-            rows.append(_tick_row(tick, now, followed, now_mode if now_mode != mode else None))
+            row, written = _tick_row(tick, now, followed, now_mode if now_mode != mode else None)
+        rows.append(row)
         self._started = True
-        self._followed = {eid: f for eid, f in now.items() if f["alive"]}  # a body that died is written on its death tick, then no more
+        self._followed = {eid: w for eid, w in written.items() if now[eid]["alive"]}  # a body that died is written on its death tick, then no more
         self._seen, self._mode = seen, now_mode
         self._ended = self._ended | dead | removed
         self._force_key = False
         self._keys_forced += forced
         return rows
 
-    def _start_rows(self, prior: AuthoritativeState, seed: int) -> Tuple[List[Dict[str, Any]], Dict[int, Dict[str, Any]], str]:
+    def _start_rows(self, prior: AuthoritativeState, seed: int) -> Tuple[List[Dict[str, Any]], Dict[int, Written], str]:
         """The header, a body row for every body there at the start, and the first key, from the state before the first tick."""
-        followed = {eid: body_fields(e) for eid, e in sorted(prior.entities.items()) if e.combat.alive}
+        first = {eid: body_fields(e, self.settings) for eid, e in sorted(prior.entities.items()) if e.combat.alive}
         mode = mode_name(prior)
         rows: List[Dict[str, Any]] = [{"type": "header", "t": prior.tick, "schema": SCHEMA, "run_id": self.run_id, "seed": seed,
-                                       "keyframe_every": self.settings.keyframe_every_ticks, "world": static_world(prior), "peoples": people_names()}]
+                                       "keyframe_every": self.settings.keyframe_every_ticks, "full_readiness": full_readiness(),
+                                       "world": static_world(prior), "peoples": people_names()}]
         rows.extend({"type": "body", "t": prior.tick, **body_facts(entity)} for _, entity in sorted(prior.entities.items()))
-        rows.append({"type": "key", "t": prior.tick, "mode": mode, "bodies": {str(eid): f for eid, f in followed.items()}})
-        return rows, followed, mode
+        row, written = _key_row(prior.tick, first, mode)
+        rows.append(row)
+        return rows, written, mode
 
 
-def _tick_row(tick: int, now: Dict[int, Dict[str, Any]], followed: Dict[int, Dict[str, Any]], changed_mode: Optional[str]) -> Dict[str, Any]:
-    """Per body only the fields that differ from the last written ones (all of them for a body not followed yet); the mode only when it changed."""
-    changed = {}
+def _written(fields: Dict[str, Any], tick: int) -> Written:
+    return {name: (value, tick) for name, value in fields.items()}
+
+
+def _key_row(tick: int, now: Dict[int, Dict[str, Any]], mode: str) -> Tuple[Dict[str, Any], Dict[int, Written]]:
+    """Every field of every body, and that as what is now the last written."""
+    row = {"type": "key", "t": tick, "mode": mode, "bodies": {str(eid): f for eid, f in now.items()}}
+    return row, {eid: _written(f, tick) for eid, f in now.items()}
+
+
+def _tick_row(tick: int, now: Dict[int, Dict[str, Any]], followed: Dict[int, Written],
+              changed_mode: Optional[str]) -> Tuple[Dict[str, Any], Dict[int, Written]]:
+    """Per body only the fields whose entry says they changed since they were last written (all of them for a body not followed yet); the mode only when
+    it changed. With the row, what is now the last written."""
+    changed, written = {}, {}
     for eid, fields in now.items():
         last = followed.get(eid, {})
-        diff = {k: v for k, v in fields.items() if k not in last or last[k] != v}
+        diff = {name: value for name, value in fields.items()
+                if name not in last or FIELDS_BY_NAME[name].changed(last[name][0], value, tick - last[name][1])}
+        written[eid] = {**last, **_written(diff, tick)}
         if diff:
             changed[str(eid)] = diff
     row: Dict[str, Any] = {"type": "tick", "t": tick, "bodies": changed}
     if changed_mode is not None:
         row["mode"] = changed_mode
-    return row
+    return row, written
 
 
 def _arrival_marks(prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> List[Dict[str, Any]]:

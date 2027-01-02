@@ -8,8 +8,10 @@ arrival's source and the static world. Pure and read-only: the writer and the te
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
+from src.content.blow_settings import full_readiness
 from src.content.body_states import is_out_of_breath
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content_semantics.birth_talent import potential
@@ -19,6 +21,7 @@ from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState
 
 UNKNOWN_ARRIVAL = "unknown"
+_BAR_SLACK = 1e-6  # repeated addition of the gain may leave the bar a hair off value + gain x ticks
 
 
 def number(value: Any) -> Any:
@@ -54,14 +57,82 @@ def people_names() -> Dict[str, str]:
     return {fid: definition.display_name or fid for fid, definition in sorted(warmed_catalog().factions.items())}
 
 
-def body_fields(entity: EntityState) -> Dict[str, Any]:
-    """The fields a ``key`` row holds for a body and a ``tick`` row holds when they change."""
-    nav = entity.navigation
-    return {"position": point(nav.position), "target": point(nav.target), "movement_mode": _value(nav.movement_mode), "lodged_in": nav.lodged_in,
-            "gold": number(entity.inventory.gold), "hp": number(entity.combat.hp), "max_hp": number(entity.combat.max_hp), "alive": entity.combat.alive,
-            "level": entity.identity.evolution_level,
-            "faction_id": entity.identity.properties.get("faction_id"), "work_kind": entity.task.work_kind, "goal": goal_of(entity),
-            "out_of_breath": is_out_of_breath(entity), "wounds": sorted(wound.kind for wound in entity.combat.wounds)}
+def action_of(entity: EntityState) -> Optional[Dict[str, Any]]:
+    """The running action: its row, first and planned last tick, target and what of it (left out when empty); None when the body does nothing."""
+    record = entity.action
+    if record is None:
+        return None
+    row = {"action": record.action, "since_tick": record.since_tick, "until_tick": record.until_tick, "target": record.target.to_canonical_dict()}
+    if record.what:
+        row["what"] = record.what
+    return row
+
+
+def bar_of(entity: EntityState, before: Optional[EntityState]) -> List[Any]:
+    """``[readiness, gain in a tick]``. The gain is what the bar gained over the last tick (0 after a spend and with no state before): the place the game works
+    it out is not open to observability, so it is read from the two states."""
+    gain = 0.0 if before is None else max(0.0, entity.combat.readiness - before.combat.readiness)
+    return [number(entity.combat.readiness), number(gain)]
+
+
+def _differs(written: Any, now: Any, ticks: int) -> bool:
+    return bool(written != now)
+
+
+def _left_its_line(written: Any, now: Any, ticks: int) -> bool:
+    """Whether the bar is off the line of the last written pair: straight on by the gain, capped at full; a bar at or over full stays."""
+    value, gain = written
+    full = full_readiness()
+    line = value if value >= full else min(value + gain * ticks, full)
+    return abs(now[0] - line) > _BAR_SLACK
+
+
+@dataclass(frozen=True, slots=True)
+class BodyField:
+    """One changing fact of a body: its name, how it is read, the recorder setting that names its step (None: as read) and when it is written again,
+    asked with the last written value, the value now and the ticks between. ``needs_before``: it is read from the body and the body a tick before."""
+
+    name: str
+    read: Callable[..., Any]
+    step_setting: Optional[str] = None
+    changed: Callable[[Any, Any, int], bool] = _differs
+    needs_before: bool = False
+
+
+BODY_FIELDS = (
+    BodyField("position", lambda e: point(e.navigation.position)),
+    BodyField("target", lambda e: point(e.navigation.target)),
+    BodyField("movement_mode", lambda e: _value(e.navigation.movement_mode)),
+    BodyField("lodged_in", lambda e: e.navigation.lodged_in),
+    BodyField("gold", lambda e: number(e.inventory.gold)),
+    BodyField("hp", lambda e: number(e.combat.hp)),
+    BodyField("max_hp", lambda e: number(e.combat.max_hp)),
+    BodyField("alive", lambda e: e.combat.alive),
+    BodyField("level", lambda e: e.identity.evolution_level),
+    BodyField("faction_id", lambda e: e.identity.properties.get("faction_id")),
+    BodyField("occupation", lambda e: e.identity.occupation),
+    BodyField("work_kind", lambda e: e.task.work_kind),
+    BodyField("goal", goal_of),
+    BodyField("out_of_breath", is_out_of_breath),
+    BodyField("wounds", lambda e: sorted(wound.kind for wound in e.combat.wounds)),
+    BodyField("hunger", lambda e: e.biological.hunger, step_setting="need_step"),
+    BodyField("sleep_debt", lambda e: e.biological.sleep_debt, step_setting="need_step"),
+    BodyField("action", action_of),
+    BodyField("readiness", bar_of, changed=_left_its_line, needs_before=True),
+)
+FIELDS_BY_NAME = {field.name: field for field in BODY_FIELDS}
+
+
+def body_fields(entity: EntityState, settings: Any, before: Optional[EntityState] = None) -> Dict[str, Any]:
+    """The fields a ``key`` row holds for a body and a ``tick`` row holds when they change; a stepped one rounded down to its step."""
+    fields = {}
+    for field in BODY_FIELDS:
+        value = field.read(entity, before) if field.needs_before else field.read(entity)
+        if field.step_setting is not None:
+            step = getattr(settings, field.step_setting)
+            value = int(value // step) * step
+        fields[field.name] = value
+    return fields
 
 
 def body_facts(entity: EntityState) -> Dict[str, Any]:

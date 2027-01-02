@@ -37,7 +37,7 @@ from src.observability.reporting.artifact_repository import RunArtifactRepositor
 from src.observability.review_record import ReviewRecord, ReviewSettings, load_review_settings
 from src.observability.review_record_rows import body_facts, body_fields, goal_of, number, terrain_runs
 
-SETTINGS = ReviewSettings(keyframe_every_ticks=100, size_cap_mb=200)
+SETTINGS = ReviewSettings(keyframe_every_ticks=100, size_cap_mb=200, need_step=5)
 FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "review_record" / "frontier_living_world_42.jsonl"
 SWITCH_KEYS = ("OBS_REVIEW_RECORD", "SIM_OBS_REVIEW_RECORD", "RPG_OBS_REVIEW_RECORD")
 
@@ -109,7 +109,7 @@ def test_the_first_rows_are_the_header_a_body_row_each_and_a_key_from_the_prior_
 
 def test_a_tick_with_no_change_still_has_a_row_and_a_key_comes_every_n_ticks(tmp_path):
     a = _body(1)
-    run = _Run(tmp_path, ReviewSettings(keyframe_every_ticks=3, size_cap_mb=200))
+    run = _Run(tmp_path, ReviewSettings(keyframe_every_ticks=3, size_cap_mb=200, need_step=5))
     for t in range(5):
         run.tick(_state(t, [a]), _state(t + 1, [a]))
     rows = run.close()
@@ -174,7 +174,7 @@ def test_a_hazard_death_a_hunger_death_and_a_kill_each_give_one_mark_with_the_ca
 
 def test_a_body_dying_on_a_key_tick_is_in_that_key_and_not_in_the_next(tmp_path):
     a, b = _body(1), _body(2)
-    run = _Run(tmp_path, ReviewSettings(keyframe_every_ticks=2, size_cap_mb=200))
+    run = _Run(tmp_path, ReviewSettings(keyframe_every_ticks=2, size_cap_mb=200, need_step=5))
     dead_b = _dead(b, DeathCause.STARVATION, tick=2)
     rows = run.tick(_state(0, [a, b]), _state(1, [a, b])).tick(_state(1, [a, b]), _state(2, [a, dead_b])).tick(_state(2, [a, dead_b]), _state(3, [a, dead_b])) \
         .tick(_state(3, [a, dead_b]), _state(4, [a, dead_b])).close()
@@ -219,7 +219,7 @@ def test_an_error_while_observing_gives_a_count_a_hole_and_a_full_key_next(tmp_p
     a = _body(1)
     run = _Run(tmp_path).tick(_state(0, [a]), _state(1, [a]))
     real = review_record.body_fields
-    monkeypatch.setattr(review_record, "body_fields", lambda entity: (_ for _ in ()).throw(RuntimeError("boom")))
+    monkeypatch.setattr(review_record, "body_fields", lambda *_: (_ for _ in ()).throw(RuntimeError("boom")))
     run.tick(_state(1, [a]), _state(2, [a]))
     monkeypatch.setattr(review_record, "body_fields", real)
     run.tick(_state(2, [a]), _state(3, [_moved(a, (13.0, 10.0))]))
@@ -243,7 +243,7 @@ def _wait_for(predicate, timeout: float = 5.0) -> bool:
 def test_at_the_size_cap_the_footer_says_so_is_the_last_whole_line_and_nothing_follows(tmp_path, monkeypatch):
     monkeypatch.setattr(review_record, "BYTES_PER_MB", 200)  # a cap of 200 bytes: the header passes it
     a = _body(1)
-    run = _Run(tmp_path, ReviewSettings(keyframe_every_ticks=100, size_cap_mb=1))
+    run = _Run(tmp_path, ReviewSettings(keyframe_every_ticks=100, size_cap_mb=1, need_step=5))
     run.tick(_state(0, [a]), _state(1, [a]))
     assert _wait_for(lambda: run.record.file.stopped)
     run.tick(_state(1, [a]), _state(2, [_moved(a, (11.0, 10.0))]))
@@ -258,8 +258,9 @@ def test_at_the_size_cap_the_footer_says_so_is_the_last_whole_line_and_nothing_f
     assert footer["rows_written"] + footer["dropped"] == footer["rows_enqueued"]
 
 
-@pytest.mark.parametrize("text", ["", "keyframe_every_ticks: 0\nsize_cap_mb: 2\n", "keyframe_every_ticks: 10\nsize_cap_mb: -1\n", "keyframe_every_ticks: true\nsize_cap_mb: 2\n",
-                                  "keyframe_every_ticks: 10\n"])
+@pytest.mark.parametrize("text", ["", "keyframe_every_ticks: 0\nsize_cap_mb: 2\nneed_step: 5\n", "keyframe_every_ticks: 10\nsize_cap_mb: -1\nneed_step: 5\n",
+                                  "keyframe_every_ticks: true\nsize_cap_mb: 2\nneed_step: 5\n", "keyframe_every_ticks: 10\nneed_step: 5\n",
+                                  "keyframe_every_ticks: 10\nsize_cap_mb: 2\n", "keyframe_every_ticks: 10\nsize_cap_mb: 2\nneed_step: 0\n"])
 def test_a_bad_settings_file_raises(tmp_path, text):
     path = tmp_path / "s.yaml"
     path.write_text(text)
@@ -268,7 +269,7 @@ def test_a_bad_settings_file_raises(tmp_path, text):
 
 
 def test_the_shipped_settings_load():
-    assert load_review_settings() == ReviewSettings(keyframe_every_ticks=100, size_cap_mb=200)
+    assert load_review_settings() == SETTINGS
 
 
 def test_switched_off_there_is_no_record_and_no_thread_and_on_it_needs_its_settings_and_a_folder(tmp_path, monkeypatch):
@@ -335,7 +336,7 @@ def test_the_goal_is_the_current_projects_kind_and_its_active_objective_with_the
     assert goal_of(body) == {"project_kind": "quest", "objective_kind": "reach_location", "target_body": 9}
     stale = replace(body, strategic=replace(body.strategic, current_objective_id="gone"))
     assert goal_of(stale) == {"project_kind": "quest", "objective_kind": None, "target_body": None}
-    assert body_fields(body)["goal"] == goal_of(body)
+    assert body_fields(body, SETTINGS)["goal"] == goal_of(body)
 
 
 def test_whole_floats_are_written_as_integers_and_terrain_runs_cover_every_tile_row_major():
@@ -387,8 +388,8 @@ def test_when_the_review_record_refuses_to_start_the_cause_record_opened_before_
 def test_out_of_breath_is_written_when_it_starts_and_ends_and_repeated_in_a_key(tmp_path):
     fresh = _body(1)
     spent = replace(fresh, combat=replace(fresh.combat, status_effects=(StatusEffectState(kind="out_of_breath", source="stamina_points"),)))
-    run = _Run(tmp_path, ReviewSettings(keyframe_every_ticks=3, size_cap_mb=200))
-    for tick, (before, after) in enumerate(((fresh, spent), (spent, spent), (spent, spent), (spent, fresh))):
+    run = _Run(tmp_path, ReviewSettings(keyframe_every_ticks=3, size_cap_mb=200, need_step=5))
+for tick, (before, after) in enumerate(((fresh, spent), (spent, spent), (spent, spent), (spent, fresh))):
         run.tick(_state(tick, [before]), _state(tick + 1, [after]))
     rows = run.close()
     assert _at(rows, 0)["bodies"]["1"]["out_of_breath"] is False
