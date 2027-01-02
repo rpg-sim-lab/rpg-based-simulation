@@ -70,7 +70,7 @@ none
 The owner chose Godot for the viewable game, but no seat owned it, and the older render and HUD plans belonged to nobody.
 
 ## Approach
-A new `viewer` domain with one planner seat, limited to setup, following the platform domain as pattern, and one plan that connects what already exists.
+A new `viewer` domain with a designer and a planner seat, limited to setup, following the platform domain as pattern, and one plan that connects what already exists.
 
 ## Revert Path
 Revert the commit; nothing reads the new entries but the session tools.
@@ -80,7 +80,7 @@ Revert the commit; nothing reads the new entries but the session tools.
 
 ## Test Summary
 - `python -m tools.sessions.validate`: 0 findings, 34 roles.
-- Session suites: 91 and 254 passed (two skipped, one expected failure); `tests/docs` without slow tests: 1558 passed.
+- All session suites and `tests/docs` without slow tests, on the joined branch: 2384 passed, 4 skipped, one expected failure.
 - New: `tests/tools/test_session_viewer_domain.py` (routing, unchanged owners, no worker rights, card budget).
 
 ## Files Changed
