@@ -96,7 +96,7 @@ Run 1 of 2 (plan steps 1 and 2, the record). No trait changes a stat yet; `Tough
 - `progressionsettings.v7`: `birth_traits` and `most_traits` are required keys; a trait's unknown kind is refused at catalog load (`check_trait_kinds`).
 
 ## Test Summary
-Run 1: see the run report for the queued jobs.
+Run 1, queued jobs on 195018a573: q1715 5,560 passed, mypy 0. q1716 7,114 passed, 4 skipped, 4 failed, mypy 0. Three of the four are the checkpoint rule lists, fixed after it in 16191495e6 (re-run in the run report). The fourth, `test_no_new_tuning_literals_in_decision_paths`, is open: `_TRAIT_DRAW_STRIDE = 256` needs a ruling from rpg-planner and a row in `tests/architecture/tuning_literal_allowlist.yaml`.
 
 ## Files Changed
 Run 1: `data/content/progression/progression_settings.yaml`; `src/content/` (`progression_settings.py`, `repository.py`, `settings_schema.py`); `src/content_semantics/birth_talent.py`; `src/core/birth_gift.py`; `src/domains/campaigns/` (`orchestrator.py`, `runner.py`, `state.py`, `survivor_rebuild.py`); `src/engine/` (`checkpoint.py`, `checkpoint_fields.py`); `src/entities/archetype_factory.py`; `src/perf/benchmark_record.py`; `src/systems/world_systems/generator.py`; `src/world/births.py`; `src/worldassembly/entity_spawner.py`; `src/worldbuilding/compiler.py`; tests under `tests/helpers`, `tests/mechanic_scenarios`, `tests/unit`.
