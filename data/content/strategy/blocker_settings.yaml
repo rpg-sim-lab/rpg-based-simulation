@@ -2,8 +2,8 @@
 # Blocker settings that are balance values, not law (F2, TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON; divergence 2.220). A one-record catalog family like defaults.yaml, so the value is
 # part of the catalog fingerprint (the run's identity); read through the warmed catalog by src/content/blocker_settings.py, never from the file at tick time.
 #
-# access_giveup_limit: how many times a subject may give up reaching one destination (the navigation experience's project_giveups, counted per place and purpose within one project) before that project ends
-# (ProjectEnd.DESTINATION_GIVEN_UP). 4: the fourth failed try of one plan at one place ends it; every earlier retry is already gated by the due rule of its reason. An integer >= 1.
+# access_giveup_limit: how many times a subject may give up reaching one destination (the navigation experience's project_giveups, counted per place and purpose across projects) before the current project ends
+# (ProjectEnd.DESTINATION_GIVEN_UP) and the place closes for closed_place_ticks (navigation_experience_settings.yaml). 4: every earlier retry is already gated by the due rule of its reason. An integer >= 1.
 #
 # service_refusal_limit / service_refusal_window / service_refusal_reasons / service_refusal_severity (TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER, STRAT-191-194): a subject refused
 # the SAME building service (action, building) this many times in a row (each within the window of ticks of the previous one, each with a counted typed reason) files ONE access blocker for that way. 4: the family

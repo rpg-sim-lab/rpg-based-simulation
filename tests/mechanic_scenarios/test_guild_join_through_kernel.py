@@ -11,6 +11,8 @@ from dataclasses import replace
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.content.blocker_settings import access_giveup_limit
+from src.content.navigation_experience_settings import navigation_experience_settings
 from src.core.quests import QuestState
 from src.core.state import guild_memberships_of
 from src.core.strategic import (
@@ -214,34 +216,43 @@ def test_a_hero_whose_hall_cannot_be_reached_still_visits():
     assert visited, "the hero never turned from the hall it cannot reach to the quest visit"
 
 
-RETURN_TICKS = 1000
-MOST_RETURNS = 2
+CLOSING_TICKS = 2000  # room for the four give-ups, the long window, and whatever the body is on when it ends (a night's sleep)
 
 
-def _returns_to_the_hall(state, body_id, ticks):
-    """(how often the join became the current project again after its first time, the ticks it did) over ``ticks`` kernel ticks."""
+def _take_ups_and_closing(state, body_id, ticks):
+    """(the ticks the join became the current project, the tick the hall's record first counted the limit of give-ups or None) over at most ``ticks`` kernel ticks; it stops at the first try after the window."""
+    window = navigation_experience_settings().closed_place_ticks
     kernel = _kernel(state)
-    held_before, times = False, []
+    held_before, times, closed_at = False, [], None
     try:
         for _ in range(ticks):
             kernel.tick_once()
-            project = _current(kernel._state, body_id)
+            now = kernel._state
+            project = _current(now, body_id)
             holds = project is not None and project.kind == GoalKind.GUILD_JOIN
             if holds and not held_before:
-                times.append(kernel._state.tick)
+                times.append(now.tick)
             held_before = holds
+            records = now.entities[body_id].cognition.memory.navigation.records
+            if closed_at is None and any(r.purpose.project_kind == GoalKind.GUILD_JOIN.value and r.project_giveups >= access_giveup_limit() for r in records):
+                closed_at = now.tick
+            if closed_at is not None and times[-1] >= closed_at + window:
+                break
     finally:
         kernel.shutdown()
-    return max(len(times) - 1, 0), times
+    return times, closed_at
 
 
 @pytest.mark.slow
-def test_a_hall_given_up_on_is_seldom_gone_back_to():
+def test_a_hall_given_up_on_four_times_is_left_for_the_long_window_and_then_tried_again():
+    """The control, an open hall that is joined, is `test_a_hero_with_a_hall_in_reach_takes_the_join_project_and_gets_a_record`."""
     state, body_id = _setup("ON", coin=coin_reserve())
-    returns, times = _returns_to_the_hall(_walled_hall(state, body_id), body_id, RETURN_TICKS)
-    print(f"returns to the walled hall in {RETURN_TICKS} ticks: {returns}, join taken up at {times}")
-    assert times, "setup: the hero never took the join project"
-    assert returns <= MOST_RETURNS, f"the hero went back to the hall it cannot reach {returns} times: {times}"
+    times, closed_at = _take_ups_and_closing(_walled_hall(state, body_id), body_id, CLOSING_TICKS)
+    print(f"join taken up at {times}; the hall counted {access_giveup_limit()} give-ups at tick {closed_at}")
+    assert closed_at is not None, f"setup: the hall never counted {access_giveup_limit()} give-ups: {times}"
+    end = closed_at + navigation_experience_settings().closed_place_ticks
+    assert not [t for t in times if closed_at < t < end], f"the closed hall (from {closed_at} to {end}) was taken up: {times}"
+    assert [t for t in times if t >= end], f"the hall was not tried again after its window ended at {end}: {times}"
 
 
 def _record(project_id, kind, target, position, status):

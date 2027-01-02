@@ -7,7 +7,6 @@ from typing import Any, Optional
 from src.ai.goals.base import GoalScore, GoalScorer
 from src.content.settings_schema import StrengthOptionRow
 from src.content.strength_settings import strength_settings
-from src.core.navigation_purpose import OBJECTIVE_WALK_MODES
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     ErrandBrief,
@@ -20,7 +19,6 @@ from src.core.strategic import (
 from src.engine.body_drives import drive_of
 from src.engine.errand_ways import way_of
 from src.engine.news import willing_teller
-from src.strategy.destination_suppression import given_up
 from src.strategy.errand import errand_objective, resting
 
 
@@ -42,8 +40,7 @@ def _new_bid(entity: EntityState, state: AuthoritativeState, option: StrengthOpt
         return None
 
     def open_now(body: Any) -> bool:
-        return (not resting(entity, GoalKind.STRENGTH, option.act.value, body_target(body.id), state.tick)
-                and not given_up(entity, body.navigation.position, state.tick, GoalKind.STRENGTH, OBJECTIVE_WALK_MODES))
+        return not resting(entity, GoalKind.STRENGTH, option.act.value, body_target(body.id), state.tick)
 
     found = way.prospect(state, entity, open_now)
     if found is None:
@@ -64,8 +61,6 @@ def _held_bid(entity: EntityState, state: AuthoritativeState) -> Optional[GoalSc
     teacher_id = body_target_id(objective.target)
     teacher = willing_teller(state, entity, teacher_id)
     position = objective.target_position if teacher is None else teacher.navigation.position
-    if given_up(entity, position, state.tick, GoalKind.STRENGTH, OBJECTIVE_WALK_MODES):
-        return None
     way = way_of(GoalKind.STRENGTH, option.act.value)
     found = None if way is None else way.prospect(state, entity, lambda body: body.id == teacher_id)
     gain = 0.0 if found is None else found[0]

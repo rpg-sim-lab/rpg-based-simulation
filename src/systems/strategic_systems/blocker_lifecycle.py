@@ -184,7 +184,7 @@ def generate_crafting_blockers(
 
 def giveup_project_end_update(entity: EntityState, staged: StrategicUpdate, experience: NavigationExperienceUpdate, tick: int, limit: int) -> Optional[StrategicUpdate]:
     """The project end of the give-up consume step (design section 8; divergence 2.220): when an experience the pass files has ``project_giveups`` at ``limit`` (``access_giveup_limit``), the number of give-ups of one
-    place for one purpose within the project CURRENT at this pass, that project ends, typed `DESTINATION_GIVEN_UP`, with its current project and objective cleared in the same update. Nothing ends when the subject has no
+    place for one purpose across projects, the project CURRENT at this pass ends, typed `DESTINATION_GIVEN_UP`, with its current project and objective cleared in the same update. Nothing ends when the subject has no
     current project, or when its project already ended. Files NO ACCESS blocker: the memory of the place is the experience. Reads only; None when nothing ends."""
     project_id = staged.current_project_id_set if staged.current_project_id_set is not None else entity.strategic.current_project_id
     if not project_id or not any(r.cause != NavCause.OCCUPIED and r.project_giveups >= limit for r in experience.upserts):

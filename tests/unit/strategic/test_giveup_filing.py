@@ -1,7 +1,9 @@
 """F2 (TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON, divergence 2.220; the #996 rework, design sections 6, 7 and 8): the consume step files each pending give-up record as a navigation
-experience of its (anchor, purpose) and files NO ACCESS blocker. The give-ups of one place for one purpose within one project count in `project_giveups`; the project current at the give-up that reaches
-ACCESS_GIVEUP_LIMIT ends DESTINATION_GIVEN_UP. The experience belongs to the SUBJECT."""
+experience of its (anchor, purpose) and files NO ACCESS blocker. The give-ups of one place for one purpose count in `project_giveups` across projects; the project current at the give-up that reaches
+ACCESS_GIVEUP_LIMIT ends DESTINATION_GIVEN_UP, and a count whose last give-up is closed_place_ticks old starts again. The experience belongs to the SUBJECT."""
 from dataclasses import replace
+
+import pytest
 
 from src.core.builder import V2EntityBuilder
 from src.core.giveup_records import GiveUpRecord
@@ -52,7 +54,7 @@ def test_a_give_up_files_an_experience_and_no_access_blocker():
 def test_the_fourth_give_up_of_one_plan_at_one_place_ends_the_project():
     anchor = (9, 5)
     e = _subject()
-    for n, tick in enumerate((100, 300, 700, 1500), start=1):
+    for n, tick in enumerate((100, 300, 700, 1100), start=1):
         strat, nx, e = _pass(_again(e, anchor, tick), tick)
         assert nx.upserts[0].project_giveups == n
         if n < LIMIT:
@@ -89,7 +91,7 @@ def test_a_give_up_with_no_current_project_still_files_the_experience_and_ends_n
     assert nx.upserts[0].project_id == "" and len(e.cognition.memory.navigation.records) == 1
 
 
-def test_an_experience_filed_under_project_a_still_refuses_the_tile_after_the_switch_to_project_b_and_the_count_restarts_under_b():
+def test_an_experience_filed_under_project_a_still_refuses_the_tile_after_the_switch_to_project_b_and_the_count_runs_on_under_b():
     a, b = ProjectState(id="A", kind="harvesting"), ProjectState(id="B", kind="hunger")
     e = _subject(projects=(a, b), current="A")
     anchor = (9, 5)
@@ -97,20 +99,21 @@ def test_an_experience_filed_under_project_a_still_refuses_the_tile_after_the_sw
         _, _, e = _pass(_again(e, anchor, tick), tick)
     e = replace(e, strategic=replace(e.strategic, current_project_id="B"))  # the subject switches to B
     assert destination_suppressed(e, (9, 5), 301, P) is not None  # the experience is the subject's: it still forbids the tile (the next review is at 300 + the oscillation delay)
-    strat, nx, e = _pass(_again(e, anchor, 700), 700)  # the 3rd give-up of the place happens under B: section 8 counts per place and purpose within ONE project, so the count restarts at 1
-    assert nx.upserts[0].project_giveups == 1 and nx.upserts[0].project_id == "B" and not strat.projects_add_or_update
+    strat, nx, e = _pass(_again(e, anchor, 700), 700)  # the 3rd give-up of the place happens under B and is the 3rd of the place: the count is per place and purpose, across projects
+    assert nx.upserts[0].project_giveups == 3 and nx.upserts[0].project_id == "B" and not strat.projects_add_or_update
     assert e.strategic.projects["A"].ended_by is None
 
 
-def test_a_re_formed_project_restarts_the_count_and_a_new_project_does_not_end_at_once():
+@pytest.mark.parametrize("tick, count, ends", [(1200, 5, True), (5000, 1, False)], ids=["within_the_window", "after_the_window"])
+def test_a_later_project_at_a_closed_place_carries_the_count_until_the_window_is_served(tick, count, ends):
     a, b = ProjectState(id="A", kind="harvesting"), ProjectState(id="B", kind="harvesting")
     e = _subject(projects=(a, b), current="A")
-    for tick in (100, 300, 700, 1500):
-        _, _, e = _pass(_again(e, (9, 5), tick), tick)
+    for t in (100, 300, 700, 1100):
+        _, _, e = _pass(_again(e, (9, 5), t), t)
     assert e.strategic.projects["A"].ended_by == ProjectEnd.DESTINATION_GIVEN_UP
     e = replace(e, strategic=replace(e.strategic, current_project_id="B"))  # a later project that wants the same place
-    strat, nx, e = _pass(_again(e, (9, 5), 5000), 5000)
-    assert nx.upserts[0].project_giveups == 1 and not strat.projects_add_or_update  # restarts: the retries are bounded by the due rule, not by the limit
+    strat, nx, e = _pass(_again(e, (9, 5), tick), tick)
+    assert nx.upserts[0].project_giveups == count and bool(strat.projects_add_or_update) is ends
 
 
 def test_a_give_up_with_no_stored_purpose_files_no_experience_and_counts_towards_nothing():

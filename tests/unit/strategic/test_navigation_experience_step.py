@@ -24,7 +24,7 @@ from src.engine.starvation import STARVING_LINE
 from src.strategy.experience_due import due_reason, next_review_tick_of
 from src.systems.strategic_systems import navigation_experience_step as step
 
-S = NavigationExperienceSettings(oscillation_review_delay=100, bodies_review_delay=50, approach_change_radius=5, navigation_experience_cap=8, occupied_review_delay=10, usual_wait_ticks=30)
+S = NavigationExperienceSettings(oscillation_review_delay=100, bodies_review_delay=50, approach_change_radius=5, navigation_experience_cap=8, occupied_review_delay=10, usual_wait_ticks=30, closed_place_ticks=600)
 P = TargetPurpose("hunger", "WANDER")
 
 
@@ -109,10 +109,31 @@ def test_a_give_up_files_cycle_one_and_the_next_give_up_at_the_place_files_a_fre
     assert (r.cycle, r.next_review_tick, r.project_giveups, r.cause) == (2, 250, 2, NavCause.RING_BLOCKED)  # nothing doubled: 50 is the BODIES delay, whatever the cycle
 
 
-def test_a_new_project_restarts_the_project_give_up_count_but_not_the_cycle():
+def test_the_count_of_give_ups_runs_on_across_projects_and_the_fourth_closes_the_place_for_the_long_window():
     held = _subject(records=(_rec(giveups=3, project="p1"),), giveups=(_giveup(tick=300),))
     r = step.navigation_experience_update(held, 300, "p2", S).upserts[0]
-    assert (r.cycle, r.project_giveups) == (2, 1)
+    assert (r.cycle, r.project_giveups, r.project_id, r.next_review_tick) == (2, 4, "p2", 900)
+    wall = _giveup(tick=300, cause=NavCause.RING_BLOCKED, ev=(RingEvidence.STATIC,))
+    third = _subject(records=(_rec(giveups=2),), giveups=(wall,))
+    assert step.navigation_experience_update(third, 300, "p1", S).upserts[0].next_review_tick is None  # control: below the limit a wall is trigger-only
+    assert step.navigation_experience_update(replace(held, navigation=replace(held.navigation, giveup_records=(wall,))), 300, "p1", S).upserts[0].next_review_tick == 900
+
+
+@pytest.mark.parametrize("tick, count", [(609, 5), (610, 1)], ids=["one_tick_inside_the_window", "the_window_old"])
+def test_a_count_whose_last_give_up_is_the_long_window_old_starts_again(tick, count):
+    held = _subject(records=(_rec(giveups=4, observed=10, nxt=610),), giveups=(_giveup(tick=tick),))
+    assert step.navigation_experience_update(held, tick, "p1", S).upserts[0].project_giveups == count
+
+
+def test_a_closed_place_is_not_reopened_by_moving_away_and_a_severe_need_it_serves_reopens_it():
+    far, food = (30.0, 3.0), frozenset({NeedService.EAT})
+    assert due_reason(_rec(giveups=3, nxt=610), _subject(pos=far), 20, S) == ReviewReason.APPROACH_CHANGED  # control: below the limit
+    closed = _rec(giveups=4, nxt=610, need=food)
+    assert due_reason(closed, _subject(pos=far), 20, S) is None
+    assert due_reason(closed, _subject(pos=far, hunger=STARVING_LINE), 20, S) == ReviewReason.NEED_SEVERE
+    assert due_reason(closed, _subject(), 610, S) == ReviewReason.DUE_TICK
+    waiting = _rec(giveups=4, nxt=610, cause=NavCause.OCCUPIED, ev=OCC_EV)
+    assert due_reason(waiting, _subject(pos=far), 20, S) == ReviewReason.APPROACH_CHANGED  # a wait never closes
 
 
 def test_a_give_up_with_no_stored_purpose_files_nothing_and_is_counted():
@@ -137,7 +158,7 @@ def test_a_reviewed_record_is_not_reviewed_again():
 
 
 def test_the_cap_evicts_the_oldest_reviewed_then_a_due_active_then_the_oldest_active_and_counts_only_that_last():
-    small = NavigationExperienceSettings(100, 50, 5, 2, 10, 30)
+    small = NavigationExperienceSettings(100, 50, 5, 2, 10, 30, 600)
     reviewed_old = _rec(1, 1, status=NavExperienceStatus.REVIEWED, reviewed=40, observed=1)
     reviewed_new = _rec(2, 2, status=NavExperienceStatus.REVIEWED, reviewed=60, observed=2)
     e = _subject(records=(reviewed_old, reviewed_new), giveups=(_giveup(),))
@@ -152,7 +173,7 @@ def test_the_cap_evicts_the_oldest_reviewed_then_a_due_active_then_the_oldest_ac
 
 
 def test_a_record_filed_this_pass_is_never_the_one_evicted():
-    small = NavigationExperienceSettings(100, 50, 5, 1, 10, 30)
+    small = NavigationExperienceSettings(100, 50, 5, 1, 10, 30, 600)
     e = _subject(records=(_rec(1, 1, status=NavExperienceStatus.REVIEWED, reviewed=40),), giveups=(_giveup(),))
     out = step.navigation_experience_update(e, 100, "", small)
     assert out.evictions == ("nx_1_1_hunger_WANDER",) and [r.experience_id for r in out.upserts] == ["nx_9_5_hunger_WANDER"]
@@ -168,7 +189,7 @@ def test_the_filed_record_keeps_the_needs_the_give_up_record_carries():
 
 def test_a_reviewed_record_is_evicted_before_a_due_active_one_even_when_the_active_one_is_older():
     """New with the #996 `_evictions` split: the reviewed-first preference holds against a due ACTIVE record that was observed earlier, and the eviction is not counted as a live one."""
-    small = NavigationExperienceSettings(100, 50, 5, 2, 10, 30)
+    small = NavigationExperienceSettings(100, 50, 5, 2, 10, 30, 600)
     NavigationExperienceCounts.reset()
     due_active = _rec(3, 3, observed=1, nxt=60)
     reviewed = _rec(2, 2, status=NavExperienceStatus.REVIEWED, reviewed=90, observed=50)
@@ -207,10 +228,12 @@ def test_an_occupied_filing_keeps_project_giveups_unchanged_zero_on_a_first_reco
     kept = step.navigation_experience_update(held, 300, "p1", S).upserts[0]
     assert (kept.cycle, kept.project_giveups, kept.cause) == (2, 3, NavCause.OCCUPIED)  # carried, not +1
     other_project = step.navigation_experience_update(held, 300, "p2", S).upserts[0]
-    assert other_project.project_giveups == 0  # a new project starts from 0; the control for the same-project carry above
+    assert other_project.project_giveups == 3  # carried across projects too
+    stale = step.navigation_experience_update(held, 610, "p1", S).upserts[0]
+    assert stale.project_giveups == 0  # an old count is forgotten; the control for the carry above
 
 
-def test_six_occupied_give_ups_in_one_project_never_reach_the_limit_and_failures_around_them_count_only_themselves():
+def test_six_occupied_give_ups_at_one_place_never_reach_the_limit_and_failures_around_them_count_only_themselves():
     e = _subject()
     for k in range(6):
         e, rec = _file(e, _giveup(tick=10 + 20 * k, cause=NavCause.OCCUPIED, ev=OCC_EV), 10 + 20 * k)
@@ -255,7 +278,7 @@ def test_a_wait_in_another_project_or_after_a_real_failure_starts_anew():
 @pytest.mark.parametrize("other_filed, gone", [(50, "other"), (200, "waiting")])
 def test_a_full_memory_orders_a_waiting_record_by_its_last_filing_not_by_since_when(other_filed, gone):
     """The subject has waited since tick 10 and filed last at 100; a failure observed at 50 is older news, one at 200 is not."""
-    small = NavigationExperienceSettings(100, 50, 5, 2, 10, 30)
+    small = NavigationExperienceSettings(100, 50, 5, 2, 10, 30, 600)
     waiting = _rec(1, 1, observed=10, nxt=110, cause=NavCause.OCCUPIED, ev=OCC_EV)
     other = _rec(2, 2, observed=other_filed, nxt=900)
     e = _subject(records=(waiting, other), giveups=(_giveup(),))

@@ -63,10 +63,10 @@ def _evictions(entity: Any, memory: NavigationExperienceMemory, kept_ids: set, t
     return tuple(out)
 
 
-def _project_giveups(prev: Optional[NavigationExperience], cause: NavCause, project_id: str) -> int:
-    """The give-ups of this place for this purpose within the project: one more for a real failure (OSCILLATION, RING_BLOCKED), and UNCHANGED for an OCCUPIED filing, which is waiting and never counts toward
-    `access_giveup_limit` (ruling 476631fe, owner #715 7130979190): the stored count within the same project, 0 for a first record or another project."""
-    if prev is None or prev.project_id != project_id:
+def _giveups(prev: Optional[NavigationExperience], cause: NavCause, tick: int, settings: NavigationExperienceSettings) -> int:
+    """The give-ups of this place for this purpose, across projects: one more for a real failure (OSCILLATION, RING_BLOCKED), and UNCHANGED for an OCCUPIED filing, which is waiting and never counts toward
+    `access_giveup_limit` (ruling 476631fe, owner #715 7130979190). The count starts again when the last filing there is ``closed_place_ticks`` old or more: an old trouble is forgotten, and a closed place whose window was served begins anew."""
+    if prev is None or tick - _last_filed(prev, settings) >= settings.closed_place_ticks:
         return 0 if cause == NavCause.OCCUPIED else 1
     return prev.project_giveups if cause == NavCause.OCCUPIED else prev.project_giveups + 1
 
@@ -89,12 +89,13 @@ def navigation_experience_update(entity: Any, tick: int, project_id: str, settin
         eid = experience_id_of(rec.anchor, rec.purpose)
         prev = filed.get(eid) or stored.get(eid)
         anchor = (int(rec.anchor[0]), int(rec.anchor[1]))
+        giveups = _giveups(prev, rec.cause, tick, settings)
         filed[eid] = NavigationExperience(
             experience_id=eid, anchor=anchor, purpose=rec.purpose, cause=rec.cause, ring_evidence=tuple(rec.ring_evidence),
             from_position=rec.from_position if rec.from_position is not None else here, target_tile=rec.target_tile if rec.target_tile is not None else anchor,
             need_services=rec.need_services, project_id=project_id, observed_tick=waiting_since(prev, rec, project_id, tick, wayround_settings()), cycle=(prev.cycle + 1) if prev is not None else 1,
-            next_review_tick=next_review_tick_of(rec.cause, tuple(rec.ring_evidence), tick, settings), status=NavExperienceStatus.ACTIVE, reviewed_tick=None, review_reason=None,
-            project_giveups=_project_giveups(prev, rec.cause, project_id))
+            next_review_tick=next_review_tick_of(rec.cause, tuple(rec.ring_evidence), tick, settings, giveups), status=NavExperienceStatus.ACTIVE, reviewed_tick=None, review_reason=None,
+            project_giveups=giveups)
     upserts = tuple(filed[k] for k in sorted(filed))
     after = apply_experience_update(memory, NavigationExperienceUpdate(reviews=reviews, upserts=upserts))
     evictions = _evictions(entity, after, set(filed), tick, settings)

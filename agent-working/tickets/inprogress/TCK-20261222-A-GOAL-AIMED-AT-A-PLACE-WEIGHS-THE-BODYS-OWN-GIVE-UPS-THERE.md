@@ -108,6 +108,27 @@ Revert the fix commit; no data migration is expected.
 
 ## Implementation Notes
 
+### Run 2 (2027-01-02): the long closing
+
+Decided:
+- The count (`project_giveups`, no new field) runs on across projects. It starts again at 1 when the last filing there is `closed_place_ticks` (600, data) old or more; this one rule also covers a served window.
+- At `access_giveup_limit` real give-ups the record is due after `closed_place_ticks`, also for a wall; a change of approach does not make it due; a severe need the place serves does (`experience_due.closed_after_failures`).
+- Strength no longer asks (ruling point 8). This replaces the run 1 line about a teacher's position below.
+
+Measured in the walled-hall kernel scene: join taken up at ticks 10, 110, 210, 310; the fourth give-up at 369 (window ends 969); next take-up at 1350. The body sleeps from 869 to about 1320, so the first try after the window is late. The test asks for a try after the window, not within a bound.
+
+Tried and failed: a test bound of 200 ticks after the window (the sleep above).
+
+Known limit: an OCCUPIED filing at a closed place (possible only after a severe need reopened it) replaces the record with a 10-tick wait; the count is kept.
+
+Changed old tests, each by the plan step 3 rule that the count runs on across projects and starts again when it is `closed_place_ticks` old:
+- `test_navigation_experience_step.py`: `test_a_new_project_restarts_the_project_give_up_count_but_not_the_cycle` is replaced by `test_the_count_of_give_ups_runs_on_across_projects_and_the_fourth_closes_the_place_for_the_long_window`; in `test_an_occupied_filing_keeps_project_giveups_unchanged_...` another project now carries 3, not 0; `test_six_occupied_give_ups_in_one_project_...` is renamed `..._at_one_place_...`.
+- `test_giveup_filing.py`: the fourth give-up is at tick 1100, not 1500; `..._the_count_restarts_under_b` is now `..._the_count_runs_on_under_b` (3, not 1); `test_a_re_formed_project_restarts_the_count_and_a_new_project_does_not_end_at_once` is replaced by `test_a_later_project_at_a_closed_place_carries_the_count_until_the_window_is_served`.
+- `test_navigation_experience_settings.py`: seven values, not six.
+- `test_guild_join_through_kernel.py`: `test_a_hall_given_up_on_is_seldom_gone_back_to` (limit of 2 returns) is replaced by `test_a_hall_given_up_on_four_times_is_left_for_the_long_window_and_then_tried_again` (the limit was the trigger for building the closing, not the target).
+
+### Run 1
+
 **STOPPED 2027-01-02: the return limit is not met.** In the walled-hall kernel scene the hero takes the join up 7 more times in 1,000 ticks (ticks 10, 110, 210, 310, 410, 510, 610, 710; limit 2). The even 100-tick spacing matches the oscillation review delay: the record comes due and the place is open again, which points 1 to 5 allow (an inference from the spacing; the records were not dumped). Per the rulings, no window was built. The planner or rpg-designer decides on point 6.
 
 Decided:

@@ -3,7 +3,7 @@
 # docs/plans/systemic_world/experience_memory_design.md section 9; owner answers #715 7091099713: 100 / 50 / 5 / 8). A one-record catalog family like blocker_settings.yaml, so the values are part of
 # the catalog fingerprint (the run's identity); read through the warmed catalog by src/content/navigation_experience_settings.py, never from the file at tick time.
 #
-# oscillation_review_delay: ticks after an OSCILLATION (or an OTHER-evidence ring block) give-up before the place is due for another try; never grows. The first #996 window, kept so the first cycle is comparable.
+# oscillation_review_delay: ticks after an OSCILLATION (or an OTHER-evidence ring block) give-up before the place is due for another try; does not grow with each try (the closing after access_giveup_limit tries is closed_place_ticks, below). The first #996 window, kept so the first cycle is comparable.
 # bodies_review_delay: the same for a ring block with BODIES among its evidence; shorter, because bodies are the evidence that the block moves.
 # approach_change_radius: tiles the subject must be from where it gave up (Chebyshev) for the approach to count as changed and the place to be due; beyond the one-ring plus the sidestep.
 # navigation_experience_cap: records one subject keeps; bounds the review and gate work per call.
@@ -12,6 +12,9 @@
 # alternatives were 5 and 25. DISCLOSURE: any value under 40 means one OCCUPIED record alone cannot make a 40-tick still run, so the freeze measure no longer sees an OCCUPIED wait; the per-subject band ticks are the evidence.
 # usual_wait_ticks: the wait a body at a crowded place expects before it has waited longer than this: it goes to another known place only when the walk there is shorter than the larger of this and the time
 # already waited.
+# closed_place_ticks: after access_giveup_limit (blocker_settings.yaml) real give-ups of one place for one purpose, across projects, the place stays closed this long, also when it is a wall and also when the
+# subject has moved away; a severe need the place serves still opens it. A count whose last give-up is this old starts again. 600 = as place_recheck_ticks (ruled; measured without it: 7 returns to a
+# walled guild hall in 1,000 ticks).
 - id: "navigation_experience_settings"
   display_name: "Navigation experience settings"
   description: "Balance values of the navigation experience memory that live in data"
@@ -22,3 +25,4 @@
   navigation_experience_cap: 8
   occupied_review_delay: 10
   usual_wait_ticks: 30
+  closed_place_ticks: 600
