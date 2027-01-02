@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-CHANGING-GEAR-TAKES-TIME
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Putting on a weapon or armour takes time, and every act that takes time is listed in one table
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -65,7 +65,7 @@ Eating (the second delivery), potions, trade, work, sleep, the unused progressio
 docs/mechanics/01_entity_anatomy.md; docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-plan.md of this ticket (design review: fits, with notes that are in the plan).
+agent-working/stored_artifacts/TCK-20270102-CHANGING-GEAR-TAKES-TIME/
 
 ## Related Code Areas
 The place for actions built by the first change; the survival, equipment and item systems.
@@ -101,10 +101,57 @@ Steps A1 (the act table and the head start), A2 and A3 are built.
 - After the second reading: the step a body is on and the step that answers a report are looked up in one place (`core/danger_report_objective`), the staged project too (`staged_project`), and why a node gives nothing is asked of the function that already knew it.
 
 ## Test Summary
-Step A1. Queued check q1653 at e24fb35ec4 (all folders of the run's list): 9535 passed, 3 skipped, 2 failed, both in the true-map allowlist test, and one mypy error; both fixed in 2cfa8a478e. Queued check q1655 at 2cfa8a478e (unit/engine, architecture, six scene files; mypy on body_actions.py): 4578 passed, 3 skipped, mypy clean.
+- On the finished code with main #1560 in (863c95c36b), job q1673: units of engine, strategic, combat, resource and content, the registry tests, 14 scene files (the slow ones of the touched domains among them): 2 failed, 7455 passed, 3 skipped, 1 xfailed, 3 warnings; mypy clean on every changed source file.
+- Before the last small repairs (15f0c285d1), job q1668: units of economy, systems, strategic, combat, observability and tools, architecture and static tests: 6383 passed, 5 failed, all five one stale name in the mechanism registry; repaired.
+- This PR's CI is the full round.
 
 ## Files Changed
-Step A1: `src/core/{act_table,action_record,busy,decision_bids}.py`, `src/content/actions.py`, `src/engine/{scheduler,tactical,danger_reports}.py`, `src/engine/decision/decide.py`, `src/engine/domain/action_router.py`, `src/engine/pipeline_phases/{actions,body_actions}.py`, `tests/unit/engine/test_act_table.py`, `docs/mechanics/04_strategic_cognition.md`, `registries/mechanisms.yaml`.
+- data/content/actions/action_rows.yaml
+- data/content/world/items.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/parity_ledger/strategic_cognition.yaml
+- docs/parity_ledger/substrate.yaml
+- registries/mechanisms.yaml
+- src/content/action_checks.py
+- src/content/action_schema.py
+- src/content/actions.py
+- src/content/schema.py
+- src/content/wear_fields.py
+- src/core/act_table.py
+- src/core/action_record.py
+- src/core/busy.py
+- src/core/conservation.py
+- src/core/danger_report_objective.py
+- src/core/decision_bids.py
+- src/core/enums.py
+- src/core/equipment.py
+- src/engine/access_audit/declarations.py
+- src/engine/action_apply.py
+- src/engine/danger_reports.py
+- src/engine/decision/decide.py
+- src/engine/domain/action_router.py
+- src/engine/domain/core_actions.py
+- src/engine/pipeline_phases/actions.py
+- src/engine/pipeline_phases/body_actions.py
+- src/engine/scheduler.py
+- src/engine/tactical.py
+- src/engine/tactical_rest.py
+- src/engine/wear.py
+- src/strategy/resting_in_place.py
+- src/systems/strategic_systems/work_and_plan.py
+- tests/mechanic_scenarios/test_a_hero_and_a_raider_wear_the_gear_of_their_role.py
+- tests/mechanic_scenarios/test_changing_gear_takes_time.py
+- tests/unit/combat/test_swing_pieces.py
+- tests/unit/content/test_gear_action_rows.py
+- tests/unit/engine/test_act_table.py
+- tests/unit/engine/test_action_step_shared_parts.py
+- tests/unit/engine/test_mend_action.py
+- tests/unit/engine/test_wear.py
+- tests/unit/engine/test_wear_start.py
+- tests/unit/strategic/test_a_new_plan_stops_the_work.py
 
 ## Completion Summary
-Not started.
+Putting on a weapon takes 5 ticks and armour 20, quicker for an agile body; the new piece is worn after the last tick and a hard hit loses nothing. It is not begun under blows, on land that harms the body, or while it answers a danger report. An ordinary new plan does not stop it. One table lists every act that takes time, and the words that stop or bar an act stand in its data row. The daily report's two counts are a ticket of their own.
