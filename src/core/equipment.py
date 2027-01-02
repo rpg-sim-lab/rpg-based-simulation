@@ -1,10 +1,34 @@
 from __future__ import annotations
 
-from typing import Collection, Dict, Iterable, List, Optional, Tuple
+from typing import (
+    Callable,
+    Collection,
+    Dict,
+    Iterable,
+    List,
+    NamedTuple,
+    Optional,
+    Tuple,
+)
 
 from src.core.items import ItemDefinition, ItemRegistry
 from src.core.state import EntityState, EquipSlot, ItemKind
 from src.core.updates import EntityUpdate, EquipmentUpdate
+
+
+class WeaponTerms(NamedTuple):
+    """What the normal attack with a weapon is worth over the empty hand, its reach, and the reach the body would have without it."""
+
+    worth: float
+    reach: int
+    own_reach: int
+
+
+class WearRule(NamedTuple):
+    """How gear is weighed: ``reach_loss`` per tile a weapon's reach is short, and ``weapon_terms`` from the normal attack rows (None: the item's own numbers)."""
+
+    reach_loss: float
+    weapon_terms: Callable[[EntityState, ItemDefinition], Optional[WeaponTerms]]
 
 
 class EquipmentService:
@@ -31,9 +55,9 @@ class EquipmentService:
     }
 
     @staticmethod
-    def get_gear_score(entity: EntityState, item_defn: ItemDefinition) -> float:
+    def get_gear_score(entity: EntityState, item_defn: ItemDefinition, attack: Optional[float] = None) -> float:
         """
-        Calculate a gear score for an item based on entity class.
+        Calculate a gear score for an item based on entity class. ``attack``, when given, is weighed in place of the item's ``atk_bonus``.
 
         Only weapons and armor are considered equipment for scoring.
         Non-equipment items return 0.0.
@@ -77,8 +101,9 @@ class EquipmentService:
         class_weights = weights.get(class_id, weights["NOVICE"])
 
         score = 0.0
+        properties = item_defn.properties if attack is None else {**item_defn.properties, "atk_bonus": attack}
 
-        for prop, value in item_defn.properties.items():
+        for prop, value in properties.items():
             if prop not in EquipmentService._SCORABLE_GEAR_PROPERTIES:
                 continue
 
@@ -240,29 +265,31 @@ class EquipmentService:
         )
 
     @staticmethod
-    def _wear_score(entity: EntityState, item_defn: ItemDefinition, reach_loss: float) -> float:
-        """The gear score, less `reach_loss` per tile a weapon's reach is short of the body's own. A longer reach earns nothing."""
-        score = EquipmentService.get_gear_score(entity, item_defn)
+    def _wear_score(entity: EntityState, item_defn: ItemDefinition, rule: WearRule) -> float:
+        """The gear score, for a weapon with what its normal attack is worth, less `rule.reach_loss` per tile its reach is short of the body's own. A longer reach earns nothing."""
+        terms = rule.weapon_terms(entity, item_defn) if item_defn.kind is ItemKind.WEAPON else None
+        score = EquipmentService.get_gear_score(entity, item_defn, None if terms is None else terms.worth)
         if item_defn.kind is not ItemKind.WEAPON:
             return score
-        own = entity.combat.base_range
-        return score - reach_loss * max(0, own - item_defn.properties.get("range", own))
+        own = entity.combat.base_range if terms is None else terms.own_reach
+        reach = item_defn.properties.get("range", own) if terms is None else terms.reach
+        return score - rule.reach_loss * max(0, own - reach)
 
     @staticmethod
-    def wear_gains(entity: EntityState, item_ids: Iterable[str], worn_kinds: Collection[str], reach_loss: float, count_carried: bool) -> List[Tuple[float, str, EquipSlot]]:
+    def wear_gains(entity: EntityState, item_ids: Iterable[str], worn_kinds: Collection[str], rule: WearRule, count_carried: bool) -> List[Tuple[float, str, EquipSlot]]:
         """
         ``(gain, item_id, slot)`` for each of ``item_ids`` the body could wear: its kind is named by ``worn_kinds`` and its slot is not broken.
 
         The gain is over what is worn there (an empty slot scores 0); with ``count_carried`` it is over the better of that and the carried items
         for the slot. All are scored by ``_wear_score``. The worn item itself is skipped.
         """
-        held = EquipmentService._held_scores(entity, worn_kinds, reach_loss, count_carried)
+        held = EquipmentService._held_scores(entity, worn_kinds, rule, count_carried)
         gains = []
         for item_id in item_ids:
             candidate = EquipmentService._wearable(entity, item_id, worn_kinds)
             if candidate and entity.equipment.slots.get(candidate[1]) != item_id:
                 item_defn, slot = candidate
-                gains.append((EquipmentService._wear_score(entity, item_defn, reach_loss) - held.get(slot, 0.0), item_id, slot))
+                gains.append((EquipmentService._wear_score(entity, item_defn, rule) - held.get(slot, 0.0), item_id, slot))
         return gains
 
     @staticmethod
@@ -277,24 +304,24 @@ class EquipmentService:
         return item_defn, slot
 
     @staticmethod
-    def _held_scores(entity: EntityState, worn_kinds: Collection[str], reach_loss: float, count_carried: bool) -> Dict[EquipSlot, float]:
+    def _held_scores(entity: EntityState, worn_kinds: Collection[str], rule: WearRule, count_carried: bool) -> Dict[EquipSlot, float]:
         """Per slot, the ``_wear_score`` of what is worn there; with ``count_carried`` the better of that and the wearable carried items."""
         held: Dict[EquipSlot, float] = {}
         for slot, worn_id in entity.equipment.slots.items():
             worn = ItemRegistry.get(worn_id) if worn_id else None
             if worn:
-                held[slot] = EquipmentService._wear_score(entity, worn, reach_loss)
+                held[slot] = EquipmentService._wear_score(entity, worn, rule)
         if not count_carried:
             return held
         for stack in entity.inventory.items:
             carried = EquipmentService._wearable(entity, stack.item_id, worn_kinds) if stack.quantity > 0 else None
             if carried:
                 item_defn, slot = carried
-                held[slot] = max(held.get(slot, 0.0), EquipmentService._wear_score(entity, item_defn, reach_loss))
+                held[slot] = max(held.get(slot, 0.0), EquipmentService._wear_score(entity, item_defn, rule))
         return held
 
     @staticmethod
-    def best_wear(entity: EntityState, worn_kinds: Collection[str], min_gain: float, reach_loss: float) -> Optional[Tuple[EquipSlot, str]]:
+    def best_wear(entity: EntityState, worn_kinds: Collection[str], min_gain: float, rule: WearRule) -> Optional[Tuple[EquipSlot, str]]:
         """
         The single change most worth making from the bag, or None.
 
@@ -303,7 +330,7 @@ class EquipmentService:
         durability belongs to the slot, so the new item would give nothing there. Ties go to the lower item id (``wear_gains``).
         """
         carried = (stack.item_id for stack in entity.inventory.items if stack.quantity > 0)
-        candidates = [(-gain, item_id, slot) for gain, item_id, slot in EquipmentService.wear_gains(entity, carried, worn_kinds, reach_loss, False) if gain > min_gain]
+        candidates = [(-gain, item_id, slot) for gain, item_id, slot in EquipmentService.wear_gains(entity, carried, worn_kinds, rule, False) if gain > min_gain]
         if not candidates:
             return None
         _, item_id, slot = min(candidates)
@@ -316,10 +343,10 @@ class EquipmentService:
                 if item_id and (worn := entity.equipment.durability.get(slot, 100.0)) < 100.0]
 
     @staticmethod
-    def mend_worth(entity: EntityState, item_id: str, durability: float, reach_loss: float) -> float:
+    def mend_worth(entity: EntityState, item_id: str, durability: float, rule: WearRule) -> float:
         """What mending this worn piece is worth to the body: its ``_wear_score`` times the share of it that is missing. 0 for an unknown item."""
         item_defn = ItemRegistry.get(item_id)
-        return 0.0 if item_defn is None else EquipmentService._wear_score(entity, item_defn, reach_loss) * (100.0 - durability) / 100.0
+        return 0.0 if item_defn is None else EquipmentService._wear_score(entity, item_defn, rule) * (100.0 - durability) / 100.0
 
     @staticmethod
     def _normalize_slot(raw_slot) -> Optional[EquipSlot]:

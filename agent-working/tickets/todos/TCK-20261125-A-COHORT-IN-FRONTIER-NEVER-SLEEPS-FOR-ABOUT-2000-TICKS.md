@@ -73,6 +73,7 @@ NEW EVIDENCE (rpg-planner, 2026-12-07, cognition part A5; plan #1045 7471420001,
 - None new.
 
 ## Implementation Notes
+- 2027-01-02, checked against daily run 53211483095: people look cured (gaps of 2,000 ticks or more without rest: 8 of 476 humans). Still real for wild hunters: 52 of 93 wolves, 50 of 85 spiders. Probably follows from hunger without a way to food; recount after TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT.
 - Not started.
 
 ## Test Summary

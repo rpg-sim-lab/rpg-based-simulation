@@ -14,7 +14,7 @@
 #   range        tiles the blow reaches (means nothing on an evasion row): the skill's own reach, longer or shorter than the body's
 #   requires     what a body must have to learn it, every entry (src/content/requirements.py); [] requires nothing. One word per entry: {trait: a natural trait or body part},
 #                {attribute: name, at_least: value}, {skill: an earlier skill's id}, {wits: small | medium | large} (that band or a higher one). Who offers a skill is not
-#                written here: a source is a row that offers it (skill_unlocks in progression_settings.yaml).
+#                written here: a source is a row that offers it (skill_unlocks in progression_settings.yaml; natural_skills of a species in living/species.yaml).
 - id: "power_strike"
   display_name: "Power Strike"
   description: "A heavy blow."
@@ -36,7 +36,30 @@
   cost: 15
   cooldown: 60
   range: 1
-  requires: []
+  requires:
+    - {trait: "heavy_arms"}
+- id: "bite"
+  display_name: "Bite"
+  description: "A hard bite."
+  effect: "blow"
+  category: "physical"
+  power: 1.5
+  cost: 10
+  cooldown: 60
+  range: 1
+  requires:
+    - {trait: "strong_jaws"}
+- id: "arcane_burst"
+  display_name: "Arcane Burst"
+  description: "A burst of raw magic."
+  effect: "blow"
+  category: "magical"
+  power: 2.0
+  cost: 10
+  cooldown: 60
+  range: 2
+  requires:
+    - {trait: "spiritual"}
 - id: "fireball"
   display_name: "Fireball"
   description: "Launch a ball of fire at a foe."
@@ -46,9 +69,10 @@
   power: 2.0
   cost: 25
   cooldown: 60
-  range: 1
+  range: 4
   requires:
     - {wits: "medium"}
+    - {trait: "magic_sensitive"}
 - id: "swift_reflexes"
   display_name: "Swift Reflexes"
   description: "Quick reactions: a blow more often only grazes this body."

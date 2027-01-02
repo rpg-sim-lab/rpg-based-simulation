@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_b18085e24fc69ef8",
+  "manifest_id": "prov_159d1aa8a7a64ec8",
   "world_id": "highland_traverse",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "ce547a873b40612ab20e2064c13c02d0a8aa5a16d8671991ea6fe7e82d3636cf",
+  "catalog_fingerprint": "d0a17b54fba7d3ff7d94e9ef48e4b5f8d5b384c580f434c0e5cd2c23a9f2c36f",
   "module_fingerprints": {
     "mountain_pass": "25529e16619ae519dde6e77d9aade020940ab0b7e78e58b7755be29562d561e6",
     "nomadic_herd": "e0b53d7425fadb99628787a2dd1ff809a8053ad29243fc8c299c5c5de101ddec",
@@ -11,8 +11,8 @@
   },
   "composition_fingerprint": "089dca6802681b8f1e10e3d2a64831d5d49327d41d6549f8113c11e18e9aef41",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "b18085e24fc69ef8c7fa418492ccc40db8006793b7f656cd0364729610e6201c",
-  "created_at": "2026-12-28T09:10:45.285112Z",
+  "content_fingerprint": "159d1aa8a7a64ec83c6e96659aa222511ac99887d714f5e0b4387f469b9d5917",
+  "created_at": "2027-01-02T04:24:35.831897Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",

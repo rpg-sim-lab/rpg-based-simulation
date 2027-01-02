@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_9936e6824215979d",
+  "manifest_id": "prov_6eaf41b7205ad4bc",
   "world_id": "simq_scale_stress_seed42",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "1b38f13e947dd8c9cea0a0d9e00999cce474d99f7e7c4faef1a622d716e9abb3",
+  "catalog_fingerprint": "d0a17b54fba7d3ff7d94e9ef48e4b5f8d5b384c580f434c0e5cd2c23a9f2c36f",
   "module_fingerprints": {
     "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
@@ -20,8 +20,8 @@
   },
   "composition_fingerprint": "dd358694e8bb6cf9ed8dea16947a1e8d4f83ea1e645fd7ab37242b41e27bd9a7",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "9936e6824215979d050ad824c33ff5a510932ae276eeeb8c659986f950a576e2",
-  "created_at": "2027-01-01T18:51:54.597825Z",
+  "content_fingerprint": "6eaf41b7205ad4bc0dc292a33a063fb15438ab71589b767679496e80fb260b8c",
+  "created_at": "2027-01-02T04:25:03.444877Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -1626,7 +1626,7 @@
       "profiles": {
         "role": "shaman",
         "faction": "swamp_tribe",
-        "stats_profile": "apprentice_mage_base",
+        "stats_profile": "full_mage_base",
         "inventory_profile": "mage_satchel",
         "cognition_profile": "practical_humanoid",
         "compatibility_projection": {

@@ -195,5 +195,6 @@ def test_a_healthy_orc_beside_the_shopkeeper_it_attacked_goes_on_striking_and_do
 
     assert decision.answers.chance_to_get_away > 0.0, "setup: it has a way out"
     assert decision.choice.winner.proposal.action.value == "STRIKE" and decision.target.id == SHOPKEEPER
-    assert payload["action"] == "ATTACK" and payload["target_id"] == SHOPKEEPER
+    assert payload["action"] == "ATTACK" or (payload["action"], payload.get("skill_id")) == ("SKILL", "HEAVY_STRIKE")  # an ordinary blow or an orc's own strike
+    assert payload["target_id"] == SHOPKEEPER
     assert payload.get("reason") not in MovementCandidateSelector.FLIGHT_REASONS

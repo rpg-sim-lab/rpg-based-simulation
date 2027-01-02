@@ -128,7 +128,7 @@ def _seat_rows(root: Path, reach: Reach, prs: list[dict], unread: list[str]) -> 
         if record.get("asks") and not Path(transcript).is_file():
             unread.append(f"the transcript of {record['seat']}: its questions may be answered")
         asks = sb.open_asks(record.get("asks", []), transcript, states)
-        row = sb.seat_row(record, asks, role.domain, role.function, reach.host)
+        row = sb.seat_row(record, asks, role.domain, role.function, reach.host, role.role)
         if row:
             rows.append(row)
         for ask in asks:  # a merge ask says which domain its PR belongs to

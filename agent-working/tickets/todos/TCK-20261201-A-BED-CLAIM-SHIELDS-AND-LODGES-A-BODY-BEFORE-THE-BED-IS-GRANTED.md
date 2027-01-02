@@ -67,3 +67,6 @@ Data: executed by lane A under #715 7297632036, script 586ed9f6, /mnt/data2/rpg-
 
 ## Durable state, lifecycle and clocks
 - None new.
+
+## Implementation Notes
+- 2027-01-02, rpg-designer: a body is safe from the tick it gets the bed; asking gives nothing. General rule: a request never protects or reserves anything, only what was granted does.

@@ -21,6 +21,7 @@ from src.core.equipment import EquipmentService
 from src.core.species import species_of
 from src.core.strategic import ErrandAct, GoalKind, body_target
 from src.engine.behavior_consumers import get_kind_properties
+from src.engine.blow_numbers import wear_rule
 from src.engine.building_services import service_building
 from src.engine.coin_reserve import coin_reserve
 from src.engine.gear_offer import ShopQuery, gear_prospect, known_gear_shop, stock_pick
@@ -88,8 +89,8 @@ def _mend_prospect(state: Any, body: Any, kinds: Sequence[str], serves_action: O
     if spot is None:
         return None
     _, model = get_kind_properties(species_of(body))
-    reach_loss = 0.0 if model is None else model.wear_reach_loss
-    return max(EquipmentService.mend_worth(body, item_id, durability, reach_loss) for _, item_id, durability in lifted), spot
+    rule = wear_rule(0.0 if model is None else model.wear_reach_loss)
+    return max(EquipmentService.mend_worth(body, item_id, durability, rule) for _, item_id, durability in lifted), spot
 
 
 def _mend_task(state: Any, body: Any, project: Any, objective: Any) -> Optional[Dict[str, Any]]:

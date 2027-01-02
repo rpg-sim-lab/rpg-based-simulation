@@ -609,6 +609,42 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'fists' is active but never consumed by any downstream component",
+      "target": "fists"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'sword_blow' is active but never consumed by any downstream component",
+      "target": "sword_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'dagger_blow' is active but never consumed by any downstream component",
+      "target": "dagger_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'axe_blow' is active but never consumed by any downstream component",
+      "target": "axe_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'bow_shot' is active but never consumed by any downstream component",
+      "target": "bow_shot"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'staff_blow' is active but never consumed by any downstream component",
+      "target": "staff_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Archetype 'town_healer' is active but never consumed by any downstream component",
       "target": "town_healer"
     },

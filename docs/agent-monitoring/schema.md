@@ -727,7 +727,7 @@ Two rows per automatic compaction of a seat with a compaction window, one per no
 `rpg-planner` (#1093 8027212283), `rpg-planner-ubuntu` (#1093 8027965051),
 `rpg-designer` (#1093 8028960831), `agent-working-planner-u24`, `agent-working-implementer-u24`,
 `agent-working-implementer-u24-2` and `lead-planner-u24` (#1093 8052442722), `codebase-planner`, `codebase-implementer`,
-`agent-working-planner`, `platform-planner` and `lead-planner` (#1093 8053256420); built as a pilot, `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
+`agent-working-planner`, `platform-planner` and `lead-planner` (#1093 8053256420), `viewer-planner`, `viewer-designer`, `hud-designer` and `asset-planner` (rpg-private#2 8301552095); built as a pilot, `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
 written by `tools/sessions/seat_notes.py`. Fields: `ts`, `session_id`, `seat`, `check`, `state` (`current`, `stale`,
 `missing`, or `unknown` when the check failed), `reasons`; a `before` row also has `trigger`. No message content.
 

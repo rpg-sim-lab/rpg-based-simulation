@@ -44,14 +44,16 @@ class ResolvedEntityProfile(BaseModel):
 
     # Archetype metadata fields (Phase 25)
     archetype_id: Optional[str] = None
-    archetype_label_only: bool = False  # only the id and the row's two profile ids apply: the body is built from the recipe, not from the archetype row
+    # only the id and the row's two profile ids apply: the stored numbers are built from the recipe, not from the archetype row. What is looked up
+    # by the id when asked (the special attack, a body's own magic) still follows the row.
+    archetype_label_only: bool = False
     species_id: Optional[str] = None
     role_id: Optional[str] = None
     faction_id: Optional[str] = None
     traits: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
     stat_profile_id: Optional[str] = None
-    combat_profile_id: Optional[str] = None
+    special_attack_id: Optional[str] = None
     cognition_profile_id: Optional[str] = None
     drive_profile_id: Optional[str] = None
     need_profile_id: Optional[str] = None

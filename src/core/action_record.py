@@ -85,7 +85,7 @@ class ActionRecord:
     target: ActionTarget
     since_tick: int
     until_tick: int
-    what: str = ""  # which good, recipe or skill, by its content name; empty for the actions of today
+    what: str = ""  # which good, recipe, skill or normal attack row, by its content name (the load keeps a skill id and a row id apart); empty for the actions of today
 
     def __post_init__(self) -> None:
         if not self.action or self.until_tick < self.since_tick:
