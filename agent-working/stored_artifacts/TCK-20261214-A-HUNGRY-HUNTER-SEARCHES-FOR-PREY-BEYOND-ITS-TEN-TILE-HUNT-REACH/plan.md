@@ -15,6 +15,19 @@ One sentence: a hungry body goes after the food its own senses tell it about, ch
 
 Shared plan of four tickets, one core: `src/ai/goals/opening_steps.py` (which food, which place) and `src/ai/goals/live_record_route.py` (when a running food goal is pointed elsewhere). One commit per ticket, in this order. The rulings are rpg-designer's of 2027-01-02; numbers are first values in data.
 
+## What it is made of
+
+**Builds on** (used as they are): the perception gate (who notices whom), `relation` and its power judgement (is this prey, can I take it), the known-places memory and its writer, the search by cells, `way_in_range` (home range), the objective step that walks to a target, the run of projects and objectives, the early wake of the strategic pass.
+
+**Adds to it** (the general part goes into the shared system):
+- perception: `uncapped_perceived` takes a radius, the gate says how far a body can notice at most;
+- known places: one more class, a place where something was last seen, with its own forgetting;
+- search: one more kind of food to look for;
+- diet: `first_meal`, the one test "is there food here that this body can eat", used by every place that asks it;
+- projects: a running objective can be pointed at a better target of the same kind, the old one is closed as failed.
+
+**Its own** (really different): `huntable_prey`, because only a hunt asks for prey while hungry and inside the home range; and the rule that a starving hunter dares an equal, because only hunger changes what a body risks for food.
+
 ## 1. TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE
 
 - A carcass shows food to a body when it holds at least one item that body can eat. `carcass_sign` takes the seeing body and asks the same diet test the meal asks (`corpse_meal`). The sign is written per body already, so nothing new is stored.

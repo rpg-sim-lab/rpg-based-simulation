@@ -126,3 +126,6 @@ After v1. Needs the owner's confirmation.
 ## Files Changed
 
 ## Completion Summary
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Narrower: a hit or a seen swing wakes, and a threat wakes a body with a running action. Left: an idle or walking target is not woken by a hunter that comes closer.

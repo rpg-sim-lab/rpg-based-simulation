@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-A-BODY-STOPS-FEARING-AN-ATTACKER-THAT-MAY-NO-LONGER-STRIKE-IT
-phase: open
+phase: done
 date: 2026-12-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body stops fearing an attacker that may no longer strike it
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -79,4 +79,11 @@ Revert the one commit.
 
 ## Files Changed
 
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The guard that held a body for a free swing is removed with the free swing itself: #1494 (8d49f9176), TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP, scope 2. On main f988ec2a3 no `felt_swing` file is left in src. A flight that is under way now holds only while the pursuer comes closer, strikes, stands beside the body, or is stronger and within 4 tiles (`decision/danger_reading.py`, `_flight_holds`), which is the wanted play and not a stale fear.
+
 ## Completion Summary
+Closed without building: the rule it names no longer exists.

@@ -72,3 +72,6 @@ Overlap scan: search_docs (saliency top-K cap, perceived neighbours, coming_for,
 ## Files Changed
 
 ## Completion Summary
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Still so: one closing step counts as intent (`observed_acts.py:24-38`).

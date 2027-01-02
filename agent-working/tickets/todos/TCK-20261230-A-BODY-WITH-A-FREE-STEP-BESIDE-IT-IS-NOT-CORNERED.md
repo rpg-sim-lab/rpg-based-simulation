@@ -82,3 +82,6 @@ Revert the pull request.
 ## Files Changed
 
 ## Completion Summary
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Still so: the way out is looked for only straight away from the foe (`tactical_destinations.py:68-86, 130-146`).

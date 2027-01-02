@@ -90,3 +90,6 @@ Nothing to revert: a reading.
 ## Files Changed
 
 ## Completion Summary
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Changed: a wild creature needs a real reason to fight (TCK-20261229-THE-FIGHT-GOAL-PICKS-A-NEAR-BEAST-THAT-IS-NO-ENEMY). Before building: count wolf deaths by the wolf's goal and the attacker in a current daily batch.
