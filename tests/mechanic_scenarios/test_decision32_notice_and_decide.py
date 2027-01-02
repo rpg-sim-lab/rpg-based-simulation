@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Dict, List, Tuple
 
+import pytest
 
 from src.config.profiles import PROD_SMALL
 from src.core.calendar import is_night
@@ -128,6 +129,7 @@ def _episodes_and_violations(world, seed):
     return episodes, violations
 
 
+@pytest.mark.resource_budget_large  # two whole worlds in one test
 def test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decision():
     seen = {run: _episodes_and_violations(*run) for run in PINNED_RUNS}
 
