@@ -15,7 +15,6 @@ from src.core.strategic import (
     ProjectStatus,
     is_live_project,
 )
-from src.engine.tile_distance import manhattan_tile_distance
 from src.observability.events import SimulationEvent
 from src.observability.extraction.context import ExtractContext
 
@@ -347,7 +346,11 @@ def _hunt_end(project: Any, quarry: int, next_quarry: Optional[int]) -> str:
 
 
 def _tiles_between(hunter: Any, quarry: Any) -> Optional[int]:
-    return None if hunter is None or quarry is None else manhattan_tile_distance(hunter.navigation.position, quarry.navigation.position)
+    """Steps between the tiles the two stand on; None when one is missing."""
+    if hunter is None or quarry is None:
+        return None
+    (hx, hy), (qx, qy) = hunter.navigation.position, quarry.navigation.position
+    return abs(int(hx) - int(qx)) + abs(int(hy) - int(qy))
 
 
 def _hunt_events(eid: int, prior_ent: Any, strategic_upd: Any, prior_state: Any, tick: int) -> list[SimulationEvent]:
