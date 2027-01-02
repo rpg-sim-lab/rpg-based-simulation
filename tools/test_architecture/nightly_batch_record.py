@@ -96,17 +96,20 @@ def _new_sum() -> Optional[activity.Activity]:
     except Exception:  # noqa: BLE001 - without the price the rest of the block is still kept
         bed_price = None
     try:
+        from src.core.calendar import TICKS_PER_DAY  # noqa: PLC0415 - as the price above
         from src.core.calendar import is_night as game_is_night  # noqa: PLC0415 - as the price above
 
         is_night: Optional[Callable[[int], bool]] = game_is_night
+        ticks_per_day: Optional[int] = TICKS_PER_DAY
     except Exception:  # noqa: BLE001 - without the calendar the rest of the block is still kept
         is_night = None
+        ticks_per_day = None
     try:
         explorers: Optional[List[str]] = explorers_of()
     except Exception:  # noqa: BLE001 - without the data files the kinds are shown in one list
         explorers = None
     try:
-        return activity.Activity(activity.load_settings(), bed_price, is_night, explorers)
+        return activity.Activity(activity.load_settings(), bed_price, is_night, explorers, ticks_per_day)
     except Exception:  # noqa: BLE001 - a bad settings file must not lose the record
         return None
 

@@ -348,7 +348,7 @@ After the open work on hunger and collapsing. **Order decided by the owner (#109
 
 **One scene per part.** For M1 to M9: one against one in the open, the same in a corner, two and two against four, and a hurt body being chased. Each notes who won and why.
 
-**The law book changes with M4.** Chapter 2 says attacks have no random part, and that wounds are permanent by decision. The graze changes the first, in the same change. The second stays: whether wounds heal is a question for the scars, later.
+**The law book changes with M4.** Chapter 2 says attacks have no random part. The graze changes that, in the same change. Wounds now heal, and a deep one leaves a scar (chapter 1, section 6).
 
 **Why skills before "make the body count"** (the page had it the other way): it is small, visible at once, and classes, teachers and mastery all need it. Attributes then open one by one.
 

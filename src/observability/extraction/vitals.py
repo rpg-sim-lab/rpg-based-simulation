@@ -107,10 +107,10 @@ def _wound_healed_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: 
     events: list[SimulationEvent] = []
     entity_wounds = entity.combat.wounds if isinstance(entity.combat.wounds, (list, tuple)) else []
     prior_wounds = prior_ent.combat.wounds if isinstance(prior_ent.combat.wounds, (list, tuple)) else []
-    prior_wounds_by_id = {w.id: w for w in prior_wounds}
-    for wound in entity_wounds:
-        prior_wound = prior_wounds_by_id.get(wound.id)
-        if prior_wound is not None and wound.healed and not prior_wound.healed:
+    wound_ids = {w.id for w in entity_wounds}
+    for wound in prior_wounds:
+        # A healed wound has left the list; a body that died takes its wounds with it, unhealed.
+        if wound.id not in wound_ids and entity.combat.alive:
             events.append(SimulationEvent(
                 event_type="wound_healed", event_category="lifecycle",
                 tick=tick, entity_id=eid, severity="INFO",

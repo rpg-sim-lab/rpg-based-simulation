@@ -8,8 +8,9 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from src.cognition.common_knowledge import recognised_species
-from src.content.blow_settings import blow_settings
+from src.content.blow_settings import blow_settings, normal_attack_of, normal_attack_row
 from src.content.skills import skill_row
+from src.content.wound_kinds import kind_for
 from src.core.creature_cards import cards_of
 from src.core.skills import SkillCategory
 from src.core.updates import (
@@ -96,6 +97,18 @@ class _Strike:
     sort: SkillCategory = SkillCategory.PHYSICAL
     is_lethal: bool = True
     normal_attack_id: Optional[str] = None  # the row an ordinary blow is struck by
+
+
+def _blow_tags(attacker: Any, strike: _Strike) -> Tuple[str, ...]:
+    """The damage tags of a blow at one body: an ordinary blow's are its row's; a physical skill's are those of the normal attack the body strikes with (a body cannot change its
+    weapon during its own swing); a magical skill, or a physical one where that attack is magical, has none."""
+    if strike.normal_attack_id is not None:
+        row = normal_attack_row(strike.normal_attack_id)
+    else:  # a skill
+        row = normal_attack_of(attacker) if strike.sort is SkillCategory.PHYSICAL else None
+        if row is not None and SkillCategory(row.sort) is not SkillCategory.PHYSICAL:
+            row = None
+    return () if row is None else tuple(row.damage_tags)
 
 
 def _blow_social(attacker: Any, defender: Any, damage: int, alive: bool, tick: int) -> SocialUpdate:
@@ -310,7 +323,7 @@ class CombatResolutionSystem:
                                                   if strike.sort is SkillCategory.PHYSICAL else (None, None))
 
         # 6. Wound Infliction
-        wound_upd = CombatResolutionSystem._get_wound_infliction(attacker, defender, damage, state.tick, alive)
+        wound_upd = CombatResolutionSystem._get_wound_infliction(attacker, defender, damage, state.tick, _blow_tags(attacker, strike)) if alive else None
         if wound_upd:
             trace["WOUND_INFLICTED"] = 1.0
 
@@ -399,7 +412,7 @@ class CombatResolutionSystem:
                     is_lethal=is_lethal,
                     equipment_upd=def_dur,
                     social_upd=social_up,
-                    wound_update=CombatResolutionSystem._get_wound_infliction(attacker, defender, primary_damage, state.tick, not is_kill),
+                    wound_update=CombatResolutionSystem._get_wound_infliction(attacker, defender, primary_damage, state.tick) if not is_kill else None,
                     fight_blows=_fight_blows(attacker, defender, primary, state.tick),
                 )
                 
@@ -448,7 +461,7 @@ class CombatResolutionSystem:
                         is_lethal=is_lethal,
                         equipment_upd=def_dur,
                         social_upd=social_up,
-                        wound_update=CombatResolutionSystem._get_wound_infliction(attacker, other_ent, v_damage, state.tick, not is_kill),
+                        wound_update=CombatResolutionSystem._get_wound_infliction(attacker, other_ent, v_damage, state.tick) if not is_kill else None,
                         fight_blows=_fight_blows(attacker, other_ent, splash, state.tick),
                     )
                     
@@ -481,17 +494,13 @@ class CombatResolutionSystem:
         return updates
 
     @staticmethod
-    def _get_wound_infliction(attacker: EntityState, defender: EntityState, damage: float, tick: int, alive: bool) -> Optional[WoundUpdate]:
-        """Calculates and returns a WoundUpdate if damage is sufficient."""
-        if damage > defender.combat.max_hp * 0.25 and alive:
-            from src.core.updates import WoundUpdate
-            from src.engine.rpg_depth import WoundService
-            w_id = f"w_{attacker.id}_{defender.id}_{tick}"
-            wound = WoundService.create_wound(
-                damage=int(damage),
-                max_hp=defender.combat.max_hp,
-                tick=tick,
-                wound_id=w_id,
-            )
-            return WoundUpdate(wounds_add=[wound])
-        return None
+    def _get_wound_infliction(attacker: EntityState, defender: EntityState, damage: float, tick: int,
+                              tags: Tuple[str, ...] = ()) -> Optional[WoundUpdate]:
+        """The wound a blow leaves on a body that lives through it: the kind by the blow's ``tags`` and its share of full health; None below the smallest share of the data."""
+        share = min(1.0, damage / max(1, defender.combat.max_hp))  # one share for the edge, the kind and the severity
+        kind = kind_for(tags, share)
+        if kind is None:
+            return None
+        from src.core.updates import WoundUpdate
+        from src.engine.rpg_depth import WoundService
+        return WoundUpdate(wounds_add=[WoundService.create_wound(kind, share, tick=tick, wound_id=f"w_{attacker.id}_{defender.id}_{tick}")])

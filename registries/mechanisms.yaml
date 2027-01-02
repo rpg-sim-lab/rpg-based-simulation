@@ -1141,11 +1141,11 @@ mechanisms:
 
   - id: trauma
     layer: entity
-    summary: "Heavy blows leave wounds that weaken a creature, and a wound is told apart from a permanent scar. Wounds are in play; nothing produces permanent scars yet."
+    summary: "Heavy blows leave wounds, in kinds, that weaken a creature until they have healed, sooner with rest. Only a deep wound leaves a permanent scar."
     systems: [combat]
     depends_on: [combat_resolution]
     state: done
-    implemented_by: [src/engine/rpg_depth.py::WoundService]
+    implemented_by: [src/engine/rpg_depth.py::WoundService, src/content/wound_kinds.py::kind_for, src/content/wound_kind_checks.py::check_wound_kinds, src/engine/wound_healing.py::heal_wounds]
     verified:
       instrument: code_trace
       verdict: observed
@@ -1171,9 +1171,10 @@ mechanisms:
         Real implementation: `WoundService` (`src/engine/rpg_depth.py`) -- `create_wound()` is
         called from `CombatResolutionSystem._get_wound_infliction()` (`src/engine/combat.py:611`,
         itself called from all 4 real attack-resolution call sites: lines 194, 288, 504, 562) when
-        damage exceeds 25% of the defender's max HP, exactly matching the atlas card's own
-        described formula. `get_wound_stat_penalties()`/`get_scar_stat_penalties()` are read in
-        `tactical_decision`'s own code (`src/engine/tactical.py:48,57`). Fully live, confirmed real
+        damage is 25% or more of the defender's max HP (the share is data,
+        `data/content/combat/wound_kinds.yaml`). The stats derivation reads
+        `get_wound_stat_penalties()`/`get_scar_stat_penalties()`; `tactical_decision` reads the
+        summed severity of a body's wounds (`WoundService.summed_severity`). Fully live, confirmed real
         callers on both the write and read sides -- not "correct-but-unexercised" the way
         `combat_resolution -> status_effects` is; this dependency is both structurally real and
         actively exercised. `systems:` corrected `[cognition]` -> `[combat]` to match: wound/scar
@@ -1208,6 +1209,11 @@ mechanisms:
         known, documented, deliberately-unticketed gap under the permanence decision, not a pending
         follow-up. Card desc corrected to drop the "has a chance to" framing and cite DEV-005
         directly.
+
+        **Later (TCK-20270102-WOUNDS-HEAL-IN-KINDS)**: DEV-005 and the addendum above are
+        replaced. Wounds heal with time (`src/engine/wound_healing.py::heal_wounds`), a healed
+        wound of a kind with a `scar_share` leaves a scar, and `scars_add` is gone. See
+        `docs/guidelines/intentional_divergences.md` 2.382.
   - id: status_effects
     layer: entity
     summary: "Lasting conditions laid on a creature. One is in play: a badly hurt body holds the state injured and walks slower until it has healed. Stun, freeze and the like are designed, and nothing causes them yet."
