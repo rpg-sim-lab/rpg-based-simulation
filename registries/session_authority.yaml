@@ -85,6 +85,13 @@ authority:
         date: 2027-01-01
         quote: "see the source"
         source: "rpg-private#2 8282545724"
+  viewer-planner:
+    grants:
+      - action: [start_headless_worker, end_headless_worktree]
+        scope: "viewer-implementer workers on ubuntu only; start: one at a time, 90 minutes and 15 USD per run, never raised, no end date; end: its own worker's worktree, run closed, PR merged at its head, status clean, never forced, the branch stays; every other worktree or data delete still asks the user"
+        date: 2027-01-02
+        quote: "see the source"
+        source: "rpg-private#2 8282545724, 8303924550"
   perf-planner:
     grants:
       - action: [start_headless_worker, end_headless_worktree]
