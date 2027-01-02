@@ -36,9 +36,10 @@ From rpg-designer. A viewer that plays back finished runs starts after the miles
 4. The readiness bar (the live map shows it: rpg-private#2 8302590604): its value and its gain in a tick, written only when the bar leaves the straight line that the last written pair predicts (a blow, a stop while another action runs, hunger or lost sleep slowing it). A full bar stays full without a row.
 5. The reader of the record passes the new fields on; older records without them still load.
 6. The contract document of the record names the fields.
+7. One shared way (rpg-private#2 8303224790): a fact of a body is one entry of one list (its name, how it is read from the body, how coarse it is), and the writer does "only when it changed" once for all of them. A second ticket adds gear, fight values, attributes, skills, wounds and stamina as entries only.
 
 ## Out of Scope
-Stamina (the record already says when a body is out of breath). The viewer. New events, scores or weights. Swings as pictures.
+Stamina and the other facts of the second ticket. The viewer. New events, scores or weights. Swings as pictures.
 
 ## Acceptance Criteria
 - Real kernel, default flags, two kinds of body: the record shows a need rising step by step and falling after a meal, and an action from its first to its last tick; a body given another occupation shows the new one from that tick on. Control: an action that is broken off ends in the record at that tick.
