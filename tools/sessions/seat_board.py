@@ -312,7 +312,17 @@ def _shown(value: str) -> str:
     return f"{value[:10]} {value[11:16]} {value[-6:]}" if value else "time unknown"
 
 
-def seat_row(record: dict, asks: list[dict], domain: str, function: str, host: str) -> dict | None:
+def role_label(domain: str, function: str, role: str = "") -> str:
+    """What the page calls this seat in its domain. Readers tell seats apart by host, domain and this label, so a second
+    designer of a domain (`hud-designer` in `viewer`) carries its own first word."""
+    if domain == "lead":
+        return "Lead"
+    first = role.partition(f"-{function}")[0]
+    own = f"-{function}" in role and first != domain
+    return f"{first.upper() if len(first) <= 3 else first.capitalize()} {function}" if own else function.capitalize()  # noqa: PLR2004 - HUD
+
+
+def seat_row(record: dict, asks: list[dict], domain: str, function: str, host: str, role: str = "") -> dict | None:
     """The seat's line, from its record and its asks that are still open; None for an implementer that needs nothing
     (workers stand under Workers, implementer seats are left out)."""
     permission = record.get("reason") == PERMISSION
@@ -326,7 +336,7 @@ def seat_row(record: dict, asks: list[dict], domain: str, function: str, host: s
         waiting.append({"at": _local(record.get("since")), "text": PERMISSION, "pr": None})
     waiting.sort(key=lambda a: a["at"])
     return {
-        "domain": domain, "role": "Lead" if domain == "lead" else function.capitalize(), "host": host,
+        "domain": domain, "role": role_label(domain, function, role), "host": host,
         "state": state, "busy": state == "working", "reason": record.get("reason", ""),
         "since": _local(record.get("since")),
         "last": [_local(record.get("last_at")), record["last"]] if record.get("last") else None,
@@ -340,7 +350,7 @@ def build_page(rows: list[dict], others: dict, host: str, now: dt.datetime) -> d
     """The page's data: the same for the text and for its JSON block. `others` holds `workers`, `queue`, `prs` and
     `unread`."""
     order = {"Planner": 0, "Designer": 1, "Lead": 2, "Implementer": 3}
-    rows = sorted(rows, key=lambda r: (r["domain"], order.get(r["role"], 9), r["since"]))
+    rows = sorted(rows, key=lambda r: (r["domain"], order.get(r["role"].split()[-1].capitalize(), 9), r["since"]))
     needs = [{"domain": r["domain"], "role": r["role"], "host": r["host"], **ask} for r in rows for ask in r["waiting"]]
     return {
         "schema": 1, "at": now.astimezone().isoformat(timespec="seconds"), "host": host,
