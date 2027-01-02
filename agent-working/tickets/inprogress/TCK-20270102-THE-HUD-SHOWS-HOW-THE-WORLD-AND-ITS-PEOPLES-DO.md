@@ -85,9 +85,14 @@ Counts and changes per day are named values of the core, worked out once per tic
 Revert the commit. The viewer is a program of its own: no simulation code reads it.
 
 ## Implementation Notes
+Step 1 of 2, the core (`docs/viewer/viewer_core.md` has the names): `PeoplesValues` works out the peoples, the day of one people, causes, who kills whom, members and the number's course, asked through `Source.value`. The tally also notes the people of each body by tick. A value counted over a day carries `since` when the record is shorter than a day.
+
+Read as ruled or chosen: "most lost" is the number of deaths within the day; the causes of one people are of the deaths of the day, those of the world of all deaths up to the tick.
 
 ## Test Summary
+Step 1: `viewer/test/core/peoples_test.gd` (10 tests: small records, and a nightly record against a count made from its rows at ticks 1000, 3000 and 7200). All Godot tests: 270, no failure.
 
 ## Files Changed
+Step 1: `viewer/core/derived/peoples_values.gd` and `number_line.gd` (new), `viewer/core/derived/tally.gd`, `viewer/core/source.gd`, `viewer/core/fact_value.gd`, `viewer/test/core/peoples_test.gd` (new), `docs/viewer/viewer_core.md`.
 
 ## Completion Summary

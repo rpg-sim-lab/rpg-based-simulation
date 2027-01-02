@@ -17,7 +17,8 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 - `RunRecord`: the run as recorded. `problems()` and `gaps()` say what is wrong or missing. It keeps the file's bytes once; of a key or change row only where it lies. Every row is parsed and checked once at opening, so damage is found then. `rows_at` is the only way to the rows: it parses them again and keeps the last `rows_kept` ticks. `read_ahead` does that on a worker thread for ticks to come.
 - `PictureBuilder`, `WorldPicture`: every body and field at one tick, that tick's marks, the static world. In a gap `is_gap` is true and there are no bodies.
 - `PlayClock`: play, pause, step, speed (1, 2, 4, 8, 16), jump, jump to now. It stays inside the recorded ticks. `watched_until` is the newest tick ever shown. `part()` is how much of the way from the tick before is done, for smoothing.
-- `Tally` (`record.tally`): noted from each row as it is taken, so the record is never read whole again: the number alive (`alive(record, tick, people)`, not recorded in a gap), `level_changes` and `peoples_gone`. A change across a gap is no change.
+- `Tally` (`record.tally`): noted from each row as it is taken, so the record is never read whole again: the number alive (`alive(record, tick, people)`, not recorded in a gap) and its course by tick, the people of each body by tick (`people_of(id, tick)`, also of the dead), `level_changes` and `peoples_gone`. A change across a gap is no change.
+- `PeoplesValues`: how the world and its peoples do, from the tally and the events only (below). A result is kept while tick and revision are the same.
 - `Events` (`source.events`): what happened, worked out from the marks and the tally. `WorldEvent` kinds: `birth`, `risen` (rose from the dead: `who` the new body, `whom` the one it was), `arrived` (any other or unknown way of coming), `fight`, `level_up`, `death`, `people_gone`. Blows of one pair are one fight (`Fights`) while no more than 15 ticks lie between two of them (`Fights.QUIET_TICKS_THAT_END_A_FIGHT`; not the web page's 3, which the body timeline alone keeps, `Moments.WEB_PAGE_QUIET_TICKS`). A fight that ends in a death is, from the death's tick on, that death. Its id is `kind/tick/bodies`, the same for a finished and a growing file.
 - `SharedState`: opened things (a list, today one), back list, filters. `open_event(event, began, place)` opens an event: it remembers what was left (also "nothing open") with the tick and the map's middle (`map_middle`, set by the program), pauses, jumps and asks for the place. `back()` returns those; the middle comes back by the signal `return_asked`, only when that step moved the map. The list holds at most `STEPS_KEPT` steps. The map's selection is the opened creature or building. The filter `peoples` (`SharedState.PEOPLES`, off when unset) colours the map by which peoples live where.
 - `Source`: ONE run. It owns the record, the clock and the values. `SharedState` is made per source, on its clock.
@@ -48,6 +49,14 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 | building | any field of the header | as recorded |
 | people | `name` | text |
 | people, world | `alive`, `alive_change` (over one day) | whole number |
+| people, world | `alive_line` | `NumberLine`: `from`, `to`, the `ticks` the number changes on with its `values`, and the `gaps`, all up to the tick |
+| people | `born`, `joined`, `died` (within the day) | whole number |
+| people | `lately` (the deaths of the day) | death events as `Thing`s, the newest first |
+| people | `death_causes` (of the deaths of the day) | `{cause, count}`, the most first; `cause` is the record's name, or null |
+| people | `members` | the living members as `Thing`s: highest level first, then most full health, then id |
+| world | `peoples` | every people that had a living member up to the tick, as `Thing`s: most deaths within the day first, then the larger, then by id; those without a member for longer than a day last |
+| world | `death_causes` | as of a people, of all deaths up to the tick |
+| world | `killers` | `{killer, victim, count}` of all deaths up to the tick that name a killer, the most first; a side is the people as a `Thing`, or, for a body without one, its kind as text (null when unknown) |
 | world | `deaths`, `fights` | lists up to the tick |
 | world, creature | `events` | events up to the tick as `Thing`s, in order; of a creature those it takes part in |
 | event | `event_kind`, `began`, `place`, `bodies` | text, `DayTick` it began, tile, creatures it is about |
@@ -56,6 +65,10 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 | event | `blows`, `damage` (with blows) | whole number, attacker id to damage |
 | event | `led_to` | at most three events of the day before: of the same two, then of the one it happened to, then of the one who did it; in order of time |
 | event | `weight` | `big`, `normal` or `small`, by `source.event_rules` (kind to `{weight, normal_kinds}`); without them `normal` |
+
+A day ends at the asked tick and is `ticks_per_day` long: what happened after `tick - ticks_per_day`. For a record shorter than that, the values of the day count what came after the first recorded tick (bodies there at it are not born), and `FactValue.since` is that tick; else it is null. A count of none is not recorded when a gap lies within the day.
+
+A body in an event is of the people it had on the event's tick. `born` are births, `joined` are risen and arrived bodies. So the number a day before plus born plus joined minus died is the number now, except for what these do not explain: a living body that changes its people, one that is removed (`gone`) without a death, one that appears without an arrival mark, and what a gap hides. In the nightly record of the trials nothing was left unexplained at the three ticks the test looks at.
 
 `source.event_beside(event, by, body, tick)` gives the event `by` places on, of `body` when that one takes part, else of the world. `source.event_moment(thing, tick)` gives `[began, place]` of an event and `source.place_of(thing, tick)` the tile of a thing, or null.
 
@@ -87,6 +100,6 @@ No page shows `timeline`, `heading`, `kills` or `fights` yet.
 
 ## Not there yet
 - No record holds a running action. The core reads a body field `action` holding an object (`action`, `target`, `since_tick`, `until_tick`, `what`); the field name is the core's guess, in `ActionShown.FIELD`.
-- The world has only the values above.
+- The world has only the values above. No page of the HUD shows how the peoples do yet.
 - Nothing draws, and nothing reads from the server.
 - `tools/measure_open.gd` prints time and memory for a record; `tools/measure_long.gd` the opening in the program, jumps and frame rates, also for a made-up record of 200 MB.

@@ -28,6 +28,7 @@ var _shown: PictureBuilder = null
 ## For other ticks than the shown one and the one before it, so that asking about them does not disturb playing.
 var _asked: PictureBuilder = null
 var _worked_out: WorkedOut = null
+var _peoples: PeoplesValues = null
 var _tick: int = 0
 var _stamp: int = 0
 var _advancing: bool = false
@@ -43,6 +44,7 @@ func _init(run: RunRecord) -> void:
 	_asked = PictureBuilder.new(run)
 	_worked_out = WorkedOut.new(run)
 	events = Events.new(run)
+	_peoples = PeoplesValues.new(run, events)
 	if run.ticks_per_day > 0:
 		ticks_per_day = run.ticks_per_day
 	_tick = clock.tick
@@ -90,8 +92,14 @@ func value(thing: Thing, name: String, tick: int) -> FactValue:
 		Thing.PEOPLE:
 			if name == "name" and record.peoples.has(thing.id):
 				return FactValue.known(record.peoples[thing.id])
+			if name == "members":
+				return _peoples.members(thing.id, _picture_of(tick))
+			if name in PeoplesValues.OF_PEOPLE:
+				return _peoples.of_people(thing.id, name, tick, ticks_per_day)
 			return _numbers(name, tick, thing.id)
 		Thing.WORLD:
+			if name in PeoplesValues.OF_WORLD:
+				return _peoples.of_world(name, tick, ticks_per_day)
 			if name in ["alive", "alive_change"]:
 				return _numbers(name, tick, "")
 			if name == "events":

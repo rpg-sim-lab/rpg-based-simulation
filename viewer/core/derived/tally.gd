@@ -1,8 +1,8 @@
 class_name Tally
 extends RefCounted
 ## What events and numbers over time need, noted while each row is taken, so that the record is never read whole
-## again: who is alive, the number alive in all and per people by tick, level changes, and the peoples whose last
-## living member died. Only changes are kept. Who is there and who counts are the rules of `PictureBuilder`.
+## again: who is alive, the number alive in all and per people by tick, the people of each body by tick, level
+## changes, and the peoples whose last living member died.Only changes are kept. Who is there and who counts are the rules of `PictureBuilder`.
 ## Across a gap nothing is a change.
 
 ## The record's names of what is read here.
@@ -42,6 +42,29 @@ class Series:
 		values.resize(keep)
 
 
+## The people of one body by tick, kept where it changes; empty for none.
+class Membership:
+	extends RefCounted
+	var ticks: PackedInt32Array = []
+	var peoples: PackedStringArray = []
+
+	func put(tick: int, people: String) -> void:
+		if not ticks.is_empty() and ticks[-1] == tick:
+			peoples[-1] = people
+		elif ticks.is_empty() or peoples[-1] != people:
+			ticks.append(tick)
+			peoples.append(people)
+
+	func at(tick: int) -> String:
+		var index: int = ticks.bsearch(tick, false) - 1
+		return "" if index < 0 else peoples[index]
+
+	func cut(from: int) -> void:
+		var keep: int = ticks.bsearch(from)
+		ticks.resize(keep)
+		peoples.resize(keep)
+
+
 ## {tick, id, from, to}, in order of the ticks.
 var level_changes: Array[Dictionary] = []
 ## {tick, people, bodies: those of it that died then}, in order of the ticks.
@@ -61,6 +84,8 @@ var _world: Series = Series.new()
 var _any_named: Series = Series.new()
 ## people -> Series
 var _peoples: Dictionary = {}
+## body id -> Membership
+var _of: Dictionary = {}
 
 
 ## Takes the stored key or change row of a tick. `row["bodies"]` is as written: id as text -> fields.
@@ -95,6 +120,9 @@ func add(record: RunRecord, row: Dictionary, is_key: bool) -> void:
 			if now[_DEAD] and not was[_DEAD]:
 				died.append(id)
 		_put_in(id, now)
+		if not _of.has(id):
+			_of[id] = Membership.new()
+		(_of[id] as Membership).put(tick, now[_OF])
 	_note_gone(tick, died)
 	for mark: Dictionary in record.marks_at(tick):
 		if str(mark.get("kind")) == GONE:
@@ -121,6 +149,39 @@ func alive(record: RunRecord, tick: int, people: String = "") -> FactValue:
 		return FactValue.not_recorded()
 	var series: Series = _peoples.get(people)
 	return FactValue.known(0 if series == null else series.at(tick))
+
+
+## The people of a body at a tick, also of one that is dead or gone by then; empty for none.
+func people_of(id: int, tick: int) -> String:
+	var held: Membership = _of.get(id)
+	return "" if held == null else held.at(tick)
+
+
+## Whether any body up to `tick` carried the field of a people.
+func names_peoples(tick: int) -> bool:
+	var first: int = _any_named.values.find(1)
+	return first >= 0 and _any_named.ticks[first] <= tick
+
+
+## The peoples that had a living member at some tick up to `tick`.
+func peoples_until(tick: int) -> Array[String]:
+	var out: Array[String] = []
+	for people: String in _peoples:
+		var series: Series = _peoples[people]
+		for index: int in series.ticks.size():
+			if series.ticks[index] > tick:
+				break
+			if series.values[index] > 0:
+				out.append(people)
+				break
+	return out
+
+
+## The course of the number alive, of one people or of all when `people` is empty; not to be changed.
+func course(people: String = "") -> Series:
+	if people.is_empty():
+		return _world
+	return _peoples[people] if _peoples.has(people) else Series.new()
 
 
 static func _reads(fields: Dictionary) -> bool:
@@ -199,6 +260,8 @@ func _clear_state() -> void:
 func _rewind(record: RunRecord, tick: int) -> void:
 	for series: Series in [_world, _any_named] + _peoples.values():
 		series.cut(tick)
+	for held: Membership in _of.values():
+		held.cut(tick)
 	var earlier: Callable = func(entry: Dictionary) -> bool: return entry["tick"] < tick
 	level_changes.assign(level_changes.filter(earlier))
 	peoples_gone.assign(peoples_gone.filter(earlier))

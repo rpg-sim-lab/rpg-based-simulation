@@ -7,6 +7,8 @@ enum Status { KNOWN, NOT_RECORDED }
 var status: Status = Status.NOT_RECORDED
 ## What the record says; null when not recorded, and also when the record says null.
 var data: Variant = null
+## For a value counted over a day: the tick it counts after, when the record is shorter than a day; else null.
+var since: Variant = null
 
 
 static func known(value: Variant) -> FactValue:
