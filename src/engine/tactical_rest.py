@@ -14,8 +14,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, Optional, Sequence, Tuple
 
+from src.content.actions import action_row, wear_row_of
 from src.content.activity_settings import sleep_numbers
 from src.content.decision_settings import decision_settings
+from src.core.danger_report_objective import answering_step
 from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.items import food_hunger_recovery
 from src.core.lodging_rules import REST_AWAKE, is_resting_awake
@@ -35,13 +37,16 @@ from src.engine.building_services import SERVICE_KINDS
 from src.engine.decision.threat_reading import read_threats
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import SLEEP_LINE, arrival_fraction
-from src.engine.rest_tile import may_rest_at
+from src.engine.observed_acts import distance_to
+from src.engine.rest_tile import land_harms, may_rest_at
 from src.engine.service_reach import service_tile
 from src.engine.sleep_debt import is_asleep, is_rested_enough
+from src.engine.tactical_threat import perceived_threats, strike_reach, under_blows
 from src.engine.walking_clock import travel_ticks
 from src.engine.wear import wear_choice
 
 if TYPE_CHECKING:
+    from src.content.action_schema import ActionRowDefinition
     from src.core.state import AuthoritativeState, EntityState
 
 
@@ -139,11 +144,34 @@ def food_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[Mea
     return IntentSubject(SubjectKind.CORPSE, (corpse_id,)), _act_here_update(entity, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse_id})
 
 
-def gear_at_hand(entity: EntityState) -> Optional[EntityUpdate]:
-    """The EQUIP task of a body that carries something better than what it wears, or None. No goal bids on it: it costs one turn where the body stands."""
-    if wear_choice(entity) is None:
+#: Keys in ``rejections_delta`` counting a start refused by a word of the row's ``not_begun``.
+UNDER_BLOWS_KEY = "ACTION_UNDER_BLOWS"
+HARMFUL_LAND_KEY = "ACTION_HARMFUL_LAND"
+
+
+def may_not_begin(state: AuthoritativeState, entity: EntityState, row: ActionRowDefinition) -> Optional[str]:
+    """The key counting why ``entity`` may not begin an action of ``row`` where it stands (the row's ``not_begun``), or None when it may."""
+    if "under_blows" in row.not_begun and _under_blows(state, entity):
+        return UNDER_BLOWS_KEY
+    if "harmful_land" in row.not_begun and land_harms(state, entity):
+        return HARMFUL_LAND_KEY
+    return None
+
+
+def _under_blows(state: AuthoritativeState, entity: EntityState) -> bool:
+    """`tactical_threat.under_blows` over the hostile bodies near enough to strike."""
+    near = [other for e_id, other in state.entities.items()
+            if e_id != entity.id and distance_to(entity, other.navigation.position) <= strike_reach(other)]
+    return bool(near) and under_blows(entity, perceived_threats(entity, near, state), state.tick)
+
+
+def gear_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[EntityUpdate]:
+    """The EQUIP task of a body that carries something better than what it wears, or None. No goal bids on it: the body stands where it is and puts the named item on."""
+    choice = wear_choice(entity)
+    # A body answers a danger report first and changes what it has on afterwards.
+    if choice is None or answering_step(entity) is not None or may_not_begin(state, entity, action_row(wear_row_of(choice[1]))) is not None:
         return None
-    return _act_here_update(entity, {"action": "EQUIP", "reason": "EQUIP_CARRIED"})
+    return _act_here_update(entity, {"action": "EQUIP", "what": choice[1], "reason": "EQUIP_CARRIED"})
 
 
 def _act_here_update(entity: EntityState, payload: Dict[str, Any]) -> EntityUpdate:

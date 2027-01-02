@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, List, Optional, Tuple
 from src.core.updates import EntityUpdate, StrategicUpdate, TaskUpdate, NavigationUpdate
 from src.engine.legality import LegalityServiceV2
 from src.engine.positioning import PositioningService
+from src.core.act_table import ACTION_REQUESTS
 from src.core.held_intent import HeldAction, IntentSubject, SubjectKind
 from src.core.strategic import GoalKind, ProjectStatus, gives_direction, same_kind, suspend_record
 from src.core.movement_modes import MovementMode
@@ -121,7 +122,7 @@ def _act_at_hand(state: "AuthoritativeState", entity: "EntityState", meal: Optio
     """What a body with nothing to compare does with what it has on it: eat first, else put on carried gear."""
     if meal is not None:
         return _eat(state, entity, meal)
-    wear = gear_at_hand(entity)
+    wear = gear_at_hand(state, entity)
     if wear is None:
         return None
     return _leave(entity, note_reflex(state, entity, ReflexId.EQUIP_CARRIED, (), wear), state.tick)
@@ -129,7 +130,7 @@ def _act_at_hand(state: "AuthoritativeState", entity: "EntityState", meal: Optio
 
 def _holds_act_task(entity: "EntityState") -> bool:
     """A running action (gathering, a shift), or a request for one: carry on leaves it as it is."""
-    return entity.action is not None or (entity.task.work_kind == "ENTITY_ACT" and entity.task.payload.get("action") in ("INTERACT", "WORK", "REPAIR"))
+    return entity.action is not None or (entity.task.work_kind == "ENTITY_ACT" and entity.task.payload.get("action") in ACTION_REQUESTS)
 
 
 def _carried_on(entity: "EntityState", update: EntityUpdate, under_danger: bool, tick: int) -> EntityUpdate:

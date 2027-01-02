@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Mapping, Optional, Sequence, Tuple
 
+from src.core.action_record import ActionRequest
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject
 from src.core.strategic import ProjectKind
 
@@ -125,12 +126,13 @@ class AnswerBids:
 
 @dataclass(frozen=True, slots=True)
 class Proposal:
-    """One thing the body could do. ``action`` None is carry on, which holds no intent."""
+    """One thing the body could do. ``action`` None is carry on, which holds no intent. ``request`` is the action record it would ask for, if it would ask for one."""
 
     action: Optional[HeldAction]
     subject: Optional[IntentSubject]
     bid: float
     terms: Tuple[Tuple[str, float], ...] = ()
+    request: Optional[ActionRequest] = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,23 +269,33 @@ def _same_as_held(proposal: Proposal, held: Optional[HeldIntent]) -> bool:
     return proposal.subject.kind is held.subject.kind and bool(set(proposal.subject.ids) & set(held.subject.ids))
 
 
-def _held_bonus(proposal: Proposal, held: Optional[HeldIntent], rules: BidRules, going_on: Optional[float]) -> Tuple[bool, float]:
-    """Whether ``proposal`` is the held one, and the head start it gets."""
-    is_held = _same_as_held(proposal, held) if going_on is None else proposal.action is None
+def _going_on_index(proposals: Sequence[Proposal], running: Optional[ActionRequest]) -> Optional[int]:
+    """Which one proposal is going on with the running action: the first that asks for exactly it, else carry on."""
+    asks = next((i for i, p in enumerate(proposals) if running is not None and p.request == running), None)
+    return asks if asks is not None else next((i for i, p in enumerate(proposals) if p.action is None), None)
+
+
+def _held_bonus(proposal: Proposal, is_held: bool, rules: BidRules, going_on: Optional[float]) -> float:
+    """The head start ``proposal`` gets."""
     start = rules.head_start if going_on is None else going_on
-    return is_held, start if is_held and proposal.bid >= rules.floor else 0.0
+    return start if is_held and proposal.bid >= rules.floor else 0.0
 
 
-def choose(proposals: Sequence[Proposal], held: Optional[HeldIntent], rules: BidRules, going_on: Optional[float] = None) -> Choice:
+def choose(
+    proposals: Sequence[Proposal], held: Optional[HeldIntent], rules: BidRules, going_on: Optional[float] = None, running: Optional[ActionRequest] = None,
+) -> Choice:
     """The one comparison, and the only place the head start is added.
 
-    ``going_on`` is the head start of a running action: carry on then is the held one, gets it in place of the rules' own, and ``held`` is not read.
+    ``going_on`` is the head start of a running action, and ``running`` what that action answers: the proposal asking for exactly it, else carry on, is then the
+    held one, gets it in place of the rules' own, and ``held`` is not read.
     The held action gets the head start while its own bid is at the floor or above. An action bidding under the floor cannot win; carry on can.
     A tie keeps the held action, then goes by ``HeldAction.rank`` with carry on last, then by subject ids."""
     scored = []
     keyed = []
-    for proposal in proposals:
-        is_held, bonus = _held_bonus(proposal, held, rules, going_on)
+    going_on_at = None if going_on is None else _going_on_index(proposals, running)
+    for index, proposal in enumerate(proposals):
+        is_held = _same_as_held(proposal, held) if going_on is None else index == going_on_at
+        bonus = _held_bonus(proposal, is_held, rules, going_on)
         entry = ScoredProposal(proposal, bonus, proposal.bid + bonus)
         scored.append(entry)
         if proposal.action is not None and proposal.bid < rules.floor:

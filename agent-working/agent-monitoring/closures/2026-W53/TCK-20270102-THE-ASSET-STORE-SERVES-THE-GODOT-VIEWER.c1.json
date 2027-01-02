@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c6793a280954bd1f243e25dec5f8a4499fb30603",
+  "close_ts": "2027-01-02T09:54:45Z",
+  "closure_id": "TCK-20270102-THE-ASSET-STORE-SERVES-THE-GODOT-VIEWER#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-1106c746c2d149bf",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20270102-THE-ASSET-STORE-SERVES-THE-GODOT-VIEWER",
+    "claude-TCK-20270102-THE-ASSET-STORE-SERVES-THE-GODOT-VIEWER-1798883683451"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "0acf9671-392f-4550-b9ed-7cdb8c537ac4": "asset-planner"
+  },
+  "session_ids": [
+    "0acf9671-392f-4550-b9ed-7cdb8c537ac4"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-ASSET-STORE-SERVES-THE-GODOT-VIEWER",
+  "tier": "hotfix",
+  "writer": "hand"
+}

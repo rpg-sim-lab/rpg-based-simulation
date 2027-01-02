@@ -186,7 +186,15 @@ def _carried_food_result(intent: ResourceTransferIntent, inventory: InventoryCom
     for item in intent.items_remove:
         if sum(s.quantity for s in inventory.items if s.item_id == item.item_id) < item.quantity:
             return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_RESOURCES)
-    return TransactionResult(accepted=True, inventory_update=InventoryUpdate(items_remove=intent.items_remove), biological_update=intent.biological_upd)
+    return TransactionResult(accepted=True, inventory_update=InventoryUpdate(items_remove=intent.items_remove), **_carried_effects(intent))
+
+
+def _carried_effects(intent: ResourceTransferIntent) -> Dict[str, Any]:
+    """Every typed effect the intent carries, as ``TransactionResult`` fields: what lands on the body when the transfer is accepted."""
+    return dict(
+        identity_update=intent.identity_upd, biological_update=intent.biological_upd, attributes_update=intent.attributes_upd,
+        combat_update=intent.combat_upd, strategic_update=intent.strategic_upd, equipment_update=intent.equipment_upd, reward_update=intent.reward_upd,
+        readiness_update=intent.readiness_delta or None)
 
 
 def _corpse_food_result(
@@ -211,8 +219,7 @@ def _corpse_food_result(
             return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_RESOURCES)
     remaining = [stack for stack in remaining if stack.quantity > 0]
     return TransactionResult(
-        accepted=True, biological_update=intent.biological_upd,
-        corpse_update=replace(corpse, items=remaining))
+        accepted=True, corpse_update=replace(corpse, items=remaining), **_carried_effects(intent))
 
 
 def _used_up_result(
@@ -221,10 +228,7 @@ def _used_up_result(
     """Something used up for what it gives: food the subject carries, food at a corpse (decision 44), or a carried repair kit, which mends only as it is used up."""
     if intent.source_kind == "CORPSE_FOOD":
         return _corpse_food_result(state, intent, reservations)
-    used = _carried_food_result(intent, inventory)
-    if intent.source_kind == "CARRIED_KIT" and used.accepted:
-        return replace(used, equipment_update=intent.equipment_upd)
-    return used
+    return _carried_food_result(intent, inventory)
 
 
 def _corpse_result(state: Any, intent: ResourceTransferIntent, bag: InventoryComponent, reservations: Optional[Dict[Any, int]],
@@ -396,9 +400,7 @@ def _service_result(state: Any, intent: ResourceTransferIntent, target_inventory
         treasury_update=TreasuryTransfer(faction=holder, gold_delta=int(paid)) if holder is not None and to_treasury else None,
         inventory_update=InventoryUpdate(items_add=intent.items_add, gold_delta=-paid),
         payee_missing=True if (no_payee and price > 0) else None,
-        identity_update=intent.identity_upd, biological_update=intent.biological_upd, attributes_update=intent.attributes_upd,
-        combat_update=intent.combat_upd, strategic_update=intent.strategic_upd, equipment_update=intent.equipment_upd, reward_update=intent.reward_upd,
-        readiness_update=intent.readiness_delta or None)
+        **_carried_effects(intent))
 
 
 class ResourceTransactionResolver:

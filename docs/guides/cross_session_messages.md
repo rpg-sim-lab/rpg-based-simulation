@@ -87,7 +87,7 @@ the ledger. Lines live under the session state root, never in the repo.
     `merge_ready.py` first.
   - The seat asks in its terminal and sends its lead nothing for it: the status page (below) shows the owner the question
     and the seat (rpg-private#2 8279975866). So the closing message must end with the question or hold the merge command.
-  - Unchanged: what a planner sends its lead before some merge asks (#1093 8177692824).
+  - A planner sends its lead nothing before a merge ask (rpg-private#2 8301971553).
   - The seat that hears a decision logs it on the approvals issue at once, in the owner's words, before anyone acts on it.
     A relay is still not an approval.
   - The lead keeps priorities, matters between domains, hosts, cost and the working process. A seat goes to the lead first
@@ -232,7 +232,8 @@ On both hosts the worker runs `ruff`, the CI code health check and the CI import
 Tests, two routes (u24desktop): the light script for `tests/tools` and `tests/static`; for other folders, mypy and one
 committed measurement script, the queue kit `worker_check_kit.sh` on a commit. **You approve** that job; one with a measurement is
 rpg-planner's to approve (#1093 7921008571). On ubuntu the worker runs `tools/sessions/worker_tests.sh` and,
-after a change under `src/`, `tools/sessions/worker_mypy.sh` (the CI type check); it has no measurement form.
+after a change under `src/`, `tools/sessions/worker_mypy.sh` (the CI type check); a viewer worker also has `tools/sessions/worker_godot.sh` (the Godot tests, or one
+script of the Godot project, on a virtual screen). Ubuntu has no measurement form.
 
 When the run ends with:
 
