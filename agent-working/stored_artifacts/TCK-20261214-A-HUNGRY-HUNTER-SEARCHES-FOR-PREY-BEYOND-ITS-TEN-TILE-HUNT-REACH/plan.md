@@ -41,7 +41,7 @@ Not built: a count shows that searches no longer flip between targets. The ticke
 
 a. Noticing is the reach. One pure function in `src/engine`, "the huntable prey this body perceives" (relation PREDATION, hunger allows a hunt, home range), nearest first. `_hunt_step`, the wake-up (c) and the writer (e) read it. Its outer bound is worked out from the perception settings (the distance past which the gate can never say yes, 20 tiles today), not a new literal; `HUNT_RADIUS` goes, with its tuning rows. Prey is filtered out of the uncapped set first and the nearest is taken then, because the cap of five goes by how much a body stands out, not by distance. Only a body whose hunger allows a hunt (40) pays for the wide look.
 b. A hunt is kept while its quarry is perceived. `entity_target_outcome` drops the 10 tiles for the objective of a hunt only (`same_kind(project, GoalKind.HUNGER)` with a `target_entity_id`); a fight, a contract and a report keep `ENTITY_TARGET_PERCEPTION_RADIUS`. Both callers in src have the project.
-c. Waking in time. The objective step already walks to a perceived quarry at any distance, so no walk is added and `tactical.py` is not changed. The hunter stands because its hunt is written after that tick's turn and it then waits ten ticks: `sights_a_fight` (`src/engine/present_threat.py`) wakes a body only for what is within 10. It also asks for huntable prey within the hunt's reach, from hunger 40 on. The quarry is NOT added to the danger reading: that would feed the threat list and flight.
+c. Waking in time. The objective step already walks to a perceived quarry at any distance, so no walk is added and `tactical.py` is not changed. The hunter stands because its hunt is written after that tick's turn and it then waits ten ticks: `sights_a_fight` (`src/ai/goals/present_threat.py`) wakes a body only for what is within 10. It also asks for huntable prey within the hunt's reach, from hunger 40 on. The quarry is NOT added to the danger reading: that would feed the threat list and flight.
 d. Prey's company. `uncapped_perceived` takes an optional radius; the default stays 10 for its other readers. The function in (a) passes the wide set to `relation(..., perceived=)`, so companions of both sides are counted over the hunt's reach.
 e. Where it last saw game: a new class of known place with a neutral name and prefix, `sighting:prey`.
    - Key: one constant id per body, so the newest overwrites. Position and tick as every `KnownPlace`, empty sign. Home: `src/core/cognition.py` and `_known_places_write`.
@@ -64,6 +64,22 @@ f. Living prey is one more thing to search for: a prey class for bodies whose di
 - The other body's own reading of the hunter does not change. It may strike back and has a reason to fight, as all prey has: both are tested.
 - All else stays: never its own kind, no forage for a meat eater, people do not eat people, as diet says. Below the line nothing changes.
 - The ticket's time limit on a hunt is replaced by "a chase ends when it stops gaining" (delivered, divergence 2.361). "Prey easier to catch" is not built; it waits for a new count. Said in the ticket.
+
+## Seams (functions called from outside their module)
+- `huntable_prey(entity, state) -> tuple of bodies` (src/engine/huntable_prey.py): who this body would hunt now, nearest first. Callers: the HUNT step, the sighting writer, the wake.
+- `uncapped_perceived(subject, state, radius=DEFAULT_RADIUS)` (perceived_neighbours.py): existing function, the reach is now an argument.
+- `strong_enough_to_start(entity, other, state, perceived=None, band_gap=None) -> bool` (appraisal.py): may a body go after another unprovoked. Callers: `appraise`, `may_start_on`.
+- `first_meal(eater, stacks)` (appraisal.py): the first stack a body can eat, one copy for the carcass sign and the feeding step.
+- `body_presence_signals(activity, alive)` (perception_signals.py): what a body gives off, one copy for carcass, sleeper and prey.
+- `search_probe(..., living_prey=False)` and `carcass_sign(settings, corpse, body)` (known_places.py): existing functions, one argument more.
+- `repoint_hunt_to_nearer(entity, existing, best_candidate)` (live_record_route.py): a running hunt takes the chosen prey.
+- Known place `sighting:prey` (`PREY_SIGHTING_ID`): one per body, newest overwrites; written by the known-places phase, read by the food search only. Used by one need today; its class and id name no hunter.
+
+## 6. After the finished-diff review (2027-01-02)
+- A sighting is read and dropped on one condition: the body is hungry enough to hunt. Below that line a search passes it by.
+- It is dropped when the body has come within `search_mark_tiles` of it on a perception tick and perceives nothing it would hunt, so a tile somebody stands on does not hold the search.
+- A body that can search only for living game gets TOO_DARK at night, so its search ends.
+- The prey function is not cached within a tick: the whole-world runs show no slower tick.
 
 ## Scope guards
 

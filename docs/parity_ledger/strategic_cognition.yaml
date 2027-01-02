@@ -5153,13 +5153,13 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: 'src/engine/huntable_prey.py, src/ai/goals/opening_steps.py (_hunt_step), src/engine/present_threat.py, src/systems/strategic_systems/entity_target_objective.py, docs/mechanics/04_strategic_cognition.md (Hunting).'
+  v2_evidence: 'src/engine/huntable_prey.py, src/ai/goals/opening_steps.py (_hunt_step), src/ai/goals/present_threat.py, src/systems/strategic_systems/entity_target_objective.py, docs/mechanics/04_strategic_cognition.md (Hunting).'
   proof_type: regression
   test_path: tests/mechanic_scenarios/test_a_hungry_hunter_goes_after_the_prey_it_senses.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.383.
   support_boundary: 'Real kernel scenes.'
 - id: STRAT-395
-  text: 'The newest place where a body perceived prey is one known place, sighting:prey; a food search goes there first and it is forgotten by age or when a hungry hunter stands there and perceives none; living prey is one of the foods a meat eater searches for (TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH).'
+  text: 'The newest place where a body perceived prey is one known place, sighting:prey; the food search of a body hungry enough to hunt goes there first, and it is forgotten by age or when such a body has come near it and perceives none; living prey is one of the foods a meat eater searches for (TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH).'
   status: verified
   priority: P1
   legacy_evidence: null
