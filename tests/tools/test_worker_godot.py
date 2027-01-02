@@ -12,7 +12,8 @@ import pytest
 
 SCRIPT = Path(__file__).resolve().parents[2] / "tools/sessions/worker_godot.sh"
 STUBS = {
-    "systemd-run": 'printf "%s " "$@" >> "RAN"; echo >> "RAN"; case "$*" in *--import*) exit IMPORT_RC;; esac; exit 100',
+    "systemd-run": 'printf "%s " "$@" >> "RAN"; echo >> "RAN"; case "$*" in *--import*) IMPORT;; esac; ENGINE',
+    "timeout": 'echo "$1 $2 $3" >> "RAN.limits"; shift 3; exec "$@"',
     "Xvfb": 'echo $$ > "RAN.screen"; echo 7 >&3; exec 3>&-; exec sleep 30',
     "godot": "exit 0",
 }
@@ -27,9 +28,10 @@ def worker(tmp_path):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
 
-    def run(*args: str, import_rc: int = 0, where: Path = tree, **changes: str) -> subprocess.CompletedProcess[str]:
+    def run(*args: str, imports: str = "exit 0", engine: str = "exit 100", where: Path = tree,
+            **changes: str) -> subprocess.CompletedProcess[str]:
         for name, body in STUBS.items():
-            text = body.replace("IMPORT_RC", str(import_rc)).replace("RAN", str(ran))
+            text = body.replace("IMPORT", imports).replace("ENGINE", engine).replace("RAN", str(ran))
             (bin_dir / name).write_text(f"#!/usr/bin/env bash\n{text}\n", encoding="utf-8")
             (bin_dir / name).chmod(0o755)
         env = {"PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "GODOT": str(bin_dir / "godot"),
@@ -58,8 +60,50 @@ def test_it_imports_then_runs_capped_and_cleans_up(worker, args, words):
 
 def test_a_failed_import_runs_nothing_more(worker):
     run, ran, _ = worker
-    assert run("test", import_rc=3).returncode == 1
+    assert run("test", imports="exit 3").returncode == 1
     assert len(ran.read_text(encoding="utf-8").splitlines()) == 1
+
+
+@pytest.mark.parametrize("line", ["SCRIPT ERROR: Parse Error: no such name", "ERROR: Parse Error: bad word"])
+def test_a_script_error_in_the_import_fails_the_run(worker, line):
+    run, ran, _ = worker
+    done = run("test", imports=f"echo '{line}'; exit 0")
+    assert done.returncode == 1 and line in done.stdout and "FAILED" in done.stdout
+    assert len(ran.read_text(encoding="utf-8").splitlines()) == 1
+
+
+ONE_TEST = "echo 'Overall Summary: 1 test cases | 0 errors | 0 failures'"
+
+
+@pytest.mark.parametrize(("args", "engine", "rc"), [
+    (("test",), f"{ONE_TEST}; exit 0", 0),
+    (("test",), f"{ONE_TEST.replace(': 1 ', ': 120 ')}; exit 0", 0),
+    (("test",), f"{ONE_TEST}; exit 100", 100),
+    (("test",), f"{ONE_TEST.replace(': 1 ', ': 0 ')}; exit 0", 1),
+    (("test",), "exit 0", 1),
+    (("test",), f"echo 'SCRIPT ERROR: broke off'; {ONE_TEST}; exit 0", 1),
+    (("test",), f"echo 'Parse Error: bad word' >&2; {ONE_TEST}; exit 0", 1),
+    (("test",), "echo 'SCRIPT ERROR: broke off'; exit 105", 105),
+    (("run", "res://tools/picture.gd"), "exit 0", 0),
+    (("run", "res://tools/picture.gd"), "exit 7", 7),
+    (("run", "res://tools/picture.gd"), "echo 'SCRIPT ERROR: broke off'; exit 0", 1),
+])
+def test_the_engines_zero_counts_only_when_something_ran_without_a_script_error(worker, args, engine, rc):
+    run, _, _ = worker
+    done = run(*args, engine=engine)
+    assert done.returncode == rc, done.stdout
+    assert ("FAILED" in done.stdout) == (rc in (1, 105))
+
+
+@pytest.mark.parametrize(("args", "most"), [(("test",), 540), (("run", "res://tools/picture.gd"), 180)])
+def test_the_import_and_the_run_share_one_limit_under_the_callers_ten_minutes(worker, args, most):
+    """The worker's own call ends after 600 seconds; an engine that ignores the first signal is killed."""
+    run, ran, _ = worker
+    run(*args, imports="sleep 1.2; exit 0")
+    limits = [line.split() for line in Path(f"{ran}.limits").read_text(encoding="utf-8").splitlines()]
+    assert [words[:2] for words in limits] == [["-k", "10"]] * 2
+    first, second = (int(words[2]) for words in limits)
+    assert first <= 540 and 0 < second <= min(most, first - 1)
 
 
 @pytest.mark.parametrize(("args", "changes"), [

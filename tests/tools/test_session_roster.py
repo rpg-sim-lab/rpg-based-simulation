@@ -116,7 +116,7 @@ def test_real_registry_has_thirty_two_seats_two_unstaffed():
     }
     assert {(r.domain, r.function) for r in roster.roles} == {
         (d, f) for d in ("rpg", "agent-working", "testing", "codebase") for f in ("designer", "planner", "implementer")
-    } | {(d, f) for d in ("asset", "perf", "platform") for f in ("planner", "implementer")} | {("lead", "planner"), ("architecture", "planner"), ("architecture", "implementer"), ("viewer", "designer"), ("viewer", "planner")}
+    } | {(d, f) for d in ("asset", "perf", "platform") for f in ("planner", "implementer")} | {("lead", "planner"), ("architecture", "planner"), ("architecture", "implementer"), ("viewer", "designer"), ("viewer", "planner"), ("viewer", "implementer")}
 
 
 def test_glob_matches_nothing(fixture_root):

@@ -87,7 +87,7 @@ the ledger. Lines live under the session state root, never in the repo.
     `merge_ready.py` first.
   - The seat asks in its terminal and sends its lead nothing for it: the status page (below) shows the owner the question
     and the seat (rpg-private#2 8279975866). So the closing message must end with the question or hold the merge command.
-  - Unchanged: what a planner sends its lead before some merge asks (#1093 8177692824).
+  - A planner sends its lead nothing before a merge ask (rpg-private#2 8301971553).
   - The seat that hears a decision logs it on the approvals issue at once, in the owner's words, before anyone acts on it.
     A relay is still not an approval.
   - The lead keeps priorities, matters between domains, hosts, cost and the working process. A seat goes to the lead first

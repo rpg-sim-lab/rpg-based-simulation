@@ -3,9 +3,10 @@
 #   worker_godot.sh <worktree> test [res://test/<path>]      imports the project and runs the gdUnit4 tests
 #   worker_godot.sh <worktree> run res://tools/<script>.gd [words]   runs one script of the project, e.g. to save a picture
 # GODOT and XVFB come from the environment (registries/headless/limits.yaml). It always uses a virtual screen, because
-# clicks and pictures do not exist in `--headless`. One run at a time, 9 minutes (a script 3), MemoryMax 3G.
+# clicks and pictures do not exist in `--headless`. One run at a time, MemoryMax 3G, 9 minutes for the import and
+# the tests together (a script at most 3 of them): the worker's own call ends after 10.
 # rc 2 = refused, nothing run; otherwise the engine's rc (gdUnit4: 0 good, 100 a test failed),
-# or 1 when a script error or no test at all would else pass as good.
+# or 1 when a failed import, a script error or no test at all would else pass as good.
 set -u
 refuse() { echo "REFUSED: $*"; exit 2; }
 [ -x "${GODOT:-}" ] || refuse "set GODOT to the engine"
@@ -14,7 +15,7 @@ refuse() { echo "REFUSED: $*"; exit 2; }
 [ $# -ge 2 ] || refuse "usage: worker_godot.sh <worktree> test|run ..."
 cd "$1/viewer" 2>/dev/null && [ -f project.godot ] || refuse "no viewer project in $1"
 project=$(pwd -P); mode=$2; shift 2
-[ "$mode" = run ] && limit=180 || limit=540  # a script that breaks off before quit() never ends by itself
+[ "$mode" = run ] && most=180 || most=540  # a script that breaks off before quit() never ends by itself
 case "$mode" in
   test) what=${1:-res://test}; [ $# -le 1 ] || refuse "one test path"
         [[ $what =~ ^res://test(/[A-Za-z0-9_/.]+)?$ && $what != *..* ]] || refuse "only paths under res://test: $what" ;;
@@ -33,16 +34,19 @@ screen=$!
 for _ in $(seq 50); do [ -s "$base/display" ] && break; sleep 0.1; done
 [ -s "$base/display" ] || { cat "$base/xvfb.log"; refuse "the virtual screen did not start"; }
 export DISPLAY=":$(cat "$base/display")" HOME="$base/home" NO_COLOR=1; mkdir -p "$HOME"
-engine() {
-  timeout "$limit" systemd-run --user --scope --quiet --collect -p MemoryMax=3G -p MemorySwapMax=0 -- \
+SECONDS=0
+engine() {  # <most seconds> <engine arguments>; never past 540 seconds since the import began
+  local left=$((540 - SECONDS)) most=$1; shift
+  [ "$left" -gt 0 ] || { echo "FAILED: no time left after the import"; return 124; }  # `timeout 0` would mean no limit
+  timeout -k 10 "$((left < most ? left : most))" systemd-run --user --scope --quiet --collect -p MemoryMax=3G -p MemorySwapMax=0 -- \
     "$GODOT" --path "$project" --audio-driver Dummy "$@" 9>&-
 }
-engine --headless --import >"$base/import.log" 2>&1 || { cat "$base/import.log"; exit 1; }
-grep -E "SCRIPT ERROR|Parse Error" "$base/import.log"
+engine 540 --headless --import >"$base/import.log" 2>&1 || { cat "$base/import.log"; exit 1; }
+if grep -E "SCRIPT ERROR|Parse Error" "$base/import.log"; then echo "FAILED: a script error in the import"; exit 1; fi
 if [ "$mode" = test ]; then
-  engine -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -c -a "$what" -rd "$base/reports" </dev/null 2>&1 | tee "$base/out.log"
+  engine "$most" -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -c -a "$what" -rd "$base/reports" </dev/null 2>&1 | tee "$base/out.log"
 else
-  engine -s "$what" -- "$@" </dev/null 2>&1 | tee "$base/out.log"
+  engine "$most" -s "$what" -- "$@" </dev/null 2>&1 | tee "$base/out.log"
 fi
 rc=${PIPESTATUS[0]}
 # The engine and gdUnit4 end with 0 when a script does not parse, breaks off in the middle, or no test was found.
