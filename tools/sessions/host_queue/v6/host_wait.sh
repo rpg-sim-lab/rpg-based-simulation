@@ -2,6 +2,7 @@
 # Block until a queued job ends, then print its line. Usage: host_wait.sh <id> [max-wait-seconds]   (run it as one background command)
 # Exit 0 = ended, 1 = stopped, 2 = no such job or bad use, 3 = max wait reached, 4 = dead job (ended rc=dead),
 # or runner dead with the kit still running (3 and that last case print the line as it is).
+# A headless worker ends at HEADLESS_DEADLINE (epoch seconds): the wait stops RESERVE_S before it, with 3 and what to do next on stderr.
 # A job that ran and did not end with rc 0 also gets the end of its log on stderr; stdout stays the one line.
 set -u
 HQ_CLIENT=1
@@ -11,6 +12,13 @@ HQ_CLIENT=1
 id=$1; max=${2:-}; warned=0
 [ -z "$max" ] || [[ $max =~ ^[0-9]+$ ]] || hq_die "max wait must be whole seconds"
 start=$SECONDS
+RESERVE_S=720   # a wait of 540 s must not be followed by a kill: time to commit and to report
+last_wait=0
+if [[ ${HEADLESS_DEADLINE:-} =~ ^[0-9]+$ ]]; then
+  left=$((10#$HEADLESS_DEADLINE - EPOCHSECONDS - RESERVE_S))
+  [ $left -lt 0 ] && left=0
+  if [ -z "$max" ] || [ $((10#$max)) -ge $left ]; then max=$left; last_wait=1; fi
+fi
 show_log_end() {
   local log; log=$(cut -f9 <<<"$1")
   [ -f "$log" ] || return 0   # never ran, or pruned
@@ -40,7 +48,12 @@ while true; do
   nap=30
   if [ -n "$max" ]; then
     left=$((10#$max - (SECONDS - start)))
-    [ $left -le 0 ] && { echo "$line"; exit 3; }
+    if [ $left -le 0 ]; then
+      echo "$line"
+      [ $last_wait -eq 0 ] ||
+        echo "your time is nearly up: do not wait again. Commit what you have, then report waiting_host with --waiting-job $id" >&2
+      exit 3
+    fi
     [ $left -lt $nap ] && nap=$left
   fi
   sleep $nap
