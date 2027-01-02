@@ -10,7 +10,7 @@ import pytest
 pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("unit")]
 
 FIELDS = {"birth_gift", "father_gift", "birth_rank"}
-RULES = {"extra_points", "potential", "own_gift", "child_gift", "gift_from_family"}
+RULES = {"extra_points", "potential", "own_gift", "child_gift", "gift_from_family", "trait_shares"}
 
 GIFT_READERS = {
     "src/content_semantics/birth_talent.py": "the rule: sets the field once",
@@ -19,6 +19,7 @@ GIFT_READERS = {
     "src/world/births.py": "hands the parents' ranks to the child",
     "src/engine/level_up_choice.py": "the one effect: more points at a level",
     "src/engine/checkpoint_fields.py": "saves",
+    "src/engine/apply.py": "the stat calculation: a trait's share",
     "src/domains/campaigns/orchestrator.py": "carries a survivor's rank to the next campaign",
     "src/domains/campaigns/state.py": "the survivor's record",
     "src/domains/campaigns/survivor_rebuild.py": "gives the survivor its own rank back",
@@ -34,6 +35,8 @@ RULE_CALLERS = {
     "src/domains/campaigns/runner.py": "makes a body",
     "src/engine/level_up_choice.py": "the one effect: more points at a level",
     "src/observability/review_record_rows.py": "the review record, for people who watch",
+    "src/engine/apply.py": "the stat calculation: a trait's share",
+    "src/domains/campaigns/survivor_rebuild.py": "the stat calculation of a rebuilt survivor: a trait's share",
 }
 
 

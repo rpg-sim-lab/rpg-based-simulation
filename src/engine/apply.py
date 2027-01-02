@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from src.content.blow_settings import full_readiness
 from src.content.wound_kinds import wound_kinds
+from src.content_semantics.birth_talent import trait_shares
 from src.engine.action_apply import apply_action_update, bar_waits, stamina_comes_back
 from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
@@ -235,6 +236,7 @@ def _recompute_derived_stats(entity: EntityState, changes: dict, levelled: bool,
         base_evasion=new_com.base_evasion,
         permanent_max_hp_bonus=new_com.permanent_max_hp_bonus, base_range=new_com.base_range,
         archetype_id=new_id.properties.get("archetype_id"),
+        shares=trait_shares(entity.lifecycle.birth_gift),
     )
 
     new_com = replace(new_com,

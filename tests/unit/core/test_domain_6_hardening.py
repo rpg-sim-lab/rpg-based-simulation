@@ -29,11 +29,13 @@ def test_role_hysteresis():
 def test_the_old_trait_words_change_no_stat():
     """A trait changes a stat in one way only, a birth trait's share: a body whose identity holds ``Tough``, ``Strong`` or ``Quick`` has the stats of one without them."""
     from src.core.builder import V2EntityBuilder
+    from src.core.state import AuthoritativeState
+    from src.core.updates import AttributeUpdate, StateUpdate
 
     def recalculated(words):
         entity = V2EntityBuilder(1).kind("human").location(0, 0).identity(traits=set(words)).attributes(strength=10, agility=10, vitality=10).build()
         update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, attributes=AttributeUpdate(strength_delta=1))})
-        combat = ApplyPath.apply(AuthoritativeState(tick=1, seed=1, entities={1: entity}), update).entities[1].combat
+        combat = ApplyPath.apply_generation(AuthoritativeState(tick=1, seed=1, entities={1: entity}), update).entities[1].combat
         return (combat.max_hp, combat.atk, combat.def_stat, combat.evasion)
 
     assert recalculated({"Tough", "Strong", "Quick"}) == recalculated(())

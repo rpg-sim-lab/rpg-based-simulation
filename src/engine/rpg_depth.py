@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Tupl
 from src.content.actions import action_settings
 from src.content.body_states import skills_barred
 from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_cost
-from src.core.derived_stats import without_float_noise
+from src.core.derived_stats import whole_health, with_shares, without_float_noise
 
 if TYPE_CHECKING:
     from src.content.settings_schema import WoundKindRow
@@ -324,11 +324,13 @@ class SkillScalingService:
         class_id: Optional[str] = None,
         permanent_max_hp_bonus: int = 0,
         base_range: int = 1,
-        archetype_id: Optional[str] = None
+        archetype_id: Optional[str] = None,
+        *,
+        shares: Sequence[Tuple[str, float]] = (),
     ) -> Dict[str, Any]:
         """
         Full effective stat recomputation:
-        base stats + gear + wound penalties + scar penalties.
+        base stats + gear + shares (``shares``: a birth trait's) + wound penalties + scar penalties.
         Law: Effective stats clamp to valid ranges (min 1 for atk/def, min 1 for HP).
         """
         # VERIFIED v2: stat_recalculation_parity
@@ -348,6 +350,11 @@ class SkillScalingService:
         )
 
         base_stats["max_stamina"] = largest_stamina(effective_attributes.endurance)
+
+        # Shares of the sum (kind, attributes, gear), before what wounds and scars take off.
+        if shares:
+            base_stats = with_shares(base_stats, shares)
+            base_stats["max_hp"] = whole_health(base_stats["max_hp"])
 
         # Apply wound penalties
         if wounds:

@@ -9,7 +9,11 @@ from typing import Any, Dict, Optional
 
 from src.content.blow_settings import blow_settings
 from src.content.progression_settings import largest_stamina
-from src.content_semantics.birth_talent import require_known_gift, with_birth_gift
+from src.content_semantics.birth_talent import (
+    require_known_gift,
+    trait_shares,
+    with_birth_gift,
+)
 from src.core.birth_gift import BirthGift
 from src.core.models.inventory import EquipSlot
 from src.core.self_model import LearnedRating
@@ -150,6 +154,7 @@ def _recomputed_combat(base: EntityState, equipment: Any) -> Any:
         base_evasion=first_graze_chance,
         base_range=base.combat.base_range,
         archetype_id=base.identity.properties.get("archetype_id"),
+        shares=trait_shares(base.lifecycle.birth_gift),
     )
     combat = dc_replace(
         base.combat,

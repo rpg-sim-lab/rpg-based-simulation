@@ -38,6 +38,7 @@ from src.core.birth_gift import (
     UnknownBirthRankError,
     UnknownBirthTraitError,
 )
+from src.core.derived_stats import whole_health, with_shares, without_float_noise
 from src.core.enums import Domain
 from src.platform.rng import DeterministicRNG
 
@@ -45,7 +46,7 @@ if TYPE_CHECKING:
     from src.content.schema import SpeciesDefinition
     from src.core.state import EntityState
 
-__all__ = ["child_gift", "extra_points", "gift_from_family", "own_gift", "potential", "rank_of_draw", "require_known_gift", "traits_of_draws", "with_birth_gift"]
+__all__ = ["child_gift", "extra_points", "gift_from_family", "own_gift", "potential", "rank_of_draw", "require_known_gift", "trait_shares", "traits_of_draws", "with_birth_gift"]
 
 _TRAIT_DRAW_STRIDE = 256  # sub id = stride x (3 x draw number + 0 appears, 1 the mother's, 2 the father's)
 
@@ -140,11 +141,31 @@ def child_gift(parents: Tuple[Optional[BirthGift], Optional[BirthGift]], world_s
     return replace(ranked, traits=traits_of_draws(kind, parents, draw, settings))
 
 
+def trait_shares(gift: Optional[BirthGift], settings: Optional[ProgressionSettings] = None) -> Tuple[Tuple[str, float], ...]:
+    """``(stat, share)`` of each trait of ``gift``, for the one step that takes them (``src.core.derived_stats.with_shares``)."""
+    if gift is None or not gift.traits:  # the apply phase is a hot path: nearly every body ends here
+        return ()
+    rows = (settings or progression_settings()).birth_traits
+    require_known_gift(gift, "a birth gift", None if settings is None else settings.birth_talent, rows)
+    return tuple((row.stat, row.share) for row in rows if row.id in gift.traits)
+
+
 def with_birth_gift(body: EntityState, gift: Optional[BirthGift]) -> EntityState:
-    """``body`` born with ``gift``, the last step of making a body and the one place that sets the field. A body that has a gift already, or a None gift, comes back as it is."""
+    """``body`` born with ``gift``, the last step of making a body and the one place that sets the field. A body that has a gift already, or a None gift, comes back as it is.
+
+    Its final combat stats take the shares of its traits; the stored base stays the kind's own, so the derivation, which takes them again, counts nothing twice. A body with a
+    share on its health is then at full health."""
     if gift is None or body.lifecycle.birth_gift is not None:
         return body
-    return replace(body, lifecycle=replace(body.lifecycle, birth_gift=gift))
+    born = replace(body, lifecycle=replace(body.lifecycle, birth_gift=gift))
+    shares = trait_shares(gift)
+    if not shares:
+        return born
+    combat = born.combat
+    stats = with_shares({"max_hp": combat.max_hp, "atk": combat.atk, "def_stat": combat.def_stat}, shares)
+    max_hp = whole_health(stats["max_hp"])
+    hp = max_hp if any(stat == "largest_health" for stat, _ in shares) else combat.hp
+    return replace(born, combat=replace(combat, max_hp=max_hp, hp=hp, atk=without_float_noise(stats["atk"]), def_stat=without_float_noise(stats["def_stat"])))
 
 
 def extra_points(gift: Optional[BirthGift], settings: Optional[ProgressionSettings] = None) -> int:
@@ -154,7 +175,10 @@ def extra_points(gift: Optional[BirthGift], settings: Optional[ProgressionSettin
 
 
 def potential(species: Optional[SpeciesDefinition], gift: Optional[BirthGift], settings: Optional[ProgressionSettings] = None) -> int:
-    """A score for people who watch: the kind's points a level and the gift's, each in hundredths of the general points. Nothing stores it, no creature reads it."""
+    """A score for people who watch: the kind's points a level and the gift's, each in hundredths of the general points, and the score of each of its traits. Nothing stores it,
+    no creature reads it."""
     settings = settings or progression_settings()
     general = general_level_points(settings)
-    return round(100 * level_points(species, settings) / general) + round(100 * extra_points(gift, settings) / general)
+    held = gift.traits if gift else ()
+    traits = sum(row.score for row in settings.birth_traits if row.id in held)
+    return round(100 * level_points(species, settings) / general) + round(100 * extra_points(gift, settings) / general) + traits
