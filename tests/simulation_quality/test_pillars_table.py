@@ -18,7 +18,8 @@ from src.simulation_quality.quality_hub import QualityHub
 from src.simulation_quality.scorers import build_all_scorers
 from src.simulation_quality.scorers.table import TableScorer
 from src.simulation_quality.weights import ScoringWeights
-from src.simulation_quality.wiring import build_quality_wiring
+from src.engine.run_observer import RunObserverContext
+from src.simulation_quality.wiring import build_simq_observer
 
 CFG = Path(__file__).resolve().parents[2] / "config" / "simulation_quality"
 MAIN_ORDER = ["AgencyScorer", "CognitionScorer", "CombatScorer", "EconomyScorer", "FactionScorer", "InformationScorer",
@@ -71,14 +72,11 @@ def test_the_hand_scorers_are_built_in_mains_order_not_the_files(tmp_path):
 def test_a_missing_or_broken_pillars_file_disables_simq_for_the_run_not_the_run(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     target = _config_copy(tmp_path)
-    feed, hub = build_quality_wiring("r1", str(tmp_path / "run1"))
-    assert feed is not None and hub is not None  # control: an intact copy builds
+    assert build_simq_observer(RunObserverContext("r1", str(tmp_path / "run1"))) is not None  # control: an intact copy builds
     (target / "pillars.yaml").write_text("pillars: [not a mapping]\n", encoding="utf-8")
-    feed, hub = build_quality_wiring("r2", str(tmp_path / "run2"))
-    assert feed is not None and hub is None
+    assert build_simq_observer(RunObserverContext("r2", str(tmp_path / "run2"))) is None
     (target / "pillars.yaml").unlink()
-    feed, hub = build_quality_wiring("r3", str(tmp_path / "run3"))
-    assert feed is not None and hub is None
+    assert build_simq_observer(RunObserverContext("r3", str(tmp_path / "run3"))) is None
 
 
 def _valid_table() -> list[dict]:

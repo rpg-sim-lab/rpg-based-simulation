@@ -2,14 +2,14 @@
   "world_id": "generated_frontier_3_42",
   "seed": 42,
   "entity_count": 44,
-  "region_count": 8,
+  "region_count": 9,
   "resource_node_count": 15,
   "building_count": 6,
   "quest_count": 16,
   "distinct_populated_factions": 7,
   "warnings": [],
-  "compile_duration_ms": 1233.1863339059055,
-  "state_hash": "f74ba953aafea04f63dbbe72e6f5f835",
-  "canonical_state_hash": "45842bd306c901ca938821d5ebbd7b6d263a69c5fb69817fbe94515a4813ff9b",
+  "compile_duration_ms": 1336.945079965517,
+  "state_hash": "3bbbf9e91e05af398727644cc11d5a3f",
+  "canonical_state_hash": "b047bfb2e8839fb8867e8b82b05bebd72103dc3f0dc37d6aaf72e436bdc88a16",
   "place_count": 4
 }

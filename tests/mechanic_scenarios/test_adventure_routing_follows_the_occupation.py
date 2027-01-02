@@ -36,7 +36,7 @@ def _one_body(kind: str, compiled_occupation: str):
                   if (e.kind, e.identity.occupation) == (kind, compiled_occupation) and e.combat.alive and e.navigation.lodged_in is None)
     body = state.entities[body_id]
     assert not {"role_id", "cognition_profile_id"} & set(body.identity.properties), "setup: the classic compiler writes neither"
-    body = replace(body, biological=replace(body.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0))
+    body = replace(body, biological=replace(body.biological, hunger=0.0, sleep_debt=0.0))
     return empty_inventories(replace(state, entities={body_id: body}, world_time=DAY_WORLD_TIME)), body_id
 
 

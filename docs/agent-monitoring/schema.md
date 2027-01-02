@@ -721,13 +721,8 @@ sweeps the main checkout's file like the other append-only kinds (above).
 
 ## `precompact` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.precompact.jsonl`)
 
-Two rows per automatic compaction of a seat with a compaction window, one per note check: `testing-planner`, `testing-implementer` (#1093 7982978801),
-`rpg-implementer-ubuntu`, `rpg-implementer-ubuntu-2` and `rpg-implementer-ubuntu-3` (#1093 7999264225),
-`rpg-implementer`, `rpg-implementer-2`, `rpg-implementer-3` and `testing-implementer-2` (#1093 8025884441),
-`rpg-planner` (#1093 8027212283), `rpg-planner-ubuntu` (#1093 8027965051),
-`rpg-designer` (#1093 8028960831), `agent-working-planner-u24`, `agent-working-implementer-u24`,
-`agent-working-implementer-u24-2` and `lead-planner-u24` (#1093 8052442722), `codebase-planner`, `codebase-implementer`,
-`agent-working-planner`, `platform-planner` and `lead-planner` (#1093 8053256420); built as a pilot, `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
+Two rows per automatic compaction of a seat, one per note check (every seat since rpg-private#2 8302005420, before that
+the seats named in #1093 7982978801; built in `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
 written by `tools/sessions/seat_notes.py`. Fields: `ts`, `session_id`, `seat`, `check`, `state` (`current`, `stale`,
 `missing`, or `unknown` when the check failed), `reasons`; a `before` row also has `trigger`. No message content.
 

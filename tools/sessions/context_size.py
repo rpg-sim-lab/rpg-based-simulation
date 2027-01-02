@@ -6,9 +6,9 @@
 
 The number is `real_token_usage.context_of` of the newest transcript's last main-chain assistant row with non-zero usage:
 input + cache write + cache read, output tokens not counted. A failed call is written with zero usage and is skipped.
-`context_warning()` is the check `seat_hook.py` runs inside a session. The compaction-window seats
-(`COMPACTION_PILOT_SEATS`, from TCK-20261217-CONTEXT-PILOT) get a note line at 225k and, when launched with a compaction window, a carry-on line at 250k
-(their reset line returns at 275k). A seat of `SMALL_WINDOW_SEATS` (none now), launched with the smaller window, gets the three lines at 140k, 180k and
+`context_warning()` is the check `seat_hook.py` runs inside a session. Every seat is launched with the compaction window
+(rpg-private#2 8302005420). It gets a note line at 225k and, when launched with the window, a carry-on line at 250k
+(its reset line returns at 275k). A seat of `SMALL_WINDOW_SEATS` (none now), launched with the smaller window, gets the three lines at 140k, 180k and
 205k instead. Transcripts are only read; no message text is kept.
 """
 from __future__ import annotations
@@ -40,14 +40,6 @@ MARKER_DIR = "context_over"  # under the session state root; the underscore keep
 ROWS_FILE = "context_over.jsonl"
 _NAME_ROWS = ("agent-name", "custom-title")
 NOTE_WARNING_AT = 225_000
-# Exact instances, never a role: an instance that is not listed is not in (#1093 7982978801, 7999264225, 8025884441, 8027212283, 8027965051, 8028960831, 8052442722, 8053256420).
-COMPACTION_PILOT_SEATS = ("testing-planner", "testing-implementer",
-                          "rpg-implementer-ubuntu", "rpg-implementer-ubuntu-2", "rpg-implementer-ubuntu-3",
-                          "rpg-implementer", "rpg-implementer-2", "rpg-implementer-3", "testing-implementer-2",
-                          "rpg-planner", "rpg-planner-ubuntu", "rpg-designer",
-                          "agent-working-planner-u24", "agent-working-implementer-u24", "agent-working-implementer-u24-2",
-                          "lead-planner-u24",
-                          "codebase-planner", "codebase-implementer", "agent-working-planner", "platform-planner", "lead-planner")
 PILOT_AUTOCOMPACT_WINDOW = 283_000
 PILOT_FALLBACK_AT = 275_000  # no compaction by here: the reset line returns
 PILOT_WINDOW_ENV = "SEAT_AUTOCOMPACT_WINDOW"  # set by launch.py together with the flag
@@ -70,7 +62,7 @@ SMALL_LINES = Lines(note=140_000, limit=180_000, fallback=205_000)
 
 
 def autocompact_window(seat: str) -> int:
-    """The compaction window a window seat is launched with."""
+    """The compaction window this seat is launched with."""
     return SMALL_AUTOCOMPACT_WINDOW if seat in SMALL_WINDOW_SEATS else PILOT_AUTOCOMPACT_WINDOW
 
 
@@ -197,8 +189,8 @@ def _lines(tokens: int, limit: int, state_root: Path, session_id: str) -> Lines:
 
 
 def _note_line(tokens: int, lines: Lines, marker: Path, state_root: Path, session_id: str) -> str | None:
-    """A pilot seat's early line, between the note threshold and the limit."""
-    if marker.exists() or _seat(state_root, session_id) not in COMPACTION_PILOT_SEATS or not _claim(marker):
+    """A seat's early line, between the note threshold and the limit."""
+    if marker.exists() or _seat(state_root, session_id) is None or not _claim(marker):
         return None
     limit = lines.limit
     follows = (f"compaction follows by itself near {limit // 1000}k; do not ask for /clear" if os.environ.get(PILOT_WINDOW_ENV)
@@ -213,7 +205,7 @@ def _reset_line(tokens: int, limit: int) -> str:
 
 
 def _window_line(tokens: int, lines: Lines, first: bool, fallback: Path) -> str | None:
-    """The limit line of a pilot seat launched with a compaction window."""
+    """The limit line of a seat launched with a compaction window."""
     limit = lines.limit
     if tokens >= lines.fallback:
         return _reset_line(tokens, limit) if _claim(fallback) else None
@@ -242,7 +234,7 @@ def context_warning(payload: dict, limit: int = CONTEXT_THRESHOLD) -> str | None
             marker.unlink(missing_ok=True)
     if tokens < lines.limit:
         return _note_line(tokens, lines, note, state_root, session_id) if tokens >= lines.note else None
-    live = bool(os.environ.get(PILOT_WINDOW_ENV)) and _seat(state_root, session_id) in COMPACTION_PILOT_SEATS
+    live = bool(os.environ.get(PILOT_WINDOW_ENV)) and _seat(state_root, session_id) is not None
     first = _claim(over)
     if first:
         _append_row(payload, session_id, tokens, lines.limit, state_root)

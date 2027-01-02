@@ -338,8 +338,8 @@ the limit to reset at its next non-critical stop, once per crossing, and writes 
 ([schema.md](schema.md)). It is silent for subagents and on any error. It runs only once the owner has added it to
 `.claude/settings.json`; the block is in `TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`.
 
-The compaction-window seats (`COMPACTION_PILOT_SEATS`, from
-`TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`) also get a note line at
+Every seat is launched with the compaction window (rpg-private#2 8302005420; built in
+`TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`). Seats also get a note line at
 225k and two note checks per compaction, each with a `precompact` row: on `PreCompact`, which steers the summary, and at the
 `SessionStart` after it, which prints one line when the note is stale or missing. The rules are in
 `docs/guides/agent_session_reset_boundaries.md`, "Over 250k context". The tool also has a smaller window

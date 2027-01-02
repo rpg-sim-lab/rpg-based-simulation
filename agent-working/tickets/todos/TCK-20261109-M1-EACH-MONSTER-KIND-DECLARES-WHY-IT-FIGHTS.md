@@ -133,3 +133,6 @@ For a wolf or spider (and a wild troll) the entry is already moot on the `factio
 ## Files Changed
 
 ## Completion Summary
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Its one part left (guarding a place as a reason to fight) has the same core as TCK-20261228-A-KINDS-BLUEPRINT-LISTS-WHO-IT-IS-HOSTILE-TO; build it there and close this one with it.

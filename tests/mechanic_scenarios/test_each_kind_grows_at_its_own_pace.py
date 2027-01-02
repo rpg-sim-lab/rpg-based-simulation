@@ -16,7 +16,7 @@ from src.engine.behavior_consumers import get_kind_properties
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
 
-pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario")]
+pytestmark = [pytest.mark.domain("progression"), pytest.mark.level("scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
 TARGET = 2
 SIDES = {"orc": (("orc_clan", "orc_brute"), ("town_council", "village_worker")),

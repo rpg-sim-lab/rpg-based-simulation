@@ -35,8 +35,8 @@
   mutation_source: "EntityUpdate.action (ActionUpdate)"
   status: partial
   evidence: "docs/simulation_quality/event_type_coverage.md §1.1 (resource_harvested)"
-  event_types: ["resource_harvested"]
-  notes: "Harvest completion observed, and a stopped action is recorded as action_stopped. The ticks of a running action have no event."
+  event_types: ["resource_harvested", "swing_lost"]
+  notes: "Harvest completion observed, and a stopped action is recorded as action_stopped. A blow's swing that lands on nobody is swing_lost, with its reason (CombatShaper); a landed one is the blow's own events. The ticks of a running action have no event."
 
 - id: ENTITY-005
   mutation_source: "EntityUpdate.inventory (InventoryUpdate, result type)"
@@ -119,7 +119,7 @@
   mutation_source: "EntityUpdate.strategic (StrategicUpdate)"
   status: observed
   evidence: "docs/simulation_quality/event_type_coverage.md §1.2/§1.3 (Strategic* translated events, belief_*, lead_*)"
-  event_types: ["strategic_goal_changed", "project_started", "project_completed", "project_abandoned", "knowledge_default_fallback", "belief_assimilated", "belief_updated", "lead_certainty_updated", "search_started", "search_ended", "visit_ended_unserved"]
+  event_types: ["strategic_goal_changed", "project_started", "project_completed", "project_abandoned", "knowledge_default_fallback", "belief_assimilated", "belief_updated", "lead_certainty_updated", "search_started", "search_ended", "visit_ended_unserved", "left_harmful_land"]
   notes: "Extensively covered. Blockers and overload sub-fields not individually re-verified — the strategic pipeline's own event surface is already the largest in the corpus."
 
 - id: ENTITY-017

@@ -22,10 +22,12 @@ DoorTask = Callable[[Any, Any, Any, Any], Optional[Dict[str, Any]]]
 
 
 class Way(NamedTuple):
-    """One way of an errand goal. ``from_reach``: the task may be issued before arriving, and ``door_task`` itself says when the body is near enough (a body is not stood upon)."""
+    """One way of an errand goal. ``from_reach``: the task may be issued before arriving, and ``door_task`` itself says when the body is near enough (a body is not stood upon).
+    ``stay_ticks``: how long the act keeps the body at its place, for the price of land; None = the goal's data row."""
     prospect: Prospect
     door_task: DoorTask
     from_reach: bool = False
+    stay_ticks: Optional[int] = None
 
 
 def _buy_prospect(state: Any, body: Any, kinds: Sequence[str], serves_action: Optional[str], accept: Callable[[KnownPlace], bool]) -> Optional[Tuple[float, KnownPlace]]:
@@ -47,7 +49,7 @@ def _buy_task(state: Any, body: Any, project: Any, objective: Any) -> Optional[D
 
 
 WAYS: Mapping[Tuple[str, str], Way] = MappingProxyType({
-    (GoalKind.GEAR.value, ErrandAct.BUY.value): Way(prospect=_buy_prospect, door_task=_buy_task),
+    (GoalKind.GEAR.value, ErrandAct.BUY.value): Way(prospect=_buy_prospect, door_task=_buy_task, stay_ticks=0),  # a purchase on arrival
     (GoalKind.STRENGTH.value, ErrandAct.LESSON.value): Way(prospect=lesson_prospect, door_task=lesson_task, from_reach=True),
 })
 

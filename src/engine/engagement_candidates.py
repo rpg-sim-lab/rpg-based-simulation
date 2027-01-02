@@ -11,6 +11,7 @@ from src.engine.hostility import (
     recently_fought,
     relation,
     source_identity,
+    swing_seen_at_me,
 )
 
 if TYPE_CHECKING:
@@ -40,7 +41,8 @@ def select_engagement_candidate(
         regard = relation(actor, other, identity, state=state)
         if regard in ATTACK_RELATIONS:
             return other, True
-        if recent_hit is None and recently_fought(actor, other, state.tick) and (is_wild_creature(actor) or is_wild_creature(other)):
+        if (recent_hit is None and (recently_fought(actor, other, state.tick) or swing_seen_at_me(actor, other, state))
+                and (is_wild_creature(actor) or is_wild_creature(other))):
             recent_hit = other
         if danger is None and regard in (Relation.THREATENING, Relation.WARY):
             danger = other

@@ -55,7 +55,8 @@ def _wage(state, done=SHIFT_TICKS - 1, **kwargs):
 
 def test_no_wage_before_the_shift_is_done_and_the_wage_on_its_last_tick():
     state, ent, inn = _world()
-    assert _shift(state, SHIFT_TICKS - 2, since=100) is None
+    before = _shift(state, SHIFT_TICKS - 2, since=100)  # only the stamina of one tick
+    assert not before.resource_transfers and before.action is None
     last = _shift(state, SHIFT_TICKS - 1, since=100)
     (wage,) = last.resource_transfers
     assert wage.source_kind == "WAGE" and wage.source_id == 10 and wage.gold_delta == WAGE_GOLD

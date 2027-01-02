@@ -14,7 +14,7 @@ Covers:
 """
 from __future__ import annotations
 from dataclasses import dataclass, field, replace
-from typing import Dict, List, Optional, Any, Tuple, TYPE_CHECKING
+from typing import Callable, Dict, List, Optional, Any, Tuple, TYPE_CHECKING
 import ast
 from functools import partial
 import logging
@@ -42,20 +42,20 @@ def _trace_goal_choice(entity_id: int, tick: int, scores: tuple[Any, Any], winne
 
 
 def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> List[Any]:
-    """PH9 routine and role boosts, then the score modifiers; returns the candidates sorted best first (utility
-    descending, ties by kind). Moved out of evaluate_strategic_intent unchanged (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP,
+    """PH9 routine and role boosts, the price of the land (`ai.goals.land_price`), then the score modifiers; returns the candidates sorted best first (utility
+    descending, ties by kind), a `last_resort` score after them and untouched by all three. Moved out of evaluate_strategic_intent unchanged (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP,
     to keep that function inside its length ceiling)."""
     # PH9: Routine & Life-Rhythm Biasing
-    all_scores = [
-        replace(s, utility=s.utility + 
+    boosted = [
+        replace(s, utility=s.utility +
                 RoutineService.get_routine_utility_boost(entity, s.kind.lower(), state.world_time) +
                 RoutineService.get_role_utility_boost(entity, s.kind.lower()))
-        for s in all_scores
+        for s in all_scores if not s.last_resort
     ]
 
-    modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, all_scores)
+    modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, price_land(entity, state, boosted))
     modified_scores.sort(key=lambda x: (-x.utility, x.kind))
-    return modified_scores
+    return modified_scores + [s for s in all_scores if s.last_resort]
 
 # Declared score ceiling for System A (AdventureRouteScorer) candidates/currents, used only to
 # normalize the lock-bypass comparison below — not a hard clamp on AdventureRouteScorer's own
@@ -97,8 +97,9 @@ from src.engine.policy import GovernorPolicy
 from src.core.strategic import (
     LeadState, LeadCertainty,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, is_rest_here, is_resting_step, live_current_score, LiveScore
+    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, is_rest_here, is_resting_step, live_current_score, LiveScore, expire_asking
 )
+from src.core.creature_cards import people_to_ask
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, service_refusal_blockers
 from src.core.lodging_rules import is_lodged_stayer
 from src.content_semantics.faction import are_entities_hostile
@@ -106,13 +107,15 @@ from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
-from src.strategy.resting_in_place import end_walk, staged_current_step, stays_where_it_sleeps, walk_left_over
+from src.strategy.resting_in_place import end_walk, is_rest_still_slept, rests_finished_up, staged_current_step, stays_where_it_sleeps, walk_left_over
 from src.core.navigation_purpose import purpose_of, stored_purpose, walk_is_orphaned
 from src.core.updates import NavigationUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
 from src.ai.goals import GoalRegistry
 from src.ai.goals.escalation import escalated_need_wins
+from src.ai.goals.land_price import price_land
+from src.ai.goals.leave_land_scorer import off_harmful_land
 from src.ai.goals.perceived_view import noticing_context_for, perceived_nearby, perceived_nearby_with_ids
 from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
@@ -121,6 +124,7 @@ from src.ai.goals.live_record_route import (
     current_goal_goes_on,
     current_project_serves,
     errand_record_closed,
+    hunger_way_closed,
     needs_a_new_place,
     orphan_switch_candidate,
     route_live_record,
@@ -130,14 +134,11 @@ from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, interrupted_by_a_done_detour, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
-from src.systems.strategic_systems.goal_end import behind_suspension, choose_after_end, goal_pass_view, without_repeat
+from src.systems.strategic_systems.goal_end import behind_suspension, choose_after_end, goal_pass_view, with_what_it_learned, without_repeat
 from src.systems.strategic_systems.work_and_plan import ended_this_tick, stop_work_for_a_new_plan
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
-
-if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState
 
 
 def _score_scale_max(kind) -> float:
@@ -188,9 +189,11 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
 _SWITCH_ENV = SwitchEnv(_score_scale_max, _GOAL_UTILITY_SCORE_MAX, _INTERRUPTION_URGENCY_FLOOR_PCT, _threat_resolved)
 
 
-def _purpose_is_met(entity: EntityState, project: ProjectState) -> bool:
-    """True when an active project's purpose can be read as met: hunger gone, rested enough, recovered, a job taken (career_change: without this the finished
-    project would hold the project budget for good), or the own-land walk arrived."""
+def _purpose_is_met(entity: EntityState, project: ProjectState, state: AuthoritativeState) -> bool:
+    """True when an active project's purpose can be read as met: hunger gone, rested enough, recovered, off harmful land, a job taken (career_change: without this
+    the finished project would hold the project budget for good), or the own-land walk arrived."""
+    if project.kind == GoalKind.LEAVE_LAND:
+        return off_harmful_land(state, entity)
     if project.kind == "hunger":
         return entity.biological.hunger < 20.0
     if project.kind == "fatigue":
@@ -240,11 +243,12 @@ class StrategicIntelligenceSystem:
     def fused_strategic_pass(
         state: AuthoritativeState,
         update: StateUpdate,
-        cadence: SystemCadence = None, woken: frozenset[int] = frozenset()
+        cadence: SystemCadence = None, woken: frozenset[int] = frozenset(), sleepers: frozenset[int] = frozenset()
     ) -> StateUpdate:
         """
         Fused pass for strategic intelligence (Blockers, Concerns, Intents).
         Logic ID: STRAT-PERF-001 (Consolidated O(N) pass for strategic state)
+        ``sleepers`` (from the engine, `interruption.sleeping_ids`) choose no goal and take no walk target; their expiry, ends, blockers and concerns go on.
         """
         cadence = cadence or SystemCadence()
         cad_val = cadence.strategic_intelligence
@@ -283,7 +287,7 @@ class StrategicIntelligenceSystem:
             ent_upd = refined_entity_updates.get(e_id)
             has_existing_upd = ent_upd is not None
             strat_up = ent_upd.strategic if ent_upd else None
-            lodged_stayer = is_lodged_stayer(entity)   # F3: a lodger whose rest goes on has no movement intent; the walk-target writers below skip it
+            lodged_stayer = is_lodged_stayer(entity) or e_id in sleepers   # F3: a lodger whose rest goes on has no movement intent, nor has a sleeper; the walk-target writers below skip it
             
             pending_inventory = entity.inventory
             if ent_upd and ent_upd.inventory:
@@ -506,11 +510,11 @@ class StrategicIntelligenceSystem:
 
             # --- 3. Strategic Intents ---
             if eval_intents:
-                temp_entity = goal_pass_view(entity, strat_up)
+                temp_entity = goal_pass_view(with_what_it_learned(entity, ent_upd), strat_up)
                 
                 # Call original intent evaluation but with force=True to bypass its own cadence check
                 # (since we already checked cadence here)
-                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, cadence=cadence, policy=update.current_policy_set)
+                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, policy=update.current_policy_set, chooses=e_id not in sleepers)
                 strat_up = strat_up.merge(behind_suspension(entity, strat_up, without_repeat(entity, strat_up, temp_entity, intent_up)))
 
             # --- 4. Capacity Enforcement (every slow-path evaluation; a fast-path hit skips this block) ---
@@ -949,7 +953,7 @@ class StrategicIntelligenceSystem:
         state: AuthoritativeState,
         entity: EntityState,
         force: bool = False,
-        cadence: SystemCadence | None = None, policy: GovernorPolicy | None = None
+        policy: GovernorPolicy | None = None, chooses: bool = True
     ) -> StrategicUpdate:
         """
         `evaluate_strategic_intent` after the suspension expiry pass: the one entry every production caller uses (a static test pins it).
@@ -962,10 +966,10 @@ class StrategicIntelligenceSystem:
             return StrategicUpdate()
         if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
             return StrategicUpdate()
-        expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick)
-        again = partial(StrategicIntelligenceSystem.evaluate_strategic_intent, force=force, cadence=cadence, policy=policy)   # both choices of a pass get the same arguments
+        expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick, partial(people_to_ask, entity, state))
+        again = partial(StrategicIntelligenceSystem.evaluate_strategic_intent, force=force, policy=policy, chooses=chooses)   # both choices of a pass get the same arguments
         if expiry is None:
-            first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence, policy=policy)
+            first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, policy=policy, chooses=chooses)
             return choose_after_end(entity, first, state, again)
         ended = {p.id: p for p in expiry.projects_add_or_update}
         strat = entity.strategic
@@ -977,14 +981,19 @@ class StrategicIntelligenceSystem:
             current_objective_id=None if expiry.current_objective_id_set == "" else strat.current_objective_id,
         )
         view = replace(entity, strategic=view_strat)
-        first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, view, force=force, cadence=cadence, policy=policy)
+        first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, view, force=force, policy=policy, chooses=chooses)
         return expiry.merge(choose_after_end(view, first, state, again))
 
     @staticmethod
-    def suspension_expiry_update(entity: EntityState, tick: int) -> Optional[StrategicUpdate]:
+    def suspension_expiry_update(entity: EntityState, tick: int, people: Callable[[], List[int]] = list) -> Optional[StrategicUpdate]:
         """The staged writes of the suspension expiry pass for ``entity`` at ``tick`` (None when there is nothing to write): the stamps and the typed `SUSPENSION_EXPIRED` ends of
-        `expire_suspended`, and, when the current project is one that ends, its current project and objective cleared in the same update (R2)."""
-        written = expire_suspended(entity.strategic.projects, tick)
+        `expire_suspended`, the ends of `expire_asking` (``people`` gives whom the body could ask, by default nobody), and, when the current project is one that ends, its current project and
+        objective cleared in the same update (R2). One record per project: an asking's own end, and the COMPLETED end of a suspended rest of a body that is up and under the restart line
+        (`rests_finished_up`), win over the suspension write. A rest does not run out of time while the body sleeps."""
+        by_id = {p.id: p for p in expire_suspended(entity.strategic.projects, tick) if not is_rest_still_slept(entity, p)}
+        by_id.update({p.id: p for p in expire_asking(entity.strategic.projects, bool(people()), tick)})
+        by_id.update({p.id: p for p in rests_finished_up(entity)})
+        written = list(by_id.values())
         if not written:
             return None
         current = entity.strategic.current_project_id
@@ -997,15 +1006,15 @@ class StrategicIntelligenceSystem:
         )
 
     @staticmethod
-    def evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool = False, cadence: SystemCadence | None = None, policy: GovernorPolicy | None = None) -> StrategicUpdate:
-        """The next tick's strategic intent, with the current goal project's live score on whatever the pass returns."""
+    def evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool = False, policy: GovernorPolicy | None = None, chooses: bool = True) -> StrategicUpdate:
+        """The next tick's strategic intent, with the current goal project's live score on whatever the pass returns. With ``chooses`` False (a sleeping body) no project is taken up or changed for another; endings go on."""
         scored: List[LiveScore] = []
-        update = StrategicIntelligenceSystem._evaluate_strategic_intent(state, entity, force, cadence, (policy, scored))
+        update = StrategicIntelligenceSystem._evaluate_strategic_intent(state, entity, force, (policy, scored, chooses))
         return update.with_project_score(live_current_score(entity, scored))
 
     @staticmethod
-    def _evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool, cadence: SystemCadence | None, pass_io: Tuple[GovernorPolicy | None, List[LiveScore]]) -> StrategicUpdate:
-        policy, scored = pass_io   # the tick's policy read, and the live scores the caller stamps
+    def _evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool, pass_io: Tuple[GovernorPolicy | None, List[LiveScore], bool]) -> StrategicUpdate:
+        policy, scored, chooses = pass_io   # the tick's policy read, the live scores the caller stamps, and whether a goal is chosen
         # Phase 5: Bounded frequency and early exit (Hardening)
         if not entity.lifecycle.active or not entity.combat.alive:
             return StrategicUpdate()
@@ -1032,7 +1041,7 @@ class StrategicIntelligenceSystem:
             if proj and proj.status == ProjectStatus.ACTIVE:
                 boredom_upd[proj.kind] = 0.1
         # 1. Detour Completion & Project Resumption
-        done_detour = interrupted_by_a_done_detour(strat)
+        done_detour = interrupted_by_a_done_detour(strat) if chooses else None
         if done_detour:
             detour, interrupted = done_detour
             # Phase 6: Resolve associated blockers
@@ -1137,8 +1146,8 @@ class StrategicIntelligenceSystem:
                     except ValueError:
                         pass
                 
-                # An errand that ends (`strategy.errand`), else a purpose read as met: a fed or rested body, a job taken, a point of the rounds reached
-                ended = errand_record_closed(state, entity, project) or (_completed(project, current_tick) if _purpose_is_met(entity, project) else None)
+                # An errand that ends (`strategy.errand`), else a purpose read as met: a fed or rested body, a job taken, a point of the rounds reached; else a hunger whose own way closed
+                ended = errand_record_closed(state, entity, project) or (_completed(project, current_tick) if _purpose_is_met(entity, project, state) else hunger_way_closed(state, entity, project, current_tick))
                 if ended is not None:
                     return StrategicUpdate(
                         projects_add_or_update=[ended],
@@ -1199,7 +1208,7 @@ class StrategicIntelligenceSystem:
                      except ValueError:
                          pass
                 
-                if strat.blockers and entity.identity.group_id is None:
+                if chooses and strat.blockers and entity.identity.group_id is None:
                     detours = DetourSuggestionSystem.suggest_detours(entity, current_tick)
                     if detours:
                         best = detours[0]
@@ -1230,6 +1239,8 @@ class StrategicIntelligenceSystem:
                             return final_detour
         
         # 4. Goal Scoring & Routine Biasing
+        if not chooses:
+            return StrategicUpdate(boredom_delta=boredom_upd, leads_add_or_update=memory_upd.leads_add_or_update, leads_remove=memory_upd.leads_remove)
         all_scores = GoalRegistry.get_all_scores(entity, state, *held.scorer_args())
 
         modified_scores = _rank_tier5_candidates(entity, state, all_scores)

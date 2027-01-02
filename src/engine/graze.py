@@ -20,6 +20,7 @@ _BLOW_SORTS = 4
 
 #: What a draw is for: a second sort of luck takes its own number here and never shares a draw.
 GRAZE_PURPOSE = 0
+ORDER_PURPOSE = 1  # which of two blows of one tick with exactly equal leftover goes first
 _PURPOSES = 4
 
 _SUB_IDS = 65536  # a sub-id must stay below the bits of the entity id in the composite seed; a repeated draw by the remainder is still repeatable

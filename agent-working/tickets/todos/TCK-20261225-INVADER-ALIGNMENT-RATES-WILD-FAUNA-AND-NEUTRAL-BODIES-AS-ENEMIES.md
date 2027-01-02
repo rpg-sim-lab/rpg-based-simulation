@@ -82,3 +82,6 @@ Revert the commit.
 
 ## Ruling 2026-12-25
 Wild animals and neutral folk are no enemies by alignment; a kind that hates all living says so in its own data row. Small PR after scored brain PR 2. (rpg-designer, shown to the owner without objection, #1093 8067514804.)
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. The fallback still exists (`faction.py:195-200`). For wild creatures only the label is left. Open question for rpg-designer: do invaders count neutral factions as enemies?

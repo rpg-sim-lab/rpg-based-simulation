@@ -17,6 +17,7 @@ from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
 from src.engine import hostility, power_judgement
 from src.engine.body_verdicts import perceives, source_identity
+from src.engine.observed_acts import ATTACKED_RECENTLY_WINDOW_TICKS
 from src.engine.perceived_neighbours import UncappedPerceived, uncapped_perceived
 from src.engine.power_judgement import PowerBasis, judge_power
 from src.engine.tactical_avoid import classify_neighbours
@@ -126,6 +127,23 @@ def test_observed_needs_both_a_memory_entry_and_perception_now(world, templates)
     acquainted = body(templates["human"], 1, 10, known=(2,))
     assert judge(world, acquainted, person).basis is PowerBasis.OBSERVED  # whenever the entry was written
     assert judge(world, acquainted, body(templates["human"], 2, 200, band=3)).basis is PowerBasis.KIND_BELIEF
+
+
+@pytest.mark.parametrize("hit_by, known, age, basis", [
+    (2, (2,), 1, PowerBasis.OBSERVED),
+    (2, (), 1, PowerBasis.KIND_BELIEF),
+    (3, (2,), 1, PowerBasis.KIND_BELIEF),
+    (2, (2,), ATTACKED_RECENTLY_WINDOW_TICKS + 1, PowerBasis.KIND_BELIEF),
+], ids=["a foe it met just hit it", "a stranger hit it", "another body hit it", "the hit is old"])
+def test_a_fresh_hit_keeps_the_strength_of_a_foe_out_of_sight(world, templates, hit_by, known, age, basis):
+    """A body that runs with its back turned does not take the foe that strikes it for an average one of its kind."""
+    runner = body(templates["human"], 1, 10, known=known)
+    runner = replace(runner, combat=replace(runner.combat, last_hit_attackers=(hit_by,), last_hit_tick=DAY - age))
+    foe = body(templates["human"], 2, 200, band=3)
+    result = judge(world, runner, foe)
+    assert result.basis is basis
+    assert (result.base_band == 3) is (basis is PowerBasis.OBSERVED)
+    assert (result.condition_delta, result.company_count) == (0, 0), "what is out of sight is still not read"
 
 
 def test_a_fight_outcome_gives_the_current_true_band_even_unperceived_and_without_condition_or_company(world, templates):

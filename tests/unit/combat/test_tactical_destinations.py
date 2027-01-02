@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.core.approach_memory import ApproachMemory
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.navigation_purpose import TargetPurpose
@@ -152,7 +153,8 @@ class TestBranchesNeverTargetTheOrigin:
 
     def test_stalemate_break(self):
         me = _entity(1, Faction.HERO_GUILD, pos=(20.0, 20.0))
-        me = choosing(replace(me, task=TaskComponent(payload={"target_id": 2, "stale_ticks": 11})), 2)
+        counted_out = ApproachMemory(2, 3, (20.0, 23.0), (20.0, 20.0), nearest=1, no_gain=10)  # one more decision passes the limit
+        me = choosing(replace(me, task=TaskComponent("ENTITY_MOVE", {"target_id": 2}, counted_out)), 2)
         foe = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 23.0))  # not adjacent: the breaker is for chases (CONFLICT-04)
         state = _state(me, foe)
         assert state.entities

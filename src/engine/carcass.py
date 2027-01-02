@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, CorpseState, EntityState
 
 RAW_MEAT_ITEM = "raw_meat"
+CORPSE_ID_BASE = 1000000  # a dead body's corpse has the id CORPSE_ID_BASE + the dead entity's id
 # Typed ledger kinds (Bible 03 section 3.2): where meat enters the world, and where it leaves other than by a CORPSE_FOOD or CORPSE transfer.
 MEAT_SOURCE_BODY_AT_DEATH = "BODY_AT_DEATH"
 MEAT_SINK_CORPSE_DECAY = "CORPSE_DECAY"

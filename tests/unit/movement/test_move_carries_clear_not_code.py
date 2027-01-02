@@ -103,4 +103,5 @@ def test_the_phase_order_is_action_then_swaps_then_movement_and_a_swapped_body_i
     order = [src.index(f'run_phase("{name}"') for name in ("action_routing", "position_swaps", "movement_routing")]
     assert order == sorted(order), "the pipeline order changed: a blocked step followed by a swap must now be handled in _swap_updates"
     swapped = _yielded(1)  # a swap update has the same shape: a new position and moved_this_tick
-    assert _already_settled_this_tick(swapped) is True
+    body = _yield_state(_PLAIN)[0].entities[2]  # a body in no swing
+    assert _already_settled_this_tick(body, swapped) is True

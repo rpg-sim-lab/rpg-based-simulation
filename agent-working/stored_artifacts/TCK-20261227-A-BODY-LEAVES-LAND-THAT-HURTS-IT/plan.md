@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
@@ -24,7 +24,7 @@ Decided: #1093 8152485659 (big plan, change 6, "Land that hurts is left"); BODY-
 ## Step 1: tolerance (ticket 1)
 - `hazard_tolerance` on the species row: hazard kind -> share of the damage (0, 0.5; a kind not named takes 1). `hazard_rate` multiplies by it. The faction field `hazard_immunities`, its service method, its schema and settings entries, and its rows go. The kernel spec line that says `body_models.hazard_tolerance` is corrected.
 - NATURAL_TERRAIN: human, elf, dwarf 0.5; wolf, spider, goblin, orc, lizardfolk, small_plant_eater, spirit, troll, slime, dragonkin 0. UNDEAD_CORRUPTION: undead 0. ARCANE_CORRUPTION: spirit, dragonkin 0; elf 0.5.
-- Nobody's home may harm him. Counted (executed: every start group of the 24 shipped worlds, 241 groups, against the table): exactly three homes fail, all three already named by the designer: `bandit_road` at level 2 (dungeon_crawl), `moon_cave` (generated_frontier_3_42, simq_scale_stress_seed42), `sacred_grove` (frontier_extended, simq_scale_stress_seed42). They change in the world modules: bandit_road 0, sacred_grove 0, a small level 0 region in the cave where its four mages start and the cave around it 4 -> 1. A test keeps the count at zero for every shipped world; test arenas are exempt by name.
+- Nobody's home may harm him. Counted (executed: every start group of the 24 shipped worlds, 241 groups, against the table): exactly three homes fail, all three already named by the designer: `bandit_road` at level 2 (dungeon_crawl), `moon_cave` (generated_frontier_3_42, simq_scale_stress_seed42), `sacred_grove` (frontier_extended, simq_scale_stress_seed42). They change in the world modules: bandit_road 0, sacred_grove 0, a small level 0 region in the cave where its four mages start and the cave around it 4 -> 1. Counted by tile, a fourth one came up: the old mine lay over the west half of the grove, which now starts where the mine ends. A test keeps the count at zero for every shipped world; test arenas are exempt by name.
 - Moved results: four resolved worlds are generated again. Other worlds move too wherever a body's species and its faction disagreed (a human bandit away from home). Each moved pin is recorded again only after its first differing tick is shown. The regeneration is a commit of its own: rpg-planner's strike branch changes founders too, and whoever merges second generates again, never by hand.
 
 ## Step 2: leaving (ticket 2)
@@ -49,14 +49,14 @@ One function, `land_cost(entity, state, target_pos, stay_ticks) -> float`, in a 
 | social | none | no; it has no place and can never win |
 | any goal without a place | none | no; never the own tile plus a stay |
 | combat_retreat | the town | NO: a flight never loses to the land it runs over |
-| z_adventure_route | a place, or the node its id names; else none | way + stay when it has a place (its `utility` here is on the same scale as every goal) |
+| z_adventure_route | a place, or the node its id names; else none | way + stay when it has a place (its `utility` here is on the same scale as every goal; only that is priced, never `metadata["raw_score"]`) |
 | leave_land | the harmless tile | NO: it is the way off |
 
 - Not priced and named in ch04's limits: projects that do not come from this pass, and an adventure route without a place.
 - Leaving is a new goal, `leave_land`, offered only to a body whose land takes health from it. Its score is exactly the winner floor (20). It is added AFTER the modifiers and the sort, in the last place, marked by a field on the score (`last_resort`), not by its kind. So it wins exactly when no other goal is worth its harm, or when there is no other goal (the goblins with no goal). The modifiers must not touch it: a boredom of 0.05 would already put it below the floor. There is no tie at 20: the other goal goes first. Without this rule a goal that counts little at this hour would lose on the land and win beside it, and the body would walk to and fro.
-- It is never left out for want of a free project place: a body with three live projects is the one that would otherwise stay and die. The limit is kept again by the trims that exist; the current project is never the one removed (a row shows it).
+- It is never left out for want of a free project place: a body with three live projects is the one that would otherwise stay and die. One live `leave_land` project stands outside the capacity trims, as one hunger and one sleep project do (SURV-07), so the body keeps its walk off and drops no waiting project and no accepted contract for it. (Changed on 2027-01-02: a run showed that the trim removed the new project, the lowest score, although it was the current one.)
 - It needs no pull that grows with the danger: the danger already lowers every other goal. A body that crosses such land for food does not turn back at the edge: food is worth the same on both sides of it.
-- Against a running goal the ordinary margin stays (today 9), because it keeps a body at the edge from changing its mind every pass. So a running goal gives way once its priced score is below 11, not below 20. A test fails when a profile's margin reaches 20, since leaving could then never win. A fresh goal's lock holds a body up to 10 ticks more, a contract's up to 50 (a sixth of its health on level 4 land); accepted and named.
+- Against a running goal the ordinary margin stays (today 9), because it keeps a body at the edge from changing its mind every pass. So a running goal gives way once its priced score is below 11, not below 20. This holds for goals whose stored score is refreshed. A running adventure route or contract keeps its small raw score, so once unlocked it gives way as soon as its priced goal falls below 20. That is the better direction: ch04 says it and a row holds it. A test fails when a profile's margin reaches 20, since leaving could then never win. A fresh goal's lock holds a body up to 10 ticks more, a contract's up to 50 (a sixth of its health on level 4 land); accepted and named.
 - The target of leaving is the nearest harmless tile within the rest search, else the nearest harmless place it knows: the search of `rest_tile.py`, made public, not copied. It has its own target id and the exact-tile rule: the walk ends ON the tile, since "arrived" is true one step short of it, still on the bad land. The id also joins the moving targets and the tile search's own memory, so the target does not jump. The goal ends (`_purpose_is_met`) when the land under the body takes nothing, as COMPLETED.
 - Nothing known that is harmless: no goal, the body goes on as today (said in the docs).
 - Saved: the `leave_land` project itself, one live record per body, with its boredom entry, like every goal. No new field on the body, no random draw, no kind named, no special case for a role. A decided flight and a collapse are not goals of this pass and are not touched.
@@ -87,7 +87,7 @@ Seams: `land_cost(entity, state, target_pos, stay_ticks) -> float`; `hazard_tole
 Choosing a way around harmful land (the route search stays as it is); comparing two places of one goal by their land (the nearest still wins, then the whole goal is priced); new hazards; balance of levels.
 
 ## Answers of rpg-planner (2027-01-01)
-Only this pass is priced now (an adventure route with a place is in it: changed by the design read, put to him); resistance stays as it is; steps 1 and 2 may start before the swing PR is on main. He sees the plan again only if the design-fit read changes its core.
+Only this pass is priced now, an adventure route with a place included; resistance stays as it is; steps 1 and 2 may start before the swing PR is on main. He read this version and agreed to all four changed lines of the shared choice; next he reads `land_cost`, the pass and the switch rows in the finished diff.
 
 ## Design-fit
 FIT_WITH_NOTES, seven changes, all taken in above: `design_fit_reply.md`.

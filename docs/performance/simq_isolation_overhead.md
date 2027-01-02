@@ -36,7 +36,7 @@ measurement.
 
 | Mode | Config | What's built in-engine |
 |---|---|---|
-| (a) disabled | `QUALITY_SCORING_DISABLED=1` | `EventRecorder` fully enabled (JSONL/stream/queue keep running); only the `quality_fn` callback is skipped. **This is NOT `ObservabilityMode.OFF`** — do not compare against `tests/perf/test_production_observatory_overhead.py`'s OFF-vs-LIGHT numbers, which measure a different toggle entirely. |
+| (a) disabled | `QUALITY_SCORING_DISABLED=1` | `EventRecorder` fully enabled (JSONL/stream/queue keep running); only the SimQ run observer is not built, so its envelope function is absent. **This is NOT `ObservabilityMode.OFF`** — do not compare against `tests/perf/test_production_observatory_overhead.py`'s OFF-vs-LIGHT numbers, which measure a different toggle entirely. |
 | (b) inprocess | `QUALITY_FEED_MODE=inprocess` (default) | Full `QualityHub` + all 10 pillar scorers, wired into `EventRecorder`'s single `QueueDrainWorker`. |
 | (c) broker | `QUALITY_FEED_MODE=broker` | Zero in-engine `QualityHub` (`INFRA-318`) — engine only produces events onto a Redis stream; scoring happens entirely in a separate `QualityWorker` subprocess (`INFRA-319` scorer-parity fix already landed). |
 

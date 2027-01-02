@@ -147,18 +147,14 @@
   evidence_kind: null
 - id: COMB-010
   text: Anti-stalemate logic handles repeated chase/kite/step-back loops.
-  status: missing
+  status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: '`src/engine/tactical.py` (uses `stale_ticks` to trigger `STALEMATE_BREAK`)'
+  v2_evidence: '`src/engine/tactical_approach.py` (`approach_now` counts decisions since a new nearest distance; `STALEMATE_BREAK` reads that count, divergence 2.361)'
   proof_type: parity
-  test_path: null
+  test_path: tests/unit/combat/test_anti_stalemate.py
   divergence_note: null
-  support_boundary: Cited `tests_v2/parity/test_tactical_parity.py` (containing `test_retreat_threshold_divergence`)
-    was deleted in commit 6e5c2899 ('Implement resource v2 enhanced phases') with
-    no successor found anywhere in the current tree (TCK-20260904-PARITY-TESTPATH-STALE-CITATIONS-AUDIT).
-    `missing` here means unverified, not known-broken -- the engine likely still implements
-    anti-stalemate logic; what is missing is test evidence.
+  support_boundary: The count follows lost ground in a pursuit and in the other ways to close in; a chase that still gains goes on.
   evidence_kind: null
 - id: COMB-011
   text: Movement intentions exist as semantic modes (pursue, retreat, hold, reposition,
@@ -2949,20 +2945,20 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
-  proof_type: null
-  test_path: null
+  v2_evidence: '`src/engine/tactical_approach.py` (`approach_now`): a chase that stops gaining is broken off (divergence 2.361)'
+  proof_type: regression
+  test_path: tests/unit/combat/test_anti_stalemate.py
   divergence_note: null
   support_boundary: null
 - id: COMB-275
   text: Anti-stalemate handles kite loops.
-  status: verified
+  status: divergent
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
-  proof_type: null
-  test_path: null
-  divergence_note: null
+  v2_evidence: '`src/core/approach_memory.py` (`approach_after`): a new task such as kiting drops the approach memory; a blocked-kite pursuit writes none and so counts nothing'
+  proof_type: regression
+  test_path: tests/unit/engine/test_held_pursuit_redecided.py
+  divergence_note: "See intentional_divergences.md \xA72.361: a kiting move ends the count of the chase, so a loop of kiting is not counted."
   support_boundary: null
 - id: COMB-276
   text: Anti-stalemate handles repeated step-back loops.
@@ -4801,11 +4797,11 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.86.
   support_boundary: 'While holding, the entity cannot decide to flee until the swing or a release. The chokepoint ENTITY_ACT HOLD still has no router handler (separate defect).'
 - id: COMB-340
-  text: 'TCK-20261008-A-FIGHTER-HOLDS-BETWEEN-BLOWS-CONFLICT-04: an ATTACK or SKILL emission resets stale_ticks to 0 and STALEMATE_BREAK does not fire while the target is adjacent.'
+  text: 'TCK-20261008-A-FIGHTER-HOLDS-BETWEEN-BLOWS-CONFLICT-04: an ATTACK or SKILL emission ends the count of the chase and STALEMATE_BREAK does not fire while the target is adjacent.'
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: 'src/engine/tactical.py (stale_ticks 0 in the ATTACK and SKILL payloads; fighting_adjacent guard on the stalemate branch).'
+  v2_evidence: 'src/engine/tactical.py (the blow is a new task, which drops the approach memory; fighting_adjacent guard on the stalemate branch).'
   proof_type: regression
   test_path: tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.87.
@@ -5210,7 +5206,7 @@
   v2_evidence: "src/engine/scheduler.py (_is_pursuit_woken), src/engine/tactical_approach.py (await_quarry_update, remember_approach), src/core/approach_memory.py, src/engine/legality.py (effective_attack_range, in_attack_reach), data/content/movement/pursuit_settings.yaml."
   proof_type: regression
   test_path: tests/unit/engine/test_held_pursuit_redecided.py
-  divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.270 and 2.271.
+  divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.270, 2.271, 2.361 (the count is of decisions without a new nearest distance) and 2.362 (a chase that has arrived is decided in that tick).
   support_boundary: "The lock ends within a bounded number of decisions in probability, not by a fixed tick count. Inherited latent limit: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER."
 - id: COMB-369
   text: "TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED: an update that changes movement_mode on a body holding ENTITY_MOVE and decides no task ends the held move in the apply path; the strategic town fallbacks write nothing while a move is held."

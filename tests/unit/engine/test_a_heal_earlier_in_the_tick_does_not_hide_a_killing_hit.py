@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import pytest
+
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState
 from src.core.update_models.body import TaskUpdate
@@ -15,6 +17,10 @@ from tests.unit.movement.test_mid_tick_hits_and_the_step import attack, body, ge
 
 VICTIM, HITTER = 1, 9
 HEAL = CombatUpdate(max_hp_delta=10, hp_delta=10)
+
+
+# Blows land at once: the heal and the hit have to fall in one tick.
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _spends_a_vitality_point_then_is_hit(hp: int) -> AuthoritativeState:

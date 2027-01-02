@@ -93,6 +93,19 @@ def test_a_merge_command_with_a_question_is_one_ask_with_the_question_as_text() 
     assert ask == {"text": "Merge it now?", "pr": 41}
 
 
+@pytest.mark.parametrize("question,pr", [
+    ("May I merge PR #1542?", 1542),
+    ("Will you merge PR 1542, and #1542 only?", 1542),
+    ("May I make this fix on the branch of PR #1542?", None),
+    ("Do you merge #41 or #42 first?", None),
+    ("Should the merged PR #41 be taken back?", None),
+    ("May I merge it now?", None),
+])
+def test_a_merge_question_without_a_command_is_for_the_one_pr_it_names(question: str, pr: int | None) -> None:
+    """In any other question a number is only context."""
+    assert sb.asks_in("It is green.\n\n" + question) == [{"text": question, "pr": pr}]
+
+
 def test_an_ask_is_at_most_400_characters() -> None:
     """The end is kept."""
     (ask,) = sb.asks_in("word " * 200 + "now?")
@@ -132,6 +145,18 @@ def test_a_human_record_closes_the_question(root: Path, tmp_path: Path) -> None:
     _stop(root, ASK, 0, transcript_path=path)
     _stop(root, "Noted.", 4, transcript_path=path)
     assert (_record(root)["status"], _record(root)["asks"]) == ("idle", [])
+
+
+@pytest.mark.parametrize("fields,left", [
+    ({"turnOrigin": "human", "promptSource": "queued"}, 0),
+    ({"turnOrigin": "human"}, 1),
+    ({"turnOrigin": "peer", "promptSource": "system"}, 1),
+    ({"turnOrigin": "human", "promptSource": "queued", "origin": {"kind": "peer"}}, 1),
+])
+def test_an_answer_without_an_origin_is_known_by_its_turn(tmp_path: Path, fields: dict, left: int) -> None:
+    """As one host writes them. The output of a command that the owner ran in the window has no `promptSource`."""
+    path = _transcript(tmp_path / "t.jsonl", {"type": "user", "timestamp": _at(2).isoformat(), **fields})
+    assert len(sb.open_asks([{"text": "Shall I?", "pr": None, "at": T0.isoformat()}], path)) == left
 
 
 def test_a_question_asked_again_after_its_answer_is_a_new_one(root: Path, tmp_path: Path) -> None:
@@ -349,3 +374,20 @@ def test_a_page_too_long_for_one_comment_goes_without_the_whole_messages() -> No
 
     assert "w" * 2000 in body(2)
     assert "www" not in body(40) and len(body(40)) < sb.PAGE_CHARS and "Done." in body(40)
+
+
+@pytest.mark.parametrize(("domain", "function", "role", "label"), [
+    ("viewer", "designer", "viewer-designer", "Designer"), ("viewer", "designer", "hud-designer", "HUD designer"),
+    ("rpg", "planner", "rpg-planner-ubuntu", "Planner"), ("agent-working", "designer", "agent-working-designer-u24", "Designer"),
+    ("lead", "planner", "lead-planner-u24", "Lead"), ("rpg", "planner", "", "Planner")])
+def test_the_label_keeps_two_designers_of_one_domain_apart(domain, function, role, label):
+    assert sb.role_label(domain, function, role) == label
+
+
+def test_no_two_roster_seats_of_one_host_share_a_line_on_the_page():
+    """Readers key a question by host, domain and label: a shared label would hide one seat's question behind another's."""
+    from tools.sessions.roster import load_roster  # noqa: PLC0415
+
+    roles = [r for r in load_roster().roles if r.function != "implementer"]
+    lines = [(r.domain, sb.role_label(r.domain, r.function, r.role), r.role.endswith("-u24"), r.role.endswith("-ubuntu")) for r in roles]
+    assert len(lines) == len(set(lines))

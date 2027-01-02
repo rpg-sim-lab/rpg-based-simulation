@@ -150,7 +150,7 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
 > **BODY-08: Each body declares, per hazard kind, whether it endures it (no harm), resists it (reduced harm) or has no protection. A body's tolerance is its own, never its faction's or role's.** (amends BODY-07 / ENV-02's "immunity" check, life-body/body-condition.md)
 
 - **Disposition:** both ACCEPT (RULED), implementing §12.2 "activity period" and "hazard tolerance".
-- **Evidence:** MISSING (activity); CONFLICTING (tolerance is per faction: factions.yaml hazard_immunities).
+- **Evidence:** MISSING (activity); tolerance is per species since divergence 2.370 (was CONFLICTING: per faction).
 
 ### Kernel spec
 1. **Activity period.**

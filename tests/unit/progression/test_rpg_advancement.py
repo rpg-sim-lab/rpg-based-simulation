@@ -16,6 +16,7 @@ from src.core.updates import StateUpdate, EntityUpdate, RewardUpdate
 from src.engine.apply import ApplyPath
 from src.engine.domain_logic import SimulationDomainLogic
 from src.progression.leveling import LevelingService
+from tests.helpers.swing import one_tick_swings
 
 
 def stack(item_id: str, quantity: int = 1) -> ItemStack:
@@ -226,13 +227,14 @@ def test_xp_granted_even_if_inventory_full():
         entities={1: hero, 2: monster},
     )
 
-    results = SimulationDomainLogic.execute_action(
-        hero,
-        {"action": "ATTACK", "target_id": 2},
-        current_tick=0,
-        neighbor_view=[(2, monster)],
-        context=state,
-    )
+    with one_tick_swings():
+        results = SimulationDomainLogic.execute_action(
+            hero,
+            {"action": "ATTACK", "target_id": 2},
+            current_tick=0,
+            neighbor_view=[(2, monster)],
+            context=state,
+        )
 
     hero_up = results[1]
     # A kill mints no coin (EXCH-02, decision 38): the experience is the only reward intent, so a full inventory cannot block a coin that is not there.

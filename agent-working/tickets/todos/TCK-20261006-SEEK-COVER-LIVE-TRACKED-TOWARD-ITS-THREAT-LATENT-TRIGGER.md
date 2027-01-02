@@ -76,3 +76,6 @@ Split out of `TCK-20261006-LIVE-TRACKING-TARGET-HELPER-IGNORES-MOVEMENT-MODE` by
 
 ## Completion Summary
 (parked until triggered)
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Narrower: the cover half is mended (`candidate_selector.py:104-109`). Left: a step back from a foe is aimed again at the foe (`candidate_selector.py:399-421`, `executor.py:110`), and a move to cover has no arrival end (divergence 2.274).

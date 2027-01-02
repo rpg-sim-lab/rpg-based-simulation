@@ -19,8 +19,14 @@ from src.config.loader import ConfigLoader
 from src.perf.scenarios import SCENARIO_BUILDERS
 from src.platform.rng import DeterministicRNG
 from src.engine.kernel import Kernel
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 
 logger = logging.getLogger(__name__)
+
+
+def build_seeded_kernel(profile: RuntimeProfile, state: Any, rng: DeterministicRNG, run_id: str) -> Kernel:
+    """The kernel of one seeded run, with the observers of a normal run."""
+    return Kernel(profile=profile, state=state, rng=rng, run_id=run_id, run_observers=STANDARD_RUN_OBSERVERS)
 
 
 class ScenarioSweepConfig(BaseModel):
@@ -209,12 +215,7 @@ class ScenarioSweeper:
                     )
 
                     rng = DeterministicRNG(spec.seed)
-                    kernel = Kernel(
-                        profile=profile,
-                        state=initial_state,
-                        rng=rng,
-                        run_id=spec.run_id
-                    )
+                    kernel = build_seeded_kernel(profile, initial_state, rng, spec.run_id)
 
                     try:
                         for _ in range(spec.ticks):

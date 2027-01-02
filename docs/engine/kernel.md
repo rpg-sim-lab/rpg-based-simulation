@@ -59,7 +59,7 @@ live target is in attack reach (`docs/engine/contracts/tactical_contract.md` sec
 gone (divergence 2.273: a cover move held for hundreds of ticks on a dead threat). A held move that names no entity and has no arrival rule of its
 own (`STALEMATE_BREAK`) ends within one tile of its `target_position` (divergence 2.274). Limit: a walk that never gets there is not
 bounded by this rule; a `SEEK_COVER` move names a live threat and has no tracked kind, so it still stands on its cover point until a wake, an adjacent hostile, collapse or the threat's death (TCK-20261006-SEEK-COVER-LIVE-TRACKED-TOWARD-ITS-THREAT-LATENT-TRIGGER). Ending returns the entity to the idle task so the
-brain decides at its next cadence. Any new task kind that persists across ticks must define how it ends. A held entity-tracking move is also woken for the brain every `redecide_cadence_ticks` while it is held (divergence 2.270), so a pursuit that never completes is still re-decided.
+brain decides at its next cadence. Any new task kind that persists across ticks must define how it ends. A held entity-tracking move is also woken for the brain every `redecide_cadence_ticks` while it is held (divergence 2.270), so a pursuit that never completes is still re-decided. A chase (pursuit, intercept, bracketing) that a step of the previous tick brought into attack reach of its living, perceived quarry, in line of sight, is brain work in that tick (divergence 2.362): the brain decides, and a finished move it gives no new task ends there. The completion condition of the dispatchers stays as the fallback. The same already holds for a finished leg of a flight.
 
 **Events that wake a body with a running action** (`src.engine.action_wake`; on or off per event in `busy_wakes` of `interruption_settings.yaml`): a hit that took health; a threat engaged or closing, read every second tick; a danger report just made, or one that won its plan; a need that came to press during the action, on that tick and the next, never the one the action serves; its action ended or its target went, on the next tick. Nothing else wakes it, and it does not think at its usual turns. The long-term pass does not weigh such a body's plan at its cadence turn, only on two events, each asking its switch in `busy_wakes` (a new danger report: `cry`; a need come to press: `need`), and in the tick in which its action ends or is stopped, so the next choice is made under the plan of that tick. A hit or a threat goes to the brain alone, and a body at work does not start looking for a fight. When that pass changes the current project or step and the new step is not done by working where the body stands (another place, a creature, a rest), it asks the running action to stop, also one that started in that tick or a request that still waits for the last step's time; the action step of the next tick clears it, and the body decides on the tick after. No new plan, or a new one for this very place, leaves the work going on. The events below are for bodies with no running action. **Events that hand a held task back to the brain.** A held attack or skill that has resolved, hit or miss; the tick after a hit that took health (not a sleeper, nor a body already holding a strike on one of its attackers); the tick after the strategic pass started an engagement (not a sleeper, nor a held shift); a held walk the comparison chose (`CARRY_ON_DECIDED`), on its need-wake cadence turn; a held strike left with no task, where its subject is perceived and in reach, or stepped on the previous tick from a tile in reach, or the body itself stepped on the previous tick (not after the router refused a swing).
 
@@ -188,17 +188,20 @@ After shutdown, `shutdown_report()` returns a cached `ShutdownReport` with:
 
 `BehaviorWorker` threads (named `"behavior-normalization-worker"`) are joined with a 1-second timeout during shutdown. Non-stop generates `outcome = "PARTIAL"` and a warning entry.
 
-**Shutdown ordering (EventRecorder before QualityPersistence)**: `EventRecorder.shutdown()`
-(which stops its `QueueDrainWorker` background thread and runs its own final synchronous drain)
-MUST complete before the SimQ `QualityHub`'s `QualityPersistence.shutdown()` runs. The drain
-worker calls `quality_fn` (`QualityHub.on_envelope` → `QualityPersistence.write()`) on a
-background thread; if `QualityPersistence.shutdown()` closed its file handle first, an in-flight
-write racing that teardown would previously find `self._file_handle is None` and silently no-op
-rather than persisting or erroring. `Kernel.shutdown()` now calls `_event_recorder.shutdown()`
-strictly before the `_quality_hub`/`_persistence` block; `EventRecorder.shutdown()`'s final manual
-drain also routes each remaining envelope through `quality_fn` (not just file/stream writes), and
-`QualityPersistence.write()` logs a loud warning (rather than staying silent) if a write is ever
-still attempted after its file handle has closed. See
+**Run observers.** The kernel does not import the quality layer. It takes `run_observers`, a
+sequence of factories (`src/engine/run_observer.py`). When observability is not OFF it builds them
+in `Kernel.__init__`, hands each observer's `on_envelope` to the `EventRecorder`, and calls each
+observer's `close` at each `Kernel.shutdown()` (a repeated call must be harmless). A failing `close` is logged and the next one still runs. A normal run
+passes `STANDARD_RUN_OBSERVERS` (`src/observability/standard_run_observers.py`), which holds the
+SimQ observer; a kernel given none scores nothing.
+
+**Shutdown ordering (EventRecorder before the observers close)**: `Kernel.shutdown()` calls
+`_event_recorder.shutdown()` first, which stops its `QueueDrainWorker` thread and drains what is
+left through the file, the stream and every envelope function, and only then closes the observers.
+The SimQ observer's close writes the quality report and shuts down `QualityPersistence`. The order
+is not a hard guarantee: the worker is joined with a 1-second timeout, so an envelope function still
+running after that can be called after `close`. An observer must not raise then;
+`QualityPersistence.write()` logs a warning for a write after its file handle closed. See
 `TCK-20260830-KERNEL-SHUTDOWN-PERSISTENCE-DRAIN-ORDERING-HAZARD` and
 `docs/parity_ledger/infrastructure.yaml`'s `INFRA-249`.
 

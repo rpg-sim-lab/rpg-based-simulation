@@ -1,5 +1,6 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING, List, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, List, Optional, Tuple
+from src.core.busy import foe_of
 from src.engine.legality import LegalityServiceV2
 
 if TYPE_CHECKING:
@@ -16,35 +17,34 @@ class PositioningService:
         entity: EntityState, 
         threat: EntityState, 
         state: AuthoritativeState,
-        max_dist: int = 5
+        max_dist: int = 5,
+        allows: Optional[Callable[[Tuple[float, float]], bool]] = None,
     ) -> Optional[Tuple[float, float]]:
         """
-        Finds the nearest walkable tile that has NO line of sight to the threat.
+        Finds the nearest walkable tile that has NO line of sight to the threat, among the tiles ``allows`` takes (default: all).
         Used by Skirmishers or low-HP entities when facing ranged threats.
         """
-        start_x, start_y = int(entity.navigation.position[0]), int(entity.navigation.position[1])
-        best_tile = None
-        min_dist = float('inf')
+        x, y = int(entity.navigation.position[0]), int(entity.navigation.position[1])
+        steps = range(-max_dist, max_dist + 1)
+        offsets = ((dx, dy) for dx in steps for dy in steps if 0 < abs(dx) + abs(dy) <= max_dist)
+        # Nearest first; equally near tiles keep the order of the offsets
+        for dx, dy in sorted(offsets, key=lambda step: abs(step[0]) + abs(step[1])):
+            tile = (x + dx, y + dy)
+            is_walkable, _ = LegalityServiceV2.verify_occupancy(tile, state, ignore_entity_id=entity.id)
+            if not is_walkable or LegalityServiceV2.has_line_of_sight(tile, threat.navigation.position, state):
+                continue
+            cover = (float(tile[0]), float(tile[1]))
+            if allows is None or allows(cover):
+                return cover
+        return None
 
-        for dx in range(-max_dist, max_dist + 1):
-            for dy in range(-max_dist, max_dist + 1):
-                tx, ty = start_x + dx, start_y + dy
-                dist = abs(dx) + abs(dy)
-                if dist > max_dist or dist == 0:
-                    continue
-                
-                # 1. Walkable check
-                is_walkable, _ = LegalityServiceV2.verify_occupancy((tx, ty), state, ignore_entity_id=entity.id)
-                if not is_walkable:
-                    continue
-
-                # 2. Cover check: No LoS to threat
-                if not LegalityServiceV2.has_line_of_sight((tx, ty), threat.navigation.position, state):
-                    if dist < min_dist:
-                        min_dist = dist
-                        best_tile = (float(tx), float(ty))
-
-        return best_tile
+    @staticmethod
+    def closing_up_point(entity: EntityState, anchor: Tuple[float, float], radius: float) -> Tuple[float, float]:
+        """Where ``entity``, further than ``radius`` from ``anchor``, ends a straight walk that stops within ``radius`` of it."""
+        x, y = entity.navigation.position
+        dx, dy = x - anchor[0], y - anchor[1]
+        share = radius / (dx * dx + dy * dy) ** 0.5
+        return (float(round(anchor[0] + dx * share)), float(round(anchor[1] + dy * share)))
 
     @staticmethod
     def identify_chokepoints(
@@ -123,7 +123,7 @@ class PositioningService:
 
         # A target that is itself pursuing has an aim point that is another intercept point, and leading it leads a lead
         # that always stays ahead (two chasers then run on without converging); aim at where it is.
-        if target.task.payload.get("target_id") is not None:
+        if foe_of(target) is not None:
             return target.navigation.position
 
         tx, ty = target.navigation.position

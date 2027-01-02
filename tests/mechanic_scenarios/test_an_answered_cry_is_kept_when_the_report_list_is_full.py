@@ -31,7 +31,8 @@ from tests.helpers.scenario import Arm, ControlledRun, run_with_control
 
 pytestmark = [pytest.mark.domain("cognition"), pytest.mark.level("scenario")]
 
-SEED, TICKS, HOLDER, FIRST = 42, 14, 1, 10
+# 24 ticks: the raid's blows land at the end of their swings, so the answer becomes a fight later.
+SEED, TICKS, HOLDER, FIRST = 42, 24, 1, 10
 PLACES = ((11, 0), (11, 4), (11, -4), (8, 7), (8, -7), (4, 11), (4, -11))
 FEW = 2
 HOLDERS = {"frontier_guard": "town_council", "adventurer_hero": "hero_guild"}

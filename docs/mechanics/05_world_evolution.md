@@ -124,7 +124,7 @@ Every region carries a `hazard_kind` tag (`"PHYSICAL"`, the default, `"NATURAL_T
 *   The drain is multiplied by this share (`hazard_rate` in `src/content_semantics/land_hazard.py`, the one rule the drain, the choice of a resting tile and the price of land read). The table above is for a share of 1; at 0.5 a body lasts as it would on land of half the level.
 *   **Faction, role, side and home change nothing.** A human bandit, a human merchant and a human guard on the same road lose the same share of their health. Two enemies fighting on land neither tolerates both pay in full.
 *   **Nobody's home harms him** (ENV-08). No start group of a shipped world stands on land that takes health from it; a test counts every one of them. Arenas built for tests are exempt by name.
-*   Hazard names and the range 0 to 1 are checked when the content loads.
+*   Hazard names and the range 0 to 1 of a species row are checked when the content loads. The `hazard_kind` of a region is not checked.
 
 Current play: `calamity_intensity` has no producer (ENV-06 not built) and is 0.0 in every region, so the drain is the plain `hazard_level` times the share (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES).
 

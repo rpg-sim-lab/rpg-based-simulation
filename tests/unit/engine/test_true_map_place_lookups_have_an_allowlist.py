@@ -98,7 +98,7 @@ ALLOWLIST = {
     ('src/engine/corpse_goods.py', 'leave_decayed_goods', 'corpses'): 'WORLD_SIM',
     ('src/engine/executor.py', 'ConcurrentExecutionAdapter._batch_views', 'corpses'): 'INFRA',
     ('src/engine/executor.py', 'ConcurrentExecutionAdapter._batch_views', 'resource_nodes'): 'INFRA',
-    ('src/engine/executor.py', 'ConcurrentExecutionAdapter.execute', 'town_center'): 'INFRA',
+    ('src/engine/executor.py', '_carried_as_they_are', 'town_center'): 'INFRA',
     ('src/engine/executor.py', '_readonly_state_view', 'buildings'): 'INFRA',
     ('src/engine/executor.py', '_readonly_state_view', 'resource_nodes'): 'INFRA',
     ('src/engine/executor.py', '_readonly_state_view', 'town_tiles'): 'INFRA',

@@ -3,3 +3,27 @@
   display_name: "Hazard settings"
   schema_version: "hazardsettings.v1"
   full_health_ticks: 1200   # ticks in which a level 1.0 region takes a body's whole max_hp, before healing (12 hours at 1 tick = 36 s)
+  # What the land costs each goal (src/engine/land_cost.py, Bible ch04). One row per goal kind; a kind without a row stops the run.
+  # priced: false = the goal's score never carries the price. stay_ticks: how long the goal keeps the body at its target, used where the scorer sets none.
+  goals:
+    agreed_task: {priced: true, stay_ticks: 300}
+    better_gear: {priced: true, stay_ticks: 300}
+    combat_engage: {priced: true, stay_ticks: 300}
+    combat_retreat: {priced: false, stay_ticks: 0}   # a flight never loses to the land it runs over
+    curiosity: {priced: true, stay_ticks: 0}         # a walk; the scorer sets a look's own ticks
+    fatigue: {priced: true, stay_ticks: 300}
+    guild: {priced: true, stay_ticks: 300}
+    guild_join: {priced: true, stay_ticks: 0}        # ends on arrival
+    harvesting: {priced: true, stay_ticks: 300}      # the scorer sets the node's ticks
+    hunger: {priced: true, stay_ticks: 10}           # a meal at a house; the scorer sets a step's own ticks
+    occupation_change: {priced: true, stay_ticks: 0} # ends on arrival
+    own_land: {priced: true, stay_ticks: 0}          # ends on arrival
+    quest_pursuit: {priced: true, stay_ticks: 300}
+    recover: {priced: true, stay_ticks: 300}
+    resolve_blocker: {priced: true, stay_ticks: 300}
+    social: {priced: false, stay_ticks: 0}           # has no place and can never win
+    social_contract: {priced: true, stay_ticks: 300}
+    strength: {priced: true, stay_ticks: 300}
+    town_return: {priced: true, stay_ticks: 300}
+    z_adventure_route: {priced: true, stay_ticks: 300}
+    leave_land: {priced: false, stay_ticks: 0}       # it is the way off

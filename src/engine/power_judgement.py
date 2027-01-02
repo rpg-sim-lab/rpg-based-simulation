@@ -5,7 +5,7 @@ Both sides count company by the same data numbers and the same nearness (``_near
 This module imports neither ``appraisal``, ``tactical_threat`` nor ``hostility``: they call it.
 
 The band of the other body is its own true band only when the observer is clever enough (kind wits medium or large) and either has a recorded fight
-outcome against that body (FOUGHT) or perceives it now and already holds a memory entry for it (OBSERVED). Otherwise it is what the observer believes
+outcome against that body (FOUGHT), or already holds a memory entry for it and perceives it now or was just hit by it (OBSERVED). Otherwise it is what the observer believes
 about the other's kind (KIND_BELIEF). Limit: OBSERVED does not require the entry to be older than this tick; a typed first-seen record is later work.
 """
 from __future__ import annotations
@@ -13,14 +13,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
 
 from src.cognition.common_knowledge import believed_danger_rank
+from src.content.blow_settings import normal_attack_row
 from src.content.power_settings import PowerSettings, band_of, power_settings
 from src.content.schema import DANGER_BANDS, PROPERTY_BANDS
 from src.core.calendar import is_night
+from src.core.skills import SkillCategory
 from src.core.species import species_of
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.power import true_power
 from src.domains.combat_engagement.schema import PowerBasis, PowerJudgement
 from src.engine.behavior_consumers import get_kind_properties
+from src.engine.blow_numbers import defence_against, ordinary_blow
 from src.engine.body_verdicts import (
     can_eat,
     faction_hostile_in,
@@ -28,7 +31,7 @@ from src.engine.body_verdicts import (
     relation_context,
     source_identity,
 )
-from src.engine.observed_acts import drew_away
+from src.engine.observed_acts import attacked_me_recently, drew_away
 from src.engine.perceived_neighbours import UncappedPerceived, uncapped_perceived
 from src.engine.tile_distance import manhattan_tile_distance
 
@@ -59,8 +62,8 @@ def judge_power(
     night, tick = is_night(state.world_time), state.tick
     seen = _gated(observer, other, night, tick, perceived)
 
-    basis = _basis(observer, other, seen)
-    base = believed_danger_rank(observer, other) if basis is PowerBasis.KIND_BELIEF else band_of(true_power(other), rules.band_cuts)
+    basis = _basis(observer, other, known_now=seen or attacked_me_recently(other, observer, tick))
+    base = believed_danger_rank(observer, other) if basis is PowerBasis.KIND_BELIEF else band_of(fighting_power(other, observer), rules.band_cuts)
     # What is not perceived is not read: neither the other's hp nor who stands near it. No company of the observer's own counts against it either.
     condition = -1 if seen and _is_worn(other, rules) else 0
     company = own_company = 0
@@ -71,7 +74,7 @@ def judge_power(
         own_company = _own_company(observer, other, state, rules, perceived)
 
     perceived_band = _clamp(base + condition + (1 if company >= rules.company_min_bodies else 0))
-    own_power = true_power(observer)
+    own_power = fighting_power(observer, other if seen else None)  # what an unperceived body strikes with is not read
     own_base = band_of(own_power, rules.band_cuts)
     own_condition = -1 if _is_worn(observer, rules) else 0
     own_company_delta = 1 if own_company >= rules.company_min_bodies else 0
@@ -88,6 +91,15 @@ def judge_power(
     )
 
 
+def fighting_power(body: "EntityState", foe: Optional["EntityState"] = None) -> float:
+    """The true power of ``body`` by the normal attack it really has (sort and strength, over its pace), with the defence it has against the sort ``foe``
+    strikes with (physical with no foe)."""
+    blow = ordinary_blow(body)
+    row = normal_attack_row(blow.row_id)
+    sort = SkillCategory.PHYSICAL if foe is None else ordinary_blow(foe).sort
+    return true_power(body, attack=blow.attack / (1.0 if row is None else row.pace), defence=defence_against(body, sort))
+
+
 def _clamp(band: int) -> int:
     return max(0, min(_TOP_BAND, band))
 
@@ -96,7 +108,8 @@ def _is_worn(body: "EntityState", rules: PowerSettings) -> bool:
     return body.combat.hp < body.combat.max_hp * rules.condition_fraction
 
 
-def _basis(observer: "EntityState", other: "EntityState", seen: bool) -> PowerBasis:
+def _basis(observer: "EntityState", other: "EntityState", *, known_now: bool) -> PowerBasis:
+    """``known_now``: the observer perceives ``other``, or carries a fresh hit of it, so one that runs with its back turned does not forget who strikes it."""
     species, _ = get_kind_properties(species_of(observer))
     if species is None or species.wits is None or PROPERTY_BANDS.index(species.wits) < _LEAST_WITS:
         return PowerBasis.KIND_BELIEF
@@ -105,7 +118,7 @@ def _basis(observer: "EntityState", other: "EntityState", seen: bool) -> PowerBa
         return PowerBasis.KIND_BELIEF
     if model.outcomes:
         return PowerBasis.FOUGHT
-    return PowerBasis.OBSERVED if seen else PowerBasis.KIND_BELIEF
+    return PowerBasis.OBSERVED if known_now else PowerBasis.KIND_BELIEF
 
 
 def _near_enough(body: "EntityState", friend: "EntityState", enemy: "EntityState", rules: PowerSettings) -> bool:

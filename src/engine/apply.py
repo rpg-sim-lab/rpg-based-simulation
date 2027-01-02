@@ -7,7 +7,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from src.content.blow_settings import full_readiness
-from src.engine.action_apply import apply_action_update, bar_waits, costs_stamina
+from src.engine.action_apply import apply_action_update, bar_waits, stamina_comes_back
 from src.core.lodging_rules import is_resting_awake
 from src.core.models.world_records import fold_owed
 
@@ -261,10 +261,11 @@ class ApplyPath:
             rbio = changes["biological"] if "biological" in changes else entity.biological
             rscale = min(recovery_scale(rbio.hunger), sleep_recovery_scale(rbio.sleep_debt))  # the worse of the hunger and sleep stages
 
-            # Stamina Regen (none while an action that is paid in stamina runs)
+            # Stamina Regen (none while a priced action runs, nor between two blows; asked before the rate)
             stamina = entity.stamina
             action = entity.action or (u_ent.action.set_record if u_ent is not None and u_ent.action is not None else None)  # from the tick it starts
-            if stamina.current < stamina.max_stamina and not costs_stamina(action):
+            bar = entity.combat.readiness + (u_ent.readiness_delta if u_ent is not None else 0.0)  # after what this tick takes
+            if stamina.current < stamina.max_stamina and stamina_comes_back(action, bar, is_asleep(entity)):
                 stam_regen = StaminaService.tick_regen(stamina, is_resting=_rests_for_stamina(entity)) * rscale
                 if stam_regen > 0:
                     new_stam = min(stamina.max_stamina, stamina.current + stam_regen)
@@ -751,6 +752,7 @@ class ApplyPath:
                 base_def=new_com.base_def,
                 base_evasion=new_com.base_evasion,
                 permanent_max_hp_bonus=new_com.permanent_max_hp_bonus, base_range=new_com.base_range,
+                archetype_id=new_id.properties.get("archetype_id"),
             )
             
             new_com = replace(new_com,
@@ -761,6 +763,7 @@ class ApplyPath:
                 readiness_speed=derived.get("readiness_speed", new_com.readiness_speed),
                 move_cost=derived.get("move_cost", new_com.move_cost),
                 range=derived.get("range", new_com.range),
+                base_range=derived.get("base_range", new_com.base_range),
                 tactical_role=derived.get("tactical_role", new_com.tactical_role)
             )
             

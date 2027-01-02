@@ -60,7 +60,7 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
 6. **Skills are offered by level and learned by requirement** (`01_entity_anatomy.md` "Level Up Rewards"; divergence 2.331). Any body that meets the skill row's `requires` learns it at a level-up at or above the offering level:
    - From level 2: `power_strike` (medium wits, strength 7)
    - From level 5: `swift_reflexes` (medium wits)
-   - From level 10: `fireball` (medium wits)
+   - From level 10: `fireball` (medium wits, trait `magic_sensitive`)
 
 7. **Stat recalculation is triggered** whenever attributes or equipment change (level-up, AP spend, item equip/unequip, durability break).
 
@@ -194,7 +194,7 @@ What a skill's strength is before the defence it meets (the blow itself: `02_com
 | `MAGICAL` | `magic attack * skill.power` | magic defence |
 | effect `evasion` (swift_reflexes) | never a blow: adds `skill.power` (0.05) to the chance to be only grazed (`02_combat_laws.md` section 1) | none |
 
-A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`. Neither number is cut to a whole number. Magic attack is 8 plus 0.5 per point of intelligence and magic defence 2 plus 0.3 per point of spirit, both from the attributes in effect (class and breakthrough gifts count); neither is stored (Mechanics Bible 01, derived combat stats).
+A skill's type above is its row's `category`; the rows are `data/content/progression/skills.yaml`. Neither number is cut to a whole number. Magic attack is the body's own magic (the `own_magic` of its stat profile: 8 by default; 11 for a full magic user, 12 for a spirit, 22 for a dragonkin) plus 0.5 per point of intelligence and magic defence 2 plus 0.3 per point of spirit, both from the attributes in effect (class and breakthrough gifts count); neither is stored (Mechanics Bible 01, derived combat stats).
 
 ---
 

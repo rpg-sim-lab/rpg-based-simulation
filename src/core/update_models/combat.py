@@ -72,6 +72,7 @@ class FightBlow:
     defender_species: Optional[str] = None
     skill_id: Optional[str] = None  # the skill the blow was struck with, None for a plain blow
     grazed: bool = False  # the blow only grazed: ``damage`` is what was left of it
+    normal_attack_id: Optional[str] = None  # the row of the normal attack the blow was struck by, None for a skill or area blow
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,6 +173,10 @@ class WoundUpdate:
         if other.wounds_heal: changes["wounds_heal"] = self.wounds_heal + other.wounds_heal
         if other.scars_add: changes["scars_add"] = self.scars_add + other.scars_add
         return replace(self, **changes)
+
+
+#: Under compute pressure the update compactor drops a stamina change smaller than this. A price a tick below it could be lost, so the content load refuses one.
+SMALLEST_KEPT_STAMINA_DELTA = 0.1
 
 
 @dataclass(frozen=True, slots=True)

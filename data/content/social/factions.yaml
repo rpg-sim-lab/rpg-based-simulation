@@ -39,7 +39,6 @@
   common_species: ["wolf", "spider", "slime"]
   themes: ["forest", "wolf_den"]
   legacy_engine_bucket: "MONSTER_HORDE"
-  hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: LEGACY-EXPORT
 - id: "goblin_warband"
@@ -51,7 +50,6 @@
   themes: ["goblin", "frontier"]
   legacy_engine_bucket: "MONSTER_HORDE"
   food_taboos: ["own_faction", "any_people"]  # a people culture: its members eat no person and do not eat one another (item 6; stand-in for a culture list)
-  hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
 - id: "merchant_league"
@@ -63,7 +61,6 @@
   themes: ["trade", "frontier"]
   legacy_engine_bucket: "NEUTRAL"
   food_taboos: ["own_faction", "any_people"]  # a people culture: its members eat no person and do not eat one another (item 6; stand-in for a culture list)
-  hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
 - id: "bandit_company"
@@ -75,7 +72,6 @@
   themes: ["bandit", "frontier"]
   legacy_engine_bucket: "MONSTER_HORDE"
   food_taboos: ["own_faction", "any_people"]  # a people culture: its members eat no person and do not eat one another (item 6; stand-in for a culture list)
-  hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
 - id: "forest_wardens"
@@ -87,7 +83,6 @@
   themes: ["forest", "sacred"]
   legacy_engine_bucket: "TOWN_COUNCIL"
   food_taboos: ["own_faction", "any_people"]  # a people culture: its members eat no person and do not eat one another (item 6; stand-in for a culture list)
-  hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
 - id: "orc_clan"
@@ -99,7 +94,6 @@
   themes: ["orc", "frontier"]
   legacy_engine_bucket: "MONSTER_HORDE"
   food_taboos: ["own_faction", "any_people"]  # a people culture: its members eat no person and do not eat one another (item 6; stand-in for a culture list)
-  hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
 - id: "dwarven_mine_clan"
@@ -132,7 +126,6 @@
   common_species: ["undead", "spirit"]
   themes: ["undead", "ruin"]
   legacy_engine_bucket: "MONSTER_HORDE"
-  hazard_immunities: ["UNDEAD_CORRUPTION"]
 
 # STATE: ADDITIONAL
 - id: "arcane_circle"
@@ -144,7 +137,6 @@
   themes: ["arcane", "moon"]
   legacy_engine_bucket: "NEUTRAL"
   food_taboos: ["own_faction", "any_people"]  # a people culture: its members eat no person and do not eat one another (item 6; stand-in for a culture list)
-  hazard_immunities: ["ARCANE_CORRUPTION"]
 
 # STATE: ADDITIONAL
 - id: "swamp_tribe"
@@ -156,7 +148,6 @@
   themes: ["swamp"]
   legacy_engine_bucket: "MONSTER_HORDE"
   food_taboos: ["own_faction", "any_people"]  # a people culture: its members eat no person and do not eat one another (item 6; stand-in for a culture list)
-  hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
 - id: "dragon_cult"
@@ -178,7 +169,6 @@
   common_species: ["spirit"]
   themes: ["spirit", "sacred"]
   legacy_engine_bucket: "NEUTRAL"
-  hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
 # Decision 45: wild creatures that eat plants. Alignment "wild" (not "invader"), so no faction is hostile to them and they are hostile to none:
@@ -191,4 +181,3 @@
   common_species: ["small_plant_eater"]
   themes: ["forest"]
   legacy_engine_bucket: "NEUTRAL"
-  hazard_immunities: ["NATURAL_TERRAIN"]

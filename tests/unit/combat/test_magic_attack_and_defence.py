@@ -20,6 +20,7 @@ from src.engine.combat import CombatResolutionSystem
 from src.engine.domain.skill_actions import SkillActions
 from src.engine.rpg_depth import SkillScalingService
 from tests.helpers.entities import make_entity, make_state
+from tests.helpers.swing import landed
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("unit")]
 
@@ -50,7 +51,8 @@ def _state(me, foe):
 
 def _strike(me, foe, skill_id):
     """The SKILL action of ``me`` at ``foe``: (the victim's update, the attacker's update)."""
-    updates = SkillActions.execute_skill(me, {"skill_id": skill_id, "target_id": FOE}, 100, context=_state(me, foe))
+    state = _state(me, foe)
+    updates = landed(SkillActions.execute_skill(me, {"skill_id": skill_id, "target_id": FOE}, 100, context=state), state)
     return updates[FOE], updates[ME]
 
 
@@ -116,7 +118,7 @@ def _catalog(path: Path) -> CatalogRepository:
 
 
 @pytest.mark.parametrize(("file", "edit", "damage"), [
-    ("combat/blow_settings.yaml", lambda records: records[0].update(first_magic_attack=13.0), 24),  # 15.5 x 2 = 31 against 3.5
+    ("entities/stat_profiles.yaml", lambda records: [row.update(own_magic=13.0) for row in records], 24),  # a body of an archetype takes its profile's number: 15.5 x 2 = 31 against 3.5
     ("combat/blow_settings.yaml", lambda records: records[0].update(first_magic_defence=20.0), 6),  # 21 against 21.5
     ("progression/attribute_uses.yaml", lambda records: next(row for row in records[0]["uses"] if row["changes"] == "magic_attack").update(per_point=1.5), 24),  # 15.5 x 2 = 31 against 3.5
 ])

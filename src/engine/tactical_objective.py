@@ -26,6 +26,7 @@ from src.core.navigation_purpose import (
     walk_is_orphaned,
 )
 from src.core.strategic import (
+    LEAVE_SPOT_TARGET_ID,
     REST_SPOT_TARGET_ID,
     SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
@@ -178,11 +179,14 @@ def _closed_node_end(state: "AuthoritativeState", entity: "EntityState", project
     return _way_closed(entity, project, state.tick)
 
 
+_STOOD_ON_TARGET_IDS = frozenset({REST_SPOT_TARGET_ID, LEAVE_SPOT_TARGET_ID})
+
+
 def _walk_or_use(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", target_pos: tuple[float, float]) -> Optional[EntityUpdate]:
     """The walk to the target, or a way's act there; None for a body arrived with no way. A ``from_reach`` way acts without walking once its task is there."""
     way = way_of(project.kind, obj.errand_act)
     reached = None if way is None or not way.from_reach else way.door_task(state, entity, project, obj)
-    short_of_spot = obj.target == REST_SPOT_TARGET_ID and tuple(entity.navigation.position) != tuple(target_pos)  # the tile to rest on is stood on, one tile beside it may be a door
+    short_of_spot = obj.target in _STOOD_ON_TARGET_IDS and tuple(entity.navigation.position) != tuple(target_pos)  # the tile itself is stood on: one tile beside it may be a door, or land that harms
     if reached is None and (short_of_spot or not has_arrived(entity.navigation.position, target_pos)):
         purpose = purpose_of(entity, None, OBJECTIVE_WALK_MODE)
         if propose_target(entity, target_pos, state.tick, purpose) is None:

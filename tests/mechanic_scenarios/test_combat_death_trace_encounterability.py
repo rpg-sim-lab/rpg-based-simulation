@@ -20,6 +20,8 @@ from __future__ import annotations
 import os
 from dataclasses import replace
 
+import pytest
+
 from src.core.grief_triggers import pending_grief_triggers
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
@@ -30,6 +32,8 @@ from src.core.state import TaskComponent
 from src.core.builder import V2EntityBuilder
 from src.core.models.social import CreatureCard
 from src.core.social_constants import ALLY_TRUST_THRESHOLD
+
+pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]  # what a death records, not a swing's time
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 GOBLIN_ID = 1

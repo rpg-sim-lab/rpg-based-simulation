@@ -19,7 +19,7 @@ from src.engine.rpg_depth import StaminaService
 from tests.helpers import act_proposal_scenes as S
 from tests.helpers import xp_refill_scenes as X
 
-pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES)]
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES), pytest.mark.usefixtures("blows_land_at_once")]
 
 
 def _run(route, **scene):
@@ -42,16 +42,16 @@ def test_A_prime_an_armed_kill_that_gains_xp_without_a_level_keeps_hp_and_spends
 
 
 def test_B_prime_an_unarmed_kill_is_the_control_and_is_green_on_main(route):
-    """hp 50 (unchanged), stamina 47.0 = 50 - 5.0 attack drain + 2.0 regeneration, as read by the red-first run on b602b8305 (red_first.out 12680996). The 42 executed earlier is pre-strip (b7ae07560, double drain)."""
+    """hp 50 (unchanged), stamina 45.0 = 50 - 5.0 attack drain; the blow empties the bar, so nothing comes back (it read 47.0 while 2.0 did). The 42 executed earlier is pre-strip (b7ae07560, double drain)."""
     before, after, _ = _run(route, armed=False, goblin_hp=1)
-    assert (after.combat.hp, after.stamina.current) == (before.combat.hp, 47.0)
+    assert (after.combat.hp, after.stamina.current) == (before.combat.hp, 45.0)
 
 
 def test_C_prime_an_armed_non_lethal_hit_is_the_control_and_is_green_on_main(route):
-    """hp 50 (unchanged), stamina 47.0 (red_first.out 12680996 on b602b8305; the executed 42 is pre-strip b7ae07560), max_hp unchanged."""
+    """hp 50 (unchanged), stamina 45.0 (the attack drain alone), max_hp unchanged."""
     before, after, _ = _run(route, armed=True, goblin_hp=1000)
     assert after.combat.max_hp == before.combat.max_hp, "the row needs an unchanged max_hp"
-    assert (after.combat.hp, after.stamina.current) == (before.combat.hp, 47.0)
+    assert (after.combat.hp, after.stamina.current) == (before.combat.hp, 45.0)
 
 
 def test_D_prime_a_real_level_up_in_an_armed_kill_adds_the_rise_of_the_maximum_and_refills_stamina(route):
@@ -76,7 +76,7 @@ def test_S_a_landed_armed_skill_leaves_hp_and_stamina_as_the_act_left_them(route
     a = after.entities[hid]
     assert "power_strike" in a.identity.cooldowns, "the skill must land"
     drain = StaminaService.drain_skill(before.stamina, skill_row("power_strike").cost)
-    assert S.stamina_spent(after, hid) == drain, "stamina refilled or drained other than once"
+    assert before.stamina.current - a.stamina.current == drain, "stamina refilled or drained other than once"  # nothing comes back on the tick the bar is emptied
     assert a.combat.hp < a.combat.max_hp and a.combat.hp <= before.combat.hp + 1, "hp refilled"
 
 

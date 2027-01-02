@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from src.content.blow_settings import full_readiness
 from src.content.skills import skill_row
+from src.core.busy import foe_of
 from src.core.enums import ReasonCode
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of
@@ -38,6 +39,17 @@ def just_left_swing_reach(state: "AuthoritativeState", entity: "EntityState", ta
         return False
     distance = manhattan_tile_distance(entity.navigation.position, before)
     return LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state))
+
+
+def just_came_into_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "EntityState") -> bool:
+    """``target`` stands in attack reach and did not before the steps of the previous tick (the subject's, the target's or both): a chase that has just arrived.
+    Read from the last position and the tick of the last move of both bodies; when neither stepped there is no change."""
+    if not in_swing_reach(state, entity, target):
+        return False
+    before = [body.navigation.last_position if body.navigation.last_position is not None and body.navigation.last_moved_tick == state.tick - 1
+              else body.navigation.position for body in (entity, target)]
+    distance = manhattan_tile_distance(before[0], before[1])
+    return not LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state))
 
 
 def swing_target_left(state: "AuthoritativeState", entity: "EntityState") -> bool:
@@ -83,7 +95,6 @@ def held_swing_update(
         "reason": "HOLD_BETWEEN_BLOWS",
         "target_id": target.id,
         **carried,
-        "stale_ticks": 0,  # the held swing is a blow emission, an outcome (tactical contract section 5)
     }
     return EntityUpdate(
         entity_id=entity.id,
@@ -105,7 +116,7 @@ def stalemate_break_update(entity: "EntityState", strat_up: Any, wander_to: Tupl
 
 def leash_return_update(entity: "EntityState", tick: int) -> Optional[EntityUpdate]:
     """A mob beyond its leash that is not chasing, or past the chase limit, heads home (``LEASH_RETURN``); None otherwise (GAP-T08)."""
-    is_engaged = entity.task.payload.get("target_id") is not None
+    is_engaged = foe_of(entity) is not None
     if not ((not is_engaged and LeashService.is_beyond_leash(entity)) or LeashService.should_give_up_chase(entity)):
         return None
     home_pos = LeashService.get_return_home_target(entity)

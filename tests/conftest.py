@@ -545,6 +545,19 @@ def _kernel_output_goes_to_tmp_path(request, tmp_path):
     _RunOutput.opted_out = False
 
 
+@pytest.fixture(scope="module")
+def blows_land_at_once():
+    """Every swing lasts one tick, so a blow lands in the tick it starts: for a file that does not ask about a swing's time.
+
+    A file asks for it with `pytest.mark.usefixtures("blows_land_at_once")` in its `pytestmark`. Module scope, so that it also
+    holds while the file's module-scoped fixtures run their kernels (a mark's fixtures are set up before a test's arguments).
+    """
+    from tests.helpers.swing import one_tick_swings  # here: this conftest must not import src
+
+    with one_tick_swings():
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _no_gate_verdict_recording(monkeypatch):
     """Keep gate CLIs from appending to the real agent-monitoring data root during tests

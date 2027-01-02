@@ -19,6 +19,8 @@ The [three-epic full-delivery roadmap](../../brainstorm/render-and-art/three_epi
 the Aseprite capability and visual asset management/runtime integration packages. It does not change this
 package's gate ownership or sequencing.
 
+> **Direction decided (2027-01-02, rpg-private#2 8299664388, 8300255602):** the picture of the world is a Godot program that only shows what the simulation decided, with one drawing core and one HUD for a finished run and a live game. Plan: [viewer wiring plan](../../viewer/viewer_wiring_plan.md). Plans 05 and 06 are historical. Plans 00 to 04 stay for reading: their browser and PixiJS work is not continued, their rules for camera, selection, gaps and follow are. Plan 07 (manual art) goes on. No ticket is scoped from plans 00 to 06.
+
 ## Package map
 
 | Order | Plan | Gate or track | Entry |
@@ -66,10 +68,8 @@ accept current or synthetic fixtures and cannot depend on completion of the art 
 
 - The server and 39-phase authoritative mutation pipeline remain authoritative. Client code consumes
   projections and issues requests; it never invents simulation outcomes or visibility.
-- Canvas stays the control and rollback route through every browser experiment and until a separately
-  approved cleanup decision.
-- PixiJS is the next browser experiment, not a selected production dependency.
-- Godot work requires its exact offline, live-browser, or native trigger. Unity remains unshortlisted.
+- Canvas stays the renderer of the existing web map until a separately approved cleanup decision.
+- Godot is the program of the viewable game; there is no PixiJS experiment. Unity remains unshortlisted.
 - H2M and M2H are separate, independently switchable capability families.
 - OBS, HRC, PREF, and diagnostics remain outside the interaction coordinator.
 - Experiments require an approved charter before execution and retain raw evidence plus a bounded

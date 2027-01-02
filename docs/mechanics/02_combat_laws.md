@@ -23,10 +23,31 @@ Damage = Atk * (Atk / (Atk + Def * 2.0 + 1.0))
 *   **Minimum Damage**: Every successful hit deals at least **1 damage**, regardless of Defense.
 *   **Rounding**: Damage is always cast to an integer (`int`) after calculations. Atk and Def may hold fractions (ch01 section 2); this is the only cut (3.9 becomes 3).
 
+### The ordinary blow
+A body's ordinary blow is its **normal attack**: a row of data, chosen by the type of the weapon in its hand. A body has one of:
+
+1. its **special attack**, the one its archetype names (at most one), if that row lists the weapon type in the hand;
+2. else the **basic attack** of that weapon type (each type has exactly one);
+3. with an empty hand or a broken weapon, the same two rules for the bare body.
+
+The row gives the blow four things:
+
+*   **Sort**: physical or magical. It decides which Atk goes in and which Def the blow meets, as for a skill.
+*   **Strength**: the Atk of that sort is multiplied by it. The weapon's Attack is part of the physical Atk only.
+*   **Reach**: the row's, if it names one, else the weapon's; a body's own reach is that of its row for the empty hand.
+*   **Pace**: the time between two blows is multiplied by it (the readiness gained a tick is divided by it). It holds for the body's skills too: one rhythm per body.
+
+**The special attacks.** Seven are magical: spark (apprentice mage), arcane bolt (arcane mage), moon ray (moon cult sorcerer), thorn shot (forest druid) and water jet (lizardfolk shaman) with a staff; cold touch (spirit) and dragon fire (dragonkin) with the own body. One is physical: slash (frontier guard and the two heroes) with a sword or an axe. A magical one starts from the body's own magic plus what intelligence adds (chapter 01); its row's strength holds only the character of the attack.
+
+**A staff is a club** for whoever has no special attack for it: the basic staff blow is physical and reaches 1 tile.
+
+A swing lands with the row it began with, whatever the body holds when it lands. A magical ordinary blow wears neither the weapon nor the armour. Every type is named and every weapon has one; the load stops, naming the row, at a weapon without a type, a type without exactly one basic attack, an unknown attack, or a strength, pace or reach of 0.
+
 ### Skill Blows
-A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). A blow is physical or magical, by the skill's row; a plain blow, a free swing, a group blow and a splash are physical. The sort decides which Atk goes in and which Def it meets. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
+A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). A blow is physical or magical: a skill blow by the skill's row; a plain blow, a free swing and a group blow by the row of the body's normal attack (below, "The ordinary blow"); an area blow and a splash are physical. The sort decides which Atk goes in and which Def it meets. A skill blow also brings all that a plain blow brings (the victim's grudge and defeat count, the hunt, betrayal of a group mate, the loss event, the end of the task); its cost and its rest differ. Each skill's effect, power, cost, cooldown and range are its row in `data/content/progression/skills.yaml`.
 
 *   **Physical skills**: `Atk * skill power`, not rounded before the formula. Strength is not added again, because Atk already holds it. Power Strike is 150% attack and Heavy Strike 200% attack. At power 1 a skill blow equals a plain blow.
+*   **Natural strikes** (Bite, Heavy Strike, Arcane Burst; chapter 01, "Level Up Rewards") are skill blows and add no weapon number of their own, because a kind's Atk already holds its natural weapons. With a weapon in hand a physical one starts from the Atk that holds the weapon, and wears it; the strength of the normal attack's row does not enter it.
 *   **A heavy blow is better against armour**: for Atk 12, Power Strike does 17 against Def 0 (plain 11) and 12 against Def 4 (plain 6).
 *   **Magical skills**: `magic attack * skill power`, not rounded before the formula, against magic defence (both: chapter 01, derived combat stats). Strength, the weapon, armour and vitality do not enter it. High ground, flanking, cover, hunger and exhaustion count as for a physical blow. With 5 in every attribute a Fireball does 15.
 *   **An element** is a mark on a magical skill's row and has no effect yet.
@@ -194,7 +215,7 @@ A hit is recorded with every body that struck in it. `CombatComponent.last_hit_a
 
 **No strike on sight.** A strike answering danger is aimed at a body that is engaged or closing, or at a near one only if the subject chose to fight it (divergence 2.298). A body that hit the fighter within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. Between bodies of the same standing the order is: in swing reach now, on the body (ch04, "Who can be struck"), the chosen target, the stronger strike weight, the body already held; then the older target order (adjacent, hit the fighter within 10 ticks, a known attacker of an ally, the group's target by trust, lower health, nearer, lower id) (divergence 2.149, as amended). A hostile that targets the fighter but has not hit it has no standing from that.
 
-**Permission ends with the engagement.** A recent hit between two bodies permits an attack between them, whatever their factions, for the engagement hold (21 ticks), so permission and engagement end together after a blow: a pair that traded blows may go on striking until 21 ticks after the last hit. The 10-tick window (`ATTACKED_RECENTLY_WINDOW_TICKS`, D-13 in the deferred tuning decisions register) no longer bounds permission. It still orders equal targets, and still dates a hit where a body is judged to be coming for another or is located by the pain it caused.
+**Permission ends with the engagement.** A recent hit between two bodies permits an attack between them, whatever their factions, for the engagement hold (21 ticks), so permission and engagement end together after a blow: a pair that traded blows may go on striking until 21 ticks after the last hit. A swing seen on its way permits the blow back too (below, "A seen swing counts as a hit would"). The 10-tick window (`ATTACKED_RECENTLY_WINDOW_TICKS`, D-13 in the deferred tuning decisions register) no longer bounds permission. It still orders equal targets, and still dates a hit where a body is judged to be coming for another or is located by the pain it caused.
 
 A strategic retreat (the brain choosing COMBAT_RETREAT) takes no step of its own while there is danger: its step is the flight that wins the comparison, and the retreat goal bids what that flight bids.
 The same holds for every walk, not only the fighter's own: an entity with an engaged, perceived, hostile entity orthogonally
@@ -219,13 +240,44 @@ perceive it. When there is no attack target, a posture and posture target stored
     regeneration active — real corpus re-verification showed this capped the real attack-legal
     rate at ~1.3% even after the fixes below. Removing the double-cost raised it to a real,
     measured 28.5-36.6% on the same live worlds (`dungeon_crawl`/`urban_political`).
+*   **No rest between two blows** (divergence 2.367): no stamina comes back while the readiness bar is filling and is not full, which is the whole
+    time between two blows or skills: the tick that empties the bar, the swing and the wait after it. It is asked before the rate, so holding a tile does not
+    get round it, and no foe is looked for: a meal or a change of gear empties the bar and a refused act takes part of it, and each does the same until it is
+    full again. Sleep is the exception: `SLEEP` takes the whole bar at every execution and is no time between two blows, so a sleeping body (a held `SLEEP`
+    or `REST`) gets its stamina back. A running action whose row keeps the bar standing (`bar: waits`) does not count the bar, so a short free gathering between two blows gives a few points back. Whether the
+    bar counts is `stamina_between_blows` (`none`, or `returns`) in `data/content/combat/blow_settings.yaml`.
 *   **What is left over counts**: below 100 a body gains its whole amount and is not cut at 100; at 100 or
     more it gains nothing, so the tick of a blow brings nothing. A blow takes 100. What is left over is always
     less than one tick's gain, so nobody saves up a second blow. A paid bed fills at most to 100 and takes nothing
     from what is left over; when a cost and a bonus arrive in one tick the cost is taken first. Pages show at most 100.
-*   **Order of blows in one tick**: among the blows of one tick, the attacker with more left over goes first, then
-    the lower id. Only blows change places; eating, resting, selling and working stay in id order.
-*   **Engaged hold**: the hold is at least the longest interval between two blows of one body, 21 ticks.
+*   **The swing of a blow** (#1093 8178806107): a melee blow, a shot and a direct spell take time. The swing lasts half of the
+    time between two blows of the striker (`share` of the `blow` row in `data/content/actions/action_rows.yaml`; a skill's
+    row may name its own `swing_share`, below 1), to the nearest tick, halves up, at least one; a swing of one tick lands in
+    the tick it starts. Bar, stamina and a skill's rest are paid at the start, and reach, sight, permission and stun are
+    asked at the start only. While it swings the body stands still: no step, no other action, no push-aside, no swap, and
+    nothing wakes it. The blow lands at the end of the swing, also when the target has walked away or out of sight. It is
+    lost for two reasons only: the target is dead, or safe inside a building. Only the striker's death or collapse breaks
+    it off; a hit, a stun or a freeze does not, and the striker cannot break it off itself. After it the body decides at
+    once and may move, and it waits the other half while the bar fills before the next blow. A swing that lands on nobody
+    is the event `swing_lost` with its reason. Area spells are not swings: one takes its own cast time on its chosen place
+    (none exists yet), and the blow at everybody around a body stays instant.
+*   **Order of blows in one tick**: among the blows of one tick, the attacker with more left over goes first; blows that
+    start and swings that land take the same rule. Of exactly equal leftovers a seeded draw for the striker, its target and
+    the tick says which goes first, not the lower id. Only blows change places; eating, resting, selling and working stay in
+    id order. A kill stays final within the tick.
+*   **A swing can be seen**: a swing under way at a body is an act of the striker against it, read from the open action
+    record, not from the striker's task. A body that perceives the striker counts it as acting on it, beside a hit and a
+    closing step, so a need that is pressing gives way to it. On the tick after the swing starts its target decides, once,
+    also a body with a running action (`busy_wakes.swing_seen` in `data/content/strategy/interruption_settings.yaml`; a
+    body with no running action whatever that line says). Not a sleeper, a body that does not perceive the striker, a dead
+    or collapsing body, one in its own swing, or one already holding STRIKE on the striker. The swing is also a present
+    threat (next bullet), so `busy_wakes.threat` can wake a busy body for it as for any threat.
+*   **A seen swing counts as a hit would**, also from a striker that was no enemy: the body it is aimed at, when it perceives
+    the striker, may strike back before the hit lands, is engaged with it, reads it as a present threat (within the
+    striker's reach, as for a hit) and ranks it as attacking it. It permits the one swung at only: an own swing permits the
+    swinging body nothing. A swing not yet landed does not count against a flank's ally (the ally test reads hits only).
+*   **Engaged hold**: the hold is at least the longest interval between two blows of one body, 21 ticks, plus how much the
+    swing shares in the data differ in length over that interval (nothing while every blow takes the same share).
 *   **Passive Regeneration**: Every tick, an entity below 100.0 readiness regenerates by its own
     `readiness_speed` stat (`CombatComponent.readiness_speed`). This closes a gap
     between the documented kernel contract (`docs/engine/contracts/minimal_kernel.md` §5,
@@ -335,6 +387,8 @@ perceive it. When there is no attack target, a posture and posture target stored
     `strategic_intelligence` cadence (10 in the live NORMAL policy, `policy.py:92`). A body holding STRIKE does not wait for that
     turn once its quarry is in its reach: it strikes or goes on. It is woken while the quarry stands in reach, and on the tick after the quarry steps out of reach (the way a pursuit that just ended on reaching it
     loses it again). Beside a quarry it never reached, with no way to it, it still waits for its turn (`docs/engine/contracts/tactical_contract.md` section 5, "Wakes of a fight").
+    **A chase that has arrived is decided in that tick** (divergence 2.362): on the tick after a step, the chaser's or the quarry's, has brought a pursuit, an intercept or a
+    bracketing move into reach of the living quarry the chaser perceives and has a line of sight to, its brain is asked. Actions are resolved before steps, so a swing begun then starts with the quarry still beside it. No blow starts by itself.
     A target that this tick's OWN update clears and does not set (`navigation.target_clear`: a typed wait's HOLD, an ATTACK or
     SKILL emission, a kill, a collapse) is not walked on that tick either: the movement phase reads the tick-start entity, which
     still carries the target the update is removing, so `movement_target` returns no target for such an update

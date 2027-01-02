@@ -156,6 +156,7 @@ class BlowSettingsDefinition(CatalogBaseDefinition):
     readiness_per_tick: float = Field(..., gt=0.0, strict=True, allow_inf_nan=False, description="readiness gained a tick before quickness")
     blow_stamina_cost: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="stamina a plain blow takes")
     area_blow_stamina_cost: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="stamina an area blow takes")
+    stamina_between_blows: Literal["none", "returns"] = Field(..., description="whether stamina returns while the readiness bar, filling, is not full")
     first_graze_chance: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="chance to be only grazed before attributes, gear, skills and traits")
     most_graze_chance: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="the limit of that chance from everything together")
     grazed_damage_share: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="share of a blow's damage a graze does")
@@ -271,6 +272,7 @@ class SkillDefinition(CatalogBaseDefinition):
     cost: int = Field(..., ge=0, strict=True, description="Stamina one use takes")
     cooldown: int = Field(..., ge=0, strict=True, description="Ticks before the next use")
     range: int = Field(..., ge=1, strict=True, description="Tiles the blow reaches")
+    swing_share: Optional[float] = Field(None, gt=0.0, lt=1.0, strict=True, allow_inf_nan=False, description="This skill's own share of the time between two blows that its swing takes")
     requires: Tuple[BodyRequirement, ...] = Field(..., description="What a body must have to learn it; every entry must hold")
 
 

@@ -108,6 +108,12 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
+      "message": "Attribute 'vitality' is active but never consumed by any downstream component",
+      "target": "vitality"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
       "message": "Attribute 'intelligence' is active but never consumed by any downstream component",
       "target": "intelligence"
     },
@@ -632,6 +638,42 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Stat_profile 'monster_base' is active but never consumed by any downstream component",
       "target": "monster_base"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'fists' is active but never consumed by any downstream component",
+      "target": "fists"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'sword_blow' is active but never consumed by any downstream component",
+      "target": "sword_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'dagger_blow' is active but never consumed by any downstream component",
+      "target": "dagger_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'axe_blow' is active but never consumed by any downstream component",
+      "target": "axe_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'bow_shot' is active but never consumed by any downstream component",
+      "target": "bow_shot"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'staff_blow' is active but never consumed by any downstream component",
+      "target": "staff_blow"
     },
     {
       "severity": "WARNING",
@@ -930,7 +972,7 @@
   "summary": {
     "status": "SUCCESS",
     "blocking_errors_count": 0,
-    "warnings_count": 149
+    "warnings_count": 155
   },
   "blocking_errors": [],
   "warnings": [
@@ -1005,6 +1047,12 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Attribute 'endurance' is active but never consumed by any downstream component",
       "target": "endurance"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Attribute 'vitality' is active but never consumed by any downstream component",
+      "target": "vitality"
     },
     {
       "severity": "WARNING",
@@ -1533,6 +1581,42 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Stat_profile 'monster_base' is active but never consumed by any downstream component",
       "target": "monster_base"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'fists' is active but never consumed by any downstream component",
+      "target": "fists"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'sword_blow' is active but never consumed by any downstream component",
+      "target": "sword_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'dagger_blow' is active but never consumed by any downstream component",
+      "target": "dagger_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'axe_blow' is active but never consumed by any downstream component",
+      "target": "axe_blow"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'bow_shot' is active but never consumed by any downstream component",
+      "target": "bow_shot"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Normal_attack 'staff_blow' is active but never consumed by any downstream component",
+      "target": "staff_blow"
     },
     {
       "severity": "WARNING",
@@ -1835,16 +1919,10 @@
       "severity": "WARNING",
       "path": "regions",
       "message": "Regions 'wolf_den' and 'sacred_grove' partially overlap (11 tiles) with no declared precedence; 'wolf_den' wins by resolved declaration order (LOC-08 3b)."
-    },
-    {
-      "rule_id": "LOC-08",
-      "severity": "WARNING",
-      "path": "regions",
-      "message": "Regions 'sacred_grove' and 'deep_forest' partially overlap (51 tiles) with no declared precedence; 'sacred_grove' wins by resolved declaration order (LOC-08 3b)."
     }
   ],
   "fingerprints": {
-    "catalog": "14c0b32c97c563771bfd4822fc47d8390284c3813b91e4d95b3995f3d023a5bc",
+    "catalog": "d0a17b54fba7d3ff7d94e9ef48e4b5f8d5b384c580f434c0e5cd2c23a9f2c36f",
     "modules": {
       "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
       "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
@@ -1855,7 +1933,7 @@
       "trading_company_hub": "24b23e76cccce1844c4f145918124cc3b955246f8ac529cc80465f8b3132df17",
       "undead_battlefield": "f6c0b36a0b8d6baa8314f5569b08d2d217e0a5c2d00439362e668dbdd9e71087",
       "wolf_den_near_forest": "705d6afb6e0b2992d1fde612cc46a9f55d6e9eddd4cda6c15e864b76f3e62d81",
-      "forest_warden_grove": "c41ff99559a8e7f6603051db5d5fff790fd4cbf4b35a3d50a5ff48eccc33c6ea"
+      "forest_warden_grove": "f24f7d5bd1154ca4721dda5a9e61095fe7600d9e4bd3e2c91282568bace72f4c"
     }
   }
 }

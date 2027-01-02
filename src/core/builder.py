@@ -128,8 +128,10 @@ class V2EntityBuilder:
         self._combat = CombatComponent()
         self._final_stat_uses: Optional[Sequence[AttributeUse]] = None
         self._largest_stamina_rule: Optional[Callable[[int], float]] = None
-        self._readiness_gain_rule: Optional[Callable[[AttributeComponent], float]] = None
+        self._readiness_gain_rule: Optional[Callable[..., float]] = None
+        self._attack_rule: Optional[Callable[..., Any]] = None
         self._graze_rule: Optional[Callable[..., Tuple[float, float]]] = None
+        self._starting_skills_rule: Optional[Callable[..., Iterable[str]]] = None
         self._navigation = NavigationComponent()
         self._strategic = StrategicComponent()
         self._social = SocialComponent()
@@ -165,17 +167,26 @@ class V2EntityBuilder:
 
     def spawn_combat_stats_are_final(self, uses: Sequence[AttributeUse],
                                      largest_stamina: Optional[Callable[[int], float]] = None,
-                                     readiness_gain: Optional[Callable[[AttributeComponent], float]] = None,
-                                     graze_rule: Optional[Callable[..., Tuple[float, float]]] = None) -> V2EntityBuilder:
+                                     readiness_gain: Optional[Callable[..., float]] = None,
+                                     graze_rule: Optional[Callable[..., Tuple[float, float]]] = None,
+                                     attack_rule: Optional[Callable[..., Any]] = None) -> V2EntityBuilder:
         """Mark the combat stats as FINAL spawned values from a stat profile (see build()); ``uses`` are the rows of what an attribute point gives.
         ``largest_stamina`` is the rule for the body's largest stamina from its endurance: with it, the body starts full at that maximum.
         ``readiness_gain`` is the rule for the readiness a body gains a tick from its attributes: with it, the body is as quick from its first tick as after any later derivation.
         ``graze_rule`` is the rule for the chance to be only grazed, called with attributes, equipment, learned skills and traits, answering (first chance, chance): with it, they are
-        the stored ``base_evasion`` and ``evasion``, so no attribute term is taken out of the base as a residual."""
+        the stored ``base_evasion`` and ``evasion``, so no attribute term is taken out of the base as a residual.
+        ``attack_rule`` is called with archetype id, equipment and the given range, answering the own reach (``base_range``), the reach and the pace of the normal attack: with it, the
+        given range is only the own reach of a body that names no known archetype."""
+        self._attack_rule = attack_rule
         self._final_stat_uses = uses
         self._largest_stamina_rule = largest_stamina
         self._readiness_gain_rule = readiness_gain
         self._graze_rule = graze_rule
+        return self
+
+    def begins_with_skills(self, rule: Optional[Callable[..., Iterable[str]]]) -> V2EntityBuilder:
+        """``rule`` answers the skills the body begins with, asked at build() with its own traits, attributes and held skills, which it adds to; None asks nothing (a body that keeps its saved skills)."""
+        self._starting_skills_rule = rule
         return self
 
     def build(self) -> EntityState:
@@ -187,8 +198,18 @@ class V2EntityBuilder:
         if self._largest_stamina_rule is not None:
             largest = self._largest_stamina_rule(self._attributes.endurance)
             self._stamina = replace(self._stamina, current=largest, max_stamina=largest)
+        pace: Tuple[float, ...] = ()
+        if self._attack_rule is not None:  # before the gain rule, which takes the pace
+            attack = self._attack_rule(self._identity.properties.get("archetype_id"), self._equipment, self._combat.range)
+            self._combat = replace(self._combat, range=attack.reach, base_range=attack.base_range)
+            pace = (attack.pace,)
         if self._readiness_gain_rule is not None:
-            self._combat = replace(self._combat, readiness_speed=self._readiness_gain_rule(self._attributes))
+            self._combat = replace(self._combat, readiness_speed=self._readiness_gain_rule(self._attributes, *pace))
+        if self._starting_skills_rule is not None:  # before the graze rule, which reads the learned skills
+            held = self._identity.learned_skills
+            begun = self._starting_skills_rule(self._identity.traits, self._attributes, held)
+            if begun:
+                self._identity = replace(self._identity, learned_skills=set(held) | set(begun))
         if self._graze_rule is not None:
             first, chance = self._graze_rule(self._attributes, self._equipment, self._identity.learned_skills, self._identity.traits)
             self._combat = replace(self._combat, evasion=chance, base_evasion=first)
@@ -579,7 +600,6 @@ class V2EntityBuilder:
         *,
         sleep_debt: Optional[float] = None,
         hunger: Optional[float] = None,
-        rest_pressure: Optional[float] = None,
         last_meal_tick: Optional[int] = None,
         last_sleep_tick: Optional[int] = None,
         well_rested_until: Optional[int] = None,
@@ -589,7 +609,6 @@ class V2EntityBuilder:
         updates = {
             "sleep_debt": sleep_debt,
             "hunger": hunger,
-            "rest_pressure": rest_pressure,
             "last_meal_tick": last_meal_tick,
             "last_sleep_tick": last_sleep_tick,
             "well_rested_until": well_rested_until,

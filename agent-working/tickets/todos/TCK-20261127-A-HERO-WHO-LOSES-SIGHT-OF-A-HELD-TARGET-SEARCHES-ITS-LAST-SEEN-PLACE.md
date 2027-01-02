@@ -68,3 +68,6 @@ Filed by rpg-planner on 2026-11-27, deferred to the cognition plan (owner #715 7
 
 ## Completion Summary
 - Open.
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Still so: `entity_target_objective.py` ends the goal when its target is not perceived. For a hunt the delivery of TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH adds the place where prey was last seen; for a fight nothing exists.

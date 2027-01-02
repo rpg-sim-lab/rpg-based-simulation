@@ -6,6 +6,7 @@
   def: 0
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
   attribute_bias:
     strength: "medium"
     agility: "medium"
@@ -19,6 +20,7 @@
   def: 0
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: EXISTING-LOGIC
 - id: "monster_base"
@@ -28,6 +30,7 @@
   def: 0
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: LEGACY-EXPORT
 - id: "wolf_predator_base"
@@ -37,6 +40,7 @@
   def: 3
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
   attribute_bias:
     agility: "high"
     instinct: "very_high"
@@ -50,6 +54,7 @@
   def: 2
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: LEGACY-EXPORT
 - id: "goblin_scout_base"
@@ -59,6 +64,7 @@
   def: 2
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: LEGACY-EXPORT
 - id: "goblin_archer_base"
@@ -68,6 +74,7 @@
   def: 1
   attack_range: 3
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: LEGACY-EXPORT
 - id: "cave_spider_base"
@@ -77,6 +84,7 @@
   def: 4
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: LEGACY-EXPORT
 - id: "bandit_scout_base"
@@ -86,6 +94,7 @@
   def: 5
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: LEGACY-EXPORT
 - id: "warlord_base"
@@ -95,6 +104,7 @@
   def: 8
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "frontier_guard_base"
@@ -104,6 +114,7 @@
   def: 4
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "merchant_base"
@@ -113,6 +124,7 @@
   def: 1
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "artisan_base"
@@ -122,6 +134,7 @@
   def: 1
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "healer_base"
@@ -131,15 +144,28 @@
   def: 1
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "apprentice_mage_base"
   hp: 70
   max_hp: 70
-  atk: 14
+  atk: 8
   def: 1
   attack_range: 3
   readiness: 100.0
+  own_magic: 8.0
+
+# STATE: ADDITIONAL
+# A full magic user: the apprentice's body with more magic of its own.
+- id: "full_mage_base"
+  hp: 70
+  max_hp: 70
+  atk: 8
+  def: 1
+  attack_range: 3
+  readiness: 100.0
+  own_magic: 11.0
 
 # STATE: ADDITIONAL
 - id: "ranger_base"
@@ -149,6 +175,7 @@
   def: 2
   attack_range: 3
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "miner_base"
@@ -158,6 +185,7 @@
   def: 3
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "orc_brute_base"
@@ -167,6 +195,7 @@
   def: 5
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "undead_sentinel_base"
@@ -176,6 +205,7 @@
   def: 6
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "spirit_guardian_base"
@@ -185,6 +215,7 @@
   def: 3
   attack_range: 2
   readiness: 100.0
+  own_magic: 12.0
 
 # STATE: ADDITIONAL
 - id: "troll_brute_base"
@@ -194,6 +225,7 @@
   def: 8
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "dragon_champion_base"
@@ -203,6 +235,7 @@
   def: 10
   attack_range: 3
   readiness: 100.0
+  own_magic: 22.0
 
 # STATE: ADDITIONAL
 - id: "alpha_predator_base"
@@ -212,6 +245,7 @@
   def: 4
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
 
 # STATE: ADDITIONAL
 - id: "small_plant_eater_base"
@@ -221,6 +255,7 @@
   def: 1
   attack_range: 1
   readiness: 100.0
+  own_magic: 8.0
   attribute_bias:
     agility: "high"
     perception: "high"

@@ -13,6 +13,7 @@ from src.core.state import AuthoritativeState, EntityState, ResourceNodeState
 from src.config.profiles import RuntimeProfile, HardwareClass
 from src.platform.rng import DeterministicRNG
 from src.engine.kernel import Kernel
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 
 PROOF_BUNDLE_DIR = "reports/release_proof"
 MANIFEST_PATH = "docs/engine/manifest.json"
@@ -73,7 +74,7 @@ def run_scenario(profile_name, scenario_id):
             .build())
     })
     rng = DeterministicRNG(42)
-    kernel = Kernel(profile, state, rng)
+    kernel = Kernel(profile, state, rng, run_observers=STANDARD_RUN_OBSERVERS)
     
     # Run 10 ticks
     for _ in range(10):

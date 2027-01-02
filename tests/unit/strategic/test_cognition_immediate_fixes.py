@@ -77,7 +77,7 @@ def test_town_scorer_bridge():
     """Verify that TownScorer returns a valid target_id and successfully creates a strategic project."""
     
     # 1. Setup a full pack with low needs to guarantee town_return project choice (2026-12-08, owner yes #1045 7503237191, replacing the 7502872778 low-HP scene: Recover (80 per HP fraction) always beats Town (60) at low HP): a hungry body that knows no food now SEARCHES
-    # instead of walking to the town centre, so the bridge is checked with a non-hunger reason. A full pack and low needs: Town 59 > 19. TownScorer = (sleep+hunger)/2 + 40 x pack fill + low-HP term = (19+19)/2 + 40 + 0 = 59 > 50; hunger and fatigue score their raw 19.
+    # instead of walking to the town centre, so the bridge is checked with a non-hunger reason. A full pack and low needs: Town 49.5 > 19. TownScorer = hunger/2 + 40 x pack fill + low-HP term = 19/2 + 40 + 0 = 49.5 (sleep debt has one goal, the bed); hunger and fatigue score their raw 19.
     ent = (V2EntityBuilder(1)
         .kind("human")  # keeps coin, so a town has a use for it
         .location(5.0, 5.0)
@@ -103,7 +103,7 @@ def test_town_scorer_bridge():
     assert score.kind == "town_return"
     assert score.target_id == "town_center"
     assert score.target_pos == state.town_center
-    assert score.utility > 50.0  # Should be very high under extreme biological pressure
+    assert score.utility == 49.5  # the full pack and half the hunger; the sleep debt adds nothing
 
     # 3. Verify Strategic Intent Evaluation builds the project
     strat_up = StrategicIntelligenceSystem.evaluate_strategic_intent(state, ent, force=True)

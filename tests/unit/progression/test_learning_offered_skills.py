@@ -103,14 +103,16 @@ def test_a_chain_takes_two_levels_whatever_the_ids(monkeypatch, first, second):
 
 def test_the_order_of_the_offers_does_not_matter():
     offers = level_offers(10, progression_settings())
-    facts = body_facts("goblin", (), AttributeComponent(strength=9), ["power_strike"])
+    facts = body_facts("goblin", {"magic_sensitive"}, AttributeComponent(strength=9), ["power_strike"])
     both = (Offer("fireball", "level"), Offer("swift_reflexes", "level"))
     assert learnable(offers, facts) == learnable(tuple(reversed(offers)), facts) == both
 
 
 def test_learnable_names_no_source_and_no_level():
-    facts = LearnerFacts(traits=frozenset(), attributes={"strength": 1}, skills=frozenset(), wits="large")
-    assert learnable((Offer("fireball", "scroll"), Offer("power_strike", "scroll")), facts) == (Offer("fireball", "scroll"),)
+    facts = LearnerFacts(traits=frozenset({"magic_sensitive"}), attributes={"strength": 1}, skills=frozenset(), wits="large")
+    offers = (Offer("fireball", "scroll"), Offer("power_strike", "scroll"))
+    assert learnable(offers, facts) == (Offer("fireball", "scroll"),)
+    assert learnable(offers, dataclasses.replace(facts, traits=frozenset())) == ()
 
 
 def test_the_event_source_is_carried_and_merged():
@@ -123,6 +125,15 @@ def test_a_body_loaded_with_its_skills_keeps_them():
     """A checkpoint is a pickle of the state; the stored field is the one from before the change, so what a saved body holds needs no rule."""
     old = pickle.loads(pickle.dumps(make_entity(1, kind="troll", evolution_level=1, learned_skills={"fireball"})))
     assert set(_level_up(old).identity.learned_skills) == {"fireball"}
+
+
+def test_a_saved_body_that_knows_fireball_without_the_feeling_for_magic_keeps_it():
+    """It learned Fireball before the row asked for the trait: restore and the level-up that offers the skill again leave it known."""
+    saved = make_entity(1, kind="human", evolution_level=9, learned_skills={"fireball"})
+    old = pickle.loads(pickle.dumps(saved))
+    assert not old.identity.traits
+    grown = _level_up(old)
+    assert grown.identity.evolution_level == 10 and "fireball" in grown.identity.learned_skills
 
 
 def test_every_least_attribute_is_reachable_by_an_ordinary_body_of_each_kind_of_its_wits(monkeypatch):

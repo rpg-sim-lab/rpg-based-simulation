@@ -6,7 +6,7 @@ src.perf.bench_harness.BenchHarness (warmup=100, sample=1000, per
 docs/performance/perf_baseline_policy.md Section 2.1's minimums):
 
   (a) QUALITY_SCORING_DISABLED=1 -- EventRecorder stays fully enabled (JSONL/
-      stream/queue running); only the quality_fn callback is skipped. This is
+      stream/queue running); only the SimQ observer is absent. This is
       NOT ObservabilityMode.OFF -- do not compare these numbers against
       tests/perf/test_production_observatory_overhead.py's OFF-vs-LIGHT figures.
   (b) QUALITY_FEED_MODE=inprocess (default) -- QualityHub built in-engine.
@@ -55,6 +55,7 @@ import pytest
 
 from src.perf.bench_harness import BenchHarness
 from src.config.profiles import PROD_SMALL
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from tests.tools.perf_assertions import assert_perf_threshold
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -119,19 +120,19 @@ def _assert_mode_a_is_not_observability_off(monkeypatch, tmp_path) -> None:
 
     state = _build_state()
     rng = DeterministicRNG(state.seed)
-    kernel = Kernel(PROD_SMALL, state, rng, flags={"no_replay": True, "no_frame_pacing": True})
+    kernel = Kernel(PROD_SMALL, state, rng, flags={"no_replay": True, "no_frame_pacing": True}, run_observers=STANDARD_RUN_OBSERVERS)
     try:
         assert kernel.event_recorder.enabled is True, (
             "QUALITY_SCORING_DISABLED=1 must not disable EventRecorder itself -- "
             "that would silently conflate mode (a) with ObservabilityMode.OFF"
         )
-        assert kernel._quality_hub is None, "mode (a) must build zero in-engine QualityHub"
+        assert kernel.run_observers == (), "mode (a) must build zero in-engine QualityHub"
         for _ in range(10):
             kernel.tick_once()
         jsonl_path = kernel.event_recorder.filepath
         assert jsonl_path is not None and os.path.exists(jsonl_path), (
             "mode (a) must still be writing simulation_events.jsonl -- EventRecorder "
-            "is fully enabled, only the quality_fn callback is skipped"
+            "is fully enabled, only the SimQ observer is absent"
         )
     finally:
         kernel.shutdown()

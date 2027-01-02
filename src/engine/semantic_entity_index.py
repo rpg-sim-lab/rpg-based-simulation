@@ -13,10 +13,6 @@ if TYPE_CHECKING:
 HUNGER_NEED_THRESHOLD = 95.0
 # docs/mechanics/01_entity_anatomy.md:77 -- "Sleep Debt | +0.05 | 100.0 | 98.0: Fatigue (+1 HP damage/tick)"
 SLEEP_DEBT_NEED_THRESHOLD = 98.0
-# No Mechanics Bible Penalty Threshold exists for rest_pressure (Stamina's "Exhaustion Threshold" is a
-# distinct field). Reuses the forced-rest cutoff already shipped in
-# src/domains/combat_engagement/perception.py:95 and src/systems/world_systems/routine.py:49.
-REST_PRESSURE_NEED_THRESHOLD = 70.0
 
 # Maps a SemanticEntityIndexes dimension name to the CacheInvalidationPolicy domain
 # name it depends on. Deliberately different vocabularies: "role_class" and "faction"
@@ -172,8 +168,6 @@ class SemanticEntityIndexService:
                 buckets.setdefault("hunger", []).append(e_id)
             if bio.sleep_debt >= SLEEP_DEBT_NEED_THRESHOLD:
                 buckets.setdefault("sleep_debt", []).append(e_id)
-            if bio.rest_pressure > REST_PRESSURE_NEED_THRESHOLD:
-                buckets.setdefault("rest_pressure", []).append(e_id)
         return {k: tuple(sorted(v)) for k, v in buckets.items()}
 
     @staticmethod

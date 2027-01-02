@@ -21,7 +21,7 @@ from src.core.updates import (
     SocialBondUpdate,
     SocialUpdate,
 )
-from src.engine.blow_numbers import defence_against
+from src.engine.blow_numbers import defence_against, ordinary_blow
 from src.engine.body_verdicts import is_engaged
 from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.graze import AREA_BLOW, PLAIN_BLOW, SKILL_BLOW, SPLASH_BLOW, grazes
@@ -39,6 +39,7 @@ from src.engine.starvation import attack_scale
 from src.progression.combat_xp import kill_xp, power_band
 
 if TYPE_CHECKING:
+    from src.core.enums import ReasonCode
     from src.core.state import AuthoritativeState, EntityState
 
 def _biological_attack_modifiers(bio: Any) -> Dict[str, float]:
@@ -53,7 +54,7 @@ def _biological_attack_modifiers(bio: Any) -> Dict[str, float]:
     return out
 
 
-def _fight_blows(attacker: Any, defender: Any, landed: Tuple[int, bool], tick: int, skill_id: Optional[str] = None) -> Tuple[Any, ...]:
+def _fight_blows(attacker: Any, defender: Any, landed: Tuple[int, bool], tick: int, strike: Optional[_Strike] = None) -> Tuple[Any, ...]:
     """The landed blow for the defender's CombatUpdate.fight_blows (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES):
     one FightBlow with both bodies' level, power band and species at the blow, or none when no damage landed. ``landed`` is (damage done, grazed)."""
     damage, grazed = landed
@@ -62,7 +63,8 @@ def _fight_blows(attacker: Any, defender: Any, landed: Tuple[int, bool], tick: i
     return (FightBlow(attacker_id=attacker.id, defender_id=defender.id, damage=int(damage), tick=tick,
                       attacker_level=attacker.identity.evolution_level, attacker_band=power_band(attacker),
                       defender_level=defender.identity.evolution_level, defender_band=power_band(defender),
-                      attacker_species=recognised_species(attacker), defender_species=recognised_species(defender), skill_id=skill_id, grazed=grazed),)
+                      attacker_species=recognised_species(attacker), defender_species=recognised_species(defender), grazed=grazed,
+                      skill_id=None if strike is None else strike.skill_id, normal_attack_id=None if strike is None else strike.normal_attack_id),)
 
 
 def _stands_with(attacker: Any, ally: Any, defender: Any, tick: int) -> bool:
@@ -93,6 +95,7 @@ class _Strike:
     reach: Optional[float] = None
     sort: SkillCategory = SkillCategory.PHYSICAL
     is_lethal: bool = True
+    normal_attack_id: Optional[str] = None  # the row an ordinary blow is struck by
 
 
 def _blow_social(attacker: Any, defender: Any, damage: int, alive: bool, tick: int) -> SocialUpdate:
@@ -103,6 +106,12 @@ def _blow_social(attacker: Any, defender: Any, damage: int, alive: bool, tick: i
         grudge_delta={attacker.id: damage / defender.combat.max_hp},
         combat_loss_delta={attacker.id: 1} if not alive else {},
     )
+
+
+def _ordinary_strike(attacker: Any, row_id: str = "", is_lethal: bool = True) -> _Strike:
+    """An ordinary blow, with the attack and the sort of its row (``ordinary_blow``)."""
+    blow = ordinary_blow(attacker, row_id)
+    return _Strike(atk=blow.attack, sort=blow.sort, is_lethal=is_lethal, normal_attack_id=blow.row_id)
 
 
 class CombatResolutionSystem:
@@ -230,22 +239,47 @@ class CombatResolutionSystem:
         is_lethal: bool = True
     ) -> CombatUpdate:
         """A plain blow at one body, with Tactical Modifiers."""
-        return CombatResolutionSystem._resolve_blow(attacker, defender, state, _Strike(is_lethal=is_lethal))
+        return CombatResolutionSystem._resolve_blow(attacker, defender, state, _ordinary_strike(attacker, is_lethal=is_lethal))
 
     @staticmethod
     def _resolve_blow(attacker: EntityState, defender: EntityState, state: AuthoritativeState, strike: _Strike) -> CombatUpdate:
-        """The one resolution of a blow at one body, plain or skill."""
+        """The one resolution of a blow at one body, plain or skill: may it start, then the hit."""
         from src.engine.legality import LegalityServiceV2
-        is_lethal = strike.is_lethal
 
         # 0. Legality Check
         is_legal, reason = LegalityServiceV2.verify_attack_legality(attacker, defender, state, reach=strike.reach)
         if not is_legal:
-            return CombatUpdate(
-                attacker_id=attacker.id,
-                outcome_kind="REJECTED",
-                failure_reason=reason
-            )
+            return CombatResolutionSystem._refused_blow(attacker, reason)
+        return CombatResolutionSystem._work_out_hit(attacker, defender, state, strike)
+
+    @staticmethod
+    def _refused_blow(attacker: EntityState, reason: ReasonCode) -> CombatUpdate:
+        """A blow that does nothing to the defender."""
+        return CombatUpdate(attacker_id=attacker.id, outcome_kind="REJECTED", failure_reason=reason)
+
+    @staticmethod
+    def land_blow(attacker: EntityState, defender: EntityState, state: AuthoritativeState, skill_atk: Optional[float] = None,
+                  what: str = "") -> CombatUpdate:
+        """A blow already under way reaches its end: the landing is asked (not reach or the bar), and the hit is worked out with both bodies as they are now.
+        ``what`` is the swing record's id: with ``skill_atk`` that skill's, else the row of the normal attack the swing began with."""
+        from src.engine.legality import LegalityServiceV2
+
+        lands, reason = LegalityServiceV2.verify_blow_landing(defender)
+        if not lands:
+            return CombatResolutionSystem._refused_blow(attacker, reason)
+        strike = _ordinary_strike(attacker, what) if skill_atk is None else CombatResolutionSystem._skill_strike(skill_atk, what or None)
+        return CombatResolutionSystem._work_out_hit(attacker, defender, state, strike)
+
+    @staticmethod
+    def _skill_strike(skill_atk: float, skill_id: Optional[str]) -> _Strike:
+        row = None if skill_id is None else skill_row(skill_id)
+        return (_Strike(atk=skill_atk, skill_id=skill_id) if row is None
+                else _Strike(atk=skill_atk, skill_id=skill_id, reach=row.range, sort=row.category))
+
+    @staticmethod
+    def _work_out_hit(attacker: EntityState, defender: EntityState, state: AuthoritativeState, strike: _Strike) -> CombatUpdate:
+        """What the blow does to both, once it is allowed."""
+        is_lethal = strike.is_lethal
 
         # 1. Evaluate Tactical Context
         atk_mult, def_mult, trace = CombatResolutionSystem._get_tactical_multipliers(
@@ -303,7 +337,7 @@ class CombatResolutionSystem:
             wound_update=wound_upd,
             social_upd=social_upd,
             resource_transfers=resource_transfers,
-            fight_blows=_fight_blows(attacker, defender, landed, state.tick, strike.skill_id),
+            fight_blows=_fight_blows(attacker, defender, landed, state.tick, strike),
             trace=trace
         )
 
@@ -316,10 +350,7 @@ class CombatResolutionSystem:
         skill_id: Optional[str] = None,
     ) -> CombatUpdate:
         """``skill_atk`` is the skill's strength before the defence it meets (ch02 section 1): the blow takes the plain blow's tactical modifiers, defence and consequences, and reaches as far as the skill's own range."""
-        row = None if skill_id is None else skill_row(skill_id)
-        strike = (_Strike(atk=skill_atk, skill_id=skill_id) if row is None
-                  else _Strike(atk=skill_atk, skill_id=skill_id, reach=row.range, sort=row.category))
-        return CombatResolutionSystem._resolve_blow(attacker, defender, state, strike)
+        return CombatResolutionSystem._resolve_blow(attacker, defender, state, CombatResolutionSystem._skill_strike(skill_atk, skill_id))
 
     @staticmethod
     def resolve_aoe_attack(

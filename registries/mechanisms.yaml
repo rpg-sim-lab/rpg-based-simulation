@@ -131,6 +131,7 @@ mechanisms:
       - src/engine/graze.py::grazes
       - src/engine/blow_numbers.py::attack_of
       - src/engine/blow_numbers.py::defence_against
+      - src/engine/swing.py::swing_of
       - src/engine/killed_this_tick.py::killed_this_tick
     verified:
       instrument: scenario
@@ -3210,6 +3211,7 @@ mechanisms:
       - src/core/busy.py
       - src/content/actions.py
       - src/content/action_schema.py
+      - src/content/action_checks.py
     # TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING: the older harvest routine, which had no caller, is deleted.
     verified:
       instrument: code_trace

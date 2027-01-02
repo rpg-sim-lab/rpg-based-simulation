@@ -38,7 +38,7 @@ A blow could end as KILL or, for a caller that asked for a blow that does not ki
 ## Scope
 1. Confirm by a search that nothing passes a non-lethal blow (code, data, scenarios, saved states).
 2. Remove the `is_lethal` choice of a blow and the DEFEAT outcome, or say in the ticket which planned rule needs it (surrender, a duel, capture) and keep it for that.
-3. The slow test asks the same of what is left: every death by a blow in a played world is a recorded death with its reason, killer and tick, and the body is no longer active. It must meet at least one such death inside its limit.
+3. (Moved out 2027-01-01: testing-planner restates the slow test under a ticket of its own; not done here.) The slow test asks the same of what is left: every death by a blow in a played world is a recorded death with its reason, killer and tick, and the body is no longer active. It must meet at least one such death inside its limit.
 4. Readers of the reason DEFEAT (tick facts, daily report): old run data must still load.
 
 ## Out of Scope
@@ -46,10 +46,10 @@ What a blow does. Deaths by hazard, hunger and age.
 
 ## Acceptance Criteria
 - No code path yields DEFEAT, or the ticket names the rule that keeps it.
-- The slow test passes within the normal time limit, and fails when the reason of one death is taken away.
 - A small equality run: same final states before and after.
 
 ## Related Tickets
+- TCK-20270101-HOW-A-CREATURE-STRIKES-EPIC (goes first: it edits the same lines)
 - TCK-20261229-LEAVING-A-FIGHT-IS-AN-ORDINARY-STEP
 - TCK-20261001-DEFEAT-REBIRTH-CONVERTED-TO-DEATH-BY-PASSIVE-HP-GATE
 

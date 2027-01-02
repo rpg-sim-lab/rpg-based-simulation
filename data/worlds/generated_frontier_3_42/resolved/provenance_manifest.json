@@ -1,21 +1,21 @@
 {
-  "manifest_id": "prov_7eef66f34f964614",
+  "manifest_id": "prov_b853cdc79222e704",
   "world_id": "generated_frontier_3_42",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "14c0b32c97c563771bfd4822fc47d8390284c3813b91e4d95b3995f3d023a5bc",
+  "catalog_fingerprint": "d0a17b54fba7d3ff7d94e9ef48e4b5f8d5b384c580f434c0e5cd2c23a9f2c36f",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "d2d74ef3e6ebbfebdbfd2b7863a5f80cbc3a58c2851d312f721998b4e82b2338",
-    "moon_cult_ruins": "221540c964e3501b5484973b794233e06a5a3217fd9f6398a34c85b9ab9c11ac",
+    "moon_cult_ruins": "bf0bef80381a91c8e0e5bb0dbd99d698dc86a4e725801d40d5c9ab7a8602fd7b",
     "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2",
     "orc_clan_territory": "02abfce18452995800d8d465805467bd132999ce3253d01d389b1c34ca49fc54"
   },
   "composition_fingerprint": "c3c027721a2be107fc829e57a100bfa01ac093445860f681f5bf41518229731a",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "7eef66f34f964614af4a582a20e13d67cfbf509ad3000c9c234ce1d5ae551146",
-  "created_at": "2026-12-29T18:51:45.412474Z",
+  "content_fingerprint": "b853cdc79222e70424263f6a220e4eca92e8050df24d2efe65642162a2a2ad2e",
+  "created_at": "2027-01-02T04:24:27.011085Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -1016,7 +1016,28 @@
           110
         ],
         "terrain": "cave",
-        "hazard_level": 4.0,
+        "hazard_level": 1.0,
+        "ecology_source": []
+      }
+    },
+    "moon_cave_hollow": {
+      "element_id": "moon_cave_hollow",
+      "element_type": "region",
+      "source_module": "moon_cult_ruins",
+      "recipe_type": "region",
+      "parameters": {},
+      "profiles": {
+        "biome": "moon_cave"
+      },
+      "details": {
+        "bounds": [
+          101,
+          71,
+          107,
+          77
+        ],
+        "terrain": "cave",
+        "hazard_level": 0.0,
         "ecology_source": []
       }
     },
@@ -1039,7 +1060,7 @@
       },
       "details": {
         "count": 4,
-        "spawn_region": "moon_cave",
+        "spawn_region": "moon_cave_hollow",
         "archetype_source": "apprentice_mage",
         "population_recipe_source": "moon_cult_apprentice_circle"
       }

@@ -71,8 +71,8 @@ class StaminaComponent:
     """Stamina resource for actions — drains on attack/move/harvest/skill use."""
     current: float = 100.0
     max_stamina: float = 100.0  # Derived from endurance
-    regen_rate: float = 2.0     # Per-tick passive regen
-    rest_regen_rate: float = 8.0  # Regen rate when resting
+    regen_rate: float = 2.0     # Saved, not read: the return a tick is `stamina_return_per_tick` of data/content/actions/action_settings.yaml
+    rest_regen_rate: float = 8.0  # Saved, not read: `stamina_return_at_rest_per_tick` there
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
@@ -89,8 +89,6 @@ class StaminaComponent:
 
 
     # Drain constants
-    ATTACK_COST: ClassVar[float] = 8.0
-    HARVEST_COST: ClassVar[float] = 5.0
     SKILL_COST_MULT: ClassVar[float] = 1.0  # Multiplied by skill.cost
 
 
@@ -134,7 +132,6 @@ class BiologicalComponent:
     """State for sleep, hunger, and other biological pressures."""
     sleep_debt: float = 0.0      # 0.0 to 100.0, affects performance
     hunger: float = 0.0          # 0.0 to 100.0, affects stamina/readiness
-    rest_pressure: float = 0.0   # 0.0 to 100.0, forced rest at high values
     last_meal_tick: int = 0
     last_sleep_tick: int = 0
     well_rested_until: int = -1   # Tick until which well-rested buff applies
@@ -146,7 +143,6 @@ class BiologicalComponent:
         res = {
             "sleep_debt": self.sleep_debt,
             "hunger": self.hunger,
-            "rest_pressure": self.rest_pressure,
             "last_meal_tick": self.last_meal_tick,
             "last_sleep_tick": self.last_sleep_tick,
             "well_rested_until": self.well_rested_until
@@ -288,7 +284,7 @@ class RegionState:
     bounds: tuple[int, int, int, int] # x_min, y_min, x_max, y_max
     kind: str = "FOREST"
     hazard_level: float = 0.0      # 0.0 to 1.0, affects HP/Readiness drain
-    hazard_kind: str = "PHYSICAL"  # Semantic hazard type; matched against FactionDefinition.hazard_immunities
+    hazard_kind: str = "PHYSICAL"  # Semantic hazard type; matched against a species' hazard_tolerance
     suppression_active: bool = False # Prevents certain worker actions
     calamity_intensity: float = 0.0  # Scales regional hazards
     trauma_score: float = 0.0      # Persistent regional 'scar' value

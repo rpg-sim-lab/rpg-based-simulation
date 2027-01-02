@@ -59,13 +59,13 @@ class CognitionDomain:
             context=readonly_state,
         )
              
-        info_update = InformationNeedDetector.detect_and_generate(entity, state.tick)
+        info_update = InformationNeedDetector.detect_and_generate(entity, state)
 
         # 2. Tactical Intent
         tactical_up = TacticalDecisionSystem.evaluate_entity_intent(readonly_state, entity, salient_neighbors, trauma)
         tactical_up = suppress_stayer_movement(entity, tactical_up)   # F3: a lodger whose rest goes on emits no movement intent (a woken lodger still decides)
 
-        tactical_up = MovementCandidateSelector.end_finished_flight_leg(entity, state.tick, tactical_up)
+        tactical_up = MovementCandidateSelector.end_finished_move(entity, readonly_state, tactical_up)
 
         # A strategic update the tactical layer itself returned (the end of a shop visit, building_arrival.py) is the decision of this tick; the
         # information-need project is proposed again on the next one.

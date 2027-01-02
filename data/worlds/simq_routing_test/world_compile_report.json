@@ -8,8 +8,8 @@
   "quest_count": 7,
   "distinct_populated_factions": 4,
   "warnings": [],
-  "compile_duration_ms": 1227.351615903899,
-  "state_hash": "758065b6cd6e48b8074c856a4f79fef4",
-  "canonical_state_hash": "defe8df27d96225d5ca90c9d45faadcb1da7136ac1a317840ca2befcb0d808b7",
+  "compile_duration_ms": 1301.829740172252,
+  "state_hash": "e60b01b5b7d700f2d780d53d4d9da0cd",
+  "canonical_state_hash": "67954fe68757ce7e958d853579c070a253ba3d6a902a17d38813ee41bb93318e",
   "place_count": 2
 }

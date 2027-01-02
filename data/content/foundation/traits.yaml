@@ -120,6 +120,14 @@
   display_name: "Regenerating"
 
 # STATE: ADDITIONAL
+- id: "strong_jaws"
+  display_name: "Strong Jaws"
+
+# STATE: ADDITIONAL
+- id: "heavy_arms"
+  display_name: "Heavy Arms"
+
+# STATE: ADDITIONAL
 - id: "large_body"
   display_name: "Large Body"
 

@@ -47,17 +47,19 @@ or building automated retrieval without useful signal.
 
 ## 1. Program outcome
 
-The successful browser outcome is:
+> **Direction decided (2027-01-02, rpg-private#2 8299664388, 8300255602):** the picture of the world is a Godot program that only shows what the simulation decided, with one drawing core and one HUD for a finished run and a live game. Plan: [viewer wiring plan](../viewer/viewer_wiring_plan.md). The browser renderer comparison and the browser HUD in this roadmap are dropped; the asset, art and Aseprite parts stay. Where a later section still names a browser composition, the wiring plan wins.
 
-- a renderer-neutral Live Map Core and independently usable HUD Core;
-- explicit, separately switchable HUD-to-map (`H2M`) and map-to-HUD (`M2H`) interaction ports;
-- a tested browser composition with server-authorized observation, host/render lifecycle, preferences,
-  accessibility, diagnostics, failure isolation, and Canvas rollback;
+The successful outcome is:
+
+- a map and a HUD in the Godot viewer that share one world picture and never call each other;
+- one shared selection in place of separate HUD-to-map (`H2M`) and map-to-HUD (`M2H`) ports;
+- tested viewer screens that read the review record, show missing rows as a gap, and never tell anything by
+  colour or motion alone;
 - a supervised, bounded agent-controlled Aseprite capability that can produce immutable experimental
   candidates without automatic adoption;
 - a semantic asset registry, validated build/provenance path, release snapshot, runtime resolver,
   information-preserving fallback, cache-generation fencing, retention, and rollback;
-- one explicitly authorized noncritical asset role piloted in the live browser surfaces;
+- one explicitly authorized noncritical asset role piloted in the viewer;
 - only approved visual families migrated incrementally, with the primitive route retained until its own
   retirement criteria pass;
 - adaptive guidance staged independently: evidence-only recording, cheap manually curated reuse, then
@@ -149,8 +151,8 @@ Verified planning baseline as of 2026-09-11:
 - Live Map reconnection is DONE: REST/WS projection, entity deltas, pause/resume and phased loading exist.
 - Its planned live-browser FPS measurement remained incomplete; `LMSI-G0/G1` must repair or truthfully
   classify that evidence before comparative renderer conclusions.
-- Canvas is the current renderer, control and rollback route; PixiJS is an experiment candidate, not an
-  adopted dependency. Godot and native delivery remain conditional.
+- Canvas is the renderer of the existing web map, which stays as it is. Godot is the chosen program for the
+  viewable game (2027-01-02, see section 1); the PixiJS experiment is dropped.
 - Live Map rendering-performance and interest-management epics are OPEN but measured-need gated.
 - HUD M1 and its child tickets are OPEN; HUD M2–M4 remain sequential scope-only epics.
 - No working Aseprite/MCP adapter, editor installation, dedicated sandbox, production art tree, semantic
@@ -457,9 +459,8 @@ fixtures and evidence.
 
 Work:
 
-- finish Live Map Core isolation, Canvas baseline and at most one evidence-justified Canvas optimization;
-- run the disposable PixiJS functional/performance comparison; run Godot only on its named trigger;
-- deliver HUD M2's notice → locate → inspect → follow → return workflow and close HUD Core isolation;
+- (dropped 2027-01-02: Canvas baseline, PixiJS comparison, browser HUD Core; the viewer plan replaces them);
+- keep the notice → locate → inspect → follow → return workflow as input for the viewer's HUD design;
 - implement supervised CAP-A only after host, editor, adapter, confinement and authorization gates pass;
 - run manual silhouette, grayscale item, skill grammar, size, crowded composition, color and optional idle
   experiments independently;
@@ -653,7 +654,10 @@ This branch is deliberately off the product critical path.
 A B1/B2 fail or inconclusive result stops adaptive investment. It does not invalidate CAP-A, manual art,
 adopted sources, releases, renderer behavior or the browser product.
 
-### Wave PN — Conditional native validation
+### Wave PN — Conditional native validation (replaced)
+
+Replaced on 2027-01-02: a native Godot program is the decided direction, in one process with its own HUD, so
+no N1/N2/N3 bridge question is left. The older text:
 
 `LMSI-G6` remains dormant until product/release owners declare native a Must, approve one N1/N2/N3
 topology question and authorize its dependency/build/security work. Only the selected topology is built and
@@ -831,9 +835,8 @@ schedule forecast; conditional branches are excluded from committed delivery dat
 | Accessibility or critical-fallback failure | Fail the affected surface/release; restore safe fallback |
 | Mixed generations or incompatible client | Reject release; retain prior compatible snapshot |
 | Performance regression | Revert affected adapter/family; do not trigger unrelated optimization automatically |
-| Renderer experiment failure | Retain Canvas; do not force PixiJS/Godot adoption |
+| Viewer not good enough | Keep the web review page and web map as work tools; ask the owner before changing the direction |
 | Measured need absent | Do not activate Live Map scaling M2/M3 |
-| Native trigger absent | Leave G6 dormant |
 | Authoritative-state or visibility boundary breach | Stop immediately, disable the presentation path and require architecture/security review |
 
 Program states:
@@ -915,8 +918,7 @@ not `DELIVERED` for all three epics and must retain the CAP-A status visibly.
 - Place representation, footprint and transformation;
 - faction-emblem breadth;
 - animation timing, frame count and production scope;
-- production renderer until evidence and a separate adoption decision;
-- native requirement and topology;
+- the system the viewer runs on for watching (the renderer is decided: Godot);
 - exact visual families, migration order and primitive-retirement timing;
 - asset physical paths, formats, atlas/packing, storage, CDN, signing and cache mechanisms except what the
   selected deployment profile later requires;

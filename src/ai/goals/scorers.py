@@ -18,6 +18,7 @@ from src.ai.goals.present_threat import (
 )
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach, known_bed
+from src.content.actions import gather_ticks, known_gather_ticks
 from src.content.body_states import recovered_health_share, wounded_health_share
 from src.content.decision_settings import decision_settings
 from src.content.guild_affinity import guild_settings
@@ -58,7 +59,6 @@ from src.engine.decision.motive import engage_motive_against, fight_wish
 from src.engine.hostility import has_reason_to_fight_wild, is_engaged, is_wild_creature
 from src.engine.known_places import (
     CLASS_NODE,
-    is_settlement,
     known_place,
     known_place_of,
 )
@@ -71,7 +71,6 @@ from src.engine.rest_tile import rest_tile_for
 from src.engine.serves import held_against, keeps_coin, serves
 from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
-from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE
 from src.engine.walking_clock import own_pace, travel_ticks
 
@@ -92,7 +91,7 @@ def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
             if known_node is not None and known_node.seen_state.open:
                 px, py = entity.navigation.position
                 dist = max(1.0, abs(known_node.position[0] - px) + abs(known_node.position[1] - py))
-                return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position)
+                return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position, stay_ticks=known_gather_ticks(known_node.place_kind, entity.attributes))
     return None
 
 
@@ -113,7 +112,7 @@ class HarvestScorer(GoalScorer):
         if best_node:
             dist = max(1.0, abs(best_node.position[0] - entity.navigation.position[0]) + abs(best_node.position[1] - entity.navigation.position[1]))
             best_score = 50.0 / dist
-            return GoalScore(kind=GoalKind.HARVESTING, utility=best_score, target_id=str(best_node.id), target_pos=best_node.position)
+            return GoalScore(kind=GoalKind.HARVESTING, utility=best_score, target_id=str(best_node.id), target_pos=best_node.position, stay_ticks=gather_ticks(best_node.kind, best_node.required_ticks, entity.attributes))
         
         return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)
 
@@ -158,9 +157,9 @@ def _rest_target_id(entity: EntityState, spot: Tuple[float, float]) -> str:
 class SleepScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         bio = entity.biological
-        # Early exit: a new sleep starts from 20; one already chosen is proposed until the body is rested
+        # Early exit: a sleep starts from the start line, new or taken up again; one already chosen is proposed until the body is rested
         chosen = is_asleep(entity) or _has_sleep_project(entity)
-        if bio.sleep_debt < (SLEEP_DEBT.wake_line if chosen else 20.0):
+        if bio.sleep_debt < (SLEEP_DEBT.wake_line if chosen else SLEEP_DEBT.start_line):
             return GoalScore(kind=GoalKind.FATIGUE, utility=bio.sleep_debt)
 
         utility = bio.sleep_debt
@@ -200,7 +199,8 @@ def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, uti
         scored = utility + perception_settings().search_night_utility_factor * (scored - utility)   # only the escalation part is scaled
     return GoalScore(
         kind=GoalKind.HUNGER, utility=scored, escalation=scored - utility, target_id=step.target_id,
-        target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=NeedAccess.NO_KNOWN_WAY if step.kind is OpeningStepKind.SEARCH else access, opening_step=step.kind)
+        target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=NeedAccess.NO_KNOWN_WAY if step.kind is OpeningStepKind.SEARCH else access, opening_step=step.kind,
+        stay_ticks=0 if step.kind is OpeningStepKind.SEARCH else step.stay_ticks)
 
 
 class EatScorer(GoalScorer):
@@ -230,13 +230,8 @@ class SocialScorer(GoalScorer):
         return GoalScore(kind=GoalKind.SOCIAL, utility=10.0)
 
 def _uses_town(entity: EntityState, state: AuthoritativeState, town: Tuple[float, float]) -> bool:
-    """True when the town at `town` has services for this body: it keeps coin or its home lies in a settlement, and the town is not held against it."""
-    if not keeps_coin(entity):
-        home = entity.navigation.home_position
-        region = None if home is None else SpatialQueryService.get_region_at(state, home)
-        if region is None or not is_settlement(region, perception_settings()):
-            return False
-    return not held_against(state, entity, town)
+    """True when the town at `town` has services for this body: it keeps coin and the town is not held against it. Where its home lies says nothing."""
+    return keeps_coin(entity) and not held_against(state, entity, town)
 
 
 class TownScorer(GoalScorer):
@@ -246,8 +241,8 @@ class TownScorer(GoalScorer):
         inv = entity.inventory
         
         # 1. Biological Needs
-        utility = (bio.sleep_debt + bio.hunger) / 2.0
-        
+        utility = bio.hunger / 2.0   # a town centre gives no sleep: sleep debt has one goal, the bed
+
         # 2. Inventory Fullness
         inv_ratio = len(inv.items) / inv.max_slots if inv.max_slots > 0 else 1.0
         utility += inv_ratio * 40.0

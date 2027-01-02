@@ -228,9 +228,9 @@ def test_the_pipeline_hands_the_woken_body_to_the_strategic_pass(monkeypatch, so
     """A real Kernel tick: the pipeline asks the engine who wakes and passes the ids in; with an empty set the pass would not see the sleeper."""
     seen, original = [], StrategicIntelligenceSystem.fused_strategic_pass
 
-    def recording(state, update, cadence=None, woken=frozenset()):
+    def recording(state, update, cadence=None, woken=frozenset(), sleepers=frozenset()):
         seen.append((state.tick, woken))
-        return original(state, update, cadence=cadence, woken=woken)
+        return original(state, update, cadence=cadence, woken=woken, sleepers=sleepers)
 
     monkeypatch.setattr(StrategicIntelligenceSystem, "fused_strategic_pass", staticmethod(recording))
     if source == "emptied":   # control: the set comes from the pipeline's own call, so emptying that call empties what the pass gets

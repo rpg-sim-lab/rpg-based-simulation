@@ -35,6 +35,8 @@ files 9; src 1-150; layers 2
 ## Request Summary
 Hold (#1093 8028516695): frontend work slows until rendering is decided. This ticket is the server side (Scope 2-4, Criteria 1-3 and 6); the panel is in TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION.
 
+Update 2027-01-02: the rendering direction is decided: a Godot viewer (rpg-private#2 8299664388, docs/viewer/viewer_wiring_plan.md). The server side here is needed by any client and goes on unchanged.
+
 Child 2 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRONICLE. TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE closes with TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION (same panel and hook). Sites were read on main 99249d9f9 by a survey (inspected, nothing run). Confirm each against a live server first.
 
 ## Scope

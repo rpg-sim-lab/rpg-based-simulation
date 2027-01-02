@@ -61,7 +61,7 @@ _worlds:
       entity_density_per_region: 5.0
       faction_density: 0.7692
       quest_density: 0.3846
-      resource_density: 3.2308
+      resource_density: 3.0769
     run_keys:
     - frontier_extended_seed123_200t
     - frontier_extended_seed42_200t
@@ -72,7 +72,7 @@ _worlds:
       entity_count: 65
       quest_count: 25
       region_count: 13
-      resource_node_count: 42
+      resource_node_count: 40
     tier: end_to_end
   frontier_living_world:
     archetype: civilian_settlement
@@ -119,12 +119,12 @@ _worlds:
   generated_frontier_3_42:
     archetype: civilian_settlement
     density:
-      building_density: 0.75
+      building_density: 0.6667
       entity_density_per_area: 0.001972
-      entity_density_per_region: 5.5
-      faction_density: 0.875
+      entity_density_per_region: 4.8889
+      faction_density: 0.7778
       quest_density: 0.3636
-      resource_density: 1.875
+      resource_density: 1.6667
     run_keys:
     - generated_frontier_3_42_seed123_200t
     - generated_frontier_3_42_seed42_1000t
@@ -135,7 +135,7 @@ _worlds:
       distinct_populated_factions: 7
       entity_count: 44
       quest_count: 16
-      region_count: 8
+      region_count: 9
       resource_node_count: 15
     tier: end_to_end
   hero_guild_routing:
@@ -290,12 +290,12 @@ _worlds:
   simq_scale_stress_seed42:
     archetype: civilian_settlement
     density:
-      building_density: 0.4667
+      building_density: 0.4375
       entity_density_per_area: 0.002767
-      entity_density_per_region: 4.9333
-      faction_density: 0.8
+      entity_density_per_region: 4.625
+      faction_density: 0.75
       quest_density: 0.3649
-      resource_density: 3.6
+      resource_density: 3.25
     run_keys:
     - simq_scale_stress_seed42_seed42_200t
     scale:
@@ -303,8 +303,8 @@ _worlds:
       distinct_populated_factions: 12
       entity_count: 74
       quest_count: 27
-      region_count: 15
-      resource_node_count: 54
+      region_count: 16
+      resource_node_count: 52
     tier: stress
   swamp_border_world:
     archetype: civilian_settlement
@@ -655,7 +655,7 @@ frontier_extended_seed123_200t:
     entity_count: 65
     quest_count: 25
     region_count: 13
-    resource_node_count: 42
+    resource_node_count: 40
   seed: 123
   ticks: 200
   tier: end_to_end
@@ -670,7 +670,7 @@ frontier_extended_seed42_200t:
     entity_count: 65
     quest_count: 25
     region_count: 13
-    resource_node_count: 42
+    resource_node_count: 40
   seed: 42
   ticks: 200
   tier: end_to_end
@@ -685,7 +685,7 @@ frontier_extended_seed456_200t:
     entity_count: 65
     quest_count: 25
     region_count: 13
-    resource_node_count: 42
+    resource_node_count: 40
   seed: 456
   ticks: 200
   tier: end_to_end
@@ -792,7 +792,7 @@ generated_frontier_3_42_seed123_200t:
     distinct_populated_factions: 7
     entity_count: 44
     quest_count: 16
-    region_count: 8
+    region_count: 9
     resource_node_count: 15
   seed: 123
   ticks: 200
@@ -807,7 +807,7 @@ generated_frontier_3_42_seed42_1000t:
     distinct_populated_factions: 7
     entity_count: 44
     quest_count: 16
-    region_count: 8
+    region_count: 9
     resource_node_count: 15
   seed: 42
   ticks: 1000
@@ -822,7 +822,7 @@ generated_frontier_3_42_seed42_200t:
     distinct_populated_factions: 7
     entity_count: 44
     quest_count: 16
-    region_count: 8
+    region_count: 9
     resource_node_count: 15
   seed: 42
   ticks: 200
@@ -837,7 +837,7 @@ generated_frontier_3_42_seed456_200t:
     distinct_populated_factions: 7
     entity_count: 44
     quest_count: 16
-    region_count: 8
+    region_count: 9
     resource_node_count: 15
   seed: 456
   ticks: 200
@@ -1196,8 +1196,8 @@ simq_scale_stress_seed42_seed42_200t:
     distinct_populated_factions: 12
     entity_count: 74
     quest_count: 27
-    region_count: 15
-    resource_node_count: 54
+    region_count: 16
+    resource_node_count: 52
   seed: 42
   ticks: 200
   tier: stress

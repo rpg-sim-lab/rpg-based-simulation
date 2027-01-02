@@ -1,15 +1,22 @@
 from __future__ import annotations
+
 import os
 import time
+
 import pytest
-from src.engine.kernel import Kernel
-from src.core.state import AuthoritativeState
-from src.config.profiles import RuntimeProfile, HardwareClass
-from src.platform.rng import DeterministicRNG
+
+from src.config.profiles import HardwareClass, RuntimeProfile
 from src.core.builder import V2EntityBuilder
+from src.core.state import AuthoritativeState
+from src.engine.kernel import Kernel
 from src.observability.config import ObservabilityConfig
-from src.observability.stream.factory import get_event_stream_adapter, reset_event_stream_adapter
+from src.observability.standard_run_observers import STANDARD_RUN_OBSERVERS
 from src.observability.stream.adapters import NullEventStreamAdapter
+from src.observability.stream.factory import (
+    get_event_stream_adapter,
+    reset_event_stream_adapter,
+)
+from src.platform.rng import DeterministicRNG
 from tests.tools.perf_assertions import assert_perf_threshold
 
 
@@ -62,7 +69,7 @@ def test_scale_performance_and_footprint(monkeypatch):
         rng = DeterministicRNG(42)
         
         # Initialize kernel
-        kernel = Kernel(profile, state, rng)
+        kernel = Kernel(profile, state, rng, run_observers=STANDARD_RUN_OBSERVERS)
         
         # Measure start time and memory
         start_time = time.perf_counter()

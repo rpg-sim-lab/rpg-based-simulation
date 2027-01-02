@@ -2,16 +2,16 @@
   "world_id": "simq_scale_stress_seed42",
   "seed": 42,
   "entity_count": 74,
-  "region_count": 15,
-  "resource_node_count": 54,
+  "region_count": 16,
+  "resource_node_count": 52,
   "building_count": 7,
   "quest_count": 27,
   "distinct_populated_factions": 12,
   "warnings": [
     "QuestDefinition 'survey_river_route' required_location_tag 'river' does not match any region type or tag in this world"
   ],
-  "compile_duration_ms": 1278.4186641220003,
-  "state_hash": "88287acd1da61c38171cf796f92c06ef",
-  "canonical_state_hash": "f6ba92ad7f22a0bcb6aa1c0ff257e9ed5ccbf6fbe98a199e0cdbd3d07e6a6652",
+  "compile_duration_ms": 1384.1710949782282,
+  "state_hash": "359d1fd4c5378c5a658d8c2cbbec0eda",
+  "canonical_state_hash": "7a423c9743764f5e18b06240a20d887ecb1f54e9f92b95c107b50ef530635a3d",
   "place_count": 6
 }

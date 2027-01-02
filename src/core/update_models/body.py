@@ -49,7 +49,6 @@ class BiologicalUpdate:
     sleep_debt_set: Optional[float] = None
     hunger_delta: float = 0.0
     hunger_set: Optional[float] = None
-    rest_pressure_delta: float = 0.0
     last_meal_tick_set: Optional[int] = None
     last_sleep_tick_set: Optional[int] = None
     well_rested_until_set: Optional[int] = None
@@ -58,7 +57,7 @@ class BiologicalUpdate:
         """True when no hunger, sleep, rest or meal/sleep-tick change is staged."""
         return (self.sleep_debt_delta == 0.0 and self.sleep_debt_set is None and 
                 self.hunger_delta == 0.0 and self.hunger_set is None and 
-                self.rest_pressure_delta == 0.0 and self.last_meal_tick_set is None and 
+                self.last_meal_tick_set is None and 
                 self.last_sleep_tick_set is None and self.well_rested_until_set is None)
 
     def merge(self, other: BiologicalUpdate) -> BiologicalUpdate:
@@ -70,7 +69,6 @@ class BiologicalUpdate:
             sleep_debt_set=other.sleep_debt_set if other.sleep_debt_set is not None else self.sleep_debt_set,
             hunger_delta=self.hunger_delta + other.hunger_delta,
             hunger_set=other.hunger_set if other.hunger_set is not None else self.hunger_set,
-            rest_pressure_delta=self.rest_pressure_delta + other.rest_pressure_delta,
             last_meal_tick_set=other.last_meal_tick_set if other.last_meal_tick_set is not None else self.last_meal_tick_set,
             last_sleep_tick_set=other.last_sleep_tick_set if other.last_sleep_tick_set is not None else self.last_sleep_tick_set,
             well_rested_until_set=other.well_rested_until_set if other.well_rested_until_set is not None else self.well_rested_until_set

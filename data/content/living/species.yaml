@@ -5,9 +5,12 @@
 # attribute_gain_per_level in progression_settings.yaml), which human, dwarf, spider, undead, lizardfolk, slime, spirit and the small
 # plant-eater have: they are the measure of the others. Goblin and wolf 11: many and quick to breed. Elf 13: long-lived and practised.
 # Orc 13: raised to fight. Troll 15: few, slow and huge. Dragonkin 20: rare and feared.
+# natural_skills: the skills the kind itself offers its bodies (a skill row of progression/skills.yaml; its trait and wits must be the kind's). A kind without the line offers none:
+# people and goblins learn, trolls are already the strongest by body, slimes and plant eaters do not hunt.
 # STATE: REDESIGNED-CORE
 - id: "human"
   display_name: "Human"
+  hazard_tolerance: {NATURAL_TERRAIN: 0.5}  # the share of a hazard's damage the body takes; a hazard not named takes 1
   body_model: "standard_humanoid"
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
@@ -42,6 +45,7 @@
 # STATE: REDESIGNED-CORE
 - id: "wolf"
   display_name: "Wolf"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "quadruped_predator"
   need_profile: "carnivore_survival"
   reproduction_profile: "carnivore_births"
@@ -53,7 +57,8 @@
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
-  natural_traits: ["quadruped", "pack_hunter", "territorial", "carnivore"]
+  natural_traits: ["quadruped", "pack_hunter", "territorial", "carnivore", "strong_jaws"]
+  natural_skills: ["bite"]
   attribute_tendencies:
     strength: "medium"
     agility: "high"
@@ -79,6 +84,7 @@
 # STATE: LEGACY-EXPORT
 - id: "goblin"
   display_name: "Goblin"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "small_humanoid"
   need_profile: "goblin_survival"
   reproduction_profile: "goblin_births"
@@ -115,6 +121,7 @@
 # STATE: LEGACY-EXPORT
 - id: "spider"
   display_name: "Cave Spider"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "arachnid_body"
   need_profile: "carnivore_survival"
   reproduction_profile: "carnivore_births"
@@ -126,7 +133,8 @@
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
-  natural_traits: ["venomous", "territorial"]
+  natural_traits: ["venomous", "territorial", "strong_jaws"]
+  natural_skills: ["bite"]
   attribute_tendencies:
     strength: "medium"
     agility: "high"
@@ -150,6 +158,7 @@
 # STATE: ADDITIONAL
 - id: "orc"
   display_name: "Orc"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "large_humanoid"
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
@@ -161,7 +170,8 @@
   cognition_profile: "opportunistic_humanoid"
   intelligence_tier: "high"
   drive_profile: "opportunistic_raider"
-  natural_traits: ["humanoid", "tool_user", "large_body", "keeps_coin_and_trades", "person"]
+  natural_traits: ["humanoid", "tool_user", "large_body", "heavy_arms", "keeps_coin_and_trades", "person"]
+  natural_skills: ["HEAVY_STRIKE"]
   attribute_tendencies:
     strength: "high"
     agility: "low_medium"
@@ -186,6 +196,7 @@
 # STATE: ADDITIONAL
 - id: "elf"
   display_name: "Elf"
+  hazard_tolerance: {NATURAL_TERRAIN: 0.5, ARCANE_CORRUPTION: 0.5}
   body_model: "standard_humanoid"
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
@@ -220,6 +231,7 @@
 # STATE: ADDITIONAL
 - id: "dwarf"
   display_name: "Dwarf"
+  hazard_tolerance: {NATURAL_TERRAIN: 0.5}
   body_model: "standard_humanoid"
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
@@ -251,6 +263,7 @@
 # STATE: ADDITIONAL
 - id: "undead"
   display_name: "Undead"
+  hazard_tolerance: {UNDEAD_CORRUPTION: 0}
   body_model: "spirit_body"
   yields: ["bone"]
   need_profile: "undead_purpose"
@@ -262,7 +275,8 @@
   cognition_profile: "undead_fixated"
   intelligence_tier: "low"
   drive_profile: "undead_purpose_bound"
-  natural_traits: ["undead"]
+  natural_traits: ["undead", "heavy_arms"]
+  natural_skills: ["HEAVY_STRIKE"]
   attribute_tendencies:
     strength: "medium"
     agility: "low"
@@ -283,6 +297,7 @@
 # STATE: ADDITIONAL
 - id: "troll"
   display_name: "Troll"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "large_humanoid"
   yields: ["hide", "bone"]
   need_profile: "humanoid_survival"
@@ -315,6 +330,7 @@
 # STATE: ADDITIONAL
 - id: "lizardfolk"
   display_name: "Lizardfolk"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "standard_humanoid"
   yields: ["scale", "bone"]
   need_profile: "humanoid_survival"
@@ -327,7 +343,8 @@
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
-  natural_traits: ["humanoid", "tool_user", "amphibious", "keeps_coin_and_trades", "person"]
+  natural_traits: ["humanoid", "tool_user", "amphibious", "strong_jaws", "keeps_coin_and_trades", "person"]
+  natural_skills: ["bite"]
   attribute_tendencies:
     strength: "medium"
     agility: "medium"
@@ -348,6 +365,7 @@
 # STATE: ADDITIONAL
 - id: "dragonkin"
   display_name: "Dragonkin"
+  hazard_tolerance: {NATURAL_TERRAIN: 0, ARCANE_CORRUPTION: 0}
   body_model: "winged_reptilian"
   need_profile: "elemental_stability"
   life_stages: {adult: 1440, old: 7200, death: 8400}
@@ -379,6 +397,7 @@
 # STATE: ADDITIONAL
 - id: "slime"
   display_name: "Slime"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "amorphous_body"
   need_profile: "elemental_stability"
   life_stages: {adult: 1440, old: 7200, death: 8400}
@@ -407,6 +426,7 @@
 # STATE: ADDITIONAL
 - id: "spirit"
   display_name: "Spirit"
+  hazard_tolerance: {NATURAL_TERRAIN: 0, ARCANE_CORRUPTION: 0}
   body_model: "spirit_body"
   need_profile: "spirit_anchor"
   life_stages: {adult: 1440, old: 7200, death: 8400}
@@ -417,6 +437,7 @@
   intelligence_tier: "high"
   drive_profile: "ritual_fixated"
   natural_traits: ["spiritual", "magic_sensitive"]
+  natural_skills: ["arcane_burst"]
   attribute_tendencies:
     intelligence: "medium_high"
     perception: "high"
@@ -435,6 +456,7 @@
 # believed low danger, so a medium meat-eater can overcome it and nothing else here is claimed about it.
 - id: "small_plant_eater"
   display_name: "Small Plant-Eater"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "small_quadruped"
   need_profile: "plant_eater_survival"
   reproduction_profile: "plant_eater_births"

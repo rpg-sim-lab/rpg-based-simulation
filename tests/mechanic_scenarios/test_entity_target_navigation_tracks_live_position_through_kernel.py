@@ -56,6 +56,7 @@ from tests.helpers.chase import nobody_runs
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world, empty_inventories
+from tests.helpers.swing import one_tick_swings, stamina_returns_between_blows
 
 WORLD_ID = "frontier_extended"
 SEED = 42
@@ -99,8 +100,8 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=Fals
     assert first.navigation.lodged_in is None and second.navigation.lodged_in is None
     first = replace(first, navigation=replace(first.navigation, position=left_at, target=None, path=[], last_moved_tick=None))
     second = replace(second, navigation=replace(second.navigation, position=right_at, target=None, path=[], last_moved_tick=None))
-    # Setup only, at t0 (nothing is forced per tick): both bodies start with every need the brain reads at zero, so a need does not send either one off the pursuit (hunger, sleep_debt, rest_pressure).
-    first, second = (replace(e, biological=replace(e.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0)) for e in (first, second))
+    # Setup only, at t0 (nothing is forced per tick): both bodies start with every need the brain reads at zero, so a need does not send either one off the pursuit (hunger, sleep_debt).
+    first, second = (replace(e, biological=replace(e.biological, hunger=0.0, sleep_debt=0.0)) for e in (first, second))
     if equal:
         first, second = _brave(first, 1.0), _brave(_with_numbers_of(second, first), 1.0)
     if timid_equal:
@@ -144,7 +145,7 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=Fals
 
 
 def _is_pursuit_tick(me, other_id):
-    """True when `me`'s task is the plain pursuit step of the tactical pass (tactical.py:770: ENTITY_MOVE, navigation.movement_mode_set PURSUE, payload target_id + target_position + stale_ticks and NO reason).
+    """True when `me`'s task is the plain pursuit step of the tactical pass (tactical.py:770: ENTITY_MOVE, navigation.movement_mode_set PURSUE, payload target_id + target_position and NO reason).
     No single field marks that branch alone: PURSUE is also set by PURSUIT_BLOCKED_KITE (tactical.py:651, which carries a reason) and target_id by KITING, BRACKETING, INTERCEPTING and SEEK_COVER (all carry a reason
     and navigate to a tactical point), so the test is the mode plus the absent reason."""
     payload = me.task.payload
@@ -248,7 +249,12 @@ def _off(target, tile):
 @pytest.mark.parametrize("pursuer", [FIRST, SECOND], ids=["the_human_chases", "the_undead_chases"])
 def test_navigation_target_tracks_a_fleeing_opponents_live_position(caplog, pursuer):
     injured = set()
-    (samples, *_), _, _ = _chase(pursuer, injured=injured)
+    # For the human chaser blows land at once: it stands still for a swing while its quarry runs on, so the body falls further behind than
+    # MAX_BODY_GAP for a reason that has nothing to do with which position it follows (5 tiles at tick 16 with a real swing).
+    # Its stamina returns between blows for the same reason: a chaser that gets no breath back tires and falls behind.
+    human = pursuer == FIRST
+    with one_tick_swings() if human else nullcontext(), stamina_returns_between_blows() if human else nullcontext():
+        (samples, *_), _, _ = _chase(pursuer, injured=injured)
 
     if pursuer == SECOND:
         assert not [tick for tick, eid in injured if eid == FIRST], "the quarry became injured"

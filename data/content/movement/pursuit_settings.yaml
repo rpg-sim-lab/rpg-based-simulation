@@ -7,6 +7,8 @@
 # press_on_base: the chance to press on, when an approach does not close, for a subject of bravery 0.5. In [0, 1].
 # press_on_bravery_weight: how much bravery moves that chance, per unit of bravery away from 0.5. >= 0.
 # press_on_min / press_on_max: the bounds of the chance, so no temperament always presses on or always waits. In [0, 1], min <= max.
+# stalemate_no_gain_limit: a chase is broken off when its count of decisions without a new nearest distance exceeds this (divergence 2.361). An integer >= 1.
+# stalemate_back_and_forth_weight: what a decision counts on top of 1 when the subject has stepped back onto a tile of its last four. An integer >= 0.
 - id: "pursuit_settings"
   display_name: "Pursuit settings"
   description: "The held-pursuit re-decision cadence and the press-on-or-wait weights"
@@ -17,3 +19,5 @@
   press_on_bravery_weight: 0.6
   press_on_min: 0.2
   press_on_max: 0.8
+  stalemate_no_gain_limit: 10
+  stalemate_back_and_forth_weight: 5

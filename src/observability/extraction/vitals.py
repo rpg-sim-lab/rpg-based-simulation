@@ -44,12 +44,9 @@ def _biological_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: An
     events: list[SimulationEvent] = []
     bio, prior_bio = entity.biological, prior_ent.biological
     if _is_real_number(
-        bio.hunger, bio.sleep_debt, bio.rest_pressure,
-        prior_bio.hunger, prior_bio.sleep_debt, prior_bio.rest_pressure,
-    ) and (bio.hunger, bio.sleep_debt, bio.rest_pressure) != (
-        prior_bio.hunger, prior_bio.sleep_debt, prior_bio.rest_pressure
-    ):
-        worst = max(bio.hunger, bio.sleep_debt, bio.rest_pressure)
+        bio.hunger, bio.sleep_debt, prior_bio.hunger, prior_bio.sleep_debt,
+    ) and (bio.hunger, bio.sleep_debt) != (prior_bio.hunger, prior_bio.sleep_debt):
+        worst = max(bio.hunger, bio.sleep_debt)
         severity: EventSeverity = "CRITICAL" if worst >= 95 else "WARNING" if worst >= 80 else "INFO"
         events.append(SimulationEvent(
             event_type="biological_state_changed", event_category="lifecycle",
@@ -57,10 +54,8 @@ def _biological_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: An
             source_system="event_extractor", message="",
             payload={
                 "hunger": bio.hunger, "sleep_debt": bio.sleep_debt,
-                "rest_pressure": bio.rest_pressure,
                 "hunger_delta": bio.hunger - prior_bio.hunger,
                 "sleep_debt_delta": bio.sleep_debt - prior_bio.sleep_debt,
-                "rest_pressure_delta": bio.rest_pressure - prior_bio.rest_pressure,
             },
         ))
     return events

@@ -4,9 +4,21 @@
 ``keep_strongest`` says which cards stay when a body knows more creatures than the limit."""
 from __future__ import annotations
 
-from typing import Collection, Dict, Iterable, Iterator, Protocol, Tuple
+from typing import (
+    TYPE_CHECKING,
+    Collection,
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    Protocol,
+    Tuple,
+)
 
 from src.core.models.social import CreatureCard, SocialComponent
+
+if TYPE_CHECKING:
+    from src.core.state import AuthoritativeState, EntityState
 
 
 class CardLimits(Protocol):
@@ -67,6 +79,17 @@ def card_of(social: SocialComponent, other_id: int) -> CreatureCard:
 def cards_of(social: SocialComponent) -> Iterator[CreatureCard]:
     """Every card ``social`` holds, in the store's order."""
     yield from social.cards.values()
+
+
+def people_to_ask(entity: "EntityState", state: "AuthoritativeState") -> List[int]:
+    """The ids, in order, of the bodies this body could ask: it holds a creature card of each, and each is a registered information provider, alive and active. Walks the body's own cards, never the registry."""
+    if not state.information_providers:
+        return []
+    return sorted(
+        other_id for other_id in (card.subject_id for card in cards_of(entity.social))
+        if other_id != entity.id and other_id in state.information_providers
+        and (other := state.entities.get(other_id)) is not None and other.combat.alive and other.lifecycle.active
+    )
 
 
 def cards_by_id(cards: Iterable[CreatureCard]) -> Dict[int, CreatureCard]:

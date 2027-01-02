@@ -80,3 +80,6 @@ Revert the pull request; no migration.
 ## Files Changed
 
 ## Completion Summary
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Still a wish, not built. Companions already count in the strength estimate (TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS).

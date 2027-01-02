@@ -1,4 +1,4 @@
-"""TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS: all bodies move at the same speed, so a hunter runs a quarry down only when the quarry is hurt.
+"""TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS: a hunter that walks no faster than its quarry runs it down only when the quarry is hurt; a faster one does it sooner then.
 
 frontier_living_world bodies, a lone hunter (a wolf, a person) and a small plant eater on open flat ground, the real kernel and default flags.
 Three chases: a blow on an awake quarry and the flight that follows, by the health share it leaves; a hurt hunter after a healthy quarry; ten tiles of road run after a blow.
@@ -40,6 +40,7 @@ QUARRY = "small_plant_eater"
 SPOT = (60.0, 60.0)  # far from every edge of the built world
 HUNGRY = 70.0  # hunger presses, and is under the line at 85 where a blow weakens (decision 36): a weakened person's blow leaves this quarry at 75 %, not injured
 FAR_EAST = (SPOT[0] + 40.0, SPOT[1])
+FASTER = {"wolf": True, "human": False}  # whether the hunter's kind walks faster than the quarry's
 RUNNING = 3  # tiles from where it was struck: the quarry is running, not shoved
 
 
@@ -205,8 +206,8 @@ def test_a_blow_gets_the_quarry_run_down_only_when_it_leaves_it_injured(species,
         assert _apart(state.entities[hunter_id].navigation.position, quarry.navigation.position) == 1
         return True
 
-    def chase(rows) -> bool:
-        """Whether the quarry is struck again after it has run from this scene's blow."""
+    def chase(rows) -> Optional[int]:
+        """How many ticks after it has run from this scene's blow the quarry is struck again; None when it gets away."""
         blow = _first(rows, 0, lambda row: row.hp < before.hp)
         assert blow is not None and rows[blow].alive, f"no blow: {rows[:20]}"
         row = rows[blow]
@@ -214,15 +215,20 @@ def test_a_blow_gets_the_quarry_run_down_only_when_it_leaves_it_injured(species,
         ran = _first(rows, blow, lambda row: row.alive and _apart(row.quarry, rows[blow].quarry) >= RUNNING)
         assert ran is not None, f"it never ran: {rows[blow:blow + 30]}"
         assert any(row.retreating for row in rows[blow:ran + 1]), "it ran as a flight"
-        return _first(rows, ran + 1, lambda row: not row.alive or row.last_hit_tick > rows[ran].last_hit_tick) is not None
+        again = _first(rows, ran + 1, lambda row: not row.alive or row.last_hit_tick > rows[ran].last_hit_tick)
+        return None if again is None else again - ran
 
     hurt, free = _run(scene, hunter_id, quarry_id, 100, check_setup)
 
     if injured:
-        assert chase(hurt), f"an injured quarry is run down: {hurt[-10:]}"
-        assert not chase(free), f"control: at the same pace it gets away: {free[-10:]}"
+        sooner, later = chase(hurt), chase(free)
+        assert sooner is not None, f"an injured quarry is run down: {hurt[-10:]}"
+        if FASTER[species]:  # it closes on a healthy quarry too, later
+            assert later is None or later >= sooner + 5, f"control: a healthy quarry holds out longer: {later} against {sooner}"
+        else:
+            assert later is None, f"control: at the same pace it gets away: {free[-10:]}"
     else:
-        assert not chase(hurt) and not any(row.injured for row in hurt), f"an uninjured quarry gets away: {hurt[-10:]}"
+        assert chase(hurt) is None and not any(row.injured for row in hurt), f"an uninjured quarry gets away: {hurt[-10:]}"
         assert hurt == free, "control: with no injured state the movement effect changes nothing"
 
 

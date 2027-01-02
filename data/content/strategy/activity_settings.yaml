@@ -5,6 +5,7 @@
 #
 # sleep: rested_debt is the debt at which a sleep already chosen ends (owner #1093 7652019492: one sleep a day, not many short ones); pull_onset and pull_full are where sleep's escalation starts
 # and is full, as fractions of the sleep line (hunger and retreat keep their own).
+# rest_start_debt is the debt from which a rest starts, new or taken up again; a body up with less has no rest left to take up.
 # bed_reach_tiles: how far a body walks for a bed, for sleep and recovery (ruled: about half an hour's walk at 36 s a tick).
 # door_clearance_tiles: a body with no usable bed rests at least this far from every door tile (1, not a door tile, only where no tile within the search has it).
 # rest_search_tiles: how far (Manhattan) such a body looks for a tile to rest on.
@@ -14,7 +15,7 @@
   description: "What time of day does to each goal's score"
   schema_version: "activitysettings.v1"
   twilight_ticks: 150
-  sleep: {rested_debt: 5, pull_onset: 0.85, pull_full: 1.0, bed_reach_tiles: 30, door_clearance_tiles: 2, rest_search_tiles: 12}
+  sleep: {rested_debt: 5, rest_start_debt: 20, pull_onset: 0.85, pull_full: 1.0, bed_reach_tiles: 30, door_clearance_tiles: 2, rest_search_tiles: 12}
   goals:
     fatigue: {active: 0.6, rest: 1.0}
     harvesting: {active: 1.0, rest: 0.2}
@@ -36,3 +37,4 @@
     combat_engage: {active: 1.0, rest: 1.0}
     combat_retreat: {active: 1.0, rest: 1.0}
     recover: {active: 1.0, rest: 1.0}
+    leave_land: {active: 1.0, rest: 1.0}

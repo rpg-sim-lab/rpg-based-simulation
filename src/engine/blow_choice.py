@@ -5,7 +5,6 @@ a defence per sort of blow as numbers, so a caller may ask with the defences it 
 """
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -14,32 +13,30 @@ from src.content.blow_settings import full_readiness
 from src.content.body_states import skills_barred
 from src.content.skills import SkillRow, active_skill
 from src.core.skills import SkillCategory
-from src.engine.blow_numbers import attack_of, defence_against
+from src.engine.blow_numbers import attack_of, defence_against, ordinary_blow
+from src.engine.blow_time import bar_rate, ticks_to_fill
 from src.engine.combat import CombatResolutionSystem
 from src.engine.legality import LegalityServiceV2
 from src.engine.rpg_depth import StaminaService
-from src.engine.sleep_debt import recovery_scale as sleep_recovery_scale
-from src.engine.starvation import recovery_scale
 from src.engine.tile_distance import manhattan_tile_distance
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
-_FLOAT_SLACK = 1e-9  # repeated addition of the recovery per tick may leave the sum a hair under a whole number of ticks
-
 
 @dataclass(frozen=True, slots=True)
 class Blow:
-    """One blow a body can strike: the skill row (None: the plain blow), its attack before armour and its reach in tiles."""
+    """One blow a body can strike: the skill row (None: the plain blow), its attack before armour and its reach in tiles. ``plain_sort`` is the plain blow's sort."""
 
     skill: SkillRow | None
     attack: float
     reach: float
+    plain_sort: SkillCategory = SkillCategory.PHYSICAL
 
     @property
     def sort(self) -> SkillCategory:
-        """Physical or magical, by the skill's row; the plain blow is physical."""
-        return SkillCategory.PHYSICAL if self.skill is None else self.skill.category
+        """Physical or magical: by the skill's row, for the plain blow by the row of the normal attack."""
+        return self.plain_sort if self.skill is None else self.skill.category
 
     def order(self) -> dict[str, str]:
         """The task words that strike this blow."""
@@ -47,7 +44,8 @@ class Blow:
 
 
 def _plain_blow(entity: EntityState) -> Blow:
-    return Blow(None, entity.combat.atk, entity.combat.range)
+    plain = ordinary_blow(entity)
+    return Blow(None, plain.attack, entity.combat.range, plain.sort)
 
 
 def known_blows(entity: EntityState) -> list[Blow]:
@@ -65,9 +63,7 @@ def _landing_tick(state: AuthoritativeState, entity: EntityState) -> float:
     missing = full_readiness() - entity.combat.readiness
     if missing <= 0:
         return state.tick
-    bio = entity.biological
-    rate = entity.combat.readiness_speed * min(recovery_scale(bio.hunger), sleep_recovery_scale(bio.sleep_debt))
-    return state.tick + math.ceil(missing / rate - _FLOAT_SLACK) if rate > 0 else math.inf
+    return state.tick + ticks_to_fill(missing, bar_rate(entity))
 
 
 def blows_ready(blows: Sequence[Blow], state: AuthoritativeState, entity: EntityState, target: EntityState) -> list[Blow]:

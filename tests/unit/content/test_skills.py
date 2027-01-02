@@ -48,7 +48,9 @@ def test_the_shipped_rows_carry_todays_numbers():
     assert numbers == {
         "power_strike": (blow, physical, 1.5, 10, 60, 1),
         "HEAVY_STRIKE": (blow, physical, 2.0, 15, 60, 1),
-        "fireball": (blow, magical, 2.0, 25, 60, 1),
+        "bite": (blow, physical, 1.5, 10, 60, 1),
+        "arcane_burst": (blow, magical, 2.0, 10, 60, 2),
+        "fireball": (blow, magical, 2.0, 25, 60, 4),
         "swift_reflexes": (SkillEffect.EVASION, physical, 0.05, 0, 0, 1),
     }
 

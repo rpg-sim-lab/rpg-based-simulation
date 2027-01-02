@@ -33,6 +33,7 @@ from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.held_still import neither_steps_nor_strikes
 from tests.helpers.scenario import run_scenario
+from tests.helpers.swing import one_tick_swings
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
 
@@ -163,10 +164,11 @@ def test_a_defender_takes_the_fight_up_again_when_the_attacker_comes_back(bodies
     assert not can_eat(attacker, holder) and not can_eat(holder, attacker), "predation would permit the blows without any report"
 
     moves = {LEAVE: _place(AWAY), RETURN: _place(BESIDE)}
-    renewed = _run(_told(*bodies), ticks=BACK_END, at=moves)
-    with monkeypatch.context() as patched:
-        patched.setattr(danger_reports, "_hit_between", lambda *_: False)
-        unrenewed = _run(_told(*bodies), ticks=BACK_END, at=moves)
+    with one_tick_swings():  # the scene asks whether the report permits blows again: a swing under way when the attacker is placed away would still land
+        renewed = _run(_told(*bodies), ticks=BACK_END, at=moves)
+        with monkeypatch.context() as patched:
+            patched.setattr(danger_reports, "_hit_between", lambda *_: False)
+            unrenewed = _run(_told(*bodies), ticks=BACK_END, at=moves)
 
     for trace in (renewed, unrenewed):
         assert trace[-1].attacker_alive and not any(t.hit_holder for t in trace), "the attacker struck nobody"
@@ -222,7 +224,7 @@ def test_a_defender_under_half_health_flees_though_its_hits_kept_the_report(hp_s
         holder = state.entities[HOLDER]
         combat = replace(holder.combat, hp=int(holder.combat.max_hp * hp_share), readiness=100.0, last_attacker_id=ATTACKER,
                          last_hit_tick=state.tick, last_hit_damage=6, last_hit_attackers=(ATTACKER,), last_hit_damages=(6,))
-        holder = replace(holder, combat=combat, task=guard.task, strategic=guard.strategic)
+        holder = replace(holder, combat=combat, task=guard.task, strategic=guard.strategic, action=None)  # nor the swing it had under way
         return _put(state, {HOLDER: holder}, blocked_tiles=set())
 
     def wolf_hurt(state: AuthoritativeState) -> bool:
