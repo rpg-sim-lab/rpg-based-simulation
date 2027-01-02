@@ -178,7 +178,8 @@ def test_a_broken_stale_note_check_still_returns_the_card(
 
     monkeypatch.setattr(seat_notes, "start_lines", boom)
     out = _ctx(world, _payload(world[1], source="compact"))
-    assert "Your handover note" in out and "seat-notes:" not in out
+    assert "Your handover note" in out and "seat-notes: reread" not in out and "your note is stale" not in out
+    assert "seat-notes: your note was stale at the compaction" in out  # the other check is not the broken one
 
 
 def test_an_instance_gets_its_own_handover_note_not_the_roles(world):

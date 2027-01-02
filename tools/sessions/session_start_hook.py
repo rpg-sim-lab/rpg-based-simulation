@@ -215,14 +215,11 @@ def _reread_lines(source: str, role: "Role", root: Path, instance_id: str | None
 def compact_reconcile_line(payload: dict, root: Path, environ: Mapping[str, str] = os.environ) -> str | None:
     """After a compaction, at most one line about this seat's note; None when it is current and on any error.
 
-    A seat with the compaction window gets the full check (`seat_notes.compacted_note_line`), which also records its
-    result. For any other seat only a note older than the rules page counts: a missing `Reconciled against:` line and a
-    cited superseded rule do not."""
+    The check is `seat_notes.compacted_note_line`, which also records its result."""
     if payload.get("source") != "compact":
         return None
     try:
         from tools.sessions import seat_notes  # noqa: PLC0415 - fail-open
-        from tools.sessions.context_size import COMPACTION_PILOT_SEATS  # noqa: PLC0415
         from tools.sessions.resolve import RESOLVED, Signals, resolve  # noqa: PLC0415
         from tools.sessions.roster import handover_rel, load_roster  # noqa: PLC0415
 
@@ -233,17 +230,9 @@ def compact_reconcile_line(payload: dict, root: Path, environ: Mapping[str, str]
             return None
         role = roster.role(str(res.role))
         seat = res.instance or str(res.role)
-        if role is not None and seat in COMPACTION_PILOT_SEATS:
-            return seat_notes.compacted_note_line(payload, root, seat, handover_rel(role, seat))
-        path = dict(seat_notes.seat_notes(root, roster)).get(seat)
-        if path is None:
-            return None
-        page = seat_notes.load_page(root, seat_notes.rule_pages(seat, roster))
-        flags = seat_notes.note_flags(path.read_text(encoding="utf-8", errors="replace"), page, root)
-        stale = [flag for flag in flags if flag.startswith("reconciled against rules_in_force ")]
+        return seat_notes.compacted_note_line(payload, root, seat, handover_rel(role, seat)) if role is not None else None
     except Exception:  # noqa: BLE001 - a broken check never costs the card
         return None
-    return f"seat-notes: reconcile your note (flags: {'; '.join(stale)})" if stale else None
 
 
 def open_run_lines(role: "Role", instance_id: str, state_root: Path) -> list[str]:
