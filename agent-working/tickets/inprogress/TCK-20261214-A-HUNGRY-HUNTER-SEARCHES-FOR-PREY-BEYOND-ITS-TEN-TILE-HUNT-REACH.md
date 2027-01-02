@@ -113,7 +113,33 @@ Changed old tests, each with its rule:
 - `tests/architecture/tuning_literal_allowlist.yaml`: `HUNT_RADIUS` row removed, the literal is gone. The frozen baseline is not touched.
 - `test_mechanism_registry_completeness_check.py`: unbound files 307 to 308 for `huntable_prey.py` (rpg-planner binds).
 
-Open: `tools/rpg_measure/subject_trace_summary.py` still holds its own `HUNT_RADIUS = 10.0` with a comment pointing at `opening_steps`. A sighting that cannot be reached relies on the give-up mark on its cell or on age; no test covers it.
+Open: A sighting that cannot be reached relies on the give-up mark on its cell or on age; no test covers it.
+
+### Run 2: review corrections and point f
+
+Commits: `8ec65280e1577e6ff01c8e1fd153074449a6980e` (corrections), `f88b8f1011ac51c2991f57ce76450f84b8fd18b6` (point f).
+
+Decided:
+- One range test (`way_in_range`) and one meal test (`first_meal`); a slot with no quantity counts as one.
+- `tools/rpg_measure/subject_trace_summary.py` reads the hunt reach from the perception gate; its own `HUNT_RADIUS` is gone.
+- Not folded into `first_meal`: `ways.py` (no quantity test, so a zero-quantity stack answers differently), `food_observation.carried_food` (lists every edible stack, is not a first-of), `tactical_rest.py` (out of this run's limits).
+- The two neighbour sites that ask for faction hostility only say so in a comment (CONFLICT-05).
+- Living game is a class of the food search for a body with a carcass diet, in the hunger project only (not the errand walk). At night, from `search_night_hunger_line`, one perceivable food is enough and the mark is the short one.
+
+Tried and failed: moving the night branch into new helper functions counted as a new name switch in the architecture test, so `is_night` stays in `search_probe`; the first version was over the cognitive-complexity line, hence `_night_probe`.
+
+Left to do: plan sections 4 and 5; docs (ch04 "Known places": the prey class and the night any-one rule), parity rows and mechanism binding (rpg-planner).
+
+Moved pins: none seen. Time per tick and sighting rewrite frequency were not measured (no measurement form).
+
+Changed old tests, each with its rule:
+- `test_wolf_starve_kit.py`: the summary's hunt reach is the gate's sight bound.
+- `test_search_cells.py` (dragonkin, no searchable food): living game is searchable food for a meat eater, so the test stubs it off.
+- `test_a_search_in_the_dark_ends_and_the_body_sleeps.py`: it may eat in the dark once its hunger reached `search_night_hunger_line` (plan section 3 f, "any one class is enough at night from that line on"). Human and orc cross 95 at night and eat at the inn at tick 2599.
+
+Finding (not changed): a wild creature gets no hostility bonus in neighbour saliency (faction only), so nearer bodies can push a predator out of the top five.
+
+Test results on the final code: `tests/unit/engine`, `strategic`: 5440 passed, 3 skipped. `tests/unit/ai`, `content`, `observability`, `tests/architecture`: 3226 passed, 1 skipped. 17 hunt, hungry, search and carcass scenarios: 74 passed, 1 xpassed. mypy: no new errors. Import contracts: 18 kept. Code health: 0 new, 0 worse.
 
 ## Test Summary
 
