@@ -15,9 +15,9 @@ interface Piece { neighbour: string; kind: string; turn: number; variant: string
 interface GroundMap { map: string; masks: Record<string, string[]>; rows: string[][]; cells: { x: number; y: number; pieces: Piece[] }[] }
 interface Values { aliases: Record<string, string>; picks: Pick[]; fringe_tiles: Pick[]; maps: GroundMap[] }
 
-const read = (file: string) => JSON.parse(readFileSync(resolve(__dirname, '../../../../visual_assets/ground', file), 'utf8'))
-const rules: Rules = read('ground_rules.json')
-const values: Values = read('ground_test_values.json')
+const read = (...parts: string[]) => JSON.parse(readFileSync(resolve(__dirname, '../../../..', ...parts), 'utf8'))
+const rules: Rules = read('visual_assets', 'ground', 'ground_rules.json')
+const values: Values = read('visual_assets', 'ground', 'ground_test_values.json')
 const terrains = [...rules.border_order, ...rules.hard_edged]
 
 describe('the web table equals the shared ground rules', () => {
