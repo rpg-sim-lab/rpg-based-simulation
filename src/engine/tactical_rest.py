@@ -160,7 +160,7 @@ def may_not_begin(state: AuthoritativeState, entity: EntityState, row: ActionRow
         return UNDER_BLOWS_KEY
     if "harmful_land" in row.not_begun and land_harms(state, entity):
         return HARMFUL_LAND_KEY
-    if "collapse_due" in row.not_begun and not stays_awake(entity, action_ticks(row.id, entity.attributes)):
+    if "collapse_due" in row.not_begun and not stays_awake(entity.biological.sleep_debt, need_rates(entity)[1], action_ticks(row.id, entity.attributes)):
         return COLLAPSE_DUE_KEY
     return None
 

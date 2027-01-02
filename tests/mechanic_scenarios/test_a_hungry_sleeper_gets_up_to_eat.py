@@ -213,11 +213,10 @@ def test_a_woken_lodger_with_gold_is_charged_only_when_it_lies_down_again(bed):
 
     assert _rests_again_after_a_wake(run.treatment.trace), "no rest was kept or chosen again after a wake"
     trace = [r[0] for r in run.treatment.trace]
-    in_bed = [(a, b) for a, b in zip(trace, trace[1:]) if a[0] == INN_ID and b[0] == INN_ID and a[3] != b[3]]
-    assert not in_bed, f"gold left the purse in bed: {in_bed[0]}"
+    paid = [a[3] - b[3] for a, b in zip(trace, trace[1:]) if a[3] != b[3]]
     if bed == "home":   # no meal is sold at home: it stays where it lies and pays nothing more
         assert all(r[0] == INN_ID and r[3] == purse for r in trace), trace[-1]
-    else:               # the inn is itself a way to food: up, one meal, one new bed
+    else:   # the inn is itself a way to food: it pays the meal's price in its bed, keeps the night it paid for, buys no second bed for that night and ends its stay as any lodger does
         hunger = [r[1][1] for r in run.treatment.trace]
-        assert any(r[0] is None for r in trace) and hunger[0] and not hunger[-1], "it never got up and ate"
-        assert trace[-1][3] == purse - EAT_PRICE_GOLD - REST_PRICE_GOLD and trace[-1][0] == INN_ID, trace[-1]
+        assert hunger[0] and not hunger[-1], "it never ate"
+        assert paid == [EAT_PRICE_GOLD], (paid, trace[-1])

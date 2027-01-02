@@ -40,7 +40,7 @@ _TICKS_TO_START = 2
 def _no_room_for_a_meal(ent: "EntityState") -> bool:
     """True for a sleeper that would collapse before a meal begun now had ended (the ``eat`` row's ``not_begun: collapse_due``)."""
     row = action_row(EAT_ROW)
-    return "collapse_due" in row.not_begun and not stays_awake(ent, action_ticks(EAT_ROW, ent.attributes) + _TICKS_TO_START)
+    return "collapse_due" in row.not_begun and not stays_awake(ent.biological.sleep_debt, need_rates(ent)[1], action_ticks(EAT_ROW, ent.attributes) + _TICKS_TO_START)
 
 
 def _hunger_strength(ent: "EntityState", tick: int, stimulus: Any) -> float:

@@ -61,9 +61,14 @@ def test_the_wake_is_staggered_by_entity_id():
     assert first and second and first != second
 
 
-def test_a_collapse_is_woken_too_but_its_decision_is_the_collapse_again_until_the_debt_is_below_the_line():
+#: Debt that leaves room for one meal (the ``eat`` row) and the ticks before it can start.
+ROOM = COLLAPSE_LINE - 2.0
+
+
+def test_a_collapse_is_woken_only_once_there_is_room_for_a_meal_and_at_the_line_it_decides_to_sleep():
     held = _sleeper(hunger=90.0, debt=COLLAPSE_LINE + 1.0, collapse=True)
-    assert _brain_ticks(held, range(1, 1 + NEED_WAKE_CADENCE))             # the brain runs
+    assert _brain_ticks(held, range(1, 1 + NEED_WAKE_CADENCE)) == []      # no room for a meal: hunger does not wake it
+    assert _brain_ticks(_sleeper(hunger=90.0, debt=ROOM, collapse=True), range(1, 1 + NEED_WAKE_CADENCE))
     state = AuthoritativeState(tick=1, seed=1, entities={1: held})
     at_line = TacticalDecisionSystem.evaluate_entity_intent(state, held)
     assert at_line.task.payload_set["action"] == "SLEEP" and at_line.task.payload_set[COLLAPSE_FLAG]   # the hold stays: no hunger decision yet
@@ -77,6 +82,6 @@ def test_below_the_collapse_line_the_decision_is_free_so_hunger_can_end_the_slee
 
 
 def test_no_wake_collapse_loop_the_brain_runs_once_per_cadence_not_every_tick():
-    held = _sleeper(hunger=95.0, debt=COLLAPSE_LINE + 1.0, collapse=True)
+    held = _sleeper(hunger=95.0, debt=ROOM, collapse=True)
     ticks = _brain_ticks(held, range(1, 101))
     assert _on_check_and_the_tick_after(ticks, 100 // NEED_WAKE_CADENCE)

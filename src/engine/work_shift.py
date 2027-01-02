@@ -133,7 +133,7 @@ def shift_takeable(entity: Any, state: Any, work_pos: Any) -> bool:
 def _awake_to_the_end(entity: Any, work_pos: Any) -> bool:
     """True when the sleep debt stays under the collapse line for the walk to the work and the whole shift."""
     ticks = step_travel_ticks(entity.navigation.position, work_pos, own_pace(entity), float(shift_ticks(entity)))
-    return stays_awake(entity, ticks)
+    return stays_awake(entity.biological.sleep_debt, need_rates(entity)[1], ticks)
 
 
 def shift_survivable(entity: Any, state: Any, work_pos: Any) -> bool:

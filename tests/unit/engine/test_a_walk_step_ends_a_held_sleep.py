@@ -108,7 +108,7 @@ def test_a_collapsed_body_at_the_line_still_sleeps_and_below_it_may_walk():
     collapsed = {"action": "SLEEP", COLLAPSE_FLAG: True}
 
     at_line = _decision(_objective(), debt=COLLAPSE_LINE, payload=collapsed)
-    below = _decision(_objective(), debt=COLLAPSE_LINE - 1.0, payload=collapsed)
+    below = _decision(_objective(), debt=COLLAPSE_LINE - 2.0, payload=collapsed)  # room for a meal, so hunger wakes it
 
     assert at_line.task.payload_set["action"] == "SLEEP"
     assert below.navigation.target_set == FAR and _ends_the_sleep(below)
