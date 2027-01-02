@@ -87,9 +87,16 @@ Follow the web page's reader rule by rule; its expected results are the test.
 Revert the commit. The viewer is a program of its own: no simulation code reads it.
 
 ## Implementation Notes
+Step 1 of 3 (read a record, give any tick) is in `viewer/core`: RecordReader, RunRecord, StaticWorld, WorldPicture, PictureBuilder.
+- Every whole float becomes an int in the reader; other floats stay (a recorded target can be `[87.5, 50]`).
+- Everything read is read-only, so a picture cannot change the record.
+- A tick in a gap, or outside the record, gives a picture with `is_gap` true, no bodies and the marks the file holds for it.
+- Messages differ from the web page in one word ("this viewer reads version 1").
 
 ## Test Summary
+Step 1: 21 gdUnit tests pass (12 reading, 8 picture, 1 every script loads). With the death-tick drop taken out of `PictureBuilder`, `test_a_body_is_there_on_its_death_tick_and_not_after` and `test_the_picture_holds_what_the_record_says` fail.
 
 ## Files Changed
+Step 1: `viewer/project.godot`, `viewer/README.md`, `viewer/core/*`, `viewer/test/core/*`, the `.uid` files beside these scripts.
 
 ## Completion Summary
