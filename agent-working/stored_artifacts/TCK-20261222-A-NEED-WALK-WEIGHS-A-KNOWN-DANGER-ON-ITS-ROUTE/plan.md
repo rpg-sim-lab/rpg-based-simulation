@@ -57,6 +57,11 @@ Planned later users: biomes (health lost on a way, way off bad land), a home to 
 - `price_land` becomes the one place for both: price = min(80, land + danger). `GoalScore` keeps land and danger apart for the trace.
 - Not priced: a flight, leave_land, social (as today), and a fight against that same enemy, also when the goal points at the REPORT's place without a target id (scorers.py:300-328).
 - A source this body would hunt is left out also when it is only remembered.
+- Settled after run 6 (2027-01-03):
+  - A body's own prey is no danger to it, hungry or fed. One definition for the hunt and the price, in `huntable_prey.py`.
+  - The enemies within 5 tiles of the one a goal is aimed at belong to the same fight; the courage judgement weighs them, not this price. Measured: a guard's bid against one of two raiders fell from 60 to 20, later to 0, because of the other one.
+  - A report whose known attacker is on the body's own side (a guard who struck a goblin) is no danger to it.
+  - A resting place beside an idle foe is dear, so a hurt body rests somewhere else. Wanted.
 - The price steps from 0 to 80 at the 5-tile line and the margin of 9 does not hold that. Scene: a foe pacing on the line; at most 2 goal changes in 200 ticks.
 - Floor: min(bid, `TIER5_WINNER_UTILITY_FLOOR`), before the modifiers. It amends 2.371. A need past its own critical line (hunger 95 and its like, read from the needs' data) is never priced below the winner floor of 20, for land and danger alike. No goal kind is named in code.
 - Curiosity chooses among several places: one with a priced danger on its way is passed over while another is open (this replaces its 20 tiles, so a body does not stay home for one old report when another place is free).
