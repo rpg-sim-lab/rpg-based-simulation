@@ -215,9 +215,10 @@ func _on_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button == null or not button.pressed:
 		return
+	var step: float = maxi(1, get_theme_constant(&"wheel_units", theme_type_variation))
 	if button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		_scroll().value += 1.0
+		_scroll().value += step
 		accept_event()
 	elif button.button_index == MOUSE_BUTTON_WHEEL_UP:
-		_scroll().value -= 1.0
+		_scroll().value -= step
 		accept_event()

@@ -77,7 +77,7 @@ func _move(main: Node2D, move: String) -> Button:
 
 func _link(main: Node2D, text: String) -> void:
 	for node: Node in main.hud.thing_panel.find_children("*", "Button", true, false):
-		if (node as Button).text == text and (node as Button).is_visible_in_tree():
+		if _spaced((node as Button).text) == text and (node as Button).is_visible_in_tree():
 			(node as Button).pressed.emit()
 			await _frames(main)
 			return
@@ -90,7 +90,12 @@ func _shown(main: Node2D) -> String:
 
 
 func _title(main: Node2D) -> String:
-	return (main.hud.thing_panel.get_node("Body/Title") as Label).text
+	return _spaced((main.hud.thing_panel.get_node("Body/Title") as Label).text)
+
+
+## The space between a kind and its number does not break; read here as a plain one.
+static func _spaced(text: String) -> String:
+	return text.replace(HudTelling.JOIN, " ")
 
 
 func test_an_opened_event_pauses_goes_to_its_tick_and_place_and_keeps_the_zoom() -> void:
@@ -173,7 +178,7 @@ func test_the_opened_event_tells_its_lines_and_what_led_to_it() -> void:
 	var seen: Array = []
 	for node: Node in main.hud.thing_panel.find_children("*", "", true, false):
 		if (node is Label or node is Button) and (node as Control).is_visible_in_tree():
-			seen.append(str(node.get("text")))
+			seen.append(_spaced(str(node.get("text"))))
 	assert_array(seen).contains(["Who", "Human 1", "Whom", "Human 2", "Cause", "A fight", "When",
 		"Day 1, tick 3", "What led to it", "Human 1 reached level 2"])
 	assert_array(seen).not_contains(["Blows", "not recorded"])

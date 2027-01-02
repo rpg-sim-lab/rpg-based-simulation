@@ -33,7 +33,28 @@ func test_an_invented_event_takes_its_sentence_and_weight_from_the_lists() -> vo
 		assert_str((row.get_node("Margin/Line/Words/Sentence") as Label).text).is_equal("A zorb zorbed")
 		assert_bool((row.get_node("Margin/Line/Picture") as Control).visible).is_false()
 		heights.append(row.size.y)
-	assert_float(heights[0]).is_equal(heights[1] * 2.0)
+	assert_float(heights[0]).is_greater(heights[1])
+	assert_float(heights[0]).is_less_equal(heights[1] * 1.5)
+
+
+## A row holds two lines of its sentence and the time, and hardly anything more.
+func test_a_row_is_as_high_as_two_lines_and_the_time_need() -> void:
+	for weight: String in ["big", "normal", "small"]:
+		var lists: HudLists = _lists_with(weight)
+		lists.words.add("ev_zorbing", "A zorb zorbed and zorbed and zorbed and zorbed on")
+		var source: Source = Source.new(_levels(3))
+		source.event_rules = lists.event_rules()
+		var asks: OneInvented = OneInvented.new(source)
+		asks.happened.append(WorldEvent.make(INVENTED, 0, [1]))
+		var panel: NewsPanel = await _panel(asks, lists)
+		var row: Button = panel.shown_rows()[0]
+		var sentence: Label = row.get_node("Margin/Line/Words/Sentence")
+		assert_int(sentence.get_line_count()).is_greater(1)
+		var needed: float = (row.get_node("Margin") as Control).get_combined_minimum_size().y
+		print("news row %s: %d high, needs %d, one line %d" % [weight, row.size.y, needed, sentence.get_line_height()])
+		assert_float(needed).is_less_equal(row.size.y)
+		if weight != "big":
+			assert_float(row.size.y - needed).is_less(sentence.get_line_height() / 2.0)
 
 
 func test_nothing_happened_says_so() -> void:
@@ -48,7 +69,8 @@ func test_of_5000_events_only_the_seen_rows_exist_and_the_newest_is_on_top() -> 
 	await _go(hud, 5000)
 	assert_int(hud.news.made_rows()).is_between(3, 12)
 	assert_str(_text(hud.news.shown_rows()[0])).contains("level 5001")
-	hud.news.scroll_to(4000)
+	# A row of this size takes five units.
+	hud.news.scroll_to(20000)
 	assert_str(_text(hud.news.shown_rows()[0])).contains("level 1001")
 	hud.news.scroll_to(100000)
 	assert_str(_text(hud.news.shown_rows()[-1])).contains("level 2")
@@ -65,7 +87,8 @@ func test_a_scrolled_list_stays_where_it_is_and_at_the_top_the_newest_comes_in()
 	var read: Array = _places(hud)
 	await _go(hud, 60)
 	assert_array(_places(hud)).is_equal(read)
-	assert_int(hud.news.scrolled()).is_equal(25)
+	# Fifteen newer rows of five units above it.
+	assert_int(hud.news.scrolled()).is_equal(85)
 
 
 func test_a_fight_that_becomes_a_death_moves_no_row_below_it() -> void:
@@ -79,7 +102,7 @@ func test_a_fight_that_becomes_a_death_moves_no_row_below_it() -> void:
 	var hud: Hud = await _hud(Rows.record(rows))
 	await _go(hud, 21)
 	# The newest first: levels 22 and 21, then the fight of tick 20 below the level of that tick.
-	hud.news.scroll_to(2)
+	hud.news.scroll_to(10)
 	assert_str(_text(hud.news.shown_rows()[0])).contains("fight")
 	var below: Array = _places(hud).slice(1, 4)
 	await _go(hud, 22)
@@ -116,7 +139,8 @@ func test_the_wheel_over_the_news_moves_the_list_and_not_the_map() -> void:
 		event.global_position = at
 		event.pressed = true
 		view.push_input(event)
-	assert_int(hud.news.scrolled()).is_equal(2)
+	# Two turns of the wheel, a row each.
+	assert_int(hud.news.scrolled()).is_equal(10)
 	assert_array(heard).is_empty()
 
 
@@ -127,7 +151,7 @@ func test_a_press_on_a_row_opens_the_event_at_its_moment() -> void:
 	assert_str(str(hud.shared.shown().id)).is_equal("level_up/7/1")
 	assert_int(hud.source.clock.tick).is_equal(7)
 	hud.refresh()
-	assert_str((hud.thing_panel.get_node("Body/Title") as Label).text).is_equal("Creature 1 reached level 8")
+	assert_str((hud.thing_panel.get_node("Body/Title") as Label).text).is_equal("Creature\u00a01 reached level 8")
 	hud.shared.back()
 	assert_object(hud.shared.shown()).is_null()
 	assert_int(hud.source.clock.tick).is_equal(10)
@@ -191,7 +215,7 @@ func _go(hud: Hud, tick: int) -> void:
 
 
 func _text(row: Button) -> String:
-	return (row.get_node("Margin/Line/Words/Sentence") as Label).text
+	return (row.get_node("Margin/Line/Words/Sentence") as Label).text.replace(HudTelling.JOIN, " ")
 
 
 ## [sentence, height in the list] of each row one sees.

@@ -22,7 +22,7 @@ func test_every_form_draws_a_known_empty_value() -> void:
 
 func test_every_form_draws_a_value_that_is_not_recorded() -> void:
 	var panel: ThingPanel = _panel(Invented.rows(), Invented.source(), 3)
-	assert_str((panel.get_node("Body/Title") as Label).text).is_equal("Zorb 3")
+	assert_str((panel.get_node("Body/Title") as Label).text).is_equal("Zorb\u00a03")
 	assert_array(_texts(panel)).contains_exactly([
 		"Glim: not recorded", "Quon: not recorded", "Vim: not recorded", "Pal: not recorded", "Crew: not recorded"])
 	assert_str(_status(panel, 0).theme_type_variation).is_equal("missing")
@@ -133,14 +133,14 @@ func test_a_list_of_500_names_makes_only_the_visible_rows() -> void:
 	assert_int(rows.get_child_count()).is_equal(seen)
 	assert_int(source.asked.count("label_v")).is_less(seen + 5)
 	(form.get_node("Shown/Scroll") as VScrollBar).value = 500.0
-	assert_str((rows.get_child(seen - 1) as Button).text).is_equal("Zorb 599")
+	assert_str((rows.get_child(seen - 1) as Button).text).is_equal("Zorb\u00a0599")
 	assert_int(rows.get_child_count()).is_equal(seen)
 
 
 func test_a_kind_that_no_list_has_is_shown_by_its_plain_name() -> void:
 	var panel: ThingPanel = _panel(Invented.rows(), Invented.source(), 1)
 	panel.show_thing(Thing.new("odd_one", 4), Invented.source(), Invented.lists(Invented.rows()))
-	assert_str((panel.get_node("Body/Title") as Label).text).is_equal("Odd one 4")
+	assert_str((panel.get_node("Body/Title") as Label).text).is_equal("Odd one\u00a04")
 	assert_array(_texts(panel)).is_empty()
 
 
@@ -189,5 +189,6 @@ func _texts(panel: ThingPanel) -> Array[String]:
 				if row.visible:
 					drawn.append(row.text)
 		var word: Label = form.get_node("Word")
-		out.append(("%s: " % word.text if word.visible else "") + ", ".join(drawn))
+		var line: String = ("%s: " % word.text if word.visible else "") + ", ".join(drawn)
+		out.append(line.replace(HudTelling.JOIN, " "))
 	return out

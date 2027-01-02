@@ -12,6 +12,9 @@ class Part:
 	var thing: Thing = null
 
 
+## Between the kind and the number of a name: a space no line breaks at.
+const JOIN: String = "\u00a0"
+
 ## A value of the event inside a sentence.
 static var _slot: RegEx = RegEx.create_from_string("\\{([a-z_]+)\\}")
 
@@ -27,14 +30,14 @@ static func name_of(named: Thing, source: PanelSource, lists: HudLists) -> Strin
 		var title: FactValue = source.value(named, kind.title_value)
 		if title.is_known() and title.data is ThingName:
 			var made: ThingName = title.data
-			return "%s %d" % [lists.words.text(made.kind), made.number]
+			return "%s%s%d" % [lists.words.text(made.kind), JOIN, made.number]
 		if title.is_known() and title.data != null:
 			return lists.words.text(str(title.data))
 	# The only thing of its kind has no id.
 	if named.id == null:
 		return lists.words.text(named.kind)
 	var id: String = str(int(named.id)) if named.id is float else str(named.id)
-	return "%s %s" % [lists.words.text(named.kind), id]
+	return "%s%s%s" % [lists.words.text(named.kind), JOIN, id]
 
 
 ## An event as a sentence. A kind the list has no row for is told by its plain name and its bodies. Empty when

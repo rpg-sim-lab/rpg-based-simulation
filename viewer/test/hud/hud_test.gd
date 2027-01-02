@@ -257,5 +257,6 @@ func _texts(hud: Hud) -> Array[String]:
 	var out: Array[String] = []
 	for node: Node in hud.thing_panel.find_children("*", "", true, false):
 		if (node is Label or node is Button) and (node as Control).is_visible_in_tree():
-			out.append(str(node.get("text")))
+			# The space between a kind and its number does not break; read here as a plain one.
+			out.append(str(node.get("text")).replace(HudTelling.JOIN, " "))
 	return out

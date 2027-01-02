@@ -46,15 +46,18 @@ func test_a_timeline_at_an_earlier_tick_holds_nothing_later() -> void:
 
 
 func test_a_fight_ends_after_the_quiet_ticks_and_pairs_are_apart() -> void:
-	var rows: Array = _quiet(12)
-	rows.append_array([_hit(1, 1, 2, 5), _hit(1, 3, 4, 7), _hit(4, 2, 1, 2), _hit(8, 1, 2, 1)])
-	var found: Array[Fight] = Fights.of(Rows.record(rows), 12)
+	var rows: Array = _quiet(40)
+	# The second blow of the pair comes 15 ticks after the first, the third 16 after the second.
+	rows.append_array([_hit(1, 1, 2, 5), _hit(1, 3, 4, 7), _hit(16, 2, 1, 2), _hit(32, 1, 2, 1)])
+	var found: Array[Fight] = Fights.of(Rows.record(rows), 40)
 	assert_int(found.size()).is_equal(3)
-	assert_array([found[0].first, found[0].last, found[0].hits]).is_equal([1, 4, 2])
+	assert_array([found[0].first, found[0].last, found[0].hits]).is_equal([1, 16, 2])
 	assert_array([found[0].dealt_by(1), found[0].dealt_by(2)]).is_equal([5, 2])
 	assert_array(found[1].pair).is_equal([3, 4])
-	assert_int(found[2].first).is_equal(8)
-	assert_int(Fights.of(Rows.record(rows), 3)[0].hits).is_equal(1)
+	assert_int(found[2].first).is_equal(32)
+	assert_int(Fights.of(Rows.record(rows), 15)[0].hits).is_equal(1)
+	# The timeline's shorter stretch, asked for, parts the first two as well.
+	assert_int(Fights.of(Rows.record(rows), 40, Moments.WEB_PAGE_QUIET_TICKS).size()).is_equal(4)
 
 
 func test_a_gap_cuts_a_fight() -> void:

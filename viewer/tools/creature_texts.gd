@@ -122,7 +122,7 @@ static func _amount(value: Variant) -> String:
 
 ## The same texts as one can read them on a drawn panel.
 static func drawn(panel: ThingPanel) -> Array[String]:
-	var out: Array[String] = [(panel.get_node("Body/Title") as Label).text]
+	var out: Array[String] = [_spaced((panel.get_node("Body/Title") as Label).text)]
 	for form: Node in panel.get_node("Body/Facts").get_children():
 		if not (form as Control).visible:
 			continue
@@ -131,5 +131,10 @@ static func drawn(panel: ThingPanel) -> Array[String]:
 			value = form.get_node("Shown")
 			if value.has_node("Amount"):
 				value = value.get_node("Amount")
-		out.append("%s: %s" % [(form.get_node("Word") as Label).text, value.get("text")])
+		out.append("%s: %s" % [(form.get_node("Word") as Label).text, _spaced(value.get("text"))])
 	return out
+
+
+## A name on the panel holds a space that does not break; a count from the file has a plain one.
+static func _spaced(text: String) -> String:
+	return text.replace(HudTelling.JOIN, " ")

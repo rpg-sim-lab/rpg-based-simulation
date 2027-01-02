@@ -28,6 +28,11 @@ func _source() -> Source:
 	return out
 
 
+## The space between a kind and its number does not break; read here as a plain one.
+static func _spaced(text: String) -> String:
+	return text.replace(HudTelling.JOIN, " ")
+
+
 func _events(source: Source) -> Array:
 	return source.value(Thing.new(Thing.WORLD, null), "events", source.clock.tick).data
 
@@ -37,7 +42,7 @@ func test_each_event_is_told_by_its_row_and_alone_when_nobody_did_it() -> void:
 	var lists: HudLists = HudLists.read()
 	var asks: PanelSource = PanelSource.new(source)
 	var told: Array = _events(source).map(func(event: Thing) -> String:
-		return HudTelling.text_of(HudTelling.sentence(event, asks, lists)))
+		return _spaced(HudTelling.text_of(HudTelling.sentence(event, asks, lists))))
 	assert_array(told).contains_exactly_in_any_order([
 		"Undead 4 rose from the dead, once Wolf 2",
 		"Undead 5 rose from the dead",
@@ -53,7 +58,7 @@ func test_the_names_in_a_sentence_are_things_to_open() -> void:
 	var parts: Array[HudTelling.Part] = HudTelling.sentence(
 		Thing.new(Thing.EVENT, "death/2/3"), PanelSource.new(source), HudLists.read())
 	assert_array(parts.map(func(part: HudTelling.Part) -> String: return part.text)) \
-		.is_equal(["Wolf 2", " killed ", "Wolf 3"])
+		.is_equal(["Wolf\u00a02", " killed ", "Wolf\u00a03"])
 	assert_bool(parts[0].thing.equals(Thing.new(Thing.CREATURE, 2))).is_true()
 	assert_object(parts[1].thing).is_null()
 	assert_bool(parts[2].thing.equals(Thing.new(Thing.CREATURE, 3))).is_true()
@@ -64,7 +69,7 @@ func test_a_kind_of_event_without_a_row_is_told_by_its_name_and_bodies() -> void
 	var lists: HudLists = Invented.lists(Invented.rows())
 	var parts: Array[HudTelling.Part] = HudTelling.sentence(
 		Thing.new(Thing.EVENT, "death/2/3"), PanelSource.new(source), lists)
-	assert_str(HudTelling.text_of(parts)).is_equal("Death: Creature 3, Creature 2")
+	assert_str(_spaced(HudTelling.text_of(parts))).is_equal("Death: Creature 3, Creature 2")
 	assert_array(HudTelling.sentence(Thing.new(Thing.EVENT, "no/1/1"), PanelSource.new(source), lists)).is_empty()
 
 
