@@ -30,7 +30,7 @@ def _world(species_id, faction_id=None, region_owner=None, gold=20, kind="inn"):
 def test_a_trading_person_is_served(action):
     state, ent = _world("human")
     assert service_building(state, ent, action) is not None
-    assert service_delta(state, ent, action, 1) is not None
+    assert service_delta(state, ent, action) is not None
 
 
 @pytest.mark.parametrize("species", ["small_plant_eater", "wolf"])
@@ -38,7 +38,7 @@ def test_a_trading_person_is_served(action):
 def test_an_animal_on_an_inn_tile_is_not_served(species, action):
     state, ent = _world(species)
     assert service_building(state, ent, action) is None
-    assert service_delta(state, ent, action, 1) is None
+    assert service_delta(state, ent, action) is None
 
 
 @pytest.mark.parametrize("action", sorted(SERVICE_KINDS))

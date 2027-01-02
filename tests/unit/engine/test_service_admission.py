@@ -65,7 +65,7 @@ def test_main_keeps_the_clamp_law():  # [TAG (a)] the law constant this ticket e
 def test_admission_equals_what_the_service_really_delivers_for_a_coin_keeping_subject(monkeypatch, law, action, gold):
     _law(monkeypatch, law)
     state, ent = _world(gold=gold, hunger=60.0, sleep_debt=60.0)
-    delivered = service_delta(state, ent, action, 1) is not None
+    delivered = service_delta(state, ent, action) is not None
     assert admits(ent, action) is delivered
     assert delivered is (law is PaymentLaw.CLAMP or gold >= PRICES[action])
 
@@ -77,7 +77,7 @@ def test_gold_is_never_debited_without_the_service_in_the_same_update(monkeypatc
     """Under CLAMP partial payment is the law; what must never happen is gold leaving a subject with no delivery (the N1 t587 shape)."""
     _law(monkeypatch, law)
     state, ent = _world(gold=gold)
-    delta = service_delta(state, ent, action, 1)
+    delta = service_delta(state, ent, action)
     if delta is None:
         return  # nothing delivered and nothing charged: no transfer exists to debit
     # [TAG REWRITE] the property is unchanged ("no debit without the service in the SAME accepted transfer"); it is asserted on the transfer now: D73 puts the relief ON the paid transfer
@@ -101,7 +101,7 @@ def test_the_resolved_transfer_is_per_law_refused_with_nothing_or_served_with_de
     for law in PaymentLaw:
         _law(monkeypatch, law)
         state, ent = _world(gold=gold)
-        delta = service_delta(state, ent, action, 1)
+        delta = service_delta(state, ent, action)
         if delta is None:
             assert law is PaymentLaw.ATOMIC and gold < PRICES[action]  # refused up front: nothing charged, nothing delivered
             continue
@@ -181,4 +181,4 @@ def test_admission_and_the_service_agree_on_keeps_coin_in_both_directions():
     for action in ("EAT", "REST"):
         assert admits(person, action) is True
     assert service_building(state, person, "REST") is not None
-    assert service_delta(state, person, "REST", 1) is not None  # admitted and served
+    assert service_delta(state, person, "REST") is not None  # admitted and served

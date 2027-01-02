@@ -173,7 +173,7 @@ def test_an_inn_serves_no_meal_to_a_diet_without_prepared_food_however_it_came_t
         eater = replace(eater, inventory=replace(eater.inventory, gold=50))  # [TAG A FUND]
         state = AuthoritativeState(tick=5, seed=1, entities={1: eater}, regions={"field": region}, buildings={7: inn},
                                    building_tiles={(10, 10): "inn"})
-        assert (service_delta(state, eater, "EAT", 5) is not None) is served
+        assert (service_delta(state, eater, "EAT") is not None) is served
         # [TAG C] no core relief for any diet: with nothing carried there is no meal; a served one rides the inn's paid transfer
         assert meal_offer(state, eater, ActionTarget(TargetSort.SELF, eater.id)).transfer is None
 

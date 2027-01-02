@@ -90,7 +90,7 @@ def test_a_non_coin_body_standing_at_the_inn_is_never_dispatched_eat_or_rest(gol
         update = building_arrival_update(state, ent, _hunger_project(10), 10)
         action = None if update.task is None else update.task.payload_set.get("action")
         assert action not in ("EAT", "REST"), (kind, action)
-        assert service_delta(state, ent, "EAT", 1) is None and service_delta(state, ent, "REST", 1) is None, kind
+        assert service_delta(state, ent, "EAT") is None and service_delta(state, ent, "REST") is None, kind
 
 
 def test_a_coin_keeping_body_with_the_same_gold_still_has_both_ways_and_is_dispatched_eat():
@@ -112,7 +112,7 @@ def test_admission_and_the_service_agree_for_every_kind_both_actions_and_enough_
         for action in ("EAT", "REST"):
             state, ent = _world(kind, REST_PRICE_GOLD + EAT_PRICE_GOLD, at=(5.0, 5.0), hunger=60.0, sleep_debt=60.0)
             inn = state.buildings[10]
-            delivered = service_delta(state, ent, action, 1) is not None
+            delivered = service_delta(state, ent, action) is not None
             assert admits_at(ent, inn, action, state) is delivered, (kind, action)
 
 

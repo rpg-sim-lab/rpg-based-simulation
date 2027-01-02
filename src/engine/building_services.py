@@ -68,7 +68,7 @@ def service_building(context: Any, entity: Any, action: str) -> Optional[Any]:
     return building
 
 
-def service_delta(context: Any, entity: Any, action: str, tick: int) -> Optional[EntityUpdate]:
+def service_delta(context: Any, entity: Any, action: str) -> Optional[EntityUpdate]:
     """What the building service for `action` adds to the subject's update, or None (no such building in reach, or nothing to deliver).
 
     An inn meal and a bed are each ONE paid transfer (owner decision 73, ATOMIC): the full price (`gold_cost`) and the service (hunger relief, or hp and readiness) are
@@ -116,7 +116,7 @@ def with_service(updates: dict, entity: Any, action: str, tick: int, context: An
     if service == "REST":
         if no_bed_in_reach(context, entity) is not None:
             return {**updates, entity.id: refuse_rest(entity, tick)}  # F3: a REST whose first execution is in reach of a full beds building does not run on that tile (the one 'no bed' predicate)
-    delta = service_delta(context, entity, service, tick)
+    delta = service_delta(context, entity, service)
     if delta is None:
         refusal = _rest_refusal(context, entity, tick) if service == "REST" else None   # K2 fix B: a REST refused for PAYMENT is a typed, counted finding about the way (EAT stamps where `_survival_action` types its own refusal)
         return updates if refusal is None else {**updates, entity.id: updates[entity.id].merge(refusal)}
