@@ -15,6 +15,7 @@ from dataclasses import replace
 from src.core.state import AuthoritativeState
 from src.core.enums import Faction, EntityRole
 from src.core.builder import V2EntityBuilder
+from src.engine.carcass import CORPSE_ID_BASE
 from src.engine.domain.combat_actions import CombatActions
 from src.domains.combat_engagement.phase import opponent_subject_key
 from tests.helpers.swing import landed
@@ -110,8 +111,9 @@ def test_learning_is_gated_on_enable_combat_engagement():
     """
     Deliberate, not an oversight: combat-learning writes are gated on the same
     ENABLE_COMBAT_ENGAGEMENT flag as the passive-observation writes in CombatEngagementPhase.apply()
-    -- a real, otherwise-legal KILL must produce zero cognition_bundle_set writes with the flag OFF,
+    -- a real, otherwise-legal KILL must produce no learning writes with the flag OFF,
     even though damage/rewards/social consequences still resolve normally.
+    The one write left is not combat learning: the killer knows where its blow killed (divergence 2.363).
     """
     attacker = _entity(1, (10, 10), hp=15, atk=100, faction=Faction.HERO_GUILD)
     defender = _entity(2, (10, 11), hp=1, faction=Faction.MONSTER_HORDE)
@@ -122,6 +124,9 @@ def test_learning_is_gated_on_enable_combat_engagement():
     # The real defeat still resolved (damage/outcome unaffected by the flag) -- KILL or REBIRTH
     # depending on real reward-classification rules, either way alive_set is False.
     assert updates[defender.id].combat.alive_set is False
-    # But no OpponentModel learning occurred for either participant.
-    assert updates[attacker.id].cognition_bundle_set is None
+    # But no OpponentModel learning occurred for either participant: the killer's only write is the carcass it knows of.
+    written = updates[attacker.id].cognition_bundle_set
+    before = attacker.cognition.memory
+    assert replace(written, memory=replace(written.memory, spatial=before.spatial)) == attacker.cognition
+    assert set(written.memory.spatial.known_places) - set(before.spatial.known_places) == {f"carcass:{CORPSE_ID_BASE + defender.id}"}
     assert updates[defender.id].cognition_bundle_set is None

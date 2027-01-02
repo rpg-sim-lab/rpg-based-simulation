@@ -9,10 +9,13 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Dict, List, Tuple
 
+import pytest
+
 from src.config.profiles import PROD_SMALL
 from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
 from src.core.state import TaskComponent
+from src.engine.action_wake import _held_to_its_end
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
@@ -80,8 +83,12 @@ def test_control_without_the_adjacent_hostile_the_walker_waits_for_its_cadence()
     assert first is None or first > ADJACENCY_WAKE_COOLDOWN + 1, f"the control was woken at tick {first}"
 
 
-def test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decision():
-    state = compile_world("urban_political", 45)
+#: Meetings depend on what bodies do, so the seeds are counted together: one of them may hold no episode after a change of behaviour.
+PINNED_RUNS = (("frontier_extended", 43), ("frontier_extended", 44))
+
+
+def _episodes_and_violations(world, seed):
+    state = compile_world(world, seed)
     decisions: Dict[int, set] = {}
     orig = TacticalDecisionSystem.evaluate_entity_intent
     holder: Dict[str, Kernel] = {}
@@ -98,7 +105,7 @@ def test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decisi
             st = kernel.state
             index = MovementCandidateSelector.position_index(st.entities)
             for e in st.entities.values():
-                holding = e.task.work_kind == "ENTITY_ACT" and bool(e.task.payload)
+                holding = _held_to_its_end(e) or (e.task.work_kind == "ENTITY_ACT" and bool(e.task.payload))  # a body mid-swing has an empty payload and is not woken
                 if (e.lifecycle.active and e.combat.alive and not holding
                         and MovementCandidateSelector.unengaged_adjacent_hostile(e, st.entities, index, context=clock(is_night(st.world_time), st.tick))):  # mirrors the scheduler's predicate (its clock: night and tick)
                     runs.setdefault(e.id, []).append(st.tick)
@@ -107,15 +114,24 @@ def test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decisi
         kernel.shutdown()
         TacticalDecisionSystem.evaluate_entity_intent = staticmethod(orig)
     violations: List[Tuple[int, int, int]] = []
+    episodes = 0
     for eid, ticks in runs.items():
         start = prev = ticks[0]
         for t in ticks[1:] + [None]:
             if t is not None and t == prev + 1:
                 prev = t
                 continue
+            episodes += prev - start + 1 >= 2
             if prev - start + 1 >= 2 and not any(d in decisions.get(eid, ()) for d in range(start, prev + 2)):
                 violations.append((eid, start, prev))
             if t is not None:
                 start = prev = t
-    assert runs, "the pinned run never exercised the wake"
-    assert violations == [], f"{len(violations)} adjacency episode(s) ended without a decision, first {violations[:3]}"
+    return episodes, violations
+
+
+@pytest.mark.resource_budget_large  # two whole worlds in one test
+def test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decision():
+    seen = {run: _episodes_and_violations(*run) for run in PINNED_RUNS}
+
+    assert sum(episodes for episodes, _ in seen.values()), "the pinned runs never exercised the wake"
+    assert {run: bad for run, (_, bad) in seen.items() if bad} == {}, "adjacency episode(s) ended without a decision"

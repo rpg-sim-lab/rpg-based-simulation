@@ -4782,6 +4782,27 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: fights in towns end sooner, and hurt townspeople stay hurt longer and rest more; the effect on deaths is unknown until the daily worlds show it. A paid treatment by a healer is not built.
 - **Verification**: `tests/mechanic_scenarios/test_town_ground_heals_nobody.py`.
 
+### 2.361 A Chase Is Broken Off When It Stops Gaining, Not After A Number Of Decisions (ch04; TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND, TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS item 3; amends 2.270)
+- **Legacy Behavior**: every decision of a plain pursuit added 1 to `stale_ticks`, also when the chaser gained, so a long chase that was closing was broken off; a body that stood on its last tile counted as going back and forth; intercept and bracketing wrote no count, so it fell to 0 there. A kiting move kept the approach memory of the chase before it.
+- **New Behavior**: pursuit, intercept and bracketing keep in `ApproachMemory` the smallest distance to the quarry (`nearest`) and a count (`no_gain`). A new nearest sets it to 0, a decision in reach or nearer than the last one leaves it, any other adds 1, plus 5 when the body has stepped and stands on a tile of its last four. Past 10 the chase breaks off. Both numbers are data (`data/content/movement/pursuit_settings.yaml`). A new task payload that does not write the memory drops it. Proof digest `flat-sha256-v10`; an older save loads with `nearest` = the remembered distance and `no_gain` = 0.
+- **Limits**: the count is of decisions, so more wakes spend it faster. A blow, a wait for the quarry and a kiting move start it again, so a loop of kiting is not counted and a body that now and then waits can follow a quarry that keeps its distance for longer than the limit. The extra 5 needs a pursuit before it: intercept and bracketing do not remember the last tiles.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/unit/engine/test_held_pursuit_redecided.py`, `tests/unit/combat/test_anti_stalemate.py`.
+
+### 2.362 A Chase That Has Arrived Is The Brain's Business In That Same Tick (ch02; TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES)
+- **Legacy Behavior**: the tick after a chaser came into reach only ended its held move; the brain was asked one tick later, when a walking quarry had stepped away again, so the chaser struck only when the quarry's rest fell on that one tick.
+- **New Behavior**: a pursuit, intercept or bracketing move that a step of the previous tick brought into attack reach of its living, perceived quarry, with a line of sight to it, wakes the brain in that tick, whatever its readiness. A move it gives no new task ends there. No blow and no step starts by itself.
+- **Limits**: only the change from out of reach to in reach wakes; in reach without a way to strike costs no further brain turn. Each wake also spends the chase count of 2.361. Hunters land more blows in every chase.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py`, `tests/unit/engine/test_flight_leg_done_wakes_the_brain.py`.
+
+### 2.363 A Body Knows Where The Body Its Blow Killed Fell (ch04, known places; TCK-20270101-A-HUNTER-DOES-NOT-GO-TO-THE-PREY-ITS-BLOW-KILLED)
+- **Legacy Behavior**: a killer learned of the carcass only by perceiving it on a later look, so a hunter whose blow landed from some tiles off, or that turned away, did not go to its own kill.
+- **New Behavior**: the landing of a killing single-target blow (plain attack or skill, at once or at the end of a swing) writes the place into the striker's known places as an ordinary carcass record, showing food only if the dead kind leaves meat. Hunger and diet still decide whether it goes. A goal chosen in a tick is chosen with the knowledge that tick has staged for the body (`with_what_it_learned`), since a striker weighs its plan in the very tick its swing ends. This holds for every body and every staged bundle of knowledge; a finding of a failed walk staged in the same tick is still read one choice later.
+- **Limits**: any kind of killer learns it. A death from a later wound or hunger out of sight teaches nobody. Area attacks teach no place. The usual limit on known places per kind and their usual replacement apply.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/mechanic_scenarios/test_a_hunter_goes_to_the_prey_its_blow_killed.py`.
+
 ### 2.370 A Body Endures A Hazard By Its Own Kind, And Nobody's Home Harms Him (ch05, "Hazard Tolerance"; BODY-08, ENV-08; TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE; ends 2.20 and 2.30)
 - **Legacy Behavior**: a faction listed the hazards its members were wholly immune to. A human bandit stood unharmed on land that killed a human guard beside him.
 - **New Behavior**: each species row gives the share of a hazard's damage its bodies take (0, 0.5, or 1 when not named). Faction, role and side change nothing. Four homes that harmed their own people were changed in content: `bandit_road` 2 to 0, `sacred_grove` to 0 and its outline off the old mine, `moon_cave` 4 to 1 around a harmless hollow where its mages start.
