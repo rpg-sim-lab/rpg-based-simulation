@@ -48,6 +48,8 @@ def _planners(runs: list[dict]) -> str:
 
 def _reason(run: dict) -> str:
     """Why one stopped run stopped, in plain words."""
+    if run["status"] == "stalled":
+        return "were cut off at their time limit"
     if run["status"] == "question":
         asked = run.get("question_for")
         return f"had a question for {_clean(asked)}" if asked else "had a question"
@@ -106,7 +108,7 @@ def _stopped_runs(record: dict, rules: Rules) -> list[Row]:
 
 
 _ENDS = {"ok": "finished their step", "waiting_host": "ended while a test waited", "question": "had a question",
-         "running": "still running", "stalled": "still running"}
+         "running": "still running", "stalled": "were cut off at their time limit"}
 
 
 def _ends(by_status: dict[str, int]) -> str:
