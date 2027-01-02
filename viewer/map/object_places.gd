@@ -1,7 +1,7 @@
 class_name ObjectPlaces
 extends RefCounted
 ## What stands on the ground and where, in map pixels: places, then resources and buildings back to
-## front. No nodes. Each entry: {sprites: [{image, at}], label, foot, id}.
+## front. No nodes. Each entry: {sprites: [{image, at}], label, foot, id, under, family, corner}.
 
 var _library: ArtLibrary = null
 var _stand_in: StandIn = null
@@ -30,8 +30,7 @@ func of(world: StaticWorld) -> Array:
 	for row: Dictionary in world.buildings:
 		if row.get("position") is Array:
 			standing.append(_single(row, "building"))
-	standing.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return a["foot"].y < b["foot"].y or (a["foot"].y == b["foot"].y and a["foot"].x < b["foot"].x))
+	standing.sort_custom(BodyLooks.in_front)
 	return places + standing
 
 
@@ -45,7 +44,12 @@ func _single(row: Dictionary, family: String) -> Dictionary:
 		_library.report_missing("%s %s" % [family, kind])
 		image = _stand_in.picture(family)
 		label = kind
-	return _entry(row, tile, [_on_tile(image, tile)], label)
+	var out: Dictionary = _entry(row, tile, [_on_tile(image, tile)], label)
+	out["under"] = false
+	out["family"] = family
+	# The lower right corner of the picture, where a building shows its number.
+	out["corner"] = Vector2(out["sprites"][0]["at"] + image.get_size())
+	return out
 
 
 ## A place: the location plate with its marker on it; held back or unknown, the empty plate and the name.
@@ -83,7 +87,8 @@ func _foot(tile: Vector2i) -> Vector2i:
 
 
 func _entry(row: Dictionary, tile: Vector2i, sprites: Array, label: String) -> Dictionary:
-	return {"id": row.get("id"), "foot": _foot(tile), "sprites": sprites, "label": label}
+	return {"id": row.get("id"), "foot": _foot(tile), "sprites": sprites,
+		"label": label.replace("_", " ").to_lower(), "under": true}
 
 
 static func _tile_of(row: Dictionary) -> Vector2i:

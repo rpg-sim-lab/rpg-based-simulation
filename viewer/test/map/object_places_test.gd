@@ -25,7 +25,7 @@ func test_an_unknown_building_and_resource_are_a_stand_in_with_their_name() -> v
 	var entries: Array = _entries({"buildings": [{"id": 1, "kind": "moon_tower", "position": [2, 3]}],
 		"nodes": [{"id": 2, "kind": "glass_reed", "position": [2, 1]}]})
 	assert_array(entries.map(func(entry: Dictionary) -> String: return entry["label"])) \
-		.is_equal(["glass_reed", "moon_tower"])
+		.is_equal(["glass reed", "moon tower"])
 	for entry: Dictionary in entries:
 		assert_int(entry["sprites"].size()).is_equal(1)
 
@@ -41,8 +41,8 @@ func test_a_place_is_a_plate_with_its_marker_unless_held_back_or_unknown() -> vo
 	assert_str(entries[0]["label"]).is_empty()
 	for held: Dictionary in [entries[1], entries[2]]:
 		assert_int(held["sprites"].size()).is_equal(1)
-	assert_str(entries[1]["label"]).is_equal("CAMP")
-	assert_str(entries[2]["label"]).is_equal("sky_dock")
+	assert_str(entries[1]["label"]).is_equal("camp")
+	assert_str(entries[2]["label"]).is_equal("sky dock")
 
 
 func test_the_squares_in_view_and_one_around_them_are_asked_for() -> void:

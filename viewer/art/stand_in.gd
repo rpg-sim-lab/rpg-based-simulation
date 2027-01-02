@@ -1,6 +1,6 @@
 class_name StandIn
 extends RefCounted
-## Small plain pictures drawn from rows of pixels in `data/stand_ins.json`, for what has no picture.
+## Small plain pictures drawn from rows of pixels in a data file, for what has no picture.
 
 const PATH: String = "res://data/stand_ins.json"
 
@@ -13,6 +13,10 @@ func _init(path: String = PATH) -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	_colors = data["colors"]
 	_shapes = data["shapes"]
+
+
+func has(shape: String) -> bool:
+	return _shapes.has(shape)
 
 
 ## The picture of a shape; a character that names no colour is transparent.

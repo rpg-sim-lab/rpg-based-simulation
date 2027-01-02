@@ -1,0 +1,93 @@
+class_name BodyLooks
+extends RefCounted
+## What a placed body looks like at a zoom step: far a dot, middle a figure, near the figure with its job mark.
+## Gives entries of the same shape as `ObjectPlaces`, sorted from back to front. No nodes.
+
+const SHAPES_PATH: String = "res://data/stand_in_shapes.json"
+const UNKNOWN: String = "unknown"
+
+var _library: ArtLibrary = null
+var _looks: Dictionary = {}
+var _prefixes: Dictionary = {}
+var _tile: int = 16
+var _shapes: StandIn = StandIn.new(SHAPES_PATH)
+## Picture -> the same picture looking left.
+var _turned: Dictionary = {}
+
+
+func _init(library: ArtLibrary, looks: Dictionary, prefixes: Dictionary, tile_pixels: int = 16) -> void:
+	_library = library
+	_looks = looks
+	_prefixes = prefixes
+	_tile = tile_pixels
+
+
+## "far", "middle" or "near".
+func step_of(zoom: int) -> String:
+	if zoom <= int(_looks["far_up_to_zoom"]):
+		return "far"
+	return "near" if zoom >= int(_looks["near_from_zoom"]) else "middle"
+
+
+func entries(placed: Array, zoom: int) -> Array:
+	var step: String = step_of(zoom)
+	var out: Array = []
+	for body: Dictionary in placed:
+		out.append(_entry(body, step))
+	out.sort_custom(in_front)
+	return out
+
+
+## The order of drawing: by foot, then by id.
+static func in_front(a: Dictionary, b: Dictionary) -> bool:
+	return a["foot"].y < b["foot"].y or (a["foot"].y == b["foot"].y and a["id"] < b["id"])
+
+
+## The picture `figure.<species>` when there is one, else the stand-in of the species.
+func figure(species: String) -> Image:
+	var key: String = _library.key_for(_prefixes["creature"], species)
+	var image: Image = null if key.is_empty() else _library.picture(key)
+	if image != null:
+		return image
+	_library.report_missing("creature %s" % species)
+	var shape: String = ArtLibrary.normalized(species)
+	return _shapes.picture(shape if _shapes.has(shape) else UNKNOWN)
+
+
+func _entry(body: Dictionary, step: String) -> Dictionary:
+	var foot: Vector2 = body["foot"]
+	var out: Dictionary = {"id": body["id"], "foot": foot, "sprites": [], "label": "", "count": body["count"]}
+	if step == "far":
+		var dot: Image = _shapes.picture("dot")
+		out["sprites"].append({"image": dot, "at": foot - Vector2(dot.get_width() / 2, (_tile + dot.get_height()) / 2)})
+		out["top"] = foot.y - _tile
+		return out
+	var image: Image = figure(body["species"])
+	if body["mirrored"]:
+		image = _looking_left(image)
+	var at: Vector2 = foot - Vector2(image.get_width() / 2, image.get_height())
+	out["sprites"].append({"image": image, "at": at})
+	out["top"] = at.y
+	if step == "near" and not (body["job"] as String).is_empty():
+		_add_job(out, body["job"])
+	return out
+
+
+## The job's picture above the head; without a picture, its first two letters on a small plate.
+func _add_job(out: Dictionary, job: String) -> void:
+	var key: String = _library.key_for(_prefixes["job"], job)
+	var mark: Image = null if key.is_empty() else _library.picture(key)
+	var head: Vector2 = Vector2(out["foot"].x, out["top"])
+	if mark != null:
+		out["sprites"].append({"image": mark, "at": head - Vector2(mark.get_width() / 2, mark.get_height())})
+		return
+	_library.report_missing("job %s" % job)
+	out["letters"] = ArtLibrary.normalized(job).left(2)
+
+
+func _looking_left(image: Image) -> Image:
+	if not _turned.has(image):
+		var turned: Image = image.duplicate()
+		turned.flip_x()
+		_turned[image] = turned
+	return _turned[image]

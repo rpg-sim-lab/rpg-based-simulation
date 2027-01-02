@@ -1,6 +1,10 @@
 {
   "zoom_steps": [1, 2, 3, 4, 6],
   "held_back": ["icon.marker.enemy_camp", "icon.marker.boss_arena"],
+  "far_up_to_zoom": 1,
+  "near_from_zoom": 3,
+  "smoothing": true,
+  "plate_color": "#202020e0",
   "label_pixels": 12,
   "label_outline_pixels": 4,
   "label_color": "#ffffff",

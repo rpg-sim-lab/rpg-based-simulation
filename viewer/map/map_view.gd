@@ -13,6 +13,11 @@ var shared: SharedState = null
 var objects: ObjectLayer = null
 var painter: GroundPainter = null
 
+var _places: BodyPlaces = null
+var _body_looks: BodyLooks = null
+var _looks: Dictionary = {}
+## The part of the tick the bodies were last placed with.
+var _drawn_part: float = 1.0
 var _ground: Node2D = null
 var _squares: Dictionary = {}
 var _square_pixels: int = 0
@@ -33,13 +38,53 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	add_child(_ground)
 	objects = ObjectLayer.new()
 	objects.looks = looks
-	objects.entries = ObjectPlaces.new(library, stand_in, looks, _json(PREFIXES_PATH), rules.tile_pixels).of(world)
+	var prefixes: Dictionary = _json(PREFIXES_PATH)
+	objects.entries = ObjectPlaces.new(library, stand_in, looks, prefixes, rules.tile_pixels).of(world)
+	objects.gap_at = Vector2(world.width, world.height) * rules.tile_pixels / 2.0
 	add_child(objects)
+	_looks = looks
+	_places = BodyPlaces.new(source.record, rules.tile_pixels)
+	_body_looks = BodyLooks.new(library, looks, prefixes, rules.tile_pixels)
+	source.picture_changed.connect(refresh)
+	refresh()
 
 
 func set_zoom(step: int) -> void:
 	scale = Vector2(step, step)
 	objects.zoom = step
+	refresh()
+
+
+## Places the bodies of the shown tick again; `part` below 0 takes it from the clock.
+func refresh(part: float = -1.0) -> void:
+	_drawn_part = _clock_part() if part < 0.0 else part
+	var picture: WorldPicture = source.picture()
+	var before: Callable = func(id: int, name: String) -> FactValue:
+		return source.value(Thing.new(Thing.CREATURE, id), name, picture.tick - 1)
+	var placed: Dictionary = _places.of(picture, before, _drawn_part if _looks["smoothing"] else 1.0)
+	objects.bodies = _body_looks.entries(placed["bodies"], objects.zoom)
+	objects.inside = placed["inside"]
+	objects.gap_line = _gap_line(picture)
+	objects.queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	if source != null and _clock_part() != _drawn_part:
+		refresh()
+
+
+## Paused, every body is on its recorded tile.
+func _clock_part() -> float:
+	return source.clock.part() if source.clock.playing else 1.0
+
+
+func _gap_line(picture: WorldPicture) -> String:
+	if not picture.is_gap:
+		return ""
+	for gap: Vector2i in source.record.gaps():
+		if picture.tick >= gap.x and picture.tick <= gap.y:
+			return RunRecord.gap_line(gap)
+	return ""
 
 
 ## Paints what of `area` (map pixels) is not painted yet; returns how many squares that were.

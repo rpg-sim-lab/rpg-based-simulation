@@ -30,6 +30,21 @@ func test_half_a_tick_moves_nothing_and_the_rest_is_kept() -> void:
 	assert_array(_told).is_equal([11])
 
 
+func test_the_part_of_the_tick_is_0_paused_1_after_a_jump_and_else_what_has_passed() -> void:
+	var clock: PlayClock = _clock(false)
+	assert_float(clock.part()).is_equal(0.0)
+	clock.play()
+	assert_float(clock.part()).is_equal(1.0)
+	clock.advance(0.375)
+	assert_float(clock.part()).is_equal(0.5)
+	clock.jump(12)
+	assert_float(clock.part()).is_equal(1.0)
+	# A growing record that has no more to show rests on its last tick.
+	clock.advance(10.0)
+	clock.advance(0.125)
+	assert_float(clock.part()).is_equal(1.0)
+
+
 func test_a_paused_clock_does_not_move() -> void:
 	var clock: PlayClock = _clock()
 	clock.advance(10.0)

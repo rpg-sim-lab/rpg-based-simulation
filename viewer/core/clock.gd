@@ -17,6 +17,8 @@ var speed: int = SPEEDS[0]
 var _record: RunRecord = null
 ## The part of a tick that has passed and not yet moved the clock.
 var _carry: float = 0.0
+## The shown tick was not reached by the clock moving: a start, a jump, a pause or a wait at the end.
+var _resting: bool = true
 
 
 func _init(record: RunRecord) -> void:
@@ -52,7 +54,16 @@ func step(by: int) -> void:
 ## A tick beyond the ends goes to the nearest end; a tick in a gap stays, and its picture says gap.
 func jump(to: int) -> void:
 	_carry = 0.0
+	_resting = true
 	_go(to)
+
+
+## For smoothing: how much of the way from the tick before to the shown tick is done, 0 to 1. While playing it
+## is the part of the next tick that has passed; 1 where there is no way to show; 0 while paused.
+func part() -> float:
+	if not playing:
+		return 0.0
+	return 1.0 if _resting else _carry
 
 
 func jump_to_now() -> void:
@@ -69,6 +80,7 @@ func advance(seconds: float) -> void:
 		return
 	_carry -= whole
 	var to: int = tick + whole
+	_resting = to > now()
 	if to >= now():
 		_carry = 0.0
 		if _record.is_closed():
@@ -86,4 +98,6 @@ func _go(to: int) -> void:
 func _set_playing(on: bool) -> void:
 	if on != playing:
 		playing = on
+		if not on:
+			_resting = true
 		playing_changed.emit(playing)
