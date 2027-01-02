@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-DAILY-REPORT-SHOWS-HOW-MUCH-LAND-CREATURES-DISCOVER
-phase: open
+phase: done
 date: 2027-01-02
 tags: [testing, observability]
 ---
@@ -15,7 +15,7 @@ tags: [testing, observability]
 The daily report shows how much land creatures discover
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -33,7 +33,7 @@ R1
 files 6; src none; layers 1
 
 ## Request Summary
-Source: owner decision rpg-private#2 8298051562; definitions by rpg-designer. Status: in progress. The daily world report gets a block "Exploring and making"; this ticket is its first half.
+Source: owner decision rpg-private#2 8298051562; definitions by rpg-designer. Status: done. The daily world report gets a block "Exploring and making"; this ticket is its first half.
 
 ## Scope
 - Cut each map into squares of 10 x 10 tiles that hold at least one walkable tile. A square is visited when a living creature stood in it; the square where a creature began or was born does not count for that creature.
@@ -83,7 +83,9 @@ Revert the commit. The report then leaves the block out; no game state or stored
 Built as plan.md says, with the changes of 2027-01-02 (curves, a section of its own) and the points under "As built" there. No change under `src/` or `data/`.
 
 ## Test Summary
-New tests in `tests/unit/tools/test_nightly_batch_explore.py` and `test_daily_report_explore.py`; run through the queued check with the activity, record, stand and report tests (result in the run report). Code health and import checks pass. The recount of batch 53211483095 is still open (planner).
+New tests in `tests/unit/tools/test_nightly_batch_explore.py` and `test_daily_report_explore.py`. The queued host check was withdrawn before it ran (game work had the queue), so CI on the PR is the first full run of these and of the older report tests. Code health and import checks passed.
+
+Recount of batch 53211483095 by the planner, with a script written apart from the module: all 24 runs agree (48 of 169 squares for `hero_guild_routing` seed 42, 240 of 299 for `frontier_marches` seed 42). The curve over all runs is 26, 44, 48, 52 and 53%, the same as rpg-designer's own count.
 
 ## Files Changed
 - `tools/test_architecture/nightly_batch_explore.py`, `daily_report_explore.py` (new)
@@ -93,3 +95,4 @@ New tests in `tests/unit/tools/test_nightly_batch_explore.py` and `test_daily_re
 - `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
+The daily report has a section "Exploring and making": land visited and named places reached as curves, per kind and per world, and how much was entered out of curiosity. It is information only and blocks nothing. A report shows it from the first batch that runs on a main with this change; older batches read "not measured". The land that could be reached is not told apart from the land that could not: a square counts when one of its tiles has terrain.
