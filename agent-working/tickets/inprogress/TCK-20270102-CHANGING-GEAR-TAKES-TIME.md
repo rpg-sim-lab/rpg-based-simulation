@@ -84,7 +84,9 @@ Rows and two sorts on the record that exists.
 Revert the PR.
 
 ## Implementation Notes
-Step A1 (the act table and the head start) is built; A2 and A3 are not started.
+Steps A1 (the act table and the head start), A2 and A3 are built. Open: the daily report's own line for long stands of bodies without needs, and the same act begun and stopped three times in a row (plan "Report").
+- A2: `_Turn` holds one staged `EntityUpdate`; `taken` is `target -> {item: quantity}`; `_Thing.reason` (new `ReasonCode.PLACE_CLOSED`, else `SOURCE_MISSING`/`SOURCE_DEPLETED`) is counted as `ACTION_<name>` when a stop finds the thing not open; the reason is not written to `navigation`, which the brain reads. `core/conservation._carried_effects` passes every typed effect.
+- A3: the sort `wear`, EQUIP in the act table (`what` names the item; a saved request without it takes `wear_choice`), the rows `put_on_weapon` and `put_on_armour`, named by each weapon and armour item (`used_by_action`, checked at load). `wear_update` is gone.
 - `src/core/act_table.py` holds INTERACT, WORK, REPAIR; `ACTION_REQUESTS`, `ASKS_ONLY`, what a take takes from, `ACTS_NEEDING_NO_BAR`, the survival list and its exemptions, the scheduler gate, the held-act test, the releasable list and `requested_action` are made from it.
 - `ActionRequest` is in `core/action_record.py`; `content/actions.request_of` builds it from a record, for the action step and the decision.
 - `Proposal.request`: one proposal gets the head start, the one asking for the running act, else carry-on. A body with a running action (a swing too) and no project offers carry-on at the floor. No production proposal sets `request` yet.

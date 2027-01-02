@@ -241,7 +241,7 @@ perceive it. When there is no attack target, a posture and posture target stored
     rate at ~1.3% even after the fixes below. Removing the double-cost raised it to a real,
     measured 28.5-36.6% on the same live worlds (`dungeon_crawl`/`urban_political`).
 *   **No rest between two blows** (divergence 2.367): no stamina comes back while the readiness bar is filling and is not full, which is the whole
-    time between two blows or skills: the tick that empties the bar, the swing and the wait after it. It is asked before the rate, so holding a tile does not
+    time between two blows or skills (an unpriced act that is no strike is no such time, whatever the bar does): the tick that empties the bar, the swing and the wait after it. It is asked before the rate, so holding a tile does not
     get round it, and no foe is looked for: a meal or a change of gear empties the bar and a refused act takes part of it, and each does the same until it is
     full again. Sleep is the exception: `SLEEP` takes the whole bar at every execution and is no time between two blows, so a sleeping body (a held `SLEEP`
     or `REST`) gets its stamina back. A running action whose row keeps the bar standing (`bar: waits`) does not count the bar, so a short free gathering between two blows gives a few points back. Whether the
