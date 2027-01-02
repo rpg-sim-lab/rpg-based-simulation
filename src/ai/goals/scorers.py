@@ -11,6 +11,7 @@ from src.ai.goals.opening_steps import (
     opening_steps,
 )
 from src.ai.goals.present_threat import (
+    fight_is_out_of_reach,
     acting_threat_to,
     most_wanted_worth_engaging,
     present_threat_to,
@@ -279,8 +280,8 @@ class CombatEngageScorer(GoalScorer):
 
 
 def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbors: list) -> list:
-    """The living perceived bodies the engage goal weighs: those the subject has a reason to fight. Noticing danger stays wide on purpose."""
-    return [n for n in neighbors if n.combat.alive and _has_reason_to_fight(entity, n, state)]
+    """The living perceived bodies the engage goal weighs: those the subject has a reason to fight and has not given up on reaching. Noticing danger stays wide on purpose."""
+    return [n for n in neighbors if n.combat.alive and _has_reason_to_fight(entity, n, state) and not fight_is_out_of_reach(entity, state, n)]
 
 
 def _has_reason_to_fight(entity: EntityState, other: EntityState, state: AuthoritativeState) -> bool:

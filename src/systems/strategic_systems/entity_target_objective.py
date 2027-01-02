@@ -14,11 +14,13 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple, Optional
 
 from src.ai.goals.agreed_task import agreed_task_outcome
+from src.ai.goals.opening_steps import hunt_end
 from src.ai.goals.perceived_view import held_target_perceived
 from src.ai.goals.present_threat import (
     Weighing,
     engagement_holds,
     engagement_is_weighed,
+    fight_is_out_of_reach,
     threat_holds,
     with_reading,
 )
@@ -159,9 +161,22 @@ def objective_outcome(
         reported = report_outcome(hero, state, objective)
         return None if reported is None else ObjectiveOutcome(*reported)
     outcome = entity_target_outcome(hero, state, objective, project) if objective.target_entity_id is not None else contract_objective_outcome(hero, project)
+    if outcome is None and objective.target_entity_id is not None:
+        why = _chase_end(hero, state, project, state.entities[objective.target_entity_id])
+        if why is not None:
+            return ObjectiveOutcome(ObjectiveStatus.FAILED, ProjectStatus.ABANDONED, why)
     if outcome is None and _engagement_not_worth_it(hero, state, project, objective, weighing):
         outcome = ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
     return None if outcome is None else ObjectiveOutcome(*outcome)
+
+
+def _chase_end(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", other: "EntityState") -> Optional[ProjectEnd]:
+    """Why a hunt or a fight goal's walk after ``other``, still perceived and alive, ends, or None while it holds. Another goal's walk to a body is left alone."""
+    if same_kind(project, GoalKind.HUNGER):
+        return hunt_end(hero, state, other)
+    if same_kind(project, GoalKind.COMBAT_ENGAGE) and fight_is_out_of_reach(hero, state, other):
+        return ProjectEnd.QUARRY_UNREACHABLE
+    return None
 
 
 def _engagement_not_worth_it(

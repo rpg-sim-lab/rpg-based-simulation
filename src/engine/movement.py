@@ -104,9 +104,10 @@ class OscReplanOutcome:
     arrived: bool = False  # the count ran out while the body is ARRIVED at the walk's nav target (`has_arrived`): not a give-up, the walk simply ends (owner #715 7128509663, "arrived never fails")
 
 
-def _place_occupied(target_tile: Tuple[int, int], entity: EntityState, state_or_context: Any) -> bool:
-    """True when another body (never the subject) stands on the target tile or on any tile within Chebyshev 1 of it: the place's own one-ring, the radius of `near_anchor`. The existing `get_occupant`, no new occupancy rule."""
-    return any(LegalityServiceV2.get_occupant((target_tile[0] + dx, target_tile[1] + dy), state_or_context, ignore_entity_id=entity.id) is not None for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+def _place_occupied(target_tile: Tuple[int, int], entity: EntityState, state_or_context: Any, quarry_id: Optional[int] = None) -> bool:
+    """True when another body (never the subject, never ``quarry_id``, the body the walk closes on) stands on the target tile or on any tile within Chebyshev 1 of it: the place's own one-ring, the radius of
+    `near_anchor`. The existing `get_occupant`, no new occupancy rule. A chased body on its own spot is not somebody waiting there."""
+    return any(LegalityServiceV2.get_occupant((target_tile[0] + dx, target_tile[1] + dy), state_or_context, ignore_entity_id=entity.id) not in (None, quarry_id) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +117,11 @@ class SlidingTick:
     quarry: Optional[Quarry] = None
     haste: Optional[float] = None
     struck_up: FrozenSet[int] = frozenset()  # bodies whose swing starts this tick: they are not pushed aside either
+
+
+def _chased_id(sliding: Optional[SlidingTick]) -> Optional[int]:
+    """The body the walk closes on, None for a walk that chases nobody."""
+    return None if sliding is None or sliding.quarry is None else sliding.quarry.body_id
 
 
 def _step_query(step: Tuple[float, float], target_pos: Tuple[float, float], sliding: Optional[SlidingTick]) -> StepQuery:
@@ -223,6 +229,7 @@ class MovementSystem:
         entity: EntityState,
         query: StepQuery,
         state_or_context: Any,
+        sliding: Optional[SlidingTick] = None,
     ) -> OscReplanOutcome:
         """The oscillation replan (``oscillation_count >= 3``, the step goes back onto the tile just left): a way-round step, or the give-up when the bounded count is spent.
 
@@ -244,7 +251,7 @@ class MovementSystem:
             return OscReplanOutcome(None, osc_delta, wait_delta, None, False, None, True)
         anchor = entity.navigation.wayround_anchor
         kept = (int(anchor[0]), int(anchor[1])) if anchor is not None else target_tile
-        occupied = _place_occupied(target_tile, entity, state_or_context)  # OCCUPIED outranks the two failure causes: other bodies at the place is waiting, not failure (owner #715 7130979190, ruling 476631fe)
+        occupied = _place_occupied(target_tile, entity, state_or_context, _chased_id(sliding))  # OCCUPIED outranks the two failure causes: other bodies at the place is waiting, not failure (owner #715 7130979190, ruling 476631fe)
         ring_blocked = way_round is None and not occupied  # the one-ring check found no legal tile (else the bounded way-round count was spent: OSCILLATION, with no ring evidence)
         cause = NavCause.OCCUPIED if occupied else NavCause.RING_BLOCKED if ring_blocked else NavCause.OSCILLATION
         evidence = (RingEvidence.BODIES,) if occupied else ring_evidence_of(refusals) if ring_blocked else ()
@@ -436,7 +443,7 @@ class MovementSystem:
             # Oscillation Detection
             if effective_target == entity.navigation.last_position:
                 if entity.navigation.oscillation_count >= 3:
-                    osc = MovementSystem._oscillation_replan(entity, _step_query(effective_target, target_pos, sliding), state_or_context)
+                    osc = MovementSystem._oscillation_replan(entity, _step_query(effective_target, target_pos, sliding), state_or_context, sliding)
                     effective_target, osc_delta, wait_delta, wayround_set = osc.effective_target, osc.osc_delta, osc.wait_delta, osc.wayround_set
                     early, replan, success, reason_code, wayround_clear, giveup_record = MovementSystem._osc_outcome(entity, osc, success, reason_code)
                     if early is not None:

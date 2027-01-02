@@ -24,6 +24,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Iterable, NamedTuple, Optional
 
+from src.core.busy import swinging
+from src.core.navigation_purpose import CHASE_WALK_MODES
 from src.core.strategic import GoalKind, live_projects, same_kind
 from src.engine.cadence import should_run
 from src.engine.decision.danger_reading import DangerReading, read_danger
@@ -34,10 +36,14 @@ from src.engine.decision.strike_candidates import (
     may_start_on,
     pair_permitted,
 )
+from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.huntable_prey import huntable_prey
 from src.engine.need_wake import NEED_WAKE_CADENCE
+from src.engine.observed_acts import attacked_me_recently, attacking_me
 from src.engine.perceived_neighbours import perceived_hostiles, uncapped_perceived
+from src.engine.tactical_hold import in_swing_reach
 from src.engine.tactical_threat import need_yields
+from src.strategy.destination_suppression import given_up
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -83,6 +89,29 @@ def still_beats_keeping_away(
 def threat_holds(entity: "EntityState", state: "AuthoritativeState", weighing: Weighing) -> bool:
     """``present_threat_to`` on what ``weighing`` holds."""
     return present_threat_to(entity, state, weighing.reading)
+
+
+def fight_running(entity: "EntityState", state: "AuthoritativeState", other: "EntityState") -> bool:
+    """True while the two are at it: ``entity`` swings or has ``other`` in reach, or one hit the other (or ``other``'s swing is under way) within the engagement hold."""
+    hold = engagement_hold_ticks()
+    return (swinging(entity) or in_swing_reach(state, entity, other) or attacking_me(other, entity, state.tick, hold)
+            or attacked_me_recently(entity, other, state.tick, hold))
+
+
+def closed_to_chase(entity: "EntityState", state: "AuthoritativeState", other: "EntityState", kind: GoalKind) -> bool:
+    """True when the body has given up, for a goal of ``kind``, on reaching a body where ``other`` stands now (`given_up`, by the walks of a chase). One that has moved more than a tile away is open again.
+    A goal that goes after a body asks this (ch04 "Hunting"; divergence 2.220): the hunt and the fight goal alike, so a chase one of them drops the other does not hold on to."""
+    return given_up(entity, other.navigation.position, state.tick, kind, CHASE_WALK_MODES)
+
+
+def remembers_a_give_up(entity: "EntityState") -> bool:
+    """False for a body that has given up on nothing, so that no chase of it is closed and none need be asked."""
+    return bool(entity.navigation.giveup_records or entity.cognition.memory.navigation.records)
+
+
+def fight_is_out_of_reach(entity: "EntityState", state: "AuthoritativeState", other: "EntityState") -> bool:
+    """True when the fight goal gave up on reaching ``other`` where it stands and no fight between them is running."""
+    return remembers_a_give_up(entity) and closed_to_chase(entity, state, other, GoalKind.COMBAT_ENGAGE) and not fight_running(entity, state, other)
 
 
 def engagement_holds(entity: "EntityState", target: "EntityState", state: "AuthoritativeState", weighing: Weighing) -> bool:

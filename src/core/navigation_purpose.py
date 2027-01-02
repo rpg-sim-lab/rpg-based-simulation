@@ -22,6 +22,7 @@ _HOLDS = (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED)
 NO_PROJECT_KIND = "none"  # the project kind of a purpose when the subject has no current project
 OBJECTIVE_WALK_MODE = MovementMode.WANDER  # the mode every walk to a project objective's place is stored with
 OBJECTIVE_WALK_MODES = (OBJECTIVE_WALK_MODE,)  # the same, as the walk modes a goal asks about before it sets out
+CHASE_WALK_MODES = (MovementMode.PURSUE, MovementMode.INTERCEPT)  # the modes a walk after a body is stored with, asked by a goal before it takes up a chase
 
 
 @dataclass(frozen=True, slots=True)

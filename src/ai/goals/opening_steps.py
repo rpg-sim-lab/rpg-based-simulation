@@ -18,19 +18,23 @@ from dataclasses import dataclass, replace
 from typing import List, Optional, Tuple
 
 from src.ai.goals.base import OpeningStepKind
+from src.ai.goals.present_threat import (
+    closed_to_chase,
+    fight_running,
+    remembers_a_give_up,
+)
 from src.content.actions import action_ticks, gather_ticks
 from src.content.perception_settings import perception_settings
 from src.content.pursuit_settings import pursuit_settings
-from src.core.busy import swinging
 from src.core.cognition import PREY_SIGHTING_ID, KnownPlace, RefusalPurpose, known_place
 from src.core.items import food_hunger_recovery
 from src.core.navigation_experience import NavExperienceStatus
-from src.core.navigation_purpose import OBJECTIVE_WALK_MODES
+from src.core.navigation_purpose import CHASE_WALK_MODES, OBJECTIVE_WALK_MODES
 from src.core.state import (
     AuthoritativeState,
     EntityState,
 )
-from src.core.strategic import SEARCH_TARGET_ID, GoalKind, same_kind
+from src.core.strategic import SEARCH_TARGET_ID, GoalKind, ProjectEnd, same_kind
 from src.engine import work_shift
 from src.engine.appraisal import carries_food
 from src.engine.decision.strike_candidates import chosen_target
@@ -63,7 +67,6 @@ from src.engine.service_admission import admits
 from src.engine.shop_sale import spare_quantity
 from src.engine.starvation import STARVING_LINE
 from src.engine.tactical_destinations import containing_region
-from src.engine.tactical_hold import in_swing_reach
 from src.engine.walking_clock import travel_ticks
 from src.engine.work_shift import (
     meal_position_after,
@@ -162,18 +165,36 @@ def _scavenge_step(entity: EntityState, state: AuthoritativeState) -> OpeningSte
     return OpeningStep(OpeningStepKind.SCAVENGE, True, target_id=known.place_id.split(":", 1)[1], target_pos=known.position, stay_ticks=action_ticks("loot", entity.attributes))
 
 
+def _open_prey(entity: EntityState, state: AuthoritativeState) -> Tuple[EntityState, ...]:
+    """The prey the subject would hunt (``huntable_prey``, nearest first) that stands where it has not given up on reaching it."""
+    return tuple(other for other in huntable_prey(entity, state) if not closed_to_chase(entity, state, other, GoalKind.HUNGER))
+
+
+def hunt_end(entity: EntityState, state: AuthoritativeState, quarry: EntityState) -> Optional[ProjectEnd]:
+    """Why a running hunt for ``quarry`` ends although the quarry is still perceived and alive, or None while it holds. A running fight always holds it, and so does other open prey (the hunt is re-pointed to it)."""
+    if not remembers_a_give_up(entity) or fight_running(entity, state, quarry):
+        return None
+    body = hunger_ranked_body(entity, state)
+    if not closed_to_chase(body, state, quarry, GoalKind.HUNGER) or _open_prey(body, state):
+        return None
+    return ProjectEnd.QUARRY_UNREACHABLE
+
+
 def _chosen_prey(entity: EntityState, state: AuthoritativeState) -> Optional[EntityState]:
-    """The prey the hunt goes after: the nearest, but a hunt that runs keeps its quarry while that is still prey, unless another takes less than the switch share of
-    the way there (``pursuit_settings``), so two prey at about the same distance are not swapped back and forth. A body that swings, has its quarry in reach or has hurt
-    it stays with it."""
-    prey = huntable_prey(entity, state)
+    """The prey the hunt goes after: the nearest that is open (``_open_prey``), but a hunt that runs keeps its quarry while that is still open, unless another takes less than the switch share of
+    the way there (``pursuit_settings``), so two prey at about the same distance are not swapped back and forth. A body that has hurt its quarry stays with it, and one in a running fight
+    with it does whatever it gave up on."""
+    seen = huntable_prey(entity, state)
     project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
     running = chosen_target(entity) if project is not None and same_kind(project, GoalKind.HUNGER) else None
-    quarry = next((other for other in prey if other.id == running), None)
-    if quarry is None:
+    quarry = next((other for other in seen if other.id == running), None)
+    if quarry is not None and fight_running(entity, state, quarry):
+        return quarry
+    prey = tuple(other for other in seen if not closed_to_chase(entity, state, other, GoalKind.HUNGER))
+    if quarry is None or all(other.id != quarry.id for other in prey):
         return next(iter(prey), None)
     record = quarry.combat.fight_record
-    if swinging(entity) or in_swing_reach(state, entity, quarry) or (record is not None and record.hurt_by(entity.id)):
+    if record is not None and record.hurt_by(entity.id):
         return quarry
     limit = pursuit_settings().hunt_switch_travel_share * travel_ticks(entity, quarry.navigation.position)
     return prey[0] if travel_ticks(entity, prey[0].navigation.position) < limit else quarry
@@ -334,7 +355,9 @@ def food_search_probe(entity: EntityState, state: AuthoritativeState) -> str:
 def _remembered_game(entity: EntityState, state: AuthoritativeState) -> Optional[Tuple[float, float]]:
     """Where the body last saw game, while it is hungry enough to hunt, that is inside its range, not given up on, and it has not searched that cell since (a mark older than the sighting does not count), or None."""
     place = known_place(entity, PREY_SIGHTING_ID)
-    if place is None or not hungry_enough_to_hunt(entity) or not LeashService.way_in_range(entity, place.position) or closed_to_hunger(entity, state, _xy(place)):
+    if place is None or not hungry_enough_to_hunt(entity) or not LeashService.way_in_range(entity, place.position):
+        return None
+    if closed_to_hunger(entity, state, _xy(place)) or given_up(entity, _xy(place), state.tick, GoalKind.HUNGER, CHASE_WALK_MODES):   # where it last saw game may be where it could not reach it
         return None
     searched = entity.cognition.memory.spatial.swept_cells.get(cell_of(place.position, perception_settings().search_cell_tiles))
     if searched is not None and searched > place.last_seen_tick:
