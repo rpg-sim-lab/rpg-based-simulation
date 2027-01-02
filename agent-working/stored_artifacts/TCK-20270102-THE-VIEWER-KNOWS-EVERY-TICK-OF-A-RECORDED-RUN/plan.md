@@ -37,7 +37,7 @@ Rules that hold in every step:
 6. Each file under about 200 lines; functions short; every function typed.
 
 ## Step 1: read a record and give any tick
-1. `viewer/project.godot` (name, 1280x720, Compatibility renderer, gdUnit4 on), `viewer/.gitignore` (`.godot/`, `reports/`), `viewer/README.md` (engine version and checksum, how to run the tests, in ten lines). `viewer/addons/gdUnit4` is already on the branch: do not change it.
+1. `viewer/project.godot` (name, 1280x720, Compatibility renderer, gdUnit4 on), `viewer/README.md` (engine version and checksum, how to run the tests, in ten lines). `viewer/addons/gdUnit4` and `viewer/.gitignore` are already on the branch: do not change them.
 2. RecordReader and RunRecord by the rules of `record.ts`: first line a header, else a message; `schema` other than 1 refused with its number; a footer-only file refused; unreadable lines counted, not fatal; cut last line accepted; `seq` or tick missing makes the state stale until the next key; a body is dropped after its death tick and after `gone`; a body absent from a key is gone; the same `problems` texts. Reads `.jsonl` and `.jsonl.gz`. Above 60 MB plain it refuses with a message; the number stands in one place.
 3. WorldPicture and PictureBuilder as above. Static world: terrain as a flat array of name indexes, names, buildings, nodes, places.
 4. Tests in `viewer/test/core/`: see test_plan.md, part 1.

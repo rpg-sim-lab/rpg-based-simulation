@@ -1,0 +1,4 @@
+.godot/
+reports/
+# the repository ignores these names; the add-on needs all its files
+!addons/gdUnit4/**
