@@ -106,6 +106,23 @@ Watch: wounded bodies per day by kind. Wrong if: most fighters are wounded all t
 Revert the merge. Saves written after it hold the new fields and are refused by the older build; make them again.
 
 ## Implementation Notes
+Steps 1 and 2 of plan.md are built (the rows; the blow picks the kind). No new saved field, no healing, no digest change.
+
+Step 1: `data/content/combat/wound_kinds.yaml` is one record of a one-record family (`combat.wound_kinds`) with the three kinds as rows, so the rest factor and the most scars sit in the same file with the same schema and load check. The load check is `src/content/wound_kind_checks.py`.
+
+Step 2:
+- `share = min(1, damage / defender max_hp)` is used for the edge, the kind and the severity. Exactly 25/100 now wounds (it did not before).
+- A physical skill takes the damage tags of the normal attack the body strikes with, worked out at the strike; a body cannot change its weapon during its own swing. A magical skill and an area blow carry no tags and give the default kind.
+- A new wound has `speed_penalty` 0; attack and defence penalties are fractions.
+- The two tactical lines read the summed severity of unhealed wounds; scars count in neither. The 0.4 health share of the cover gate and both severity lines are now in `wound_kinds.yaml`: taking the scar bump out would have left a bare 0.4 compare literal that the tuning gate counts as new.
+- Six allowlisted numbers left the code and their rows left `tests/architecture/tuning_literal_allowlist.yaml`.
+- `catalog fingerprint` changes with the new data; `data/worlds` provenance manifests are not re-resolved (PR #1552 did not either).
+- Chapters 01 and 02, the divergence and the parity ledger are step 6.
+
+Tests whose expectation changed:
+- `test_tactical_wound_scar_wiring.py`: a scar no longer moves the cover line (ruling on the design-fit notes, note 1); the read is the summed severity, not the penalty aggregators.
+- `test_rpg_depth.py`: wounds are made from a kind row and a share; a wound no longer slows.
+- `test_direct_combat_outcomes.py`: attack and defence penalties are fractions, speed is 0, bare hands give bruise and deep wound.
 
 ## Test Summary
 

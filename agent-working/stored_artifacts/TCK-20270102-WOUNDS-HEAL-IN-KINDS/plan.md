@@ -104,6 +104,11 @@ No burns, poison, body parts, bleeding, healer, herb, "nurse my wound" goal or p
 9. "Never heal through an EntityUpdate" holds for natural healing. A later healer sends progress for a wound id in `WoundUpdate`, and the same apply step alone ends the wound. Not built now.
 10. Runs: 1+2 | 3a fields and removals, 3b saves and digest | 4 with the events last | 5 | 6a daily count, 6b docs, divergence, parity.
 11. In the PR and the daily count: wounds per wounded body, and time spent guarding or in cover.
+## Built differently from the step text (steps 1 and 2)
+1. Step 1: one record of a one-record family with `kinds` rows, not one record per kind, so the rest factor and the most scars sit in the same file with its schema.
+2. Step 2: the cover line's health share (0.4) and both wound severity lines are fields of the same file: without the scar bump a bare 0.4 compare literal would stay, which the tuning gate counts as new.
+3. Step 2: a skill's damage tags are worked out at the strike; no new saved field.
+
 ## Anti-Drift Notes
 - Wrong in play if most fighters are always wounded: wounds have no limit in number, and a body at full health does not rest for a wound, so it heals at the waking pace plus its nights.
 - Fights after a pause are longer, since bodies return to full strength; level-up points lean less on "wounded". Show both in the world comparison.

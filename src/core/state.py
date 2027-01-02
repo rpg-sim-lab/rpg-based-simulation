@@ -96,7 +96,7 @@ class StaminaComponent:
 class WoundState:
     """A persistent wound from a massive hit."""
     id: str
-    kind: str  # SLASH, CRUSH, PIERCE, BURN
+    kind: str  # the id of a row of data/content/combat/wound_kinds.yaml
     severity: float  # 0.0 to 1.0
     tick_inflicted: int
     atk_penalty: float = 0.0

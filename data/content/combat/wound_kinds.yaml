@@ -4,6 +4,9 @@
 #
 #   rest_factor   a wound of a sleeping or resting body heals this many times as fast
 #   most_scars    the most scars a body holds
+#   cover_health_share    health share below which a body seeks cover from a ranged foe
+#   cover_wound_severity  summed severity (shares of full health) of a body's wounds from which it seeks cover from a ranged foe
+#   guard_wound_severity  summed severity of an ally's wounds from which a protector guards it; scars count in neither
 #   kinds         one row per kind of wound. A blow that takes a share of full health leaves one wound: of the fitting row with the highest from_share, else the default row;
 #                 none below the smallest from_share.
 #     id            the kind, as the wound keeps it
@@ -19,6 +22,9 @@
   schema_version: "woundkinds.v1"
   rest_factor: 2
   most_scars: 5
+  cover_health_share: 0.4
+  cover_wound_severity: 0.6
+  guard_wound_severity: 0.4
   kinds:
     - id: bruise
       display_name: "Bruise"

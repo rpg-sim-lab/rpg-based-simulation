@@ -25,6 +25,7 @@ import pytest
 
 from src.content.actions import action_row
 from src.content.blow_settings import blow_settings
+from src.content.wound_kinds import kind_for
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.movement_modes import Gait, MovementMode
@@ -188,29 +189,34 @@ class TestStaminaRegen:
 # WOUND / SCAR TESTS (Checklist Part 6 Section E)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+def _wound_of(damage, tick, wound_id):
+    """A wound of a blow that takes ``damage`` of 100 full health and carries no damage tag."""
+    return WoundService.create_wound(kind_for((), damage / 100), damage / 100, tick=tick, wound_id=wound_id)
+
+
 class TestWoundInfliction:
     # Logic ID: COMB-103
 
     def test_wound_stat_impact(self):
-        """test_wound_stat_impact: wounds apply atk/def/speed/hp penalties."""
-        wound = WoundService.create_wound(80, 100, tick=5, wound_id="w1")
+        """test_wound_stat_impact: wounds apply atk/def/hp penalties; a wound does not slow."""
+        wound = _wound_of(80, 5, "w1")
         assert wound.severity == 0.8
         assert wound.atk_penalty > 0
         assert wound.def_penalty > 0
-        assert wound.speed_penalty > 0
+        assert wound.speed_penalty == 0
         assert wound.max_hp_penalty > 0
 
     def test_wound_cumulative_penalties(self):
         """Multiple wounds stack penalties."""
-        w1 = WoundService.create_wound(50, 100, tick=1, wound_id="w1")
-        w2 = WoundService.create_wound(60, 100, tick=2, wound_id="w2")
+        w1 = _wound_of(50, 1, "w1")
+        w2 = _wound_of(60, 2, "w2")
         penalties = WoundService.get_wound_stat_penalties([w1, w2])
         assert penalties["atk_penalty"] == w1.atk_penalty + w2.atk_penalty
         assert penalties["def_penalty"] == w1.def_penalty + w2.def_penalty
 
     def test_healed_wound_not_penalized(self):
         """Healed wounds don't contribute to penalties."""
-        w1 = WoundService.create_wound(50, 100, tick=1, wound_id="w1")
+        w1 = _wound_of(50, 1, "w1")
         w1_healed = replace(w1, healed=True)
         penalties = WoundService.get_wound_stat_penalties([w1_healed])
         assert penalties["atk_penalty"] == 0
@@ -223,7 +229,7 @@ class TestScarPermanence:
     def test_scar_permanence(self):
         """test_scar_permanence: scars persist after wound heals."""
         # VERIFIED v2: scar_permanence_logic
-        wound = WoundService.create_wound(80, 100, tick=5, wound_id="w1")
+        wound = _wound_of(80, 5, "w1")
         # No production producer exists for wound healing (TCK-20260824-WOUND-HEALING-DECISION);
         # hand-construct the WoundState->ScarState transition to exercise the data model.
         healed_wound = replace(wound, healed=True, scar_created=True)
@@ -239,7 +245,7 @@ class TestScarPermanence:
 
     def test_scar_lesser_penalty(self):
         """Scar penalties are 30% of original wound penalties."""
-        wound = WoundService.create_wound(80, 100, tick=5, wound_id="w1")
+        wound = _wound_of(80, 5, "w1")
         scar = ScarState(
             id=f"scar_{wound.id}", wound_kind=wound.kind, tick_created=wound.tick_inflicted,
             atk_penalty=wound.atk_penalty * 0.3, def_penalty=wound.def_penalty * 0.3,
@@ -250,8 +256,8 @@ class TestScarPermanence:
 
     def test_scar_cumulative_penalties(self):
         """Multiple scars stack their lesser penalties."""
-        w1 = WoundService.create_wound(50, 100, tick=1, wound_id="w1")
-        w2 = WoundService.create_wound(60, 100, tick=2, wound_id="w2")
+        w1 = _wound_of(50, 1, "w1")
+        w2 = _wound_of(60, 2, "w2")
         s1 = ScarState(
             id=f"scar_{w1.id}", wound_kind=w1.kind, tick_created=w1.tick_inflicted,
             atk_penalty=w1.atk_penalty * 0.3, def_penalty=w1.def_penalty * 0.3,

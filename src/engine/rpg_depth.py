@@ -24,7 +24,8 @@ from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_cost
 from src.core.derived_stats import without_float_noise
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState, StaminaComponent
+    from src.content.settings_schema import WoundKindRow
+    from src.core.state import AuthoritativeState, EntityState, StaminaComponent, WoundState
 
 # ─── Attribute Caps ───────────────────────────────────────────────────────────
 
@@ -87,28 +88,24 @@ class WoundService:
     """Generates wounds from massive hits and transitions them to scars."""
 
     @staticmethod
-    def create_wound(damage: int, max_hp: int, tick: int, wound_id: str) -> WoundState:
-        """Create a wound record from a massive hit."""
+    def create_wound(kind: WoundKindRow, share: float, tick: int, wound_id: str) -> WoundState:
+        """A wound of ``kind`` from a blow that took ``share`` of full health: what the row says it weakens, times the share.
+        Attack and defence hold fractions, largest health is cut to a whole number; a wound does not slow a step."""
         from src.core.state import WoundState
-        severity = min(1.0, damage / max_hp)
-        # Determine wound kind based on severity
-        if severity >= 0.8:
-            kind = "CRUSH"
-        elif severity >= 0.6:
-            kind = "SLASH"
-        else:
-            kind = "PIERCE"
-
         return WoundState(
             id=wound_id,
-            kind=kind,
-            severity=severity,
+            kind=kind.id,
+            severity=share,
             tick_inflicted=tick,
-            atk_penalty=int(severity * 3),
-            def_penalty=int(severity * 2),
-            speed_penalty=int(severity * 2),
-            max_hp_penalty=int(severity * 10),
+            atk_penalty=without_float_noise(kind.weakens.attack * share),
+            def_penalty=without_float_noise(kind.weakens.defence * share),
+            max_hp_penalty=int(without_float_noise(kind.weakens.largest_health * share)),
         )
+
+    @staticmethod
+    def get_wound_severity(wounds: list) -> float:
+        """The summed severity of the unhealed wounds: how badly a body is wounded, as shares of full health."""
+        return without_float_noise(sum(w.severity for w in wounds if not w.healed))
 
     @staticmethod
     def get_wound_stat_penalties(wounds: list) -> Dict[str, float]:
@@ -348,15 +345,15 @@ class SkillScalingService:
         # Apply wound penalties
         if wounds:
             wound_pen = WoundService.get_wound_stat_penalties(wounds)
-            base_stats["atk"] = max(1.0, base_stats["atk"] - int(wound_pen["atk_penalty"]))
-            base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - int(wound_pen["def_penalty"]))
+            base_stats["atk"] = max(1.0, base_stats["atk"] - wound_pen["atk_penalty"])
+            base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - wound_pen["def_penalty"])
             base_stats["max_hp"] = max(1, base_stats["max_hp"] - int(wound_pen["max_hp_penalty"]))
 
         # Apply scar penalties
         if scars:
             scar_pen = WoundService.get_scar_stat_penalties(scars)
-            base_stats["atk"] = max(1.0, base_stats["atk"] - int(scar_pen["atk_penalty"]))
-            base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - int(scar_pen["def_penalty"]))
+            base_stats["atk"] = max(1.0, base_stats["atk"] - scar_pen["atk_penalty"])
+            base_stats["def_stat"] = max(1.0, base_stats["def_stat"] - scar_pen["def_penalty"])
 
         # The end of the derivation: one rounding against float noise, after wounds and scars.
         base_stats["atk"] = without_float_noise(base_stats["atk"])
