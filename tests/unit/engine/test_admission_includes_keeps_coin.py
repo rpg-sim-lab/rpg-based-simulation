@@ -16,7 +16,8 @@ from src.engine.behavior_consumers import get_kind_properties
 from src.engine.building_arrival import building_arrival_update
 from src.engine.building_services import service_delta
 from src.engine.service_admission import admits, admits_at
-from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
+from src.engine.service_prices import REST_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from tests.unit.world.test_building_services_land_with_their_action import _hunger_project
 
 

@@ -126,7 +126,7 @@ def test_the_same_merchant_with_the_old_threat_gate_does_not_eat_in_the_same_tic
 
 def test_a_starving_wounded_merchant_who_can_pay_in_reach_of_an_inn_gets_a_hunger_project_and_eats():
     """The same scene as the gold-0 one above, but the merchant can pay (D73): it holds the price of a meal, so the inn is an open way and the threat weighing decides."""
-    from src.engine.service_prices import EAT_PRICE_GOLD
+    from tests.meal_values import EAT_PRICE_GOLD
     assert _run_merchant("v3_ii_merchant_pays", gold=EAT_PRICE_GOLD) < 90.0
 
 
@@ -144,7 +144,7 @@ def test_the_same_paying_merchant_struck_by_the_predator_does_not_eat_in_the_sam
     from src.engine.decision.danger_reading import read_danger
     from src.engine.decision.decide import flee_bid
     from src.engine.need_pull import hunger_pull
-    from src.engine.service_prices import EAT_PRICE_GOLD
+    from tests.meal_values import EAT_PRICE_GOLD
     from src.engine.tactical_destinations import retreat_destination
     from tools.test_architecture.rpg_gate_run import build_kernel
 

@@ -13,7 +13,7 @@ from src.core.state import AuthoritativeState, RegionState, TaskComponent
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import decide
 from src.engine.kernel import Kernel
-from src.engine.service_prices import EAT_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
 from tests.helpers.judgement import clock

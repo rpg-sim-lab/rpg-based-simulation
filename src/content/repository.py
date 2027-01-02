@@ -142,6 +142,7 @@ from src.content.settings_schema import (
     PROGRESSION_SETTINGS_ID,
     ProgressionSettingsError,
     RecoverSettingsDefinition,
+    ServiceRowDefinition,
     SkillDefinition,
     StrengthSettingsDefinition,
     UpkeepSettingsDefinition,
@@ -255,6 +256,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("actions.action_rows", "actions/action_rows.yaml", ActionRowDefinition, "action_rows", required=False),  # one row per action; in the catalog fingerprint
     ContentFamilySpec("actions.action_settings", "actions/action_settings.yaml", ActionSettingsDefinition, "action_settings", required=False),  # what the rows share, one record; in the catalog fingerprint
     ContentFamilySpec("actions.mend_settings", "actions/mend_settings.yaml", MendSettingsDefinition, "mend_settings", required=False),  # the values of mending, one record; in the catalog fingerprint
+    ContentFamilySpec("world.service_rows", "world/service_rows.yaml", ServiceRowDefinition, "service_rows", required=False),  # one row per service a building sells; in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("spawn_tables", "spawn_tables.yaml", SpawnTableDefinition, "spawn_tables", required=False,
                       schema_version_map={"spawntabledefinition.v1": SpawnTableDefinition, "classtable.v1": ClassTableDefinition}),
@@ -573,6 +575,7 @@ class CatalogRepository(ProfileLookups):
         self.body_states: Dict[str, BodyStateDefinition] = {}
         self.skills: Dict[str, SkillDefinition] = {}
         self.recover_settings: Dict[str, RecoverSettingsDefinition] = {}
+        self.service_rows: Dict[str, ServiceRowDefinition] = {}
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
         self.hazard_settings: Dict[str, HazardSettingsDefinition] = {}
         self.upkeep_settings: Dict[str, UpkeepSettingsDefinition] = {}
@@ -915,6 +918,7 @@ class CatalogRepository(ProfileLookups):
             "body_states": self.body_states,
             "skills": self.skills,
             "recover_settings": self.recover_settings,
+            "service_rows": self.service_rows,
             "power_settings": self.power_settings,
             "hazard_settings": self.hazard_settings,
             "upkeep_settings": self.upkeep_settings,

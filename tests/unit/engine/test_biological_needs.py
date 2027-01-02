@@ -15,7 +15,8 @@ from src.engine.domain.action_router import ActionRouter
 from src.engine.need_paths import need_path_report
 from src.engine.service_reach import service_tile
 from src.core.update_models.resources import ResourceTransferIntent
-from src.engine.service_prices import EAT_PRICE_GOLD, INN_MEAL_HUNGER, REST_PRICE_GOLD
+from src.engine.service_prices import REST_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD, INN_MEAL_HUNGER
 from src.engine.town_resolution import TownResolutionSystem
 
 
@@ -166,7 +167,7 @@ def test_inn_meal_is_served_to_a_subject_beside_the_inn():
 def test_eat_scorer_targets_the_inn():
     from src.ai.goals.scorers import EatScorer
     from dataclasses import replace
-    from src.engine.service_prices import EAT_PRICE_GOLD
+    from tests.meal_values import EAT_PRICE_GOLD
     ent = (V2EntityBuilder(1).kind("human").properties({"species_id": "human"}).location(11.0, 10.0).biological(hunger=80.0).build())
     ent = replace(ent, inventory=replace(ent.inventory, gold=EAT_PRICE_GOLD))  # the inn is a way to eat only for a subject that can pay (SURV-06)
     inn = BuildingState(id=7, kind="inn", position=(10, 10))

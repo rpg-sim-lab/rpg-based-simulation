@@ -14,7 +14,7 @@ from src.content.coin_settings import (
 )
 from src.content.repository import CatalogRepository
 from src.engine.coin_reserve import coin_reserve
-from src.engine.service_prices import EAT_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 
 pytestmark = [pytest.mark.domain("content"), pytest.mark.level("unit")]
 

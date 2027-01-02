@@ -16,7 +16,7 @@ and DEFEAT_ENEMY, handled by the separate hostile-engagement branch).
 from __future__ import annotations
 from dataclasses import replace
 
-from src.engine.service_prices import EAT_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, ResourceNodeState, BuildingState, ItemStack
 from src.core.strategic import (

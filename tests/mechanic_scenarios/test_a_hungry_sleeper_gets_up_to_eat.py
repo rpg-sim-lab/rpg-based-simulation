@@ -9,7 +9,8 @@ from src.core.state import BuildingState, ResourceNodeState, TaskComponent
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.interruption import wakes_now
 from src.engine.known_places import with_known_places
-from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
+from src.engine.service_prices import REST_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from src.engine.sleep_debt import COLLAPSE_FLAG, COLLAPSE_LINE
 from src.systems.strategic_systems.intelligence import _rank_tier5_candidates
 from tests.helpers.scenario import run_with_control

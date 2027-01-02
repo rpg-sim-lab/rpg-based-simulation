@@ -136,7 +136,7 @@ def test_a_starving_wounded_worker_with_no_gold_is_not_fed_and_does_not_walk_int
 
 def test_a_starving_wounded_worker_who_can_pay_hit_by_a_raider_that_fell_behind_walks_to_the_inn_and_eats(caplog):
     """The same scene as the gold-0 one above, but the worker can pay (D73): it holds the price of a meal, so the inn is an open way and the threat weighing is what decides."""
-    from src.engine.service_prices import EAT_PRICE_GOLD
+    from tests.meal_values import EAT_PRICE_GOLD
     assert _run("d1_hit_reach_cf_pays", gold=EAT_PRICE_GOLD, way_out=True) < 90.0
     _no_hard_law_violation(caplog)
 
@@ -144,7 +144,7 @@ def test_a_starving_wounded_worker_who_can_pay_hit_by_a_raider_that_fell_behind_
 def test_the_same_paying_worker_with_the_old_ten_tick_hit_window_does_not_eat_in_the_same_ticks(monkeypatch, caplog):
     """The control: the old hit keeps the raider engaged five tiles off, where the reach test would let it go, so the worker runs from it and does not eat."""
     import src.engine.decision.danger_reading as danger_reading
-    from src.engine.service_prices import EAT_PRICE_GOLD
+    from tests.meal_values import EAT_PRICE_GOLD
 
     in_reach = danger_reading._in_reach
 

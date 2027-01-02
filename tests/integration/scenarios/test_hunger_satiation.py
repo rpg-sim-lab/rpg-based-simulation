@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from src.engine.kernel import Kernel
-from src.engine.service_prices import EAT_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import ProjectStatus

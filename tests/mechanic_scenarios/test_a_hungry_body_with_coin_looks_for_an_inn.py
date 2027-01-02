@@ -15,7 +15,7 @@ from src.core.state import (
 from src.engine.known_places import with_known_places
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.service_admission import admits
-from src.engine.service_prices import EAT_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from src.engine.work_shift import WAGE_GOLD
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.scenario import run_with_control

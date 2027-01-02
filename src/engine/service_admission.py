@@ -8,7 +8,7 @@ service delivers and what the pull judges open cannot diverge. The payment law h
   fed and bedded. Payment never closes a service.
 * ``ATOMIC`` (main since D73 / N1, the free-meal removal): the full price or nothing; a subject holding less than the price is not served, and a service with no payee is refused (`PAYEE_MISSING`).
 
-Under either law the debit equals what the payee receives (`conservation.service_price`, `_service_result`: the payer is debited exactly what the building or treasury is credited). Flipping the law is a change to the one constant; no consumer is edited. The prices are read from ``service_prices`` only.
+Under either law the debit equals what the payee receives (`conservation.service_price`, `_service_result`: the payer is debited exactly what the building or treasury is credited). Flipping the law is a change to the one constant; no consumer is edited. The meal's price is its service row (``content.service_rows``), the bed's ``service_prices``.
 
 Who is admitted at all is the same rule the building service reads: ``serves.keeps_coin`` (owner decision 43, money and trade are people-only; divergence 2.224). A body without the
 ``keeps_coin_and_trades`` trait is admitted to no inn meal or bed, whatever it holds, so the pull never sends it to a service that would refuse it
@@ -19,11 +19,12 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Dict, Optional
 
+from src.content.service_rows import inn_meal
 from src.core.enums import ReasonCode
 from src.engine.appraisal import can_use_inn_meal
 from src.engine.lodging import already_lodges_here, finds_no_bed, has_free_bed, lodges
 from src.engine.serves import keeps_coin
-from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
+from src.engine.service_prices import REST_PRICE_GOLD
 
 
 class PaymentLaw(str, Enum):
@@ -35,21 +36,23 @@ class PaymentLaw(str, Enum):
 
 SERVICE_PAYMENT_LAW = PaymentLaw.ATOMIC  # D73 (decision 44/73): the free meal is removed; was CLAMP. the one definition of how the inn is paid
 
-_PRICES = {"EAT": EAT_PRICE_GOLD, "REST": REST_PRICE_GOLD}
+def _price(action: str) -> int:
+    """What ``action`` ("EAT" or "REST") costs: the inn meal's row, or the bed's price."""
+    return {"EAT": inn_meal().price, "REST": REST_PRICE_GOLD}[action]
 
 
 def payment_covers(entity: Any, action: str, law: Optional[PaymentLaw] = None) -> bool:
     """True when the payment law lets the subject have the service at its purse: always under CLAMP, a full price under ATOMIC."""
     if (law or SERVICE_PAYMENT_LAW) is PaymentLaw.CLAMP:
         return True
-    return int(entity.inventory.gold) >= _PRICES[action]
+    return int(entity.inventory.gold) >= _price(action)
 
 
 def price_fields(action: str, law: Optional[PaymentLaw] = None) -> Dict[str, int]:
     """Where the law puts the price on the paid transfer. ATOMIC: ``gold_cost`` = the price and ``gold_delta`` 0, so the resolver's own affordability test (`gold < gold_cost`) refuses a subject that cannot
     pay in full. CLAMP: ``gold_delta`` = -price and ``gold_cost`` 0, charged as far as the purse reaches (`conservation.service_price`, `_service_result`). Both service builders (the inn meal, the bed)
     read it, so the price field follows the law constant and the constant cannot disagree with what the resolver does."""
-    price = _PRICES[action]
+    price = _price(action)
     return {"gold_cost": price, "gold_delta": 0} if (law or SERVICE_PAYMENT_LAW) is PaymentLaw.ATOMIC else {"gold_cost": 0, "gold_delta": -price}
 
 

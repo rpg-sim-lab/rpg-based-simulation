@@ -239,7 +239,11 @@ mechanisms:
       - src/core/hold_mode.py::hold_reset_kwargs
       - src/engine/tactical_rest.py::rest_in_place_update
       - src/engine/tactical_rest.py::food_at_hand
+      - src/engine/tactical_rest.py::meal_to_begin
       - src/engine/tactical_rest.py::gear_at_hand
+      - src/engine/tactical_objective.py::walk_off_the_door
+      - src/engine/meals.py::carried_meal
+      - src/engine/meals.py::corpse_meal
       - src/engine/wear.py::wear_choice
       - src/engine/wear.py::wearable_now
       - src/engine/wear.py::take_off_what_left
@@ -2917,6 +2921,8 @@ mechanisms:
       - src/core/lodging_rules.py::is_lodged_stayer
       - src/core/lodging_rules.py::keeps_lodging
       - src/engine/building_arrival.py::building_arrival_update
+      - src/engine/meals.py::inn_meal_offer
+      - src/content/service_rows.py::inn_meal
       - src/engine/shop_sale.py::plan_sale
       - src/engine/shop_purchase.py::plan_purchase
       - src/engine/gear_offer.py::gear_offer

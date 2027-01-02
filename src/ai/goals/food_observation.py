@@ -16,13 +16,10 @@ from dataclasses import replace
 from typing import Any, List, Optional, Tuple
 
 from src.ai.goals.ways import true_ways_in_reach, ways_in_reach
-from src.core.items import food_hunger_recovery
 from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState
-from src.engine.appraisal import can_eat_item
 from src.engine.body_verdicts import refuses_body_kind, source_identity
 from src.engine.carcass import RAW_MEAT_ITEM, corpse_take
-from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH, corpse_meal
 from src.engine.known_places import (
     CLASS_BUILDING,
     CLASS_CARCASS,
@@ -35,6 +32,7 @@ from src.engine.known_places import (
     remembered_places_of,
     with_known_places,
 )
+from src.engine.meals import EAT_AT_CORPSE_REACH, corpse_meal, edible_stacks
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.tile_offer import first_takeable
@@ -75,8 +73,7 @@ def refused_carcasses(entity: EntityState, state: AuthoritativeState) -> List[Kn
 
 def carried_food(entity: EntityState) -> List[dict]:
     """The carried stacks the body's diet can eat."""
-    return [{"item": s.item_id, "quantity": s.quantity} for s in entity.inventory.items
-            if food_hunger_recovery(s.item_id) > 0.0 and can_eat_item(entity, s.item_id)]
+    return [{"item": s.item_id, "quantity": s.quantity} for s in edible_stacks(entity, entity.inventory.items)]
 
 
 def open_ways(entity: EntityState, state: AuthoritativeState) -> List[str]:

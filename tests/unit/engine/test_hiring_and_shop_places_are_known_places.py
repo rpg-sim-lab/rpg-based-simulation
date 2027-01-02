@@ -44,7 +44,7 @@ from src.engine.known_places import (
     with_refusals,
 )
 from src.engine.need_pull import HUNGER_LINE
-from src.engine.service_prices import EAT_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from tests.unit.engine.test_known_places_writer import _body, _building, _state
 
 WINDOW = perception_settings().place_recheck_ticks

@@ -6,17 +6,17 @@ objective is a shop is the SELL opening step: once nothing is left to sell there
 """
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, Any, cast
 
 from src.content.decision_settings import decision_settings
 from src.core.cognition import RefusalPurpose
 from src.core.lodging_rules import REST_AWAKE
-from src.core.strategic import ObjectiveStatus, ProjectEnd, ProjectStatus, end_record
+from src.core.strategic import ProjectEnd, ProjectStatus, end_record
 from src.core.updates import EntityUpdate, StrategicUpdate, TaskUpdate
 from src.engine.building_services import offers_work
 from src.engine.door_answer import DoorAnswer, door_answer, visit_answers
 from src.engine.lodging import lodges
+from src.engine.meals import completed_project
 from src.engine.service_admission import admits
 from src.engine.work_shift import inn_in_reach, meal_in_reach, repoint_to_consume
 
@@ -26,10 +26,7 @@ if TYPE_CHECKING:
 
 def _end_project(entity: Any, project: Any) -> EntityUpdate:
     """The update that completes `project` (its active objective resolved) and clears the subject's current project."""
-    objectives = [replace(o, status=ObjectiveStatus.RESOLVED) if o.id == project.active_objective_id else o for o in project.objectives]
-    return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(
-        projects_add_or_update=[replace(project, objectives=objectives, status=ProjectStatus.COMPLETED)],
-        current_project_id_set="", current_objective_id_set=""))
+    return EntityUpdate(entity_id=entity.id, strategic=completed_project(project))
 
 
 def _fail_project(state: Any, entity: Any, project: Any, reason: ProjectEnd) -> EntityUpdate:

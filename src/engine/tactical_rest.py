@@ -19,7 +19,6 @@ from src.content.activity_settings import sleep_numbers
 from src.content.decision_settings import decision_settings
 from src.core.danger_report_objective import answering_step
 from src.core.held_intent import IntentSubject, SubjectKind
-from src.core.items import food_hunger_recovery
 from src.core.lodging_rules import REST_AWAKE, is_resting_awake
 from src.core.strategic import (
     REST_SPOT_TARGET_ID,
@@ -31,11 +30,10 @@ from src.core.strategic import (
     is_rest_here,
 )
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
-from src.engine.appraisal import can_eat_item, refuses_body
 from src.engine.biological_needs import need_rates
 from src.engine.building_services import SERVICE_KINDS
 from src.engine.decision.threat_reading import read_threats
-from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
+from src.engine.meals import corpse_beside, edible_stacks
 from src.engine.need_pull import SLEEP_LINE, arrival_fraction
 from src.engine.observed_acts import distance_to
 from src.engine.rest_tile import land_harms, may_rest_at
@@ -135,11 +133,10 @@ def food_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[Mea
     carcass of its own species. Whether a threat outranks the meal is the scored brain's comparison, not asked here."""
     if entity.biological.hunger < decision_settings().at_hand_food_line:
         return None
-    carried = tuple(sorted({stack.item_id for stack in entity.inventory.items
-                            if stack.quantity > 0 and food_hunger_recovery(stack.item_id) > 0.0 and can_eat_item(entity, stack.item_id)}))
+    carried = tuple(sorted({stack.item_id for stack in edible_stacks(entity, entity.inventory.items)}))
     if carried:
         return IntentSubject(SubjectKind.ITEM, carried), _act_here_update(entity, {"action": "EAT", "reason": "EAT_CARRIED"})
-    if (corpse_id := _carcass_beside(state, entity)) is None:
+    if (corpse_id := corpse_beside(state, entity)) is None:
         return None
     return IntentSubject(SubjectKind.CORPSE, (corpse_id,)), _act_here_update(entity, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse_id})
 
@@ -183,19 +180,3 @@ def gear_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[Ent
 def _act_here_update(entity: EntityState, payload: Dict[str, Any]) -> EntityUpdate:
     return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True),
                         task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload))
-
-
-def _carcass_beside(state: AuthoritativeState, entity: EntityState) -> Optional[int]:
-    px, py = entity.navigation.position
-    best, best_distance = None, 0.0
-    for corpse_id in sorted(state.corpses or {}):
-        corpse = state.corpses[corpse_id]
-        distance = abs(px - corpse.position[0]) + abs(py - corpse.position[1])
-        if distance > CARCASS_NEAR or not any(i.quantity > 0 and can_eat_item(entity, i.item_id) for i in corpse.items):
-            continue
-        dead = state.entities.get(corpse.original_entity_id)
-        if dead is not None and refuses_body(entity, dead):
-            continue
-        if best is None or distance < best_distance:
-            best, best_distance = corpse, distance
-    return None if best is None else best.id

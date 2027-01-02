@@ -86,7 +86,7 @@ def test_without_an_inn_there_is_no_way_to_point_at_so_no_escalation_and_no_targ
 
 def test_an_inn_within_reach_is_a_way_to_eat_only_for_a_subject_that_can_pay():  # [TAG C REMOVED LAW] was: ..._for_a_subject_that_cannot_pay_too (free meals stand)
     """Decision 73: nothing is free, so an inn in reach is NOT a way to eat for a subject that cannot pay (the one admission rule, `service_admission.admits`); a subject holding the price still gets it."""
-    from src.engine.service_prices import EAT_PRICE_GOLD
+    from tests.meal_values import EAT_PRICE_GOLD
     hunger = 0.75 * HUNGER_LINE
     state = _state((5.0, 0.0))
     broke = EatScorer().score(_knows_inn(_hero(gold=0, hunger=hunger), state), state)

@@ -13,7 +13,8 @@ from dataclasses import replace
 
 import pytest
 
-from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
+from src.engine.service_prices import REST_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import RegionState

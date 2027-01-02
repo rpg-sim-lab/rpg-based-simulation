@@ -2418,7 +2418,8 @@
   text: 'A hungry subject holding food eats it, and the item is consumed together with the meal (SURV-06): core EAT
     with food in the bag removes one item and applies its recovery through a CARRIED_FOOD transfer, and a hungry
     subject with food eats it in place when no present threat holds (at or past the starving line: when no hostile ACTS
-    on it, divergence 2.266). EAT with nothing carried and no inn that serves
+    on it, divergence 2.266); no meal from the bag or a carcass begins under blows, and one of carried food is begun
+    off a door tile. EAT with nothing carried and no inn that serves
     a subject holding the price ends with a typed failure (SOURCE_MISSING): no free relief (owner decision 73, divergence 2.218).'
   status: verified
   priority: P1
@@ -2492,7 +2493,7 @@
 - id: TOWN-203
   text: 'A building service (a bed, a meal at the inn, a sale at the shop) lands when its action executes (SURV-06, EXCH-02), on whatever tick the
     decision was made: the action asks the building in service reach and merges the service into its own update; the cadence-gated town phase
-    attaches none. A bed or an inn meal is paid in full or not served (owner decision 73, divergence 2.218): the transfer carries the price, the meal''s relief, and the bed''s hp and readiness, and the building''s purse is credited exactly what the subject is debited (`service_price`; no apply-time clamp is relied on), so the inn''s coin is the subject''s coin and no coin is destroyed. A service with no payee is refused (PAYEE_MISSING).'
+    attaches none. A bed or an inn meal is paid in full or not served (owner decision 73, divergence 2.218): the transfer carries the price, the meal''s relief (both from the `inn_meal` row, and the same payment completes the hunger visit: one visit is one meal), and the bed''s hp and readiness, and the building''s purse is credited exactly what the subject is debited (`service_price`; no apply-time clamp is relied on), so the inn''s coin is the subject''s coin and no coin is destroyed. A service with no payee is refused (PAYEE_MISSING).'
   status: verified
   priority: P1
   legacy_evidence: null

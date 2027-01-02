@@ -346,6 +346,12 @@ class RecoverSettingsDefinition(CatalogBaseDefinition):
     stamina_weight: float = Field(..., ge=0.0, description="The recover bid's weight of the missing stamina share")
 
 
+class ServiceRowDefinition(CatalogBaseDefinition):
+    """Schema for one service a building sells (the inn meal): what it costs and what it gives; in the catalog fingerprint."""
+    price: int = Field(..., ge=0, strict=True, description="coins paid to the building, the full price or no service")
+    hunger_relief: float = Field(..., gt=0.0, le=100.0, description="hunger the service takes away")
+
+
 class CuriositySettingsDefinition(CatalogBaseDefinition):
     """Schema for what the curiosity goal bids and goes for: a one-record family, so the values are part of the catalog fingerprint."""
     bid_base: float = Field(..., ge=0.0, description="the curiosity bid before the pull")

@@ -9,7 +9,7 @@ from dataclasses import replace
 
 import pytest
 
-from src.engine.service_prices import EAT_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from src.core.movement_modes import MovementMode
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.candidate_selector import CARRY_ON_DECIDED

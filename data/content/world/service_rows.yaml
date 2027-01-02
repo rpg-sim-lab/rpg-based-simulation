@@ -1,0 +1,4 @@
+# What a building sells: one row per service. The bed's price is not here yet (src/engine/service_prices.py).
+- id: inn_meal
+  price: 5
+  hunger_relief: 60.0  # the former core 40 plus the inn's 20 (owner decision 73, memo row 73)

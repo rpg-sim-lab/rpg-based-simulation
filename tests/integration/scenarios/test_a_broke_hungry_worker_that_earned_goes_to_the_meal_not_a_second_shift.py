@@ -14,7 +14,7 @@ from src.config.profiles import PROD_SMALL
 from src.engine import service_admission
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
-from src.engine.service_prices import EAT_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from src.engine.work_shift import WAGE_GOLD
 from src.platform.rng import DeterministicRNG
 from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world

@@ -13,13 +13,9 @@ from typing import Any, Optional, Tuple
 
 from src.core.lodging_rules import REST_AWAKE
 from src.core.service_refusals import ServiceRefusal
-from src.core.updates import (
-    BiologicalUpdate,
-    EntityUpdate,
-    NavigationUpdate,
-    ResourceTransferIntent,
-)
+from src.core.updates import EntityUpdate, NavigationUpdate
 from src.engine.lodging import bed_delta, lodge_claim, lodges, refuse_rest
+from src.engine.meals import inn_meal_offer
 from src.engine.serves import keeps_coin, serves
 from src.engine.service_admission import (
     admits_at,
@@ -27,7 +23,6 @@ from src.engine.service_admission import (
     refusal_reason,
     service_terms,
 )
-from src.engine.service_prices import INN_MEAL_HUNGER
 from src.engine.service_reach import service_building_where, service_tile
 from src.engine.shop_sale import plan_sale
 from src.engine.spatial_query import SpatialQueryService
@@ -87,9 +82,7 @@ def service_delta(context: Any, entity: Any, action: str, tick: int) -> Optional
             return lodge_claim(entity, building)  # grant before delivery (F3): the bed service is merged only into a GRANTED claim (`lodging.grant_beds`), never delivered and taken back
         return bed_delta(entity, building, terms=service_terms("REST"))
     if action == "EAT":
-        meal = ResourceTransferIntent(source_id=building.id, source_kind="TOWN_SERVICE", transfer_kind="EAT", is_group_required=True, **service_terms("EAT"),
-                                      biological_upd=BiologicalUpdate(hunger_delta=-INN_MEAL_HUNGER))  # no last_meal_tick stamp: its own ticket, after #781
-        return EntityUpdate(entity_id=entity.id, resource_transfers=[meal])
+        return EntityUpdate(entity_id=entity.id, resource_transfers=[inn_meal_offer(entity, building.id)])
     if action == "BUY":
         return None  # a purchase names its item and transaction, so the router builds it (`action_router._purchase`), never this function
     sale = plan_sale(context, entity, building)

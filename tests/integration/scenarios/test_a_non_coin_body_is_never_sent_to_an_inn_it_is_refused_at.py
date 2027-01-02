@@ -13,7 +13,8 @@ from src.core.state import AuthoritativeState, BuildingState
 from src.engine.behavior_consumers import get_kind_properties
 from src.engine.domain.action_router import ActionRouter
 from src.engine.kernel import Kernel
-from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
+from src.engine.service_prices import REST_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from src.platform.rng import DeterministicRNG
 
 INN_ID, TICKS = 100, 300

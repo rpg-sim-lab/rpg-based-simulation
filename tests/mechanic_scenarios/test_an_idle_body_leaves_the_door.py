@@ -16,7 +16,7 @@ from src.core.state import (
     TaskComponent,
 )
 from src.engine.known_places import with_known_places
-from src.engine.service_prices import EAT_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from tests.helpers.scenario import ControlledRun, run_with_control
 from tests.unit.engine.lodging_kernel import INN_AT, INN_ID, REACH, hero

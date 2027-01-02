@@ -128,6 +128,7 @@ ALLOWLIST = {
     ('src/engine/lodging.py', '_is_leaving', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/lodging.py', '_leaving_rest_projects', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/lodging.py', '_settle_building', 'buildings'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/meals.py', 'corpse_beside', 'corpses'): 'CHOSEN_TARGET',
     ('src/engine/need_paths.py', '_nearest_inn_distance', 'buildings'): 'OFFLINE_TOOL',
     ('src/engine/need_paths.py', 'need_path_report', 'buildings'): 'OFFLINE_TOOL',
     ('src/engine/need_paths.py', 'need_path_report', 'resource_nodes'): 'OFFLINE_TOOL',
@@ -152,7 +153,6 @@ ALLOWLIST = {
     ('src/engine/tactical_objective.py', '_fatigue_arrival_waits', 'buildings'): 'CHOSEN_TARGET',
     ('src/engine/tactical_objective.py', '_place_is_gone', 'corpses'): 'ARRIVAL_OR_ACTION',   # read on arrival only: a standing carcass is not a gone place
     ('src/engine/tactical_rest.py', '_fatigue_target', 'buildings'): 'CHOSEN_TARGET',
-    ('src/engine/tactical_rest.py', '_carcass_beside', 'corpses'): 'CHOSEN_TARGET',
     ('src/engine/town_resolution.py', 'TownResolutionSystem.resolve', 'town_tiles'): 'WORLD_SIM',
     ('src/engine/town_upkeep.py', 'TownUpkeepSystem.resolve', 'buildings'): 'WORLD_SIM',
     ('src/engine/town_upkeep.py', 'TownUpkeepSystem.resolve', 'town_tiles'): 'WORLD_SIM',

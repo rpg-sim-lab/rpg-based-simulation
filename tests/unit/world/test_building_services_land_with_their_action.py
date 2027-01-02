@@ -79,7 +79,8 @@ def test_every_building_service_payment_is_credited_to_the_building_that_served_
 
     from src.core.conservation import ResourceTransactionResolver, service_price
     from src.engine import service_admission
-    from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
+    from src.engine.service_prices import REST_PRICE_GOLD
+    from tests.meal_values import EAT_PRICE_GOLD
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", service_admission.PaymentLaw[law])
     price = {"EAT": EAT_PRICE_GOLD, "REST": REST_PRICE_GOLD}[action]
     state, ent, shop = _world([])

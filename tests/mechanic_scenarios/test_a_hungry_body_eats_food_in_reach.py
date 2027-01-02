@@ -14,7 +14,7 @@ import pytest
 from src.core.models.inventory import ItemStack
 from src.core.models.world_records import CorpseState
 from src.core.state import AuthoritativeState
-from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH
+from src.engine.meals import EAT_AT_CORPSE_REACH
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.scenario import Arm, Stage, compile_world, empty_inventories, run_scenario, run_with_control
 from tests.helpers.staging import at_time, pick_body, stage, with_needs

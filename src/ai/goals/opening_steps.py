@@ -28,7 +28,7 @@ from src.core.state import (
 )
 from src.core.strategic import SEARCH_TARGET_ID
 from src.engine import work_shift
-from src.engine.appraisal import Relation, carries_food
+from src.engine.appraisal import Relation
 from src.engine.hostility import relation
 from src.engine.known_places import (
     CLASS_BUILDING,
@@ -45,6 +45,7 @@ from src.engine.known_places import (
     refused_for,
     search_probe,
 )
+from src.engine.meals import carries_food
 from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
 from src.engine.search_cells import (

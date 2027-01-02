@@ -87,7 +87,13 @@ Rows and two sorts on the record that exists.
 Revert the PR.
 
 ## Implementation Notes
-Not started.
+Steps B1 and B2 of delivery B are built; B3 to B5 are not. Meals still take one tick.
+
+- **B1:** no meal of the bag, a carcass or an arrival begins under blows (`tactical_rest.meal_to_begin`). A body in a door walks off
+  it before a meal of carried food or putting gear on (`tactical_objective.walk_off_the_door`); corpse and inn meals are exempt.
+- **B2:** `src/engine/meals.py` is the place that says whether food can be eaten, what it takes and gives. The inn meal's price and
+  relief are the row `inn_meal` (`data/content/world/service_rows.yaml`). The meal's payment also completes the hunger visit.
+- Where this differs from the plan, and the old hunger lines that start no meal: `plan_build_notes.md` in the stored artifacts.
 
 ## Test Summary
 Not started.

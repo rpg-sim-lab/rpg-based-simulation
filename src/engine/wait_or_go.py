@@ -15,12 +15,12 @@ from src.core.arrival import has_arrived
 from src.core.cognition import KnownPlace, RefusalPurpose, known_place
 from src.core.giveup_records import GiveUpRecord, near_anchor
 from src.core.navigation_experience import NavCause, experience_id_of
-from src.engine.appraisal import carries_food
 from src.engine.known_places import (
     known_building_of_kind,
     known_sale_place,
     known_work_place,
 )
+from src.engine.meals import carries_food
 from src.engine.serves import sign_serves
 from src.engine.service_admission import admits
 from src.engine.shop_sale import spare_quantity

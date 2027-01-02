@@ -22,7 +22,7 @@ from src.domains.information.providers import (
 )
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.known_places import building_sign, with_known_places
-from src.engine.service_prices import EAT_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 from tests.helpers.entities import with_social
 from tests.helpers.scenario import ExecutorFactory, scenario_kernel
 

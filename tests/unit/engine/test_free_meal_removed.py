@@ -14,7 +14,8 @@ from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.core.updates import EntityUpdate, ResourceTransferIntent, StateUpdate
 from src.engine.domain.action_router import ActionRouter
 from src.engine.economy import ResourceTransactionSystem
-from src.engine.service_prices import EAT_PRICE_GOLD, INN_MEAL_HUNGER, REST_PRICE_GOLD
+from src.engine.service_prices import REST_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD, INN_MEAL_HUNGER
 
 
 def _world(gold: int, *, hunger: float = 80.0, items=(), species: str = "human"):

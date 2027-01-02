@@ -22,14 +22,13 @@ from src.ai.goals.opening_steps import (
     work_in_reach,
 )
 from src.core.cognition import KnownPlace, known_place
-from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, BuildingState, EntityState
-from src.engine.appraisal import can_eat_item
 from src.engine.known_places import (
     every_standing_place,
     known_rest_place,
     with_known_places,
 )
+from src.engine.meals import carries_food
 from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.way_in_range import way_in_range
@@ -71,7 +70,7 @@ def known_bed(entity: EntityState, state: AuthoritativeState) -> Optional[KnownP
 def ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKind, ...]:
     """Every food way open to the subject now, in the fixed WayKind order. Pure: reads the state, writes nothing."""
     ways = []
-    if any(food_hunger_recovery(stack.item_id) > 0.0 and can_eat_item(entity, stack.item_id) for stack in entity.inventory.items):
+    if carries_food(entity):
         ways.append(WayKind.CARRIED_FOOD)
     if inn_in_reach(entity, state) is not None and admits(entity, "EAT"):  # the one admission rule: diet (decision 44) and the payment law
         ways.append(WayKind.INN_MEAL)

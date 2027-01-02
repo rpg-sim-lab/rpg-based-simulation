@@ -17,7 +17,8 @@ from src.engine.appraisal import can_use_inn_meal
 from src.engine.building_services import service_building, service_delta
 from src.engine.domain.core_actions import eat_update
 from src.engine.service_admission import PaymentLaw, admits
-from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
+from src.engine.service_prices import REST_PRICE_GOLD
+from tests.meal_values import EAT_PRICE_GOLD
 
 PRICES = {"EAT": EAT_PRICE_GOLD, "REST": REST_PRICE_GOLD}
 GOLDS = (0, 1, EAT_PRICE_GOLD - 1, EAT_PRICE_GOLD, EAT_PRICE_GOLD + 1, REST_PRICE_GOLD - 1, REST_PRICE_GOLD, REST_PRICE_GOLD + 7)

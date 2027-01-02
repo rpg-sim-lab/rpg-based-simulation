@@ -8,14 +8,13 @@ from src.core.arrival import has_arrived
 from src.core.busy import gathering
 from src.core.enums import ReasonCode
 from src.core.inventory import InventoryService
-from src.core.items import food_hunger_recovery
 from src.core.lodging_rules import REST_AWAKE
 from src.core.models.inventory import ItemStack
-from src.core.species import species_of
-from src.engine.appraisal import can_eat_item, can_gather_item, refuses_body_kind
+from src.engine.appraisal import can_gather_item
+from src.engine.meals import carried_meal, corpse_meal
 from src.core.updates import (
-    BiologicalUpdate, EntityUpdate, IdentityUpdate, 
-    NavigationUpdate, ResourceTransferIntent, StaminaUpdate
+    BiologicalUpdate, EntityUpdate, IdentityUpdate,
+    NavigationUpdate, StaminaUpdate
 )
 
 if TYPE_CHECKING:
@@ -81,18 +80,6 @@ def interact_start(entity: EntityState, state: Any, target_id: Any) -> Dict[int,
     return {entity.id: EntityUpdate(entity_id=entity.id)}
 
 
-def carried_meal(entity: EntityState, current_tick: int) -> List[ResourceTransferIntent]:
-    """One transfer that consumes the first carried food item and applies its hunger recovery, or none when nothing edible is carried."""
-    for stack in entity.inventory.items:
-        recovery = food_hunger_recovery(stack.item_id)
-        if recovery > 0.0 and stack.quantity > 0 and can_eat_item(entity, stack.item_id):
-            return [ResourceTransferIntent(
-                source_id=entity.id, source_kind="CARRIED_FOOD", transfer_kind="EAT", is_group_required=False,
-                items_remove=[ItemStack(item_id=stack.item_id, quantity=1)],
-                biological_upd=BiologicalUpdate(hunger_delta=-recovery, last_meal_tick_set=current_tick))]
-    return []
-
-
 def eat_update(entity: EntityState, current_tick: int) -> EntityUpdate:
     """SURV-06: a subject holding food eats it, and the item is consumed with the meal. With none there is no meal here: the typed failure SOURCE_MISSING ends the action so
     the brain re-decides (owner decision 73: no free meal, for any kind, under either payment law). This function is inn-blind: a paid inn meal is delivered by
@@ -103,35 +90,12 @@ def eat_update(entity: EntityState, current_tick: int) -> EntityUpdate:
     return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.SOURCE_MISSING))
 
 
-# How close (Manhattan tiles) an eater must be to a carcass to eat from it: within a stride of where its kill fell (a body is displaced a tile
-# or two as it falls and the killer holds still), a little farther than the reach for looting one.
-EAT_AT_CORPSE_REACH = 2.0
-
-
-def corpse_meal(entity: EntityState, corpse: Any, current_tick: int) -> List[ResourceTransferIntent]:
-    """One transfer that eats a unit of food from ``corpse`` where it lies (decision 44), or none when the eater is out of reach or the
-    carcass holds nothing its diet can eat. The corpse id is the transfer's source id: the meal is traceable to that body."""
-    if corpse is None:
-        return []
-    px, py = entity.navigation.position
-    if abs(px - corpse.position[0]) + abs(py - corpse.position[1]) > EAT_AT_CORPSE_REACH:
-        return []
-    for stack in corpse.items:
-        recovery = food_hunger_recovery(stack.item_id)
-        if recovery > 0.0 and stack.quantity > 0 and can_eat_item(entity, stack.item_id):
-            return [ResourceTransferIntent(
-                source_id=corpse.id, source_kind="CORPSE_FOOD", transfer_kind="EAT", is_group_required=False,
-                items_remove=[ItemStack(item_id=stack.item_id, quantity=1)],
-                biological_upd=BiologicalUpdate(hunger_delta=-recovery, last_meal_tick_set=current_tick))]
-    return []
-
-
 def eat_at_corpse_update(entity: EntityState, corpse_id: Any, context: Any, current_tick: int) -> EntityUpdate:
     """EAT aimed at a corpse: the meal when it can be had, else a typed failure that ends the task so the brain re-decides."""
     corpse = (getattr(context, "corpses", None) or {}).get(corpse_id)
     # The kind taboos that selection reads, read again where the meal is taken, whatever route chose the corpse. A dead body no longer in state refuses nothing.
     dead = (getattr(context, "entities", None) or {}).get(getattr(corpse, "original_entity_id", None))
-    meal = [] if dead is not None and refuses_body_kind(entity, species_of(dead) or None) else corpse_meal(entity, corpse, current_tick)
+    meal = corpse_meal(entity, corpse, current_tick, dead)
     if not meal:
         return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.SOURCE_MISSING if corpse is None else ReasonCode.SOURCE_DEPLETED))
     return EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(), resource_transfers=meal)

@@ -10,11 +10,10 @@ from src.core.held_intent import HeldAction
 from src.core.busy import ENDED_ACTION_KEY
 from src.core.lodging_rules import awake_rest_is_where_its_goal_is, is_resting_awake
 from src.core.calendar import is_night
-from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState
 from src.core.work import WorkClass, WorkItem
 from src.engine.action_wake import action_woken
-from src.engine.appraisal import can_eat_item
+from src.engine.meals import carries_food
 from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
@@ -38,11 +37,6 @@ ADJACENCY_WAKE_COOLDOWN = 2
 if TYPE_CHECKING:
     from src.core.state import EntityState
     from src.engine.policy import GovernorPolicy
-
-
-def _carries_edible_food(ent: "EntityState") -> bool:
-    """True when the entity carries food its body can eat (SURV-06 carried food, decision 44 diet gate)."""
-    return any(slot.quantity > 0 and food_hunger_recovery(slot.item_id) > 0.0 and can_eat_item(ent, slot.item_id) for slot in ent.inventory.items)
 
 
 class DeterministicScheduler:
@@ -109,7 +103,7 @@ class DeterministicScheduler:
             # A request to gather that has not started runs no brain, so a grazer on a regrowing patch is never released to eat
             # (TCK-20261012-A-HELD-GATHERER-ON-A-REGROWING-PATCH-IS-NEVER-RELEASED-TO-EAT). Hunger wakes it on the same cadence only when it carries food its
             # diet can eat: waking is a re-decision, so the hunger goal then decides EAT; with nothing to eat the gathering is the way to meet the need.
-            return (hunger_is_pressing(ent.biological.hunger) and _carries_edible_food(ent)
+            return (hunger_is_pressing(ent.biological.hunger) and carries_food(ent)
                     and should_run(state.tick, ent.id, NEED_WAKE_CADENCE))
         return (
             work_kind == "ENTITY_MOVE"
