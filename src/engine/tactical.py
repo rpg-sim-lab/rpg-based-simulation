@@ -103,11 +103,18 @@ def _is_decided_task(task: "TaskComponent") -> bool:
     return task.work_kind == "ENTITY_MOVE" and (payload.get("target_id") is not None or reason in ("KEEP_DISTANCE", CARRY_ON_DECIDED, STEP_OFF_DOOR) or reason in MovementCandidateSelector.FLIGHT_REASONS)
 
 
+def _lodger_awaits_its_plan(entity: "EntityState") -> bool:
+    """True for a lodger whose meal in bed just ended, whose night is not over and that has no project yet: the meal wakes it before the strategic pass has
+    spoken, so the ended mark stays and it keeps the bed it paid for until there is a plan."""
+    return (entity.navigation.lodged_in is not None and ENDED_ACTION_KEY in entity.task.payload and not entity.strategic.current_project_id
+            and entity.biological.sleep_debt >= SLEEP_DEBT.wake_line)
+
+
 def _leave(entity: "EntityState", update: EntityUpdate, tick: int, action: Optional[HeldAction] = None, subject: Optional[IntentSubject] = None) -> EntityUpdate:
     """The one exit of every decision after the legality guard: it sets or clears the held intent, and an update that issues no task ends a held
     one of the four actions with an explicit idle task (sticky task law, ``docs/engine/kernel.md``)."""
     task = update.task
-    if (task is None or task.work_kind_set is None) and _is_decided_task(entity.task):
+    if (task is None or task.work_kind_set is None) and _is_decided_task(entity.task) and not _lodger_awaits_its_plan(entity):
         idle = replace(task or TaskUpdate(), work_kind_set="ENTITY_ACT", payload_set={})
         update = replace(update, task=idle, navigation=update.navigation or NavigationUpdate(target_clear=True))
     return with_intent(entity, update, action, subject, tick)

@@ -600,7 +600,6 @@ class V2EntityBuilder:
         *,
         sleep_debt: Optional[float] = None,
         hunger: Optional[float] = None,
-        last_meal_tick: Optional[int] = None,
         last_sleep_tick: Optional[int] = None,
         well_rested_until: Optional[int] = None,
     ) -> V2EntityBuilder:
@@ -609,7 +608,6 @@ class V2EntityBuilder:
         updates = {
             "sleep_debt": sleep_debt,
             "hunger": hunger,
-            "last_meal_tick": last_meal_tick,
             "last_sleep_tick": last_sleep_tick,
             "well_rested_until": well_rested_until,
         }

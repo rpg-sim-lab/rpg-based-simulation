@@ -81,5 +81,6 @@ def test_a_meal_around_the_decay_tick_neither_makes_nor_loses_coin_or_wood(first
     run = _meal(first_meal + offset)
     assert {goods[:2] for _tick, goods in run.trace} == {(7, 2)}, run.trace
     assert not run.final_state.corpses and [row for row in run.observed if row[1] != "raw_meat"] == [(51, "", 0, 7), (51, "wood", 2, 0)]
-    # a carcass that goes during the meal stops it, and no meat is given
-    assert sum(row[2] for row in run.observed if row[1] == "raw_meat") == (3 if offset < 0 else 2), run.observed
+    # meat on a decaying carcass never lies on the ground (the MEAT_DECAYED sink takes it); a carcass that goes during the meal stops it, and no meat is given
+    assert not [row for row in run.observed if row[1] == "raw_meat"], run.observed
+    assert (run.final_state.entities[1].biological.hunger < 85.0) is (offset >= 0), run.final_state.entities[1].biological.hunger

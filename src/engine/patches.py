@@ -140,7 +140,6 @@ class BiologicalPatch(ComponentPatch):
             changes["biological"] = replace(new_bio,
                 sleep_debt=u_bio.sleep_debt_set if u_bio.sleep_debt_set is not None else max(0.0, min(100.0, new_bio.sleep_debt + u_bio.sleep_debt_delta)),
                 hunger=u_bio.hunger_set if u_bio.hunger_set is not None else max(0.0, min(100.0, new_bio.hunger + u_bio.hunger_delta)),
-                last_meal_tick=u_bio.last_meal_tick_set if u_bio.last_meal_tick_set is not None else new_bio.last_meal_tick,
                 last_sleep_tick=u_bio.last_sleep_tick_set if u_bio.last_sleep_tick_set is not None else new_bio.last_sleep_tick,
                 well_rested_until=u_bio.well_rested_until_set if u_bio.well_rested_until_set is not None else new_bio.well_rested_until
             )

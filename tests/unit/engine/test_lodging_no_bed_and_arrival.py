@@ -296,18 +296,33 @@ def test_the_cognition_entry_strips_movement_from_a_stayers_decision_and_leaves_
 
 
 def test_a_starving_resting_lodger_gets_the_same_decisions_as_the_same_subject_resting_outdoors_on_main():
-    """The skip must not pin a lodger in bed: the decision a hunger-woken sleeper makes is the decision it makes outdoors (beds=0 is main's behaviour). The action sequence over 60 ticks is equal."""
+    """The skip must not pin a lodger in bed: the decision a hunger-woken sleeper makes is the decision it makes outdoors (beds=0 is main's behaviour). Over 60 ticks the order of the
+    decisions and the number of meals are equal. The outdoor body lies on a door tile, so it walks off it before a meal of carried food (the lodger is inside and does not): its
+    meals may start later by less than one thinking turn."""
     from src.core.inventory import ItemStack
 
-    def actions(beds):
+    def decisions_and_meals(beds):
         h = hero(1, REACH[0], debt=90.0, action="REST")
         h = replace(h, biological=replace(h.biological, hunger=97.0), inventory=replace(h.inventory, items=[ItemStack(item_id="travel_ration", quantity=3)]))
         k = kernel([h], beds=beds)
+        decisions, meals = [], []
         try:
-            return [d[1][4] for _, d in run(k, 60)]
+            for _ in range(60):
+                k.tick_once()
+                body = k._state.entities[1]
+                action = body.task.payload.get("action")
+                if action not in (None, "EAT") and decisions[-1:] != [action]:
+                    decisions.append(action)
+                if body.action is not None and body.action.action == "eat" and meals[-1:] != [body.action.since_tick]:
+                    meals.append(body.action.since_tick)
         finally:
             k.shutdown()
-    assert actions(1) == actions(0)
+        return decisions, meals
+
+    (indoors, lodged_meals), (outdoors, rough_meals) = decisions_and_meals(1), decisions_and_meals(0)
+    assert indoors == outdoors
+    assert lodged_meals and len(lodged_meals) == len(rough_meals), (lodged_meals, rough_meals)
+    assert all(0 <= rough - lodged < 10 for lodged, rough in zip(lodged_meals, rough_meals)), (lodged_meals, rough_meals)
 
 
 def test_a_lodger_whose_held_rest_ends_on_tick_t_is_placed_outside_on_t_or_t_plus_1():

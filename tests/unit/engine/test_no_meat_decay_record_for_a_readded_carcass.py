@@ -71,7 +71,7 @@ def _decay_tick(state, eater=None):
     tick_state = replace(state, tick=max(state.tick, body.decay_tick))
     update = WorldDynamicsSystem.resolve_dynamics(tick_state, StateUpdate(), EntityGenerator(42))
     if eater is not None:
-        meal = corpse_meal(tick_state.entities[eater], body, tick_state.tick)
+        meal = corpse_meal(tick_state.entities[eater], body)
         assert meal, "the eater has a meal at the carcass"
         update = replace(update, entity_updates={eater: EntityUpdate(entity_id=eater, resource_transfers=meal)})
     resolved = ResourceTransactionSystem.resolve_all(tick_state, update)
@@ -117,7 +117,7 @@ def test_a_meal_the_tick_before_the_decay_tick_leaves_the_smaller_body_in_place(
     state, body = _world_with_a_body_of(3)
     early = replace(state, corpses={body.id: replace(body, decay_tick=body.decay_tick + 1)})
     early = replace(early, tick=body.decay_tick - 1)
-    meal = corpse_meal(early.entities[9], early.corpses[body.id], early.tick)
+    meal = corpse_meal(early.entities[9], early.corpses[body.id])
     resolved = ResourceTransactionSystem.resolve_all(early, StateUpdate(entity_updates={9: EntityUpdate(entity_id=9, resource_transfers=meal)}))
     current = ApplyPath.apply_generation(early, resolved, next_tick=early.tick + 1)
 
@@ -141,7 +141,7 @@ def test_an_eater_and_a_looter_on_the_decay_tick_leave_the_books_balanced(asked,
     state = replace(state, entities={**state.entities, 10: _creature(10, "orc", (11.0, 10.0), hunger=0.0)})
     tick_state = replace(state, tick=body.decay_tick)
     update = WorldDynamicsSystem.resolve_dynamics(tick_state, StateUpdate(), EntityGenerator(42))
-    meal = corpse_meal(tick_state.entities[9], body, tick_state.tick)
+    meal = corpse_meal(tick_state.entities[9], body)
     loot = ResourceTransferIntent(source_id=body.id, source_kind="CORPSE", items_add=[ItemStack(RAW_MEAT_ITEM, asked)])
     update = replace(update, entity_updates={9: EntityUpdate(entity_id=9, resource_transfers=meal), 10: EntityUpdate(entity_id=10, resource_transfers=[loot])})
 

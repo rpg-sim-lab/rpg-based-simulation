@@ -194,9 +194,11 @@ def test_a_followed_body_eats_only_when_its_hunger_presses(kind):
     meal = next((i for i, turn in enumerate(hungry) if turn.held is HeldAction.EAT_HERE), None)
     assert meal, ("it never chose to eat", hungry)
     assert _is_followed_from_afar(hungry[meal - 1]), ("it chose the meal while the wolf followed", hungry[: meal + 1])
-    # the wolf comes on before the meal's last tick, so the meal is begun and left: the hungry body begins one, the peckish one none
+    # the wolf comes on before the meal's last tick, so the meal is begun and left. A hunger that does not press chooses no meal in danger; out of it, it may eat
     assert any(turn.eating for turn in hungry), ("it never began a meal", hungry)
-    assert not any(turn.eating for turn in peckish), ("a hunger that does not press begins no meal", peckish)
+    chosen_in_danger = [turn for before, turn in zip(peckish, peckish[1:])
+                        if turn.held is HeldAction.EAT_HERE and before.held is not HeldAction.EAT_HERE and before.standing is not None]
+    assert not chosen_in_danger, ("a hunger that does not press chose a meal in danger", chosen_in_danger, peckish)
     assert _is_followed_from_afar(peckish[meal - 1]), ("the same turn, the same danger", peckish[: meal + 1])
     assert peckish[meal].held is HeldAction.KEEP_AWAY and peckish[meal].food == MEALS, ("a hunger that does not press waits", peckish[: meal + 1])
 

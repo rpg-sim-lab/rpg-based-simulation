@@ -92,7 +92,7 @@ def test_a_subject_holding_exactly_the_price_pays_in_full_and_is_fed_in_one_acce
     assert meal.gold_cost == EAT_PRICE_GOLD and meal.gold_delta == 0 and meal.biological_upd.hunger_delta == -INN_MEAL_HUNGER == -60.0
     out = _resolve(state, upd)
     assert [r.accepted for r in out.intent_results] == [True]
-    assert out.biological.hunger_delta == -60.0 and out.biological.last_meal_tick_set == meal.biological_upd.last_meal_tick_set is not None  # every meal stamps its tick
+    assert out.biological.hunger_delta == -60.0
     assert out.inventory.gold_delta == -EAT_PRICE_GOLD
     assert _purse_change(state, upd) == (EAT_PRICE_GOLD, -EAT_PRICE_GOLD)  # coin is conserved: the building gets what the subject paid
 

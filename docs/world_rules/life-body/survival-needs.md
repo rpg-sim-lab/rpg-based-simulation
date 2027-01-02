@@ -249,9 +249,9 @@ constraint (a general standard future need-adjacent fields must be checked again
 the Rule statement itself.
 
 **Repository Finding: MISSING (inert), confirmed directly.** `BiologicalComponent.
-last_meal_tick`/`last_sleep_tick` are written whenever an entity eats or sleeps
-(`core_actions.py`, `town_service.py`) but checked directly: nothing anywhere reads either
-field back to gate or modify any behavior. They exist only as timestamps today, unlike
+last_sleep_tick` is written whenever an entity sleeps but checked directly: nothing anywhere
+reads the field back to gate or modify any behavior (`last_meal_tick`, its former twin, was
+removed by `TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME`). It exists only as a timestamp today, unlike
 `well_rested_until` (a similarly-shaped field that *is* read, by `EvolutionSystem`, confirming
 the contrast is real and not an artifact of how timestamps are generally treated).
 
@@ -1086,8 +1086,8 @@ period"; Milestone 1's activity-period item (TCK-20261109-M1-ACTIVITY-PERIOD-AND
 
 ## Repository Findings (significant, cross-referenced)
 
-- **SURV-04's confirmed inert pair** — `last_meal_tick`/`last_sleep_tick` are written on every
-  meal/sleep action and read nowhere, contrasted against the live `well_rested_until`. See
+- **SURV-04's confirmed inert field** — `last_sleep_tick` is written on every
+  sleep action and read nowhere, contrasted against the live `well_rested_until`. See
   SURV-04 above for full evidence. This fact is what the Rule's own general standard (inert
   need-adjacent state is a nameable gap, not assumed-used) is checked against here; it is not
   itself the Rule.
@@ -1110,8 +1110,8 @@ period"; Milestone 1's activity-period item (TCK-20261109-M1-ACTIVITY-PERIOD-AND
 
 ## Open questions carried forward
 
-1. Should `last_meal_tick`/`last_sleep_tick` (confirmed inert) be wired to a real consumer
-   (e.g., a "time since last meal" decision input distinct from the raw `hunger` value) in a
+1. Should `last_sleep_tick` (confirmed inert) be wired to a real consumer
+   (e.g., a "time since last sleep" decision input distinct from the raw `sleep_debt` value) in a
    future Agency/decision batch, or left as forward-declared bookkeeping? Not decided here.
 2. Whether temperature/exposure or shelter should become modeled needs in their own right, or
    remain fully owned by Space/Environment/Movement's own exposure mechanism (ENV-02, BODY-07)

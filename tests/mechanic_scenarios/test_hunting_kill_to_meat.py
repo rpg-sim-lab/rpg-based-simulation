@@ -84,7 +84,7 @@ def _run(stage, ticks=WINDOW):
 
 def test_main_a_hungry_meat_eater_kills_leaves_meat_and_eats_it_at_the_carcass():
     declared = get_kind_properties("goblin")[1].meat_yield  # what the prey's body declares, not a figure in the test
-    meals_long = declared * action_row("eat").ticks + 20
+    meals_long = declared * action_row("eat").ticks + 40  # the pieces, eaten one after another, after the kill-to-meal slack of the kill test below
     rows, prey_id = _run(_stage(hunger=HUNGRY, gap=1.0), ticks=WINDOW + meals_long)
     killed = next(i for i, r in enumerate(rows) if r["prey_alive"] is False)
     rows = rows[:killed + meals_long]

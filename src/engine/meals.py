@@ -51,7 +51,7 @@ def carries_food(entity: "EntityState") -> bool:
     return bool(edible_stacks(entity, entity.inventory.items))
 
 
-def _unit_of(eater: "EntityState", stacks: Iterable[Any], source_id: int, source_kind: str, tick: int) -> List[ResourceTransferIntent]:
+def _unit_of(eater: "EntityState", stacks: Iterable[Any], source_id: int, source_kind: str) -> List[ResourceTransferIntent]:
     """One transfer that uses up a unit of the first edible stack and applies its hunger recovery, or none when none is edible."""
     found = edible_stacks(eater, stacks)
     if not found:
@@ -60,15 +60,15 @@ def _unit_of(eater: "EntityState", stacks: Iterable[Any], source_id: int, source
     return [ResourceTransferIntent(
         source_id=source_id, source_kind=source_kind, transfer_kind="EAT", is_group_required=False,
         items_remove=[ItemStack(item_id=item_id, quantity=1)],
-        biological_upd=BiologicalUpdate(hunger_delta=-food_hunger_recovery(item_id), last_meal_tick_set=tick))]
+        biological_upd=BiologicalUpdate(hunger_delta=-food_hunger_recovery(item_id)))]
 
 
-def carried_meal(entity: "EntityState", current_tick: int) -> List[ResourceTransferIntent]:
+def carried_meal(entity: "EntityState") -> List[ResourceTransferIntent]:
     """The meal of the first carried food item, or none when nothing edible is carried."""
-    return _unit_of(entity, entity.inventory.items, entity.id, "CARRIED_FOOD", current_tick)
+    return _unit_of(entity, entity.inventory.items, entity.id, "CARRIED_FOOD")
 
 
-def corpse_meal(entity: "EntityState", corpse: Any, current_tick: int, dead: Optional["EntityState"] = None) -> List[ResourceTransferIntent]:
+def corpse_meal(entity: "EntityState", corpse: Any, dead: Optional["EntityState"] = None) -> List[ResourceTransferIntent]:
     """A unit of food eaten from ``corpse`` where it lies (decision 44), or none when the eater is out of reach, a kind taboo forbids the ``dead`` body or the carcass holds nothing its diet can eat.
     The corpse id is the transfer's source id: the meal is traceable to that body."""
     if corpse is None or (dead is not None and refuses_body_kind(entity, species_of(dead) or None)):
@@ -76,7 +76,7 @@ def corpse_meal(entity: "EntityState", corpse: Any, current_tick: int, dead: Opt
     px, py = entity.navigation.position
     if abs(px - corpse.position[0]) + abs(py - corpse.position[1]) > EAT_AT_CORPSE_REACH:
         return []
-    return _unit_of(entity, corpse.items, corpse.id, "CORPSE_FOOD", current_tick)
+    return _unit_of(entity, corpse.items, corpse.id, "CORPSE_FOOD")
 
 
 def corpse_beside(state: "AuthoritativeState", entity: "EntityState") -> Optional[int]:
@@ -113,11 +113,11 @@ def _visit_end(entity: "EntityState", building_id: int) -> Optional[StrategicUpd
     return completed_project(project)
 
 
-def inn_meal_offer(entity: "EntityState", building_id: int, current_tick: int) -> ResourceTransferIntent:
+def inn_meal_offer(entity: "EntityState", building_id: int) -> ResourceTransferIntent:
     """The paid meal at the inn: the row's price and relief and the end of the visit in one transfer. The caller has asked `service_admission` whether it is open to the body."""
     return ResourceTransferIntent(
         source_id=building_id, source_kind="TOWN_SERVICE", transfer_kind="EAT", is_group_required=True, **service_terms("EAT"),
-        biological_upd=BiologicalUpdate(hunger_delta=-inn_meal().hunger_relief, last_meal_tick_set=current_tick),
+        biological_upd=BiologicalUpdate(hunger_delta=-inn_meal().hunger_relief),
         strategic_upd=_visit_end(entity, building_id))
 
 
@@ -144,7 +144,7 @@ def _inn_offer(state: "AuthoritativeState", entity: "EntityState", building_id: 
         return MealOffer(building.position, reason=ReasonCode.SOURCE_MISSING, serves=True)
     if (refused := refusal_reason(entity, "EAT")) is not None:
         return MealOffer(building.position, reason=refused, serves=True)
-    return MealOffer(building.position, transfer=inn_meal_offer(entity, building_id, state.tick), serves=True)
+    return MealOffer(building.position, transfer=inn_meal_offer(entity, building_id), serves=True)
 
 
 def _corpse_offer(state: "AuthoritativeState", entity: "EntityState", corpse_id: int, taken: Iterable[ItemStack]) -> Optional[MealOffer]:
@@ -152,7 +152,7 @@ def _corpse_offer(state: "AuthoritativeState", entity: "EntityState", corpse_id:
     if corpse is None:
         return None
     left = replace(corpse, items=remove_stacks(list(corpse.items), list(taken)))
-    meal = corpse_meal(entity, left, state.tick, state.entities.get(corpse.original_entity_id))
+    meal = corpse_meal(entity, left, state.entities.get(corpse.original_entity_id))
     if not meal:
         return MealOffer(corpse.position, reach=EAT_AT_CORPSE_REACH, reason=ReasonCode.SOURCE_DEPLETED)
     return MealOffer(corpse.position, reach=EAT_AT_CORPSE_REACH, transfer=meal[0], used=tuple(meal[0].items_remove))
@@ -167,6 +167,6 @@ def meal_offer(state: "AuthoritativeState", entity: "EntityState", target: Actio
     if target.sort is TargetSort.BUILDING:
         return _inn_offer(state, entity, target.number)
     stacks = [s for s in entity.inventory.items if not what or s.item_id == what]
-    meal = _unit_of(entity, stacks, entity.id, "CARRIED_FOOD", state.tick)
+    meal = _unit_of(entity, stacks, entity.id, "CARRIED_FOOD")
     position = entity.navigation.position
     return MealOffer(position, transfer=meal[0]) if meal else MealOffer(position, reason=ReasonCode.SOURCE_MISSING)

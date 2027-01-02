@@ -67,10 +67,10 @@ def test_the_diet_gate_a_meat_only_kind_eats_no_berries_and_no_inn_meal_while_a_
 
 def test_a_carried_meal_obeys_the_gate_and_an_undeclared_species_keeps_the_legacy_behaviour():
     berries = [ItemStack("wild_berries", 2)]
-    assert carried_meal(_creature(1, "wolf", items=berries), 5) == []
-    assert carried_meal(_creature(2, "human", items=berries), 5) != []
+    assert carried_meal(_creature(1, "wolf", items=berries)) == []
+    assert carried_meal(_creature(2, "human", items=berries)) != []
     legacy = replace(_creature(3, "human", items=berries), identity=replace(_creature(3, "human").identity, properties={}))
-    assert carried_meal(legacy, 5) != []
+    assert carried_meal(legacy) != []
 
 
 def _state(corpse, *entities):
@@ -96,11 +96,11 @@ def test_eating_at_a_corpse_takes_one_unit_traceably_and_applies_the_hunger_reco
 
 def test_eating_at_a_corpse_refuses_what_the_diet_excludes_what_is_out_of_reach_and_a_locked_corpse():
     wolf = _creature(1, "wolf")
-    assert corpse_meal(wolf, _corpse([ItemStack("wild_berries", 3)]), 5) == []  # not in the wolf's diet
-    assert corpse_meal(wolf, _corpse([ItemStack(RAW_MEAT_ITEM, 1)], pos=(10.0, 30.0)), 5) == []  # out of reach
+    assert corpse_meal(wolf, _corpse([ItemStack("wild_berries", 3)])) == []  # not in the wolf's diet
+    assert corpse_meal(wolf, _corpse([ItemStack(RAW_MEAT_ITEM, 1)], pos=(10.0, 30.0))) == []  # out of reach
     corpse = _corpse([ItemStack(RAW_MEAT_ITEM, 1)])
     state = _state(corpse, wolf)
-    (intent,) = corpse_meal(wolf, corpse, 5)
+    (intent,) = corpse_meal(wolf, corpse)
     locked = ResourceTransactionResolver.resolve(state, wolf, intent, reservations={("CORPSE", corpse.id): 1})
     assert not locked.accepted and locked.reason == ReasonCode.TARGET_LOCKED
     assert meal_offer(state, wolf, ActionTarget(TargetSort.CORPSE, 999)) is None  # a carcass that is gone: the action step says SOURCE_MISSING
@@ -140,7 +140,7 @@ def test_meat_balances_from_records_alone_through_eating_looting_and_decay():
     # Sink 1: one unit eaten at corpse 1 by a wolf (CORPSE_FOOD transfer keyed by the corpse id).
     wolf = _creature(9, "wolf", (12.0, 10.0))
     state = replace(state, entities={**state.entities, 9: wolf})
-    eat = ResourceTransactionResolver.resolve(state, wolf, corpse_meal(wolf, state.corpses[1000001], 2)[0])
+    eat = ResourceTransactionResolver.resolve(state, wolf, corpse_meal(wolf, state.corpses[1000001])[0])
     eaten = sum(1 for _ in [eat] if eat.accepted)  # one unit per meal
     assert eat.accepted and eat.corpse_update.items[0].quantity == meat[1000001] - 1
 

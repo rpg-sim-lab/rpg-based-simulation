@@ -16,7 +16,7 @@ One ATTACK action can give TWO calls (combat_actions.py:56, then combat.py:166 i
 derived tick, and only rows with a known in-window tick meet the reach rule (``legality_calls_in_window``). Stage-1 ``attack_rows`` (read by the derivation) are attacks BY watched ids, not by every attacker.
 
 WAY READS (the #992 wolf-starvation read, ``WayReads``; each is a read of an existing pure function, on a SHALLOW COPY of the prior state so a cache the call writes (``world_indexes``, the spatial caches) lands on the copy and never on the state the kernel
-keeps): the biological need fields (hunger, sleep_debt, last_meal_tick, last_sleep_tick, well_rested_until) of every snapshot; ``ways_in_reach`` and ``open_food_step_kinds`` (src/ai/goals/ways.py), ``opening_steps`` (the same step tests with
+keeps): the biological need fields (hunger, sleep_debt, last_sleep_tick, well_rested_until) of every snapshot; ``ways_in_reach`` and ``open_food_step_kinds`` (src/ai/goals/ways.py), ``opening_steps`` (the same step tests with
 each step's own reason string and target), the carcasses within the scavenge radius (id, tile, Manhattan distance, in-range, edible, own species); the typed hit record (``last_hit_*``) turned into ``hits_taken`` events; the typed death record. The kit note
 (wolf_starve_kit_note.md) says why each call is pure.
 
@@ -84,7 +84,7 @@ def manhattan(a: Any, b: Any) -> Optional[float]:
     return abs(float(a[0]) - float(b[0])) + abs(float(a[1]) - float(b[1]))
 
 
-NEED_FIELDS = ("hunger", "sleep_debt", "last_meal_tick", "last_sleep_tick", "well_rested_until")
+NEED_FIELDS = ("hunger", "sleep_debt", "last_sleep_tick", "well_rested_until")
 
 
 def read_view(state: Any) -> Any:

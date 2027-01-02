@@ -127,7 +127,7 @@ def corpse_meal_refusal(entity: EntityState, corpse: Any, state: AuthoritativeSt
         return FOOD_TABOO
     if distance_to(entity, corpse.position) > EAT_AT_CORPSE_REACH:
         return OUT_OF_REACH
-    return UNEXPLAINED if corpse_meal(entity, corpse, state.tick) else NOTHING_EDIBLE
+    return UNEXPLAINED if corpse_meal(entity, corpse) else NOTHING_EDIBLE
 
 
 def loot_refusal(entity: EntityState, update: Any, state: AuthoritativeState) -> Optional[Tuple[Any, int]]:

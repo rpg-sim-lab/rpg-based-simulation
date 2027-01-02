@@ -545,7 +545,7 @@ follow-up):**
 - **Confirmed MISSING — the most load-bearing gap in this whole batch.** ECOL-03's aggregate
   population change is currently statistical, not driven by real individual births/deaths —
   the individual → aggregate half of this family's own causal loop doesn't yet exist.
-- **Confirmed inert.** `last_meal_tick`/`last_sleep_tick` (SURV-04) — written on every meal/
+- **Confirmed inert.** `last_sleep_tick` (SURV-04; `last_meal_tick` was removed) — written on every
   sleep action, read nowhere; contrasted against the live `well_rested_until`.
 - **PARTIAL, honestly uncertain rather than resolved either way.** BODY-03's HP-loss/injury
   coupling (confirmed at one production site, independence unverified) and LB-S15's

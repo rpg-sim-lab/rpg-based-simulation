@@ -269,7 +269,7 @@ def _absorb(life: BodyLife, t: int, u: Dict[str, Any], rec: Dict[str, Any], last
     if st.get("current_objective_id_set") is not None:
         rec["obj"] = st["current_objective_id_set"]
         life.adds["objective"].append((t, str(st["current_objective_id_set"])))
-    rec["bio"] = {k: b.get(k) for k in ("hunger_delta", "hunger_set", "sleep_debt_delta", "sleep_debt_set", "last_sleep_tick_set", "last_meal_tick_set")} if b else None
+    rec["bio"] = {k: b.get(k) for k in ("hunger_delta", "hunger_set", "sleep_debt_delta", "sleep_debt_set", "last_sleep_tick_set")} if b else None
     rec["concerns"] = [(x.get("kind"), x.get("source")) for x in st.get("concerns_add_or_update") or []]
     rec["blockers"] = [(x.get("kind"), x.get("subject")) for x in st.get("blockers_add_or_update") or []]
     rec["beliefs"] = [f"{x.get('subject')}={x.get('claim')}" for x in st.get("beliefs_add_or_update") or []]

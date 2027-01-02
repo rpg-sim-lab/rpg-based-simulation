@@ -38,7 +38,7 @@ def body(eid: int, kind: str = "wolf", position: tuple = (0.0, 0.0), hp: int = 4
         combat=SimpleNamespace(readiness=100.0, hp=hp, alive=alive, last_hit_tick=last_hit[0], last_hit_attackers=last_hit[1], last_hit_damages=last_hit[2]),
         task=SimpleNamespace(work_kind="ENTITY_ACT", payload=payload or {}),
         strategic=SimpleNamespace(current_project_id=1 if objective else None, current_objective_id=1 if objective else None, projects={1: project} if objective else {}),
-        biological=SimpleNamespace(hunger=hunger, sleep_debt=1.0, last_meal_tick=3, last_sleep_tick=4, well_rested_until=-1),
+        biological=SimpleNamespace(hunger=hunger, sleep_debt=1.0,last_sleep_tick=4, well_rested_until=-1),
         lifecycle=SimpleNamespace(death_record=death, passive_death_cause=None, passive_death_cause_tick=None))
 
 
@@ -143,7 +143,7 @@ def test_each_new_field_is_present_on_a_300_tick_fixture() -> None:
     spy = three_hundred_ticks()
     assert len(spy.rows) == 300
     first, late = spy.rows[0], spy.rows[-1]
-    assert first["after"]["needs"] == {"hunger": pytest.approx(0.3), "sleep_debt": 1.0, "last_meal_tick": 3, "last_sleep_tick": 4, "well_rested_until": -1}      # the biological need fields
+    assert first["after"]["needs"] == {"hunger": pytest.approx(0.3), "sleep_debt": 1.0,"last_sleep_tick": 4, "well_rested_until": -1}      # the biological need fields
     assert first["ways"]["ways"] == [] and first["ways"]["open_food_steps"] == [] and spy.rows[120]["ways"]["ways"] == ["SCAVENGE", "HUNT_EAT_RAW"] and spy.rows[120]["ways"]["open_food_steps"] == ["HUNT", "SCAVENGE"]
     assert spy.rows[120]["ways"]["steps"]["HUNT"] == {"available": True, "reason": "", "target_id": "9", "target_entity_id": 9, "target_pos": None}
     assert first["ways"]["steps"]["FORAGE"]["reason"] == "no" and first["ways"]["steps_consistent"] is True and spy.rows[120]["ways"]["steps_consistent"] is False    # SCAVENGE is open in the ways but not in the fake steps list
@@ -196,7 +196,7 @@ def test_a_read_that_writes_to_a_body_would_raise_on_the_frozen_fixture_and_the_
 
     frozen_wolf = body(47)
     frozen_wolf.navigation = Frozen()
-    frozen_wolf.biological = SimpleNamespace(hunger=1.0, sleep_debt=0.0, last_meal_tick=0, last_sleep_tick=0, well_rested_until=-1)
+    frozen_wolf.biological = SimpleNamespace(hunger=1.0, sleep_debt=0.0,last_sleep_tick=0, well_rested_until=-1)
     result = reads().reads(world(1, frozen_wolf, corpses={1: corpse(1, (1.0, 1.0))}), frozen_wolf)
     assert result["carcasses"][0]["distance"] == 2.0
     with pytest.raises(Exception):

@@ -56,7 +56,7 @@ def _state(*bodies, tick=LATE, regions=()):
 
 
 def _eat(state, body):
-    update = StateUpdate(entity_updates={body.id: EntityUpdate(entity_id=body.id, resource_transfers=carried_meal(body, state.tick))})
+    update = StateUpdate(entity_updates={body.id: EntityUpdate(entity_id=body.id, resource_transfers=carried_meal(body))})
     return ResourceTransactionSystem.resolve_all(state, update)
 
 
@@ -189,7 +189,7 @@ def test_a_meal_in_a_settlement_never_moves_a_home():
 
 def test_a_refused_meal_writes_nothing():
     fed = _body(at=(90.0, 50.0), food="raw_meat")
-    meal = carried_meal(fed, LATE)
+    meal = carried_meal(fed)
     empty = _body(at=(90.0, 50.0))  # the food is gone when the transfer is checked
     out = ResourceTransactionSystem.resolve_all(_state(empty), StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, resource_transfers=meal)}))
     assert [r.accepted for r in out.entity_updates[1].intent_results] == [False]
@@ -204,7 +204,7 @@ def test_a_body_without_a_land_eats_as_before():
 
 def test_two_meals_in_one_tick_move_the_home_once():
     body = _body(at=(90.0, 50.0), food="raw_meat")
-    meals = carried_meal(body, LATE) * 2
+    meals = carried_meal(body) * 2
     out = ResourceTransactionSystem.resolve_all(_state(body), StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, resource_transfers=meals)}))
     assert [r.accepted for r in out.entity_updates[1].intent_results] == [True, True]
     assert len(_home_events(out)) == 1

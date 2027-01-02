@@ -26,8 +26,8 @@ from src.engine.checkpoint_fields import FIELD_RULES, FieldRule
 REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
     "src.core.state.StaminaComponent": ("exhaustion_threshold", "exhaustion_penalty"),
     "src.core.self_model.UnknownFact": ("seeking_project_id",),
-    "src.core.state.BiologicalComponent": ("rest_pressure",),
-    "src.core.update_models.body.BiologicalUpdate": ("rest_pressure_delta",),
+    "src.core.state.BiologicalComponent": ("rest_pressure", "last_meal_tick"),
+    "src.core.update_models.body.BiologicalUpdate": ("rest_pressure_delta", "last_meal_tick_set"),
     "src.core.cognition.CognitionModel": ("role_model",),
     "src.core.cognition.SubjectiveModel": ("time", "risk", "perception"),
     "src.core.cognition.MemoryModel": ("causal", "experience", "social", "habit"),
