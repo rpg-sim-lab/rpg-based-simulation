@@ -30,7 +30,7 @@ P3
 R1
 
 ## Estimate
-files 3; src 0; layers 1
+files 4; src 0; layers 1
 
 ## Request Summary
 Reported by the ubuntu lead at 15252e3c7: five tests fail on a seat's computer while CI is green.
@@ -38,6 +38,7 @@ Reported by the ubuntu lead at 15252e3c7: five tests fail on a seat's computer w
 ## Scope
 1. `capture_lines` in `tools/agent-monitoring/manifest.py` reads the rows that exist only in the host store.
 2. The test that builds the manifest twice uses the frozen copy that its neighbour already uses.
+3. The pilot isolation tests, which share probe files, run in one process.
 
 ## Out of Scope
 How rows are written, exported or folded.
@@ -81,7 +82,7 @@ Found on the way: another test built the manifest of the live data twice and fai
 see the close
 
 ## Files Changed
-tools/agent-monitoring/manifest.py, tests/tools/test_monitoring_store_only.py, tests/tools/test_agent_monitoring_manifest.py
+tools/agent-monitoring/manifest.py, tests/tools/test_monitoring_store_only.py, tests/tools/test_agent_monitoring_manifest.py, tests/agent_replay/test_pilot_isolation.py
 
 ## Completion Summary
 see the close
