@@ -1,7 +1,7 @@
 """What a known danger adds to the price of a way (Bible ch04): the recover bid's health weight, times a share by how strong the foe is against the body, times how fresh
 the knowledge is, for the WORST known danger only.
 
-Known is every threat the body reads now and every report it holds. A body it would hunt is no danger, and a goal is never priced by the enemy it is aimed at. Nothing is
+Known is every threat the body reads now and every report it holds. Its own prey is no danger to it, hungry or fed, and a goal is never priced by the enemy it is aimed at. Nothing is
 stored, no kind or faction is named, no RNG is drawn."""
 from __future__ import annotations
 
@@ -11,11 +11,9 @@ from src.content.danger_settings import DangerSettings, danger_settings
 from src.content.recover_settings import recover_settings
 from src.core.strategic import body_target
 from src.engine import straight_way
-from src.engine.appraisal import Relation, can_eat
 from src.engine.danger_reports import RememberedFoe, remembered_foes
 from src.engine.decision.danger_reading import DangerReading, read_danger
-from src.engine.hostility import relation
-from src.engine.huntable_prey import hungry_enough_to_hunt, huntable_prey
+from src.engine.huntable_prey import is_prey_to
 from src.engine.power_judgement import judge_power
 from src.engine.tile_distance import manhattan_tile_distance
 
@@ -42,28 +40,23 @@ def _share(band_gap: int, settings: DangerSettings) -> float:
     return settings.way_share_equal_foe if band_gap == 0 else settings.way_share_stronger_foe
 
 
-def _would_hunt(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
-    return hungry_enough_to_hunt(entity) and can_eat(entity, other) and relation(entity, other, state=state) is Relation.PREDATION
-
-
 def _perceived(entity: "EntityState", state: "JudgementContext", reading: DangerReading, remembered: Sequence[RememberedFoe]) -> List[PricedDanger]:
     """The threats in view, at the places they stand, each naming the reports that speak of it."""
     if not reading.threats:
         return []
     settings, weight = danger_settings(), recover_settings().health_weight
-    prey = frozenset(body.id for body in huntable_prey(entity, state))
     return [
         PricedDanger(t.body.navigation.position, t.body.id, tuple(f.target_id for f in remembered if f.source_id == t.body.id), weight * _share(t.band_gap, settings), True)
-        for t in reading.threats if t.body.id not in prey
+        for t in reading.threats if not is_prey_to(entity, t.body, state)
     ]
 
 
 def _from_report(entity: "EntityState", state: "JudgementContext", foe: RememberedFoe) -> Optional[PricedDanger]:
-    """The price of one report about a foe not in view, or None: news past its life, or a source the body would hunt."""
+    """The price of one report about a foe not in view, or None: news past its life, or a source that is prey to the body."""
     if foe.freshness <= 0.0:
         return None
     source = None if foe.source_id is None else state.entities.get(foe.source_id)
-    if source is not None and _would_hunt(entity, source, state):
+    if source is not None and is_prey_to(entity, source, state):
         return None
     judged = None if source is None else judge_power(entity, source, state)
     gap = 0 if judged is None else judged.own_band - judged.perceived_band

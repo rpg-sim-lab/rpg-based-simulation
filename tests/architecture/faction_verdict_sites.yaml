@@ -14,7 +14,7 @@
 # reason; the matcher is never narrowed. An `excluded` entry that matches no site fails as stale.
 rows:
 - file: src/engine/huntable_prey.py
-  symbol: huntable_prey
+  symbol: is_prey_to
   callee: relation
   kind: call
   count: 1
