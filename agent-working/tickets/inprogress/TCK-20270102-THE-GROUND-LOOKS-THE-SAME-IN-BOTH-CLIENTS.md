@@ -81,9 +81,15 @@ The rule and its values become data that both clients are tested with.
 Revert the commit; the web code keeps its own table throughout.
 
 ## Implementation Notes
+The rules are data in `visual_assets/ground/ground_rules.json` (by terrain name, with the pick number that border pieces need). `tests/visual_assets/ground_reference.py` is a second implementation written from the rules page; it computed `ground_test_values.json`. The web code is unchanged and is tested against both files. The worker wrote everything but found the shared test lock busy; asset-planner generated the values, ran the tests and committed.
 
 ## Test Summary
+- Python: `test_ground_rules.py`, `test_boundaries.py`, `test_terrain_aliases.py`, `test_no_ignored_files.py`, `tests/docs`: 252 passed, 2 skipped, 1 xfailed.
+- Web: the new test 16 passed (two maps added after the review); all visual-asset web tests without a browser environment: 251 passed, 42 page tests cannot run on this host's Node and run in CI.
+- Controls in a changed copy of the rules file: seed 2 (1 web test fails), another number for forest (11), two terrains' numbers swapped (2).
 
 ## Files Changed
+visual_assets/ground/ground_rules.json, visual_assets/ground/ground_test_values.json, tests/visual_assets/ground_reference.py, tests/visual_assets/test_ground_rules.py, frontend/src/visualAssets/__tests__/groundRules.test.ts, docs/assets/store_contract.md
 
 ## Completion Summary
+The ground rules stand once, by terrain name, with test values that any client can be checked against. The web map draws as before.

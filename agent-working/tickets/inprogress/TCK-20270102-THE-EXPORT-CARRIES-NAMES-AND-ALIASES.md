@@ -97,3 +97,4 @@ New `test_runtime_names.py` (rc-0012 exports and the seven names lead to their p
 - docs/assets/budgets.md
 
 ## Completion Summary
+`export-runtime --names` writes `names.json`: every key with its aliases, English name, safety class and fallback. All seven names of the acceptance criteria reach their picture in rc-0012; without the switch the export is unchanged.

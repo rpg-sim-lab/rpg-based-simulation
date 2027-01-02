@@ -260,6 +260,19 @@ V2 terrain names are canonical (owner answer on #523, 2026-10-12): keys follow V
 
 A client applies the name rule above: prefix plus the name in the form of point 1, then the key in `names.json`, then an alias of a key, then the fallback. The manifest says whether the key has a picture; if it has none, the entry says what to show instead. A name that is neither a key nor an alias has no entry: nothing is guessed. The registry allows one alias step, no alias equals a key and no alias leads to two keys; the record refuses a file that says otherwise. The file is a part of the registry and shares its size bound, `MAX_REGISTRY_BYTES`. Nothing reads the file yet.
 
+## Ground rules shared by every client (`TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS`)
+
+The same world shows the same ground in every client; it differs only when the world itself is different. So no client and no world sets its own seed.
+
+- `visual_assets/ground/ground_rules.json` holds the rules by terrain name: the one seed, the border order (lowest first), the hard-edged terrains, the border depth, the tile size, the three mask keys and the two hash texts. Its terrain names follow the name rule above; aliases come from `names.json` and are not listed again.
+- The variant of a ground tile is the detail pick above with the key `terrain.<name>` of the TARGET: a recorded `plain` hashes as `terrain.grassland`.
+- The variant of a border piece is the same pick with the key `border:<mask key>:<number>:<turn>`. `number` is there only for this: the web code picks by the terrain's old number, so a client that knows names needs it to pick the same piece. A name without a number (an unknown terrain) gets no fringe and gives none.
+- A fringe shows the neighbour's tile in the variant picked for the cell ITSELF: key of the neighbour, x and y of the cell that receives the fringe (`borderRender.ts`).
+- x and y are the cell's own coordinates in the world as recorded, never counted from the edge of the picture or of a region.
+- The DECLARED values count for every pick, in their declared order. A piece whose own picture is missing is left out; its absence does not change the other picks. The web code differs here in one case only: it counts the border pictures it has loaded (`borderRender.ts`), so an incomplete release or a picture that loads late can give other pieces until it is there. With a complete release both are the same.
+- The order and shape of the pieces are the AM5-B rules (`docs/assets/pilot_terrain_m5_criteria.md`).
+- `visual_assets/ground/ground_test_values.json` holds picks and the pieces of small maps. `tests/visual_assets/ground_reference.py` computes them without the web code; a client is tested against them (`groundRules.test.ts` for the web). To change a rule, change the data, run `tests/visual_assets/test_ground_rules.py` and take the new values from its failure message; the web table changes with them.
+
 ## Provenance errata
 
 Immutable records are never edited. A wrong value that was recorded is corrected by a dated erratum here, and the committed records stay as they are.

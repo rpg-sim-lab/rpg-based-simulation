@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "description": "How every client picks ground variants and draws borders between terrains, by terrain NAME (the form of the name rule: lower case, underscores; key terrain.<name>; aliases come from names.json, not from this file). border_order is lowest first: a terrain draws a fringe only onto a lower one. hard_edged terrains neither draw nor receive a fringe. number is used for border pieces only: the variant of a piece is hashed with the key border:<mask key>:<number>:<turn>, so a client that knows only names needs it to pick the same piece. A name in neither list has no number, gets no fringe and gives none. turn is clockwise degrees (0, 90, 180, 270). x and y are the cell's own coordinates in the world as recorded. Changing anything here changes every map.",
+  "seed": 1,
+  "border_depth": 4,
+  "tile_pixels": 16,
+  "mask_keys": {
+    "edge": "border.edge",
+    "outer_corner": "border.outer_corner",
+    "inner_corner": "border.inner_corner"
+  },
+  "hash": "fnv1a32 over the UTF-8 bytes of the text, modulo the number of declared values",
+  "hash_texts": {
+    "variant": "{key}|{x}|{y}|{seed}",
+    "border_piece_key": "border:{mask_key}:{number}:{turn}"
+  },
+  "border_order": [
+    {"name": "water", "number": 2},
+    {"name": "shallow_water", "number": 18},
+    {"name": "lava", "number": 14},
+    {"name": "floor", "number": 0},
+    {"name": "cave", "number": 20},
+    {"name": "volcanic", "number": 21},
+    {"name": "swamp", "number": 8},
+    {"name": "desert", "number": 7},
+    {"name": "snow", "number": 16},
+    {"name": "road", "number": 10},
+    {"name": "farmland", "number": 19},
+    {"name": "grassland", "number": 15},
+    {"name": "mountain", "number": 9},
+    {"name": "jungle", "number": 17},
+    {"name": "forest", "number": 6}
+  ],
+  "hard_edged": [
+    {"name": "wall", "number": 1},
+    {"name": "town", "number": 3},
+    {"name": "camp", "number": 4},
+    {"name": "sanctuary", "number": 5},
+    {"name": "bridge", "number": 11},
+    {"name": "ruins", "number": 12},
+    {"name": "dungeon_entrance", "number": 13},
+    {"name": "graveyard", "number": 22}
+  ]
+}
