@@ -169,3 +169,14 @@ The steps hold the answers on two eaters, lodger, rounding (armour 19, weapon 5 
 - After each meal the body asks the normal question "am I hungry enough to begin?" again. A new meal at 24 is fine if that question says yes; no number moves, no rule for inns.
 - Delivery A has its own ticket. Divergences: A 2.369, B 2.381.
 - No SimQ anchor sample before a PR (#1093 8052302838); the SimQ coverage line stays.
+
+## Rulings after delivery A was built (rpg-planner, 2027-01-02)
+Delivery A is built; where the shared design above and the code differ, the code is right. They win over the steps' text:
+1. **Taken coin (B3).** `_corpse_offered` sets a corpse's coin to 0 once anyone took goods from it. An eater takes no coin, so a looter after it would find a corpse that holds only coin empty. Taken coin is recorded for itself beside the taken goods.
+2. **A start that is refused says why (B3).** `_Thing.reason` is counted only when an act stops. A closed inn needs it when a meal would begin too.
+3. **What an act is about (B3).** The empty default for `what` in `requested_action` becomes a hook of the sort.
+4. **Let go for a report (B3).** Whether a danger report may pull a body off an act is read from the running record, as a value of its action row, since several acts may share the sort `consume`. The request table and the row may not both say it: one of them is made from the other.
+5. **Harmful land.** Meals of the hunger goal carry no `harmful_land`: the price of the land is in the choice of the place, and a refusal at the spot would repeat. Only the bag in passing (`food_at_hand`), which no goal has priced, asks it, with an exception for a starving body.
+6. **Resting and sleep changed on main** (#1558: a body that gets up still tired goes back to its bed, a sleeper keeps its goal) after this plan was written: read the resting and lodging code again before B3.
+7. The stale text at the head of `engine/starvation.py` is brought into line with the code where a step touches it.
+8. **One meal question.** `meals.py` is the only place that says whether food can be eaten, what it takes and what it gives. A place that works that out for itself (bag, corpse, inn, admission, the brain's "food at hand") asks it.

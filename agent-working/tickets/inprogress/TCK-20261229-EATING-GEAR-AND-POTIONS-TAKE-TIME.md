@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME
-phase: open
+phase: inprogress
 date: 2026-12-29
 tags: []
 ---
