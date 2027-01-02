@@ -4,7 +4,7 @@ layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-MAP-SHOWS-THE-GROUND-AND-EVERY-CREATURE
-phase: open
+phase: inprogress
 date: 2027-01-02
 tags: [live-map]
 ---
@@ -15,7 +15,7 @@ tags: [live-map]
 The map shows the ground and every creature
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -63,7 +63,7 @@ Marks, selection, bars, the HUD's time bar, real figures.
 - docs/observability/review_record.md
 
 ## Related Stored Artifacts
-none yet
+agent-working/stored_artifacts/TCK-20270102-THE-MAP-SHOWS-THE-GROUND-AND-EVERY-CREATURE/ (investigation, plan, test_plan)
 
 ## Related Code Areas
 viewer/ (new); to follow: frontend/src/lib/reviewRecord/, frontend/src/visualAssets/
