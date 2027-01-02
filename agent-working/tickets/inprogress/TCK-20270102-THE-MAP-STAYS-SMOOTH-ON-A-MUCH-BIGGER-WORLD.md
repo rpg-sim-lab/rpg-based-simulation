@@ -84,9 +84,33 @@ Leave out by tile area; what is in view is a pooled scene per thing, sorted by G
 Revert the commit.
 
 ## Implementation Notes
+Step 1 of 3 (creatures and things in view). Ground (step 2) and long records (step 3) are open.
+
+- A tick is built once, on one table; the tick before is kept and not built again.
+- Only what is in view is placed and drawn: a table from squares of 8x8 tiles to things, and a margin (`view_margin_pixels`).
+- Each thing in view is a pooled node that Godot sorts; between two ticks only positions move.
+
+Measured on the seats' host (software rendering, 1280x720), made-up 640x400 world with 800 bodies over 400 ticks, before -> after:
+
+| | before | after |
+|---|---|---|
+| speed 1, pictures a second | 17-22 | 81-100 |
+| speed 16 | 8-10 | 30-32 |
+| dragging | 17-23 | 76-92 |
+| longest jump | 347 ms | 82 ms |
+| memory | 281 MB | 295 MB |
+
+Not met: speed 16 (every frame has new ticks and all bodies move) and a jump under 50 ms (up to 99 ticks of 800 rows are walked from the key). The nightly world is not slower (speed 1: 75-87 -> 108-123). The node count still grows while crossing the map, from ground squares (step 2). Nodes are faster than own drawing at speed 1 and dragging, and about 10-20% slower at speed 16 (own drawing 36-41). Atlas and MultiMeshInstance2D were not measured.
 
 ## Test Summary
+Full viewer tests: 174 cases, 0 failures. Pictures of the nightly record at every zoom, and of a made-up record with number plates and the gap line, equal the old drawing to the pixel.
 
 ## Files Changed
+- `viewer/core/`: picture_builder.gd, source.gd, derived/action_shown.gd
+- `viewer/map/`: cell_table.gd, thing_node.gd, map_text.gd (new); object_layer.gd, map_view.gd, body_places.gd, body_looks.gd
+- `viewer/data/map_looks.json`
+- `viewer/tools/`: measure_map.gd, compare_pictures.gd (new)
+- `viewer/test/`: picture_walk_test.gd, leaving_out_test.gd (new), body_looks_test.gd
+- `docs/viewer/`: map.md, proven_ways.md
 
 ## Completion Summary
