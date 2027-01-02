@@ -67,20 +67,3 @@ def test_no_meal_is_begun_under_blows():
     assert _action(struck) != "EAT"
     assert _action(alone) == "EAT"
 
-
-@pytest.mark.parametrize("kind", ["human", "orc"])
-def test_diag_node_tile_is_not_a_door(kind):
-    from src.engine.rest_tile import on_a_door
-    from tests.mechanic_scenarios import test_gathering_takes_the_rows_ticks as gather
-    state = gather._scene(kind)
-    assert not on_a_door(state, tuple(int(c) for c in state.entities[1].navigation.position))
-
-
-@pytest.mark.parametrize("kind", ["human", "orc"])
-def test_diag_gatherer_eats_with_no_building(kind, monkeypatch):
-    from tests.mechanic_scenarios import test_a_gatherer_that_grows_hungry_goes_to_eat as g
-    from tests.mechanic_scenarios import test_gathering_takes_the_rows_ticks as gather
-    real = gather._scene
-    monkeypatch.setattr(gather, "_scene", lambda k, **kw: replace(real(k, **kw), buildings={}))
-    wood, eaten = g._run(kind, hunger=35.0)
-    assert eaten >= 1 and wood >= 1, (wood, eaten)
