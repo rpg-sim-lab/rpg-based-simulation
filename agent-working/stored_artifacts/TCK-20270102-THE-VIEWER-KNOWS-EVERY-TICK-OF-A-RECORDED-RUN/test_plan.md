@@ -36,3 +36,5 @@ gdUnit4 tests in `viewer/test/core/`. They read the real fixtures in `tests/fixt
 - Action shown: runs; ends and stays; the setting 0 shows nothing afterwards; a new action replaces it; death replaces it; paused one tick after the end shows none.
 
 Not tested here: pictures, clicks, a live server.
+
+- `viewer/test/every_script_loads_test.gd` is already on the branch: it loads every script outside `addons/`, because the engine's import says nothing about a script that does not parse. Keep it and keep it green.
