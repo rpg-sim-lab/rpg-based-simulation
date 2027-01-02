@@ -11,9 +11,9 @@ tags: []
 
 # Plan
 
-One sentence: a hungry body goes after the food its own senses tell it about, sticks with that choice while it is a good one, and goes back to where it last noticed game.
+One sentence: a hungry body goes after the food its own senses tell it about, changes it only for a much better one, and goes back to where it last noticed game.
 
-Shared plan of five tickets, one core: `src/ai/goals/opening_steps.py` (which food, which place) and `src/ai/goals/live_record_route.py` (when a running food goal is pointed elsewhere). One commit per ticket, in this order. The rulings are rpg-designer's of 2027-01-02; numbers are first values in data.
+Shared plan of four tickets, one core: `src/ai/goals/opening_steps.py` (which food, which place) and `src/ai/goals/live_record_route.py` (when a running food goal is pointed elsewhere). One commit per ticket, in this order. The rulings are rpg-designer's of 2027-01-02; numbers are first values in data.
 
 ## 1. TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE
 
@@ -22,9 +22,7 @@ Shared plan of five tickets, one core: `src/ai/goals/opening_steps.py` (which fo
 
 ## 2. TCK-20261209-A-SEARCH-TARGET-IS-KEPT-UNTIL-REACHED-OR-INVALID
 
-- The search keeps the spot it walks to while that spot is unswept, still allowed (range, tier, and for a known place `_can_help_now`) and not reached. The spot is read from the current SEARCH objective's `target_position`; no new field.
-- Order of a fresh choice: unchanged. Only a better KIND of target (food seen, prey, "game here") breaks a running one, because those are other steps or come first.
-- `tests/helpers/search_observer.py`: STUCK skips a tick by SEARCH's own closed reason, not by the probe.
+Not built: a count shows that searches no longer flip between targets. The ticket is closed with the numbers.
 
 ## 3. TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH
 

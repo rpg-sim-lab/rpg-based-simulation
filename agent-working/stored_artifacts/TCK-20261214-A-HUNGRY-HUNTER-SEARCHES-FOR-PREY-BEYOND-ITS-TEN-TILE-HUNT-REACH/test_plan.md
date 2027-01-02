@@ -21,8 +21,7 @@ Each line is one real-kernel scene with its control; each fails on head 25f31aec
 4. Hunt on a prey at 12, and at 9, another at 4: changes once. Another at half the travel time or more, a wounded quarry, a quarry in reach, a swing under way: does not change. Two preys at near-equal distance: no flipping.
 5. Hunger 95 and an equal goblin, an equal person: attacks. Hunger 60: does not. A person at 95 does not hunt a person.
 6. Carcass with only a ration beside live prey: hunts. Control: with raw meat: eats.
-7. Two look targets whose order swaps as the body moves: reaches the first. A target swept or out of range on the way is chosen again.
-8. Human at night below the line: no search. Above: searches, and finds the berries on the same ground next morning. Wolf and spider at night as now.
+7. Human at night below the line: no search. Above: searches, and finds the berries on the same ground next morning. Wolf and spider at night as now.
 
 Unit: the keep test per project kind, the writer and the forgetting of "game here", every reader of all place classes leaves it out, save and load, read-only (no state changed by a step).
 
