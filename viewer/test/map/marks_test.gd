@@ -101,6 +101,18 @@ func test_a_mark_is_in_its_tile_from_far_and_above_the_head_from_the_middle_step
 		assert_float(sprite.position.x).is_equal(100.5 * 16.0)
 
 
+func test_a_death_mark_lies_on_its_tile_from_the_middle_step_on() -> void:
+	var layer: MarkLayer = auto_free(MarkLayer.new())
+	layer.textures[ShownMarks.DEATH] = ImageTexture.create_from_image(
+		Image.create_empty(16, 16, false, Image.FORMAT_RGBA8))
+	var tile: Vector2i = Vector2i(3, 4)
+	# A living figure stands there: its head is no matter.
+	for zoom: int in [2, 4]:
+		layer.show_marks([{"kind": ShownMarks.DEATH, "tile": tile}], 16, zoom, {tile: 56.0}, 24.0, 2.0)
+		var sprite: Sprite2D = layer.shown()[0]
+		assert_float(sprite.position.y + 16.0 * sprite.scale.y / 2.0).is_equal(5.0 * 16.0)
+
+
 func test_a_mark_stands_longer_at_speed_also_while_paused() -> void:
 	var main: Node2D = _main()
 	var clock: PlayClock = main.source.clock

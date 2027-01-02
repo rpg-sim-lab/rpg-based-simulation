@@ -20,6 +20,7 @@
   "click_pixels": 16,
   "opened_line_pixels": 2,
   "opened_edge_pixels": 1,
+  "opened_arrow_pixels": 14,
   "hover_strength": 0.5,
   "edge_margin_pixels": 12,
   "edge_marks_most": 8,

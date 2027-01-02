@@ -31,6 +31,8 @@ var painting: GroundPainting = null
 ## The fight and death marks of the shown tick (`ShownMarks`).
 var marks: Array[Dictionary] = []
 var mark_layer: MarkLayer = null
+## Over the opened creature.
+var arrow: OpenedArrow = OpenedArrow.new()
 var _shown_marks: ShownMarks = null
 ## How often the things near the view were taken anew: by another tick, record or part of the map.
 var placed: int = 0
@@ -106,6 +108,10 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	for kind: String in [ShownMarks.FIGHT, ShownMarks.DEATH]:
 		mark_layer.textures[kind] = ImageTexture.create_from_image(_mark_picture(kind, prefixes, stand_in))
 	add_child(mark_layer)
+	arrow.outline = peoples.outline
+	arrow.size_pixels = float(looks["opened_arrow_pixels"])
+	arrow.edge_pixels = float(looks["opened_edge_pixels"])
+	add_child(arrow)
 	_shown_marks = ShownMarks.new(source.record, int(looks["fight_mark_ticks"]), int(looks["death_mark_ticks"]))
 	_places =BodyPlaces.new(source.record, rules.tile_pixels)
 	_body_looks = BodyLooks.new(library, looks, prefixes, rules.tile_pixels)
@@ -183,6 +189,24 @@ func _show_opened() -> void:
 	for pair: Array in [[_hovered, float(looks["hover_strength"])], [_opened, 1.0]]:
 		made.append_array(OpenedLayer.shapes_of(pair[0], pair[1], _bodies_at, _buildings, tile_pixels, far, zoom))
 	objects.opened.show_shapes(made, zoom)
+	_show_arrow(zoom)
+
+
+## Above the head of the opened creature outside and above the mark on its tile; not for one in a building, and
+## never for the one under the mouse.
+func _show_arrow(zoom: int) -> void:
+	if _opened.tile == null or not _opened.at_feet:
+		arrow.hide()
+		return
+	var at: Vector2i = _opened.tile
+	var foot: Vector2 = Vector2(at.x + 0.5, at.y + 1) * tile_pixels
+	var top: float = foot.y - (tile_pixels if _body_looks.step_of(zoom) == "far" else float(looks["figure_pixels"]))
+	if _bodies_at.has(at):
+		var entry: Dictionary = _bodies_at[at]
+		foot = entry["foot"]
+		top = BodyLooks.top_of(entry, float(looks["label_pixels"]) / zoom) + foot.y - (entry["end"] as Vector2).y
+	top = minf(top, mark_layer.top_of(at))
+	arrow.point_at(Vector2(foot.x, top - float(looks["mark_gap_pixels"]) / zoom), zoom)
 
 
 func _take_marks() -> void:
@@ -247,6 +271,7 @@ func _process(_delta: float) -> void:
 		if source.clock.speed != _mark_speed:
 			_take_marks()
 			_show_marks()
+			_show_opened()
 			marks_changed.emit()
 	paint_along()
 

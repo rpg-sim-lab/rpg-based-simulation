@@ -146,6 +146,28 @@ func test_back_restores_the_thing_and_its_ring_and_closing_takes_it_away() -> vo
 	assert_array(_shapes(main)).is_empty()
 
 
+func test_the_opened_creature_has_an_arrow_over_its_head_at_one_size() -> void:
+	var main: Node2D = _main()
+	var arrow: OpenedArrow = main.view.arrow
+	assert_bool(arrow.visible).is_false()
+	main.hud.shared.open(Thing.new(Thing.CREATURE, 1))
+	for zoom: int in [1, 2, 4]:
+		main.view.set_zoom(zoom)
+		assert_bool(arrow.visible).is_true()
+		assert_float(arrow.scale.x * zoom).is_equal_approx(1.0, 0.001)
+		assert_float(arrow.position.x).is_equal_approx(5.5 * 16.0, 1.0 / zoom)
+		var head: float = BodyLooks.top_of(main.view._bodies_at[Vector2i(5, 5)], 12.0 / zoom)
+		assert_float(arrow.position.y).is_less(head)
+	assert_int(arrow.z_index).is_greater(main.view.mark_layer.z_index)
+	# The one under the mouse gets none, a lodged one and a building none.
+	main.hud.shared.close()
+	main.view.hover(Thing.new(Thing.CREATURE, 1))
+	assert_bool(arrow.visible).is_false()
+	for thing: Thing in [Thing.new(Thing.CREATURE, 2), Thing.new(Thing.BUILDING, 101)]:
+		main.hud.shared.open(thing)
+		assert_bool(arrow.visible).is_false()
+
+
 func test_an_event_has_its_tile_marked() -> void:
 	var main: Node2D = _main()
 	main.hud.shared.open(Thing.new(Thing.EVENT, Vector3i(20, 10, 1)))
