@@ -125,7 +125,7 @@ func test_one_square_is_painted_a_frame_those_in_view_first() -> void:
 
 
 func test_no_record_a_wrong_path_and_a_wrong_file_are_a_sentence() -> void:
-	assert_str(_main([]).notice).contains("--record")
+	assert_str(_main([]).notice).contains("No record is open")
 	assert_str(_open("user://no_such_file.jsonl").notice).contains("cannot be opened")
 	var path: String = create_temp_dir("main").path_join("wrong.jsonl")
 	FileAccess.open(path, FileAccess.WRITE).store_string("hello\n")
