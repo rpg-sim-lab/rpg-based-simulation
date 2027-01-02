@@ -107,7 +107,16 @@ Run 2 (plan steps 3 to 5). The tuning-literal row of run 1 is added (ruled `not_
 ## Test Summary
 Run 1, queued jobs on 195018a573: q1715 5,560 passed, mypy 0. q1716 7,114 passed, 4 skipped, 4 failed, mypy 0. Three of the four are the checkpoint rule lists, fixed after it in 16191495e6 (re-run in the run report). The fourth, `test_no_new_tuning_literals_in_decision_paths`, is open: `_TRAIT_DRAW_STRIDE = 256` needs a ruling from rpg-planner and a row in `tests/architecture/tuning_literal_allowlist.yaml`.
 
+Run 2, health check and import contracts clean after steps 3, 4 and 5. Queued: q1724 (540c218250) one failure in a new test, fixed; q1725 the twin scene red before the code, as planned; q1731 (b2f9163eb4) mypy 0, 6492 passed, 18 failed; q1732 (b2f9163eb4) result not read. The 18 of q1731, open:
+- `test_birth_trait_shares.py`, survivor rebuild, 4 cases: wrong expectation in the new test (the rebuild starts from default bases); rewritten after the job, not yet run.
+- Compiler full-context (defence 18.75 = 15 x 1.25, thick hide) and scenario staging (attack 26.4 against 24.0, strong arms; the added and compiled body differ by id, so by draw): seen to be a carried trait.
+- Not yet confirmed as a carried trait, say what each shows before changing it: attack-and-defence fractions generator test; 5 in `test_species_base_stats_preserved.py` (its round-trip and from-scratch helpers pass no `shares`); 2 in `test_archetype_entity_factory.py`; boss gate tier 5; 3 in `test_difficulty_scaling.py`.
+
+Frontend tests of the review page were not run (no allowed command for a worker).
+
 ## Files Changed
+Run 2 (steps 3 to 5): `src/` (`progression/leveling.py`, `engine/rpg_depth.py`, `engine/apply.py`, `engine/checkpoint_fields.py`, `domains/campaigns/survivor_rebuild.py`, `content/blow_settings.py`, `content/settings_schema.py`, `core/builder.py`, `core/derived_stats.py`, `content_semantics/birth_talent.py`, `observability/lifecycle_payloads.py`, `observability/review_record_rows.py`); `data/content/combat/blow_settings.yaml`; `frontend/src/` (review record and page); `docs/` (attribute contract, chapters 01 and 02, review record, event ledger); `tests/` (tuning allowlist row, changed unit tests, twin scene, `test_birth_trait_shares.py`).
+
 Run 1: `data/content/progression/progression_settings.yaml`; `src/content/` (`progression_settings.py`, `repository.py`, `settings_schema.py`); `src/content_semantics/birth_talent.py`; `src/core/birth_gift.py`; `src/domains/campaigns/` (`orchestrator.py`, `runner.py`, `state.py`, `survivor_rebuild.py`); `src/engine/` (`checkpoint.py`, `checkpoint_fields.py`); `src/entities/archetype_factory.py`; `src/perf/benchmark_record.py`; `src/systems/world_systems/generator.py`; `src/world/births.py`; `src/worldassembly/entity_spawner.py`; `src/worldbuilding/compiler.py`; tests under `tests/helpers`, `tests/mechanic_scenarios`, `tests/unit`.
 
 ## Completion Summary

@@ -123,9 +123,19 @@ def test_with_a_class_breakthrough_the_share_acts_once_on_the_larger_sum() -> No
 
 @pytest.mark.parametrize("trait", TRAITS)
 def test_a_rebuilt_survivor_carries_the_share_once(trait: str) -> None:
-    born = _body((trait,))
+    plain, born = _body(()), _body((trait,))
+    # The rebuild starts from the default bases, so the twin's rebuild is the sum the share is taken on.
+    base = _recomputed_combat(plain, plain.equipment)
+    want = with_shares(
+        {"max_hp": base.max_hp, "atk": base.atk, "def_stat": base.def_stat},
+        trait_shares(born.lifecycle.birth_gift),
+    )
     combat = _recomputed_combat(born, born.equipment)
-    assert (combat.max_hp, combat.atk, combat.def_stat) == _stats(born)
+    assert (combat.max_hp, combat.atk, combat.def_stat) == (
+        whole_health(want["max_hp"]),
+        want["atk"],
+        want["def_stat"],
+    )
 
 
 @pytest.mark.parametrize(("trait", "score"), [("strong_arms", 123), ("thin_skin", 108)])
