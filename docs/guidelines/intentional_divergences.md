@@ -4831,7 +4831,6 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**: hard work tires a body, and a long fight slows its fighters.
 - **Verification**: `tests/mechanic_scenarios/test_hard_work_costs_stamina.py`, `tests/mechanic_scenarios/test_a_fight_leaves_no_rest_between_blows.py`, `tests/mechanic_scenarios/test_a_sleeper_gets_its_stamina_back.py`, `tests/unit/engine/test_stamina_return.py`.
 
-<<<<<<< HEAD
 ### 2.368 A Repair Costs A Share Of What The Thing Is Worth And Takes Time (ch03 "Repair", ch04 "Getting Better Gear"; TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR; owner #1093 8171370268, 8173992764)
 - **Legacy Behavior**: a repair cost half a coin for each missing point, whatever the thing was worth, set every slot to 100 in one tick and was started by no goal.
 - **New Behavior**: a full mend costs half of the piece's base value, a part its share, at least 1 coin in all. It takes 40 ticks and is paid at its end. One repair mends the weapon first, then the most worn, as far as the coin above the kept-back part goes; a carried kit mends all. A body with a piece at 50 or less asks for it through its gear goal. The price share, the least price, the line and the length are content.
@@ -4839,8 +4838,6 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**: gear that wears out can be kept up, and mending a cheap thing never costs more than a new one.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_mends_its_worn_gear.py`, `tests/unit/engine/test_mending.py`, `tests/unit/engine/test_mend_action.py`, `tests/unit/engine/test_gear_mend_errand.py`.
 
-=======
->>>>>>> rpg-ubuntu-planner-notes-next
 ### 2.370 A Body Endures A Hazard By Its Own Kind, And Nobody's Home Harms Him (ch05, "Hazard Tolerance"; BODY-08, ENV-08; TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE; ends 2.20 and 2.30)
 - **Legacy Behavior**: a faction listed the hazards its members were wholly immune to. A human bandit stood unharmed on land that killed a human guard beside him.
 - **New Behavior**: each species row gives the share of a hazard's damage its bodies take (0, 0.5, or 1 when not named). Faction, role and side change nothing. Four homes that harmed their own people were changed in content: `bandit_road` 2 to 0, `sacred_grove` to 0 and its outline off the old mine, `moon_cave` 4 to 1 around a harmless hollow where its mages start.
