@@ -140,7 +140,7 @@ func event_rules() -> Dictionary:
 
 
 func _read_places() -> void:
-	var fields: Dictionary = {"narrow_under": ListReader.Type.NUMBER}
+	var fields: Dictionary = {"narrow_under": ListReader.Type.NUMBER, "narrow_share": ListReader.Type.NUMBER}
 	for field: String in ["wide", "narrow", "kind", "fact", "page", "sign_of", "sign_word", "sign_over"]:
 		fields[field] = ListReader.Type.TEXT
 	for row: Dictionary in _rows("places", fields, []):

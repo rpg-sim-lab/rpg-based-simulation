@@ -11,6 +11,8 @@ signal switched(on: bool)
 enum State { KNOWN, EMPTY, NOT_RECORDED }
 
 var state: State = State.NOT_RECORDED
+## Height is scarce, as in a narrow window: a long list then asks for fewer rows at least.
+var tight: bool = false
 
 
 func show_value(row: HudRows.Fact, values: FormValues, words: HudWords) -> void:

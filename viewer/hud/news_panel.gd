@@ -12,6 +12,11 @@ const EVENT_ID: StringName = &"event_id"
 
 ## The name of a picture in the list of events -> its texture or null; not set where there is no art.
 var picture_of: Callable = Callable()
+## It shares a narrow column with an opened thing and may then be lower.
+var beside: bool = false:
+	set(value):
+		beside = value
+		_keep_least_height()
 
 var _source: PanelSource = null
 var _lists: HudLists = null
@@ -42,7 +47,12 @@ func setup(source: PanelSource, lists: HudLists) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED:
 		custom_minimum_size.x = get_theme_constant(&"width", theme_type_variation)
-		custom_minimum_size.y = get_theme_constant(&"least_height", theme_type_variation)
+		_keep_least_height()
+
+
+func _keep_least_height() -> void:
+	var name: StringName = &"least_height_beside" if beside else &"least_height"
+	custom_minimum_size.y = get_theme_constant(name, theme_type_variation)
 
 
 ## Draws what is watched as it is now; nothing is done while that is the same.

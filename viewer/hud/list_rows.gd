@@ -70,6 +70,8 @@ class Place:
 	## The part of the screen: left, right, top or bottom.
 	var wide: String = ""
 	var narrow: String = ""
+	## Its part of the height of a column it shares in a narrow window; 0 for an equal one.
+	var narrow_share: int = 0
 	## A panel of one figure: the kind of the thing and the name of the fact.
 	var kind: String = ""
 	var fact: String = ""

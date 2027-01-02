@@ -41,7 +41,9 @@ func missing_height() -> float:
 
 
 func _least_rows() -> int:
-	return get_theme_constant(&"rows_least" if _grows else &"rows_shown", rows_of)
+	if not _grows:
+		return get_theme_constant(&"rows_shown", rows_of)
+	return get_theme_constant(&"rows_tight" if tight else &"rows_least", rows_of)
 
 
 func _show_known(values: FormValues, _words: HudWords) -> void:

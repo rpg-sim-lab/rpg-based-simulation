@@ -200,6 +200,7 @@ func _show_opened() -> void:
 		_scroll.scroll_vertical = 0
 	thing_panel.creature = shared.last_creature
 	thing_panel.can_go_back = shared.can_go_back()
+	thing_panel.tight = is_narrow()
 	thing_panel.show_thing(thing, _asks, lists)
 	_fit_opened()
 
@@ -237,6 +238,9 @@ func _place() -> void:
 		var at: int = taken.get(part, 0)
 		part.move_child(panel, at)
 		taken[part] = at + 1
+		# Panels of one column share its height by these parts.
+		panel.size_flags_stretch_ratio = row.narrow_share if narrow and row.narrow_share > 0 else 1.0
+	news.beside = narrow and _scroll.visible
 	# An empty column takes no room.
 	for name: String in ["left", "right"]:
 		var column: Container = _part(name)

@@ -94,6 +94,47 @@ func test_a_long_list_at_the_end_of_a_page_takes_the_height_that_is_left() -> vo
 	assert_int(shown[2]).is_equal(least)
 
 
+func test_the_switch_is_seen_off_and_on_and_is_quieter_off_without_colour_too() -> void:
+	var hud: Hud = _hud()
+	(hud.number_panel.get_node("Line/Figure") as Button).pressed.emit()
+	await _drawn(hud)
+	var button: CheckButton = _form(hud, 3).get_node("Shown")
+	var behind: float = (hud.thing_panel.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color.get_luminance()
+	var off: PackedFloat32Array = _standing_out(button.get_theme_icon(&"unchecked"), behind)
+	var on: PackedFloat32Array = _standing_out(button.get_theme_icon(&"checked"), behind)
+	# A track and a knob are far more than a dot.
+	assert_int(off.size()).is_greater(150)
+	assert_int(on.size()).is_greater(150)
+	assert_float(_mean(off)).is_less(_mean(on))
+
+
+func test_in_a_narrow_window_an_opened_thing_has_most_of_the_column_and_shows_two_peoples() -> void:
+	var members: Array = []
+	for id: int in range(1, 15):
+		members.append([id, "p%d" % ((id - 1) % 7)])
+	var hud: Hud = _hud_of(members)
+	(hud.get_parent() as SubViewport).size = Vector2i(900, 700)
+	await _drawn(hud)
+	await _drawn(hud)
+	var column: Control = hud.news.get_parent()
+	var alone: float = hud.news.size.y
+	assert_float(alone).is_equal_approx(column.size.y, 1.0)
+	(hud.number_panel.get_node("Line/Figure") as Button).pressed.emit()
+	await _drawn(hud)
+	await _drawn(hud)
+	var place: ScrollContainer = hud.thing_panel.get_parent()
+	assert_float(place.size.y / (place.size.y + hud.news.size.y)).is_between(0.7, 0.8)
+	# Only the list of the peoples scrolls.
+	assert_bool(place.get_v_scroll_bar().visible).is_false()
+	assert_int(_whole(_form(hud, 4).call(&"shown_rows"))).is_greater_equal(2)
+	assert_int(_whole(hud.news.shown_rows())).is_greater_equal(1)
+	# Closed again, the news has the whole column.
+	hud.shared.close()
+	await _drawn(hud)
+	await _drawn(hud)
+	assert_float(hud.news.size.y).is_equal_approx(alone, 1.0)
+
+
 ## The rows of a page have parts named as the screen's own.
 func test_the_panels_keep_their_places_when_rows_are_on_the_page() -> void:
 	var hud: Hud = _hud()
@@ -139,6 +180,32 @@ func _drawn(hud: Hud) -> void:
 
 func _form(hud: Hud, at: int) -> HudForm:
 	return hud.thing_panel.get_node("Body/Facts").get_child(at)
+
+
+## The grey of each solid point of a picture that stands out from the grey behind it.
+func _standing_out(icon: Texture2D, behind: float) -> PackedFloat32Array:
+	var picture: Image = icon.get_image()
+	var out: PackedFloat32Array = []
+	for x: int in picture.get_width():
+		for y: int in picture.get_height():
+			var point: Color = picture.get_pixel(x, y)
+			if point.a > 0.9 and absf(point.get_luminance() - behind) > 0.2:
+				out.append(point.get_luminance())
+	return out
+
+
+func _mean(of: PackedFloat32Array) -> float:
+	var sum: float = 0.0
+	for one: float in of:
+		sum += one
+	return sum / maxi(1, of.size())
+
+
+## How many of the rows lie wholly inside the place that cuts them off.
+func _whole(rows: Array) -> int:
+	return rows.filter(func(row: Control) -> bool:
+		var area: Control = row.get_parent()
+		return area.get_global_rect().grow(0.5).encloses(row.get_global_rect())).size()
 
 
 func _texts(hud: Hud) -> Array[String]:

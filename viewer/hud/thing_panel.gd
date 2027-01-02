@@ -17,6 +17,8 @@ var thing: Thing = null
 var creature: Variant = null
 ## There is something to go back to.
 var can_go_back: bool = false
+## Height is scarce: the forms of the page are told.
+var tight: bool = false
 ## (name) -> whether that switch of the map is on; not set where there is no map.
 var filter_of: Callable = Callable()
 
@@ -194,6 +196,7 @@ func _show_facts() -> void:
 	for index: int in names.size():
 		var fact: HudRows.Fact = _lists.facts[names[index]]
 		var form: HudForm = box.get_child(index)
+		form.tight = tight
 		form.show_value(fact, _values(fact), _lists.words)
 		form.visible = not _left_out(fact, form.state)
 

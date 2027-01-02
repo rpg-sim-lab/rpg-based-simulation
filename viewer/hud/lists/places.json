@@ -2,7 +2,7 @@
 	{"name": "window", "narrow_under": 1000},
 	{"name": "number", "wide": "top", "narrow": "top", "kind": "world", "fact": "alive", "page": "world_peoples",
 		"sign_of": "peoples", "sign_word": "sign_peoples", "sign_over": "over_sign_peoples"},
-	{"name": "opened", "wide": "left", "narrow": "left"},
-	{"name": "news", "wide": "right", "narrow": "left"},
+	{"name": "opened", "wide": "left", "narrow": "left", "narrow_share": 3},
+	{"name": "news", "wide": "right", "narrow": "left", "narrow_share": 1},
 	{"name": "time", "wide": "bottom", "narrow": "bottom"}
 ]

@@ -1,4 +1,10 @@
-[gd_resource type="Theme" load_steps=13 format=3]
+[gd_resource type="Theme" load_steps=15 format=3]
+
+[sub_resource type="DPITexture" id="switch_off"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='38' height='22'><rect x='1' y='2' width='36' height='18' rx='9' fill='#30353f' stroke='#7d8594' stroke-width='2'/><circle cx='10' cy='11' r='6' fill='#a9b0bd'/></svg>"
+
+[sub_resource type="DPITexture" id="switch_on"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='38' height='22'><rect x='1' y='2' width='36' height='18' rx='9' fill='#5b8fd6' stroke='#9ec2f5' stroke-width='2'/><circle cx='28' cy='11' r='7' fill='#ffffff'/></svg>"
 
 [sub_resource type="StyleBoxFlat" id="panel_box"]
 content_margin_left = 16.0
@@ -99,6 +105,7 @@ news_panel/base_type = &"PanelContainer"
 news_panel/styles/panel = SubResource("panel_box")
 news_panel/constants/width = 300
 news_panel/constants/least_height = 220
+news_panel/constants/least_height_beside = 156
 news_panel/constants/row_height = 14
 news_panel/constants/wheel_units = 5
 news_panel/constants/picture = 32
@@ -217,6 +224,8 @@ switch/styles/pressed = SubResource("bare")
 switch/styles/hover = SubResource("bare")
 switch/styles/hover_pressed = SubResource("bare")
 switch/styles/focus = SubResource("bare")
+switch/icons/unchecked = SubResource("switch_off")
+switch/icons/checked = SubResource("switch_on")
 line_graph/base_type = &"Control"
 line_graph/constants/height = 56
 line_graph/constants/stroke = 2
@@ -234,9 +243,11 @@ row_graph/colors/floor = Color(0.32, 0.35, 0.4, 1)
 list_rows/constants/row_height = 60
 list_rows/constants/rows_shown = 8
 list_rows/constants/rows_least = 4
+list_rows/constants/rows_tight = 2
 name_rows/constants/row_height = 27
 name_rows/constants/rows_shown = 8
 name_rows/constants/rows_least = 4
+name_rows/constants/rows_tight = 2
 name_rows/colors/now = Color(1, 1, 1, 1)
 name_rows/colors/faint = Color(1, 1, 1, 0.45)
 list_rows/constants/picture = 18

@@ -19,7 +19,7 @@ Lists say **what** is shown, forms say **how**, the core works the values out. T
 | `pages` | which facts, in which order | `title`, `facts` |
 | `kinds` | which pages a kind of thing has | `pages`, `title_value` (what names one thing), `moves` (the buttons of the head: `previous`, `next`, `go_to`) |
 | `words` | the text for a key or a raw name of the record | `text` |
-| `places` | where a panel sits | `wide`, `narrow`; a panel of one figure also `kind`, `fact`, `page` (what a press opens), `sign_of` (a switch of the map), `sign_word`, `sign_over` |
+| `places` | where a panel sits | `wide`, `narrow`, `narrow_share` (its part of the height of a column it shares in a narrow window); a panel of one figure also `kind`, `fact`, `page` (what a press opens), `sign_of` (a switch of the map), `sign_word`, `sign_over` |
 | `events` | how each kind of event is told | `sentence` and `sentence_alone` (keys of `words`), `weight` (`big`, `normal`, `small`), `normal_kinds` (kinds that raise small to normal), `picture`, `over` (the word said when the mouse is over its mark), `on_time_bar` (`true` marks a normal one on the time bar; a big one is always marked) |
 
 A `{name}` in an event's sentence is a value of the event (`who`, `whom`, `cause`, `level`). `sentence_alone` is told when one of them is missing, as when nobody did it. `HudTelling` makes the sentence as parts, so that a name in it can be opened; a kind without a row is told by its plain name and its bodies. The news and the opened event show the sentence; the names in it are not yet links there.
@@ -39,6 +39,8 @@ A `{name}` in an event's sentence is a value of the event (`who`, `whom`, `cause
 - A people's page: number, change and line; below a line that says once "In the last day" (form `part`; "Since tick {tick}" in a shorter record) born, joined, died, who died and what killed them, the last two only when somebody died; then who is alive (form `names`), each a link. While it is open the map lines its members.
 - A line ends at the shown tick; its length is the time bar's and its height the largest number up to that tick, so it tells nothing later. Only the rows in view of a list of things are made. A comparison shows at most `words_line/entries` entries, largest first, and then says how many more there are.
 - The last fact of a page, when it is a list of rows or names, takes the height that is left in its panel (`HudForm.grow`). The panel scrolls as a whole only when fewer than `rows_least` rows would fit.
+- In a narrow window the opened thing and the news share the left column by their `narrow_share` (three to one) while a thing is open: the news then keeps at least `news_panel/least_height_beside`, room for one row, and such a list asks for `rows_tight` rows at least in place of `rows_least`. With nothing open the news has the whole column.
+- The switch is drawn from the theme (`switch/icons`): a track and a knob in both states, off quieter than on, and told apart by the knob's side without colour.
 
 ## An opened building
 Its title is the word of its `kind` (without a word, the plain name). Its one page lists who is inside at the shown tick, the living bodies whose `lodged_in` is the building, each a link; nobody is a quiet "none".
