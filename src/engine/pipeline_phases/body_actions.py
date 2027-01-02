@@ -73,15 +73,6 @@ if TYPE_CHECKING:
 #: The row a thing that is no resource node is taken on.
 _ROW_OF = {TargetSort.GROUND_ITEM: "pick_up", TargetSort.CORPSE: "loot", TargetSort.CHEST: "loot"}
 
-#: Where the number of a target of each sort the act table looks up is found.
-_THINGS: Dict[TargetSort, Callable[[Any], Mapping]] = {
-    TargetSort.NODE: lambda state: state.resource_nodes,
-    TargetSort.GROUND_ITEM: lambda state: state.ground_items,
-    TargetSort.CORPSE: lambda state: state.corpses,
-    TargetSort.CHEST: lambda state: state.chests,
-    TargetSort.BUILDING: lambda state: state.buildings,
-}
-
 #: Key in ``rejections_delta`` counting work broken off by a hit, a move or another choice.
 INTERACTION_RESET_KEY = "INTERACTION_RESET"
 #: Key in ``rejections_delta`` counting a start refused because blows fall on the body.
@@ -101,17 +92,21 @@ def pending_task(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Tuple[
 def requested_action(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Optional[ActionRequest]:
     """The act the body's task asks for (a row of ``ACT_TABLE``), or None. A request the router refused asks for nothing. A repair that names no target is one with a kit."""
     work_kind, payload = pending_task(entity, ent_upd)
-    act = ACT_TABLE.get(payload.get("action"))
+    act = ACT_TABLE.get(payload.get("action", ""))
     if work_kind != "ENTITY_ACT" or act is None or payload.get("outcome") == "FAILURE":
         return None
     what = payload.get("what", "")
+    things: Dict[TargetSort, Mapping] = {  # where the number of a target of each sort the act table looks up is found
+        TargetSort.NODE: state.resource_nodes, TargetSort.GROUND_ITEM: state.ground_items, TargetSort.CORPSE: state.corpses,
+        TargetSort.CHEST: state.chests, TargetSort.BUILDING: state.buildings,
+    }
     for key, sorts in act.keys:
         number = payload.get(key)
         if number is None:
             continue
         if not isinstance(number, int):
             return None
-        target = next((ActionTarget(sort, number) for sort in sorts if number in _THINGS[sort](state)), None)
+        target = next((ActionTarget(sort, number) for sort in sorts if number in things[sort]), None)
         return None if target is None else ActionRequest(act.sort, target, what)
     return None if act.keyless is None else ActionRequest(act.sort, ActionTarget(act.keyless, entity.id), what)
 
