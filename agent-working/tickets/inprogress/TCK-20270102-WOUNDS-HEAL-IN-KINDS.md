@@ -134,6 +134,12 @@ Step 4 (healing):
 - "A deep wound's scar costs at least 1" follows from the data (0.3 of a wound of at least 5); there is no clamp in code.
 - The registry's `trauma` summary still says nothing produces permanent scars; it is rpg-planner's text and is not changed.
 
+Step 5 (the scene, `tests/mechanic_scenarios/test_wounds_heal_in_kinds.py`):
+- Small `heal_ticks` are given to the reader `src.content.wound_kinds.wound_kinds`: a kernel warms its own catalog, so a patched catalog is not reached.
+- A wolf can only be struck after a recent hit between the pair (decision 47), so each striker is staged as just hit by its victim.
+- A compiled person holds 0 defence until its first recompute, which floors it at 1; the expected stats after healing take that floor.
+- The scene was run only after the engine code was written; no red run on main was made.
+
 Tests whose expectation changed (step 3):
 - `test_rpg_depth.py`: the healed-wound test and the two apply tests for `scars_add` and `wounds_heal` are gone (no such fields); one test added for wounds and scars rounded once.
 - `test_level_up_growth.py`: a wound in the list counts; there is no healed one to leave out.
@@ -147,6 +153,10 @@ Tests whose expectation changed:
 - `test_direct_combat_outcomes.py`: attack and defence penalties are fractions, speed is 0, bare hands give bruise and deep wound.
 
 ## Test Summary
+Steps 4 and 5, queued checks:
+- At 2113932d35: unit core, combat, observability, progression, content, tools, tactical, architecture, static: 6933 passed, 1 skipped.
+- At 2113932d35: unit engine, perf, kernel, integration combat, apply plan parity, three scenes: 4770 passed, 3 skipped, 3 failed (all in the new scene) and 4 mypy errors.
+- After the fixes: mypy clean on `apply.py`, `wound_healing.py`, `rpg_depth.py` (a6aef0b9a1); the new scene 4 passed (9f50026388).
 
 ## Files Changed
 

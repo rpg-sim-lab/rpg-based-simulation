@@ -110,6 +110,9 @@ No burns, poison, body parts, bleeding, healer, herb, "nurse my wound" goal or p
 3. Step 2: a skill's damage tags are worked out at the strike; no new saved field.
 4. Step 3: the two events already read the id lists (planner ruling 10); step 4 keeps only their tests through the real apply. `test_wound_healing_permanence.py` is deleted in step 3, not 5. The digest is v13 (main took v12).
 
+5. Step 4: the recompute helper is a module function in `apply.py` (the class is at its length limit); the passive step reads the health it needs from the combat record, not from an argument.
+6. Step 5: the scene's rows are given to the reader, not written into a catalog; strikers are staged as just hit so that a wolf may be struck; no red run on main.
+
 ## Anti-Drift Notes
 - Wrong in play if most fighters are always wounded: wounds have no limit in number, and a body at full health does not rest for a wound, so it heals at the waking pace plus its nights.
 - Fights after a pause are longer, since bodies return to full strength; level-up points lean less on "wounded". Show both in the world comparison.
