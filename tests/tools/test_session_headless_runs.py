@@ -243,7 +243,7 @@ def test_the_settings_file_keeps_the_four_edit_guards_and_allows_only_the_queue_
     ("u24desktop", (ROLE, "rpg-implementer", "testing-implementer", "architecture-implementer-u24", "platform-implementer-u24"),
      {"ruff", "python", "rpg_light.sh", "host_ask.sh", "host_wait.sh"}),
     ("ubuntu", ("rpg-implementer-ubuntu", "codebase-implementer", "asset-implementer", "perf-implementer",
-                "architecture-implementer", "platform-implementer", "agent-working-implementer"), {"ruff", "python", "worker_tests.sh", "worker_mypy.sh"}),
+                "architecture-implementer", "platform-implementer", "agent-working-implementer", "viewer-implementer"), {"ruff", "python", "worker_tests.sh", "worker_mypy.sh", "worker_godot.sh"}),
 ])
 def test_every_command_a_hosts_check_rules_name_is_one_its_workers_may_use(monkeypatch, tag, roles, scripts):
     monkeypatch.setattr(hw, "host_tag", lambda *a, **k: tag)
@@ -254,7 +254,9 @@ def test_every_command_a_hosts_check_rules_name_is_one_its_workers_may_use(monke
     for role in roles:
         settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{role}.json").read_text(encoding="utf-8"))
         allowed = [r[len("Bash("):-1] for r in settings["permissions"]["allow"] if r.startswith("Bash(")]
-        assert all(any(fnmatch.fnmatch(c, rule) for rule in allowed) for c in commands), (role, commands)
+        refused = [c for c in commands if not any(fnmatch.fnmatch(c, rule) for rule in allowed)]
+        others = [c for name, c in re.findall(r"only for ([a-z0-9-]+): `(/[^`]+)`", rules) if name != role]
+        assert refused == others, role  # a command of one role is refused to every other
 
 
 def test_every_repository_script_in_the_check_rules_is_executable() -> None:

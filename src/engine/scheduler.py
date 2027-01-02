@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.content.blow_settings import full_readiness
+from src.core.act_table import ACTION_REQUESTS
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction
 from src.core.busy import ENDED_ACTION_KEY
@@ -225,8 +226,8 @@ class DeterministicScheduler:
         if not is_brain and ent.action is not None:
             return None
         # Readiness gate: thinking (brain) is free; only actual actions/movement
-        # require a full readiness bar (Action Readiness Law, COMB-266). A request to gather needs none.
-        if not is_brain and ent.combat.readiness < full_readiness() and ent.task.payload.get("action") != "INTERACT":
+        # require a full readiness bar (Action Readiness Law, COMB-266). A request for an action record needs none (``act_table``).
+        if not is_brain and ent.combat.readiness < full_readiness() and ent.task.payload.get("action") not in ACTION_REQUESTS:
             return None
         if not woken and self._throttled(ent, state, policy, focus_points, is_brain):
             return None

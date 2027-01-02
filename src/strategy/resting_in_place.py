@@ -22,9 +22,14 @@ if TYPE_CHECKING:
     from src.core.state import EntityState
 
 
+def staged_project(entity: "EntityState", strat_up: StrategicUpdate, project_id: Optional[str]) -> Optional[ProjectState]:
+    """The body's project ``project_id`` as staged this tick, or None."""
+    return next((p for p in strat_up.projects_add_or_update if p.id == project_id), None) or entity.strategic.projects.get(project_id or "")
+
+
 def staged_current_step(entity: "EntityState", strat_up: StrategicUpdate, current_project_id: Optional[str]) -> Optional[ObjectiveState]:
     """The active objective of the current project as staged this tick, or None when that project or objective is not active."""
-    project = next((p for p in strat_up.projects_add_or_update if p.id == current_project_id), None) or entity.strategic.projects.get(current_project_id or "")
+    project = staged_project(entity, strat_up, current_project_id)
     if project is None or project.status != ProjectStatus.ACTIVE:
         return None
     obj_id = strat_up.current_objective_id_set if strat_up.current_objective_id_set is not None else project.active_objective_id

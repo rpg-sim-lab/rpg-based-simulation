@@ -8,6 +8,7 @@ from dataclasses import replace
 from math import floor
 from typing import TYPE_CHECKING, Any, Optional
 
+from src.core.act_table import ACT_TABLE, ACTION_REQUESTS
 from src.core.action_record import TargetSort
 from src.core.updates import TaskUpdate
 
@@ -21,11 +22,8 @@ STOP_ACTION_KEY = "stop_action"
 ENDED_ACTION_KEY = "ended_action"
 
 
-#: The task actions that ask for an action record.
-ACTION_REQUESTS = ("INTERACT", "WORK", "REPAIR")
-
 #: What a ``take`` action takes from.
-_TAKEN_FROM = (TargetSort.NODE, TargetSort.GROUND_ITEM, TargetSort.CORPSE, TargetSort.CHEST)
+_TAKEN_FROM = ACT_TABLE["INTERACT"].keys[0][1]
 
 
 def gathering(entity: Any) -> bool:

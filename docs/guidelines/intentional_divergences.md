@@ -4838,6 +4838,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**: gear that wears out can be kept up, and mending a cheap thing never costs more than a new one.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_mends_its_worn_gear.py`, `tests/unit/engine/test_mending.py`, `tests/unit/engine/test_mend_action.py`, `tests/unit/engine/test_gear_mend_errand.py`.
 
+### 2.369 Putting On A Weapon Or Armour Takes Time (ch01 "Putting on carried gear"; TCK-20270102-CHANGING-GEAR-TAKES-TIME; owner #1093 8171370268, 8171585807)
+- **Legacy Behavior**: a carried weapon or armour went on in one tick, also in the middle of a fight, and emptied the readiness bar.
+- **New Behavior**: a weapon takes 5 ticks, armour 20, quicker with agility; worn after the last tick; a hard hit stops it and nothing is lost; it does not begin under blows; the bar is neither needed nor emptied. By the words of its row a new plan does not stop it, a call for help does, and it is not begun on harmful land. Of two that take from one thing in a tick, the second gets what the first left.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: `under_blows` does not look at a skill's longer range or a wall between.
+- **Verification**: `tests/mechanic_scenarios/test_changing_gear_takes_time.py`, `tests/unit/engine/test_wear.py`, `tests/unit/content/test_gear_action_rows.py`.
+
 ### 2.370 A Body Endures A Hazard By Its Own Kind, And Nobody's Home Harms Him (ch05, "Hazard Tolerance"; BODY-08, ENV-08; TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE; ends 2.20 and 2.30)
 - **Legacy Behavior**: a faction listed the hazards its members were wholly immune to. A human bandit stood unharmed on land that killed a human guard beside him.
 - **New Behavior**: each species row gives the share of a hazard's damage its bodies take (0, 0.5, or 1 when not named). Faction, role and side change nothing. Four homes that harmed their own people were changed in content: `bandit_road` 2 to 0, `sacred_grove` to 0 and its outline off the old mine, `moon_cave` 4 to 1 around a harmless hollow where its mages start.

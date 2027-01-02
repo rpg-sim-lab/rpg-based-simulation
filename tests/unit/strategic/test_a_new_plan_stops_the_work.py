@@ -8,6 +8,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.busy import STOP_ACTION_KEY
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
+    GoalKind,
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
@@ -67,6 +68,19 @@ def test_with_no_new_plan_the_work_goes_on() -> None:
 @pytest.mark.parametrize("step, expected", [({"target_position": FAR}, True), ({"target_position": HERE}, False)])
 def test_an_action_that_starts_this_tick_counts_as_running(step, expected) -> None:
     assert _asked(_plan("2", **step), starting=True) is expected
+
+
+ARMOUR = ActionRecord("put_on_armour", ActionTarget(TargetSort.SELF, 1), since_tick=400, until_tick=419, what="leather_armor")
+
+
+@pytest.mark.parametrize("starting", [False, True], ids=["running", "starting"])
+def test_an_ordinary_new_plan_leaves_a_putting_on_going(starting) -> None:
+    assert _asked(_plan("2", target_position=FAR), record=ARMOUR, starting=starting) is False
+
+
+def test_an_answer_to_a_danger_report_stops_a_putting_on() -> None:
+    report = replace(_plan("2", target_position=FAR), kind=GoalKind.COMBAT_ENGAGE)
+    assert _asked(report, record=ARMOUR) is True
 
 
 def test_a_body_with_no_action_is_asked_nothing() -> None:

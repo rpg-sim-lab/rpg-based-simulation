@@ -84,7 +84,7 @@ Tried and failed:
 - A sixth parameter on `repoint_to_consume` for the left status: code health rejected it.
 
 Left to do:
-- Open finding: after a switch, the new hunt stopped being the current project some ticks later (SUSPENDED, then ABANDONED as superseded by target) and the next hunt took the nearest prey, which was the first quarry (1 tile against 2). The share guard applies only while a hunger project is current. The cause of the suspension is not verified.
+- Finding closed (planner, 60-tick trace of the same scene): after the switch both prey stand beside the hunter and strike it. It strikes the one the hunt did not name, and a strike at another body suspends the running project (`_suspension_for`, on purpose). Its blows then stay on that one body: the chase does not swing, only the goal record pauses. The hunt taken up after such a fight chooses its prey afresh; accepted.
 - A switch is seen only at the strategic pass (about every ten ticks).
 - Docs, divergence and parity entries are rpg-planner's.
 

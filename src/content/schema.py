@@ -916,7 +916,7 @@ class ItemDefinition(CatalogBaseDefinition):
     base_value: float = Field(..., ge=0.0, description="Base value in gold; required (a missing value is a gap, not a default of 0)")
     materials: List[str] = Field(default_factory=list, description="Materials composing this item")
     use_kind: Optional[str] = Field(None, description="Explicit runtime usage kind")
-    used_by_action: Optional[str] = Field(None, description="The action row (data/content/actions) that uses one of this item up")
+    used_by_action: Optional[str] = Field(None, description="The action row (data/content/actions) that takes this item: it uses one up (a kit) or puts it on (gear)")
     class_fit: List[str] = Field(default_factory=list, description="Explicit class fit tags")
     equipment_slot: Optional[str] = Field(None, description="Explicit equipment slot")
     weapon_type: Optional[str] = Field(None, description="Referenced WeaponTypeDefinition ID; required on an item of category weapon (checked at load)")

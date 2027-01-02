@@ -28,8 +28,13 @@ def test_what_the_viewer_reads_keeps_its_owner(path, domain):
     assert route(path, ROSTER).domains == (domain,)
 
 
-def test_the_viewer_seat_has_no_worker_rights_before_building_is_opened():
-    assert {r.role for r in ROSTER.roles if r.domain == "viewer"} == {"viewer-designer", "hud-designer", "viewer-planner"}
+def test_the_viewer_planner_starts_workers_of_its_own_domain_only():
+    """The owner opened the building (rpg-private#2 8303924550)."""
+    assert {r.role for r in ROSTER.roles if r.domain == "viewer"} == {
+        "viewer-designer", "hud-designer", "viewer-planner", "viewer-implementer"}
     card = compose_card("viewer-planner", ROSTER, load_authority(REPO), REPO)
-    assert "start_headless_worker" not in card
+    assert "start_headless_worker" in card
     assert estimate_tokens(card) <= CARD_BUDGET_TOKENS
+    assert "viewer-planner" in ROSTER.role("viewer-implementer").accepts_dispatch_from
+    for designer in ("viewer-designer", "hud-designer"):
+        assert "start_headless_worker" not in compose_card(designer, ROSTER, load_authority(REPO), REPO)

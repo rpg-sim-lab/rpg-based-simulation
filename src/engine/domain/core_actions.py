@@ -17,7 +17,6 @@ from src.engine.appraisal import (
     first_meal,
     refuses_body_kind,
 )
-from src.engine.wear import wear_update
 from src.core.updates import (
     BiologicalUpdate, EntityUpdate, IdentityUpdate, 
     NavigationUpdate, ResourceTransferIntent, StaminaUpdate
@@ -173,7 +172,7 @@ class CoreActions:
         elif action == REST_AWAKE:
             # Awake: no sleep debt is paid off. Healing and stamina accrue passively while the act is held (apply.py).
             return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}
-        return {entity.id: wear_update(entity)} if action == "EQUIP" else {}
+        return {}
 
     @staticmethod
     def execute_recruit(
