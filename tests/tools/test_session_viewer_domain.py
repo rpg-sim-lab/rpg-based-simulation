@@ -1,4 +1,4 @@
-"""The viewer domain (TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-PLANNER-SEAT): the Godot viewer has a designer and a planner and takes nobody else's files."""
+"""The viewer domain (TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-PLANNER-SEAT): the Godot viewer has two designers and a planner and takes nobody else's files."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def test_what_the_viewer_reads_keeps_its_owner(path, domain):
 
 
 def test_the_viewer_seat_has_no_worker_rights_before_building_is_opened():
-    assert {r.role for r in ROSTER.roles if r.domain == "viewer"} == {"viewer-designer", "viewer-planner"}
+    assert {r.role for r in ROSTER.roles if r.domain == "viewer"} == {"viewer-designer", "hud-designer", "viewer-planner"}
     card = compose_card("viewer-planner", ROSTER, load_authority(REPO), REPO)
     assert "start_headless_worker" not in card
     assert estimate_tokens(card) <= CARD_BUDGET_TOKENS

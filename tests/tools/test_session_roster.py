@@ -109,7 +109,7 @@ def test_real_registry_has_thirty_two_seats_two_unstaffed():
     # no designer seat (their planners take dispatch from the user). lead-planner is the lead domain's only seat, and
     # no role accepts dispatch from it (owner: advisory and sequencing only).
     roster = load_roster(REAL_ROOT)
-    assert len(roster.roles) == 34  # +2 viewer-designer and viewer-planner (TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-PLANNER-SEAT); +3 rpg -ubuntu twins (TCK-20261025-RPG-UBUNTU-SEATS); +4 architecture seats (#715); +5 host-suffixed -u24 twins (#620); agent-working-planner and agent-working-designer staffed (owner 2026-10-30)
+    assert len(roster.roles) == 35  # +3 viewer-designer, hud-designer and viewer-planner (TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-PLANNER-SEAT); +3 rpg -ubuntu twins (TCK-20261025-RPG-UBUNTU-SEATS); +4 architecture seats (#715); +5 host-suffixed -u24 twins (#620); agent-working-planner and agent-working-designer staffed (owner 2026-10-30)
     assert not any("lead-planner" in r.accepts_dispatch_from for r in roster.roles)
     assert {r.role for r in roster.roles if r.seat_status == "unstaffed"} == {
         "testing-designer", "codebase-designer",

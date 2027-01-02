@@ -47,7 +47,9 @@ COMPACTION_PILOT_SEATS = ("testing-planner", "testing-implementer",
                           "rpg-planner", "rpg-planner-ubuntu", "rpg-designer",
                           "agent-working-planner-u24", "agent-working-implementer-u24", "agent-working-implementer-u24-2",
                           "lead-planner-u24",
-                          "codebase-planner", "codebase-implementer", "agent-working-planner", "platform-planner", "lead-planner")
+                          "codebase-planner", "codebase-implementer", "agent-working-planner", "platform-planner", "lead-planner",
+                          # every newly opened seat joins together with its role (rpg-private#2 8301552095)
+                          "viewer-planner", "viewer-designer", "hud-designer", "asset-planner")
 PILOT_AUTOCOMPACT_WINDOW = 283_000
 PILOT_FALLBACK_AT = 275_000  # no compaction by here: the reset line returns
 PILOT_WINDOW_ENV = "SEAT_AUTOCOMPACT_WINDOW"  # set by launch.py together with the flag
