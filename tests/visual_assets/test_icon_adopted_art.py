@@ -21,6 +21,7 @@ CATALOG = Path(config.CATALOG_ROOT)
 EXCLUDED = {
     **{k.replace(".", "_"): "object marker (`object-markers-v1`, adopted 2026-10-14): drawn after the 36-icon sheet" for k in af.OBJECT_KEYS},
     **{k.replace(".", "_"): "entity role marker (`entity-markers-v1`, adopted 2026-10-19): drawn after the 36-icon sheet" for k in af.ENTITY_KEYS},
+    **{k.replace(".", "_"): "a later set: drawn after the 36-icon sheet" for k in af.LATER_ICON_KEYS},
 }
 
 

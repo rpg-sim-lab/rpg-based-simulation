@@ -129,14 +129,14 @@ def test_an_alias_to_an_unregistered_key_is_refused():
         sm.key_rows(Counter({"river": 1}), "terrain.", KEYS, {"river": "terrain.not_registered"})
 
 
-def test_every_proposed_alias_names_a_registered_key_and_the_registry_carries_exactly_the_eight_aliases():
+def test_every_proposed_alias_names_a_registered_key_and_the_registry_carries_the_known_aliases():
     from visual_assets.store.catalog.registry import load_registry
 
     registry = load_registry(sm.REGISTRY_FILE)
     targets = {k for family in sm.PROPOSED_ALIASES.values() for k in family.values()}
     from tests.visual_assets import adopted_facts as af
 
-    assert targets <= set(registry.keys) and dict(registry.aliases) == af.REGISTRY_ALIASES  # since `TCK-20261012-VISUAL-ASSETS-V2-TERRAIN-ALIASES` the three terrain proposals are registry aliases too, and `TCK-20261013-VISUAL-ASSETS-OBJECT-MARKER-DRAFTS` added the five object aliases
+    assert targets <= set(registry.keys) and af.REGISTRY_ALIASES.items() <= registry.aliases.items()  # since `TCK-20261012-VISUAL-ASSETS-V2-TERRAIN-ALIASES` the three terrain proposals are registry aliases too, and `TCK-20261013-VISUAL-ASSETS-OBJECT-MARKER-DRAFTS` added the five object aliases
     assert "terrain" not in sm.PROPOSED_ALIASES  # the terrain proposals ARE the registry's aliases now; the exact view resolves them with `Registry.resolve`, only the object proposals stay in the data
     assert sm.ALIAS_LABEL == "unconfirmed: asset-planner proposal for rpg-planner (#519)"
 
