@@ -41,7 +41,7 @@ A body changes gear at once today, also in the middle of a fight. A weapon takes
 3. The action step holds one staged update, the goods taken from a target in a tick, and a typed reason.
 4. Stamina returns during an unpriced action that is no strike; the readiness bar has no part in it. No row's answer changes.
 5. The sort `wear`, the rows `put_on_weapon` and `put_on_armour`; changing gear neither needs nor empties the bar.
-6. The daily report counts long stands of bodies without needs apart from the others (rpg-designer, 2027-01-02).
+6. Moved out: the daily report's count of long stands of bodies without needs (rpg-designer, 2027-01-02) is TCK-20270102-THE-DAILY-REPORT-SEES-LONG-STANDS-AND-ACTS-THAT-NEVER-END.
 
 ## Out of Scope
 Eating (the second delivery), potions, trade, work, sleep, the unused progression act EQUIP_ITEM.
@@ -58,6 +58,8 @@ Eating (the second delivery), potions, trade, work, sleep, the unused progressio
 - TCK-20261229-EVERY-ACTION-TAKES-TIME-EPIC
 - TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR (first)
 - TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME (after this one)
+- TCK-20270102-THE-DAILY-REPORT-SEES-LONG-STANDS-AND-ACTS-THAT-NEVER-END (cut from this one)
+- TCK-20261229-EVERY-KIND-AND-CLASS-HAS-ITS-OWN-NORMAL-ATTACK (gives staffs a worth for magic users)
 
 ## Related Docs
 docs/mechanics/01_entity_anatomy.md; docs/mechanics/04_strategic_cognition.md
@@ -84,7 +86,7 @@ Rows and two sorts on the record that exists.
 Revert the PR.
 
 ## Implementation Notes
-Steps A1 (the act table and the head start), A2 and A3 are built. Open: the daily report's own line for long stands of bodies without needs, and the same act begun and stopped three times in a row (plan "Report").
+Steps A1 (the act table and the head start), A2 and A3 are built.
 - A2: `_Turn` holds one staged `EntityUpdate`; `taken` is `target -> {item: quantity}`; `_Thing.reason` (new `ReasonCode.PLACE_CLOSED`, else `SOURCE_MISSING`/`SOURCE_DEPLETED`) is counted as `ACTION_<name>` when a stop finds the thing not open; the reason is not written to `navigation`, which the brain reads. `core/conservation._carried_effects` passes every typed effect.
 - A3: the sort `wear`, EQUIP in the act table (`what` names the item; a saved request without it takes `wear_choice`), the rows `put_on_weapon` and `put_on_armour`, named by each weapon and armour item (`used_by_action`, checked at load). `wear_update` is gone.
 - `src/core/act_table.py` holds INTERACT, WORK, REPAIR; `ACTION_REQUESTS`, `ASKS_ONLY`, what a take takes from, `ACTS_NEEDING_NO_BAR`, the survival list and its exemptions, the scheduler gate, the held-act test, the releasable list and `requested_action` are made from it.
@@ -95,7 +97,8 @@ Steps A1 (the act table and the head start), A2 and A3 are built. Open: the dail
 - What a cry for help does today: every running action is let go. Mending, gathering and putting on are lost (nothing mended, taken or worn); a shift pays the part done.
 - A caster's blow is magical, so no staff is worth more to it than another; the scene that expected an apprentice staff to replace a wooden one was wrong.
 - `docs/core/state.md` needs no line (no new state field). `content_usage_matrix.md` needs none by hand: it is generated and checked in `tests/unit/content`.
-- Open, not built: the daily report line for long stands of bodies without needs, and the count of one act begun and stopped three times in a row.
+- Not built here: the daily report line for long stands of bodies without needs and the count of one act stopped three times in a row; both are TCK-20270102-THE-DAILY-REPORT-SEES-LONG-STANDS-AND-ACTS-THAT-NEVER-END.
+- After the second reading: the step a body is on and the step that answers a report are looked up in one place (`core/danger_report_objective`), the staged project too (`staged_project`), and why a node gives nothing is asked of the function that already knew it.
 
 ## Test Summary
 Step A1. Queued check q1653 at e24fb35ec4 (all folders of the run's list): 9535 passed, 3 skipped, 2 failed, both in the true-map allowlist test, and one mypy error; both fixed in 2cfa8a478e. Queued check q1655 at 2cfa8a478e (unit/engine, architecture, six scene files; mypy on body_actions.py): 4578 passed, 3 skipped, mypy clean.
