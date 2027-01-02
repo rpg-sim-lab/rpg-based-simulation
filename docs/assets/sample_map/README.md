@@ -52,7 +52,7 @@ python -m tools.visual_assets_sample_map evidence          # the committed x1 cr
 python -m pytest tests/visual_assets/test_sample_map_data.py tests/visual_assets/test_sample_map_render.py -q
 ```
 
-`render` exports the newest release (rc-0013 now) once into `reports/visual_assets/sample_map/<release>-runtime/` with the store's own `export-runtime` and reads the PNGs with the store's decoder. Everything but the
+`render` exports the newest release once into `reports/visual_assets/sample_map/<release>-runtime/` with the store's own `export-runtime` and reads the PNGs with the store's decoder. Everything but the
 crops in this folder goes to the gitignored `reports/visual_assets/sample_map/`. A full render takes about 20 s and 640 MB. Scale: 16 px per cell at x1 (x2 doubles it). Buildings are drawn from
 their 24 x 24 icon scaled to one 16 x 16 cell by nearest neighbour; places are the `icon.plate.location` plate with their marker glyph; entities are counted in the data, not drawn.
 
