@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-HUD-SHOWS-HOW-THE-WORLD-AND-ITS-PEOPLES-DO
-phase: in_progress
+phase: done
 date: 2027-01-02
 tags: [live-map]
 ---
@@ -15,7 +15,7 @@ tags: [live-map]
 The HUD shows how the world and its peoples do
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -114,3 +114,6 @@ Finishing: `viewer/hud/` (forms `names_form.tscn`, `name_row.tscn`, `part_form.*
 Two repairs: `viewer/hud/` (theme, `hud.gd`, `news_panel.gd`, `thing_panel.gd`, `forms/hud_form.gd`, `forms/rows_form.gd`, `hud_lists.gd`, `list_rows.gd`, `lists/places.json`), `viewer/test/hud/`, `docs/viewer/hud.md`.
 
 ## Completion Summary
+The world's pages tell which peoples lose and grow, what kills and who kills whom; a people's page tells its number over time, who was born, joined and died, and who is alive. The switch for the map's colours stands beside its legend.
+
+- Known gap: The page Places is not part of this (rpg side facts are missing).

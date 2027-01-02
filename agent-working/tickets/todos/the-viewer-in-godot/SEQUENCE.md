@@ -1,6 +1,6 @@
 # The viewer in Godot: a recorded run can be watched (P1)
 
-Epic: TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT. Tickets 1 and 2 are done (#1567). Ticket 3 is done, for Windows (rpg-private#2 8307454578); the rest is open too, with one review by the owner at the end (rpg-private#2 8308283125): order 4, the bigger world, 5, 6, 7. One after the other, one commit per ticket:
+Epic: TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT. Tickets 1 and 2 are done (#1567). Ticket 3 is done, for Windows (rpg-private#2 8307454578); 4, the bigger world, 5, 6 and 7 are done too, in one delivery (rpg-private#2 8308283125). Left: 8 and 9, when their facts are recorded. One after the other, one commit per ticket:
 
 | # | Ticket | Part | Then one can see |
 |---|---|---|---|
