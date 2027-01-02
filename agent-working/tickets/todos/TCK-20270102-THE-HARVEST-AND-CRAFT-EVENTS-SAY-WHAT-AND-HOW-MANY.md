@@ -31,8 +31,9 @@ The daily world report shall show what is harvested, crafted and found (rpg-priv
 
 ## Scope
 1. Both events also carry the item and the number of pieces that the body really received, as the applied transfer had them: one pair per item, in a fixed order.
-2. Check whether the events of looting, picking up and buying already say item and number. Where one does not, the same is added here.
-3. The event ledger and the stored sample of the event extractor follow.
+2. Shop deals and things picked up, gear included, carry item and number too.
+3. The numbers survive in what an online run uploads. Today an upload keeps only how often an event happened, and the loot rows of the cause record list only food taken from corpses (testing-planner's finding on batch 53211483095). Agree the place and shape with testing-planner before building: a small total per kind of creature, item and way (harvested, crafted, picked up, bought), not one row per event.
+4. The event ledger and the stored sample of the event extractor follow.
 
 ## Out of Scope
 The table in the daily report (testing-planner builds it from these events). New events, scores or weights. The squares a body has walked through.
@@ -43,7 +44,7 @@ The table in the daily report (testing-planner builds it from these events). New
 - The scores of simulation quality do not move: the scorers read no new field.
 
 ## Related Tickets
-None.
+- TCK-20270102-THE-DAILY-REPORT-SHOWS-WHAT-CREATURES-HARVEST-CRAFT-FIND-AND-BUY (testing-planner; waits for this one)
 
 ## Related Docs
 - docs/event_ledger/
