@@ -22,6 +22,15 @@ STOP_ACTION_KEY = "stop_action"
 ENDED_ACTION_KEY = "ended_action"
 
 
+#: The payload reason of the held walk off a door tile before a meal or gear of the bag. No plan re-points it, and its arrival wakes the brain.
+STEP_OFF_DOOR = "STEP_OFF_DOOR"
+
+
+def steps_off_door(entity: Any) -> bool:
+    """True while ``entity`` holds the walk off a door tile."""
+    return entity.task.work_kind == "ENTITY_MOVE" and entity.task.payload.get("reason") == STEP_OFF_DOOR
+
+
 #: What a ``take`` action takes from.
 _TAKEN_FROM = ACT_TABLE["INTERACT"].keys[0][1]
 

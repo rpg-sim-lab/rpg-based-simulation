@@ -95,8 +95,9 @@ Steps B1 and B2 of delivery B are built; B3 to B5 are not. Meals still take one 
   relief are the row `inn_meal` (`data/content/world/service_rows.yaml`). The meal's payment also completes the hunger visit.
 - Where this differs from the plan, and the old hunger lines that start no meal: `plan_build_notes.md` in the stored artifacts.
 
-- **The walk off the door ends the act in hand** (`tactical._out_of_the_door`, `ask_stop`): a busy body does not walk, so a gatherer
-  whose wood stands on a door tile gathered in place and never ate.
+- **The walk off the door is a held move** (`STEP_OFF_DOOR`): it replaces the act in hand or the request for one, the strategic pass
+  does not re-point it, and its arrival wakes the brain. Without this a gatherer whose wood stands on a door tile stepped off, was
+  walked back by its project before the brain's next turn, and never ate.
 
 ## Test Summary
 Expectations changed, because no meal begins while an enemy that can strike the body from where it stands acts against it (the rule of

@@ -41,7 +41,7 @@ from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical_reflex import note_comparison, note_reflex
-from src.core.busy import ENDED_ACTION_KEY, ask_stop, foe_of, gathering
+from src.core.busy import ENDED_ACTION_KEY, STEP_OFF_DOOR, foe_of, gathering
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
@@ -137,7 +137,7 @@ def _is_decided_task(task: "TaskComponent") -> bool:
     if payload.get("action") in ("ATTACK", "SKILL", "EAT") or ENDED_ACTION_KEY in payload:  # an ended action's mark is emptied by the next decision
         return True
     reason = payload.get("reason")
-    return task.work_kind == "ENTITY_MOVE" and (payload.get("target_id") is not None or reason in ("KEEP_DISTANCE", CARRY_ON_DECIDED) or reason in MovementCandidateSelector.FLIGHT_REASONS)
+    return task.work_kind == "ENTITY_MOVE" and (payload.get("target_id") is not None or reason in ("KEEP_DISTANCE", CARRY_ON_DECIDED, STEP_OFF_DOOR) or reason in MovementCandidateSelector.FLIGHT_REASONS)
 
 
 def _leave(entity: "EntityState", update: EntityUpdate, tick: int, action: Optional[HeldAction] = None, subject: Optional[IntentSubject] = None) -> EntityUpdate:
@@ -152,11 +152,12 @@ def _leave(entity: "EntityState", update: EntityUpdate, tick: int, action: Optio
 
 def _out_of_the_door(state: "AuthoritativeState", entity: "EntityState") -> Optional[EntityUpdate]:
     """What a body on a door tile does before it takes up food or gear of its bag: the step to a free tile, or None when it may begin where it is.
-    A busy body does not walk, so the step ends the act in hand, or the request for one."""
+    The walk is a held move: it replaces the act in hand or the request for one (a busy body does not walk), and no plan re-points it before it arrives."""
     aside = walk_off_the_door(state, entity)
-    if aside is None:
+    if aside is None or aside.navigation is None:
         return None
-    aside = ask_stop(entity, aside)
+    payload = {"target_position": aside.navigation.target_set, "reason": STEP_OFF_DOOR}
+    aside = replace(aside, task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set=payload))
     return _leave(entity, note_reflex(state, entity, ReflexId.STEP_ASIDE, (ReflexInput("tile_found", True, None, None),), aside), state.tick)
 
 

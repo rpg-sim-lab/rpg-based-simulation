@@ -107,6 +107,7 @@ from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
+from src.core.busy import steps_off_door
 from src.strategy.resting_in_place import end_walk, is_rest_still_slept, rests_finished_up, staged_current_step, stays_where_it_sleeps, walk_left_over
 from src.core.navigation_purpose import purpose_of, stored_purpose, walk_is_orphaned
 from src.core.updates import NavigationUpdate
@@ -529,7 +530,7 @@ class StrategicIntelligenceSystem:
             # --- 5. Redirection (Bridge to Navigation) ---
             # (Hoisted logic from StrategicRedirectionSystem)
             
-            has_nav_update = lodged_stayer or (ent_upd.navigation and ent_upd.navigation.target_set is not None)
+            has_nav_update = lodged_stayer or steps_off_door(entity) or (ent_upd.navigation and ent_upd.navigation.target_set is not None)
             _staged = lambda: replace(ent_upd, strategic=strat_up)  # D1: the update staged so far this tick (the give-up record movement_routing staged, the reviews the consume step staged)
             if entity.navigation.target is not None and not destination_open(entity, entity.navigation.target, state.tick, stored_purpose(entity), _staged()): ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_clear=True, target_clear_anchors=suppression_anchors(entity, entity.navigation.target, state.tick, stored_purpose(entity), _staged())))  # D2(B) + A'': a stored target at a suppressed anchor is cleared, typed, and the clear carries that anchor
             current_project_id = strat_up.current_project_id_set if strat_up.current_project_id_set is not None else entity.strategic.current_project_id

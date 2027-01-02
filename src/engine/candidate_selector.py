@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Iterable, Mapping, NamedTuple, Optional
 
+from src.core.busy import STEP_OFF_DOOR
 from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
@@ -266,9 +267,9 @@ class MovementCandidateSelector:
 
     @staticmethod
     def flight_leg_done(entity: "EntityState", tick: int) -> bool:
-        """True once the leg of a decided flight, or of a walk to keep away, is over, so the brain decides again at once: on the tick after the step that arrived, or at an arrival without a step (a blocked
+        """True once the leg of a decided flight, of a walk to keep away or of a walk off a door is over, so the brain decides again at once: on the tick after the step that arrived, or at an arrival without a step (a blocked
         last step) when the target is not the body's own tile. A cornered body, whose target is its own tile, keeps its cadence. A dead body is never woken."""
-        leaves = MovementCandidateSelector.is_decided_flight(entity) or (entity.task.work_kind == "ENTITY_MOVE" and entity.task.payload.get("reason") == "KEEP_DISTANCE")
+        leaves = MovementCandidateSelector.is_decided_flight(entity) or (entity.task.work_kind == "ENTITY_MOVE" and entity.task.payload.get("reason") in ("KEEP_DISTANCE", STEP_OFF_DOOR))
         return (entity.combat.alive and leaves and MovementCandidateSelector.arrived_in_area(entity) and (entity.navigation.last_moved_tick == tick - 1
                 or manhattan_tile_distance(entity.navigation.position, entity.task.payload.get("target_position") or entity.navigation.position) > 0))
 
