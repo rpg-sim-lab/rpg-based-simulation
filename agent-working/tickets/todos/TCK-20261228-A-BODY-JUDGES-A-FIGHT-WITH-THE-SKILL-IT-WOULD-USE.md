@@ -82,6 +82,9 @@ One function, two callers.
 ## Revert Path
 Revert the PR.
 
+## Added 2027-01-02: one answer to "can it win" (rpg-private#2 8303224790)
+The engagement posture turns the shared judgement of power into a win confidence and a death risk by sums of its own (read in the code, nothing run). This change gives it the one shared answer, and the sums of its own go.
+
 ## Implementation Notes
 
 ## Test Summary

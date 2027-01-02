@@ -84,6 +84,9 @@ The present reader of the relations takes the lists; the pair rows go.
 ## Revert Path
 Revert the PR; its rows and its code go together.
 
+## Added 2027-01-02: one answer to "who is an enemy" (rpg-private#2 8303224790)
+About twelve places ask only whether two factions are hostile and skip the fuller question (prey, an attacker of one's own side). Read in the code; whether any outcome differs is not known. For each place this change answers: is the faction question alone meant? Yes: one comment says so. No: it asks the fuller one. The places: legality, damage, danger reports, cognition phase, perceived neighbours, tactical threat, providers of companionship, quest intake and the strategic pass.
+
 ## Implementation Notes
 Not started.
 
