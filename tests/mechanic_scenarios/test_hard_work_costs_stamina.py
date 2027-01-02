@@ -113,12 +113,19 @@ def test_the_price_of_the_changed_row_is_the_price_paid(monkeypatch, tmp_path, s
     assert gold > 0
 
 
+UNDISTURBED = 5
+
+
 @pytest.mark.parametrize("kind", gather.KINDS)
 def test_a_hard_hit_stops_the_work_and_only_the_ticks_done_are_paid(kind):
     def end(foe_atk: int) -> tuple:
-        kernel = _kernel(_tired(gather._scene(kind, foe_atk=foe_atk, working=True), 50.0))  # a short pool, so a return shows
+        scene = _tired(gather._scene(kind, foe_atk=foe_atk, working=True), 50.0)  # a short pool, so a return shows
+        kernel = _kernel(replace(scene, entities={1: scene.entities[1]}))
         try:
-            for ticks in (1, 2, 3):  # read on the tick the blow lands, as the gathering scene of the same staging does: a tick later the hit body has chosen again
+            for _ in range(UNDISTURBED):
+                kernel.tick_once()
+            kernel._state = replace(kernel.state, entities={**kernel.state.entities, 2: scene.entities[2]})  # the foe comes in the middle of the work
+            for ticks in range(UNDISTURBED + 1, UNDISTURBED + 4):  # read on the tick the blow lands, as the gathering scene of the same staging does: a tick later the hit body has chosen again
                 kernel.tick_once()
                 body = kernel.state.entities[1]
                 if body.combat.hp < 100:
@@ -137,6 +144,7 @@ def test_a_hard_hit_stops_the_work_and_only_the_ticks_done_are_paid(kind):
 
     assert left_action is not None and left_paid == pytest.approx(left_ticks * price)  # control
     assert hit_action is None and hit_paid == pytest.approx((hit_ticks - 1) * price), ("only the ticks done before the stop", hit_action, hit_paid, hit_ticks)
+    assert hit_paid > 0
     assert paid_later < hit_paid, ("and it comes back afterwards", hit_paid, paid_later)
 
 
