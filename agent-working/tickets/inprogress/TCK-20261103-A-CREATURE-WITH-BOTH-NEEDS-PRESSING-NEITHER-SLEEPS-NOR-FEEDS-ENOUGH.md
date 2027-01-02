@@ -108,9 +108,22 @@ agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT
 
 ## Implementation Notes
 - 2026-11-16 (rpg-designer ruling, rpg-planner): its V3 case frontier_living_world/45/53 no longer fails at 9c398a068 (M1-base; rpg gate run 43840618903, stale_known_entries); the known entry is removed from tools/test_architecture/rpg_gate_known.yaml. This ticket still owes its own-job counts. If the case fails again, under M1 pace it is a BALANCE red (an m1_disclosure row), not a stop.
+- 2027-01-02: counted on urban_political 44 (7,200 ticks) and frontier_living_world 45 and crowded_frontier 45 (5,000 ticks), probe `count.py`. The cause of the repeated collapses was neither need: asking projects nobody could answer held every project place, so a tired body could not start a rest (TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES).
+- Planned and left out, agreed with rpg-designer: letting a collapsed body sleep through hunger until 95. No body collapsed twice in any of the three worlds, so the rule would answer nothing that happens.
 
 ## Test Summary
+| world, seed, ticks | | main | question repair | with the rest batch |
+|---|---|---|---|---|
+| urban_political 44, 7,200 | collapses | 9 | 3 | 0 |
+| | stood awake on one tile over 1,000 ticks | 20 | 1 | 0 |
+| | alive of 30 | 25 | 25 | 26 |
+| frontier_living_world 45, 5,000 | collapses | - | 3 | 1 |
+| crowded_frontier 45, 5,000 | collapses | - | 0 | 0 |
+
+Starved: 0 in every run. Eight long stands are left in frontier_living_world: six undead with no needs and nobody in view (wanted), two of them counted twice while they recover.
 
 ## Files Changed
+- No source change of its own; docs/guidelines/intentional_divergences.md 2.380 names the rule left out.
 
 ## Completion Summary
+A body with hunger and tiredness both pressing no longer collapses again and again: 9 collapses in three days of a town world became 0, with nobody starved. The cause was full project places, not the needs themselves, and the rest rules of this batch close what was left.

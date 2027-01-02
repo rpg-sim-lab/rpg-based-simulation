@@ -79,5 +79,11 @@ Revert the commit.
 - Checks on the whole step: 6,547 passed (units of strategic, ai, engine, content; the rest, sleep, lodging, bed, town and hunger scenes), then the changed test.
 - Moved pins: none seen; no whole world was run.
 ## Test Summary
+- `tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py`.
+- SimQ: no scorer reads this yet; the sleep ledger records each sleep and the strategic events record each end of a project.
+
 ## Files Changed
+- src/ai/goals/scorers.py, src/strategy/resting_in_place.py, src/engine/sleep_debt.py, src/content/schema.py, data/content/strategy/activity_settings.yaml, src/systems/strategic_systems/intelligence.py
+
 ## Completion Summary
+A body that gets up to eat and is still tired goes back to its bed, and the rest completes once. One that slept enough does not return. Tiredness no longer pulls a body to the town centre, where there is no sleep.

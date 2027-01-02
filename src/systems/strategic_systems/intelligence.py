@@ -107,7 +107,7 @@ from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
-from src.strategy.resting_in_place import end_walk, rests_finished_up, staged_current_step, stays_where_it_sleeps, walk_left_over
+from src.strategy.resting_in_place import end_walk, is_rest_still_slept, rests_finished_up, staged_current_step, stays_where_it_sleeps, walk_left_over
 from src.core.navigation_purpose import purpose_of, stored_purpose, walk_is_orphaned
 from src.core.updates import NavigationUpdate
 from src.systems.world_systems.routine import RoutineService
@@ -139,9 +139,6 @@ from src.systems.strategic_systems.work_and_plan import ended_this_tick, stop_wo
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
-
-if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState
 
 
 def _score_scale_max(kind) -> float:
@@ -992,8 +989,8 @@ class StrategicIntelligenceSystem:
         """The staged writes of the suspension expiry pass for ``entity`` at ``tick`` (None when there is nothing to write): the stamps and the typed `SUSPENSION_EXPIRED` ends of
         `expire_suspended`, the ends of `expire_asking` (``people`` gives whom the body could ask, by default nobody), and, when the current project is one that ends, its current project and
         objective cleared in the same update (R2). One record per project: an asking's own end, and the COMPLETED end of a suspended rest of a body that is up and under the restart line
-        (`rests_finished_up`), win over the suspension write."""
-        by_id = {p.id: p for p in expire_suspended(entity.strategic.projects, tick)}
+        (`rests_finished_up`), win over the suspension write. A rest does not run out of time while the body sleeps."""
+        by_id = {p.id: p for p in expire_suspended(entity.strategic.projects, tick) if not is_rest_still_slept(entity, p)}
         by_id.update({p.id: p for p in expire_asking(entity.strategic.projects, bool(people()), tick)})
         by_id.update({p.id: p for p in rests_finished_up(entity)})
         written = list(by_id.values())

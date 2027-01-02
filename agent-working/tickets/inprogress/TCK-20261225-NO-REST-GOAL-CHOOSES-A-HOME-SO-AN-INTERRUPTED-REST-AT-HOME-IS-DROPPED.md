@@ -79,5 +79,10 @@ Revert the commit.
 - Moved pins: none seen.
 - Changed old test: `test_a_home_is_not_an_inn_and_a_body...` is now `test_a_home_is_a_bed_by_its_sign...` (plan rule 4: a home is a bed).
 ## Test Summary
+- `tests/unit/engine/test_a_bed_is_chosen_from_known_places.py`; the home bed rows of `tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py`.
+
 ## Files Changed
+- src/ai/goals/ways.py, src/engine/known_places.py, src/engine/tactical_rest.py
+
 ## Completion Summary
+A rest goal finds its bed by the service a place shows, so a home is a bed like an inn. No shipped world has a home yet, and homes have no owner.

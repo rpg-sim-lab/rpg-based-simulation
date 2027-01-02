@@ -116,13 +116,14 @@ From the code: the candidate names the inn, `_resting_record_taken_up` takes onl
 **SimQ coverage**: none; tests only, no behaviour change.
 
 ## Test Summary
-
 - `tests/unit/strategic/test_a_rest_here_project_keeps_its_record_to_the_bed.py`: 14 cases pass (4 sequence, 2 debt under the start line, 8 contested).
 - `tests/unit/strategic`: passes, by `tools/sessions/worker_tests.sh`, which ran more than one process (it takes no options).
 - Ruff on the new file and `codebase.health check`: pass, no new finding.
+- `tests/unit/strategic/test_a_rest_here_project_keeps_its_record_to_the_bed.py`: 14 cases, a fatigue and a recover record, the contested tile won and lost.
 
 ## Files Changed
-
 - `tests/unit/strategic/test_a_rest_here_project_keeps_its_record_to_the_bed.py` (new)
+- tests/unit/strategic/test_a_rest_here_project_keeps_its_record_to_the_bed.py
 
 ## Completion Summary
+A rest in place that is set aside, taken up again and sent to a bed is followed by a test as one sequence. A bed that opens while the rest is set aside starts a new errand; that is intended.

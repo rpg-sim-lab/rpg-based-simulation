@@ -81,9 +81,17 @@ Measure, get the design ruling, then clamp-and-rise, derive, or retire.
 Revert the one commit; the field goes back to unbounded.
 
 ## Implementation Notes
+- Removed: `BiologicalComponent.rest_pressure`, `BiologicalUpdate.rest_pressure_delta`, the builder argument and the five readers (the fatigued mark of the combat estimate, the forced-rest concern, the work queue's emergency line, the needs index, the vitals event). Every reader asked for more than 70 or 80 of a value that only fell; one body stood at -5,370 after 790 ticks.
+- A saved world that holds the fields loads and the values are dropped (`REMOVED_FIELDS`). The state digest is `flat-sha256-v12`.
+- The vitals event `biological_state_changed` keeps its two real needs.
+- Found beside it, no effect in play: `properties.evolved_this_tick` and `levels_gained` (`src/engine/evolution.py`) are written and never read, and go back only when the body's next update is not empty.
 
 ## Test Summary
+- urban_political 44, 2,400 ticks, with and without the field: the whole state compared every 50 ticks is identical but for the two unread flags above.
+- `tests/unit/engine/test_proof_digest_contract.py::test_v12_is_v11_without_the_rest_pressure`: put back at 0 it gives the v11 digest.
 
 ## Files Changed
+- src/core/state.py, src/core/update_models/body.py, src/core/builder.py, src/engine/patches.py, src/engine/checkpoint.py, src/engine/checkpoint_schema.py, src/engine/semantic_entity_index.py, src/engine/domain/core_actions.py, src/domains/combat_engagement/perception.py, src/observability/extraction/vitals.py, src/systems/world_systems/routine.py, src/systems/strategic_systems/work_queue.py, their tests and docs
 
 ## Completion Summary
+A third need that nothing ever raised is gone, with every branch that waited for it. Nothing in play changes.

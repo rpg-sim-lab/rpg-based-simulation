@@ -150,6 +150,21 @@ def test_a_body_up_with_a_debt_under_the_start_line_ends_the_suspended_rest(spec
     assert all(row[1] != record.id for row in run.trace), "the ended rest was taken up again"
 
 
+@pytest.mark.parametrize("asleep", [True, False])
+def test_a_rest_set_aside_runs_out_of_time_only_while_the_body_is_up(asleep: bool) -> None:
+    """A hungry body that sleeps on under another goal keeps its rest record; the same body up, with a debt over the start line, loses it to the time limit."""
+    state, record, _ = _rests_where_it_stands("human", "fatigue")
+    body = state.entities[1]
+    assert body.task.payload.get("action") == "REST"
+    aside = replace(body.strategic.projects[record.id], status=ProjectStatus.SUSPENDED, suspended_since=0)
+    task = body.task if asleep else replace(body.task, work_kind="ENTITY_THINK", payload={})
+    body = replace(body, task=task, biological=replace(body.biological, sleep_debt=50.0), strategic=replace(body.strategic, projects={aside.id: aside}, current_project_id=None))
+
+    update = StrategicIntelligenceSystem.suspension_expiry_update(body, tick=50 * TICKS_PER_HOUR)
+
+    assert (update is None) if asleep else [p.status for p in update.projects_add_or_update] == [ProjectStatus.ABANDONED]
+
+
 def _lost_the_current_slot(species: str, need: str, *, held: bool) -> AuthoritativeState:
     """An ACTIVE rest-here record made on another tile, while an errand is the current project: locked against a switch when `held`, else worth nothing."""
     state = replace(_start(species, need), tick=500)

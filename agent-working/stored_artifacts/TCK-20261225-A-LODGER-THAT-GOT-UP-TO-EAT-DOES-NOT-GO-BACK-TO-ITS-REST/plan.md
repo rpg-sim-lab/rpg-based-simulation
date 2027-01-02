@@ -55,3 +55,7 @@ Not due: no durable record, shared mechanism or cross-domain seam is added.
 ## rpg-designer's answers of 2027-01-02
 
 Yes to all four points. Condition on 5: read from something that exists, for the whole sleep. 57 for a chosen sleep corrects his page ("only past its critical line"), since that body eats and goes back to bed.
+
+## Amended 2027-01-02
+
+Rule 5 (a collapse woken by hunger only from 95) is left out, with rpg-designer's yes: no body collapsed twice in the three counted worlds once asking projects stopped filling the project places. The ticket of step 2 closes on that count.

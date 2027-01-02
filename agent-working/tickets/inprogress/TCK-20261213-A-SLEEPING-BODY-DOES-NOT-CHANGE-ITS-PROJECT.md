@@ -104,7 +104,11 @@ Revert the PR.
 - Changed old test: the recording stub in `test_the_pipeline_hands_the_woken_body_to_the_strategic_pass` takes the new `sleepers` argument (plan rule 2).
 
 ## Test Summary
+- `tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py` (real kernel, human and goblin, inn and home, debt 50 and 10; a hit and a strong hunger give the choice back).
+- SimQ: no scorer reads this yet; the sleep ledger records each sleep and the strategic events record each end of a project.
 
 ## Files Changed
+- src/engine/interruption.py, src/engine/pipeline.py, src/systems/strategic_systems/intelligence.py
 
 ## Completion Summary
+A sleeping body keeps its goal until it is rested or something wakes it. Before, another goal took its project in the hours in which its kind is active, and the rest was left behind.
