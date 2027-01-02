@@ -160,12 +160,9 @@ for skill_id in sorted(learned_skills):
         evasion += skill.power
 ```
 
-**Step 4 — Trait Bonuses:**
+**Step 4 — Limit of the graze chance:**
 ```python
-if "Tough" in traits:  max_hp  += 20
-if "Quick" in traits:  evasion += 0.02          # the amount is data: trait_graze_chances of the blow settings
-if "Strong" in traits: atk     += 3
-evasion = clamp(evasion, 0.0, 0.40)             # after gear, skills and traits
+evasion = clamp(evasion, 0.0, 0.40)             # after gear and skills
 ```
 
 **Step 5 — Movement Cost:**
@@ -324,8 +321,8 @@ Step 2 (equipment — iron sword MAIN_HAND durability=100, atk_bonus=5, range=1)
 Step 3 (evasion skills — swift_reflexes power=0.05):
   evasion += 0.05 → 0.15
 
-Step 4 (traits — "Strong" present):
-  atk += 3 → 28
+Step 4 (limit):
+  evasion = 0.15, inside 0..0.40
 
 Step 5 (movement cost):
   move_cost = 10.0

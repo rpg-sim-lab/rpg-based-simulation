@@ -62,7 +62,7 @@ def _from_scratch_max_hp(entity, combat) -> int:
     return SkillScalingService.get_effective_stats(
         entity.attributes, entity.equipment,
         wounds=combat.wounds, scars=combat.scars,
-        learned_skills=entity.identity.learned_skills, traits=entity.identity.traits,
+        learned_skills=entity.identity.learned_skills,
         current_role=combat.tactical_role,
         base_hp=combat.base_hp, base_atk=combat.base_atk,
         base_def=combat.base_def, base_evasion=combat.base_evasion,

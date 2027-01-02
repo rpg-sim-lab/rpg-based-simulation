@@ -144,7 +144,6 @@ def _recomputed_combat(base: EntityState, equipment: Any) -> Any:
         wounds=base.combat.wounds,
         scars=base.combat.scars,
         learned_skills=base.identity.learned_skills,
-        traits=base.identity.traits,
         current_role=base.combat.tactical_role,
         active_breakthroughs=base.identity.active_breakthroughs,
         class_id=base.identity.class_id,

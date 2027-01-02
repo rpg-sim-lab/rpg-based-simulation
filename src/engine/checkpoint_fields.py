@@ -263,7 +263,7 @@ def _own_reach(state: Any, owner: Any) -> int:
     body = next(e for e in state.entities.values() if e.combat is owner)
     identity = body.identity
     derived = SkillScalingService.get_effective_stats(
-        body.attributes, body.equipment, wounds=owner.wounds, scars=owner.scars, learned_skills=identity.learned_skills, traits=identity.traits,
+        body.attributes, body.equipment, wounds=owner.wounds, scars=owner.scars, learned_skills=identity.learned_skills,
         active_breakthroughs=identity.active_breakthroughs, class_id=identity.class_id, base_range=1, archetype_id=identity.properties.get("archetype_id"))
     object.__setattr__(owner, "range", derived["range"])
     object.__setattr__(owner, "readiness_speed", derived["readiness_speed"])

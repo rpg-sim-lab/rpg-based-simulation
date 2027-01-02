@@ -44,7 +44,7 @@ Max_Stamina = 100.0 + 5.0 * max(0, endurance - 5)
 # Offense & Defense
 Attack = base_atk + (strength * 0.5) + gear_atk
 Defense = base_def + (vitality * 0.3) + gear_def
-Evasion = clamp(base_evasion + 0.01 * max(0, agility - 5) + gear_evasion + skills + traits, 0, 0.40)   # chance to be only grazed (ch02 section 1)
+Evasion = clamp(base_evasion + 0.01 * max(0, agility - 5) + gear_evasion + skills, 0, 0.40)   # chance to be only grazed (ch02 section 1)
 Readiness_Speed = 10 * min(2, 1 + p / (p + 49)) / pace   # p = max(0, agility - 5); pace: of the body's normal attack
 
 # Movement: nothing reads Move_Cost any more; it stays in the saved form until a later change of that form. Walking time is the walking clock (ch02 section 8).

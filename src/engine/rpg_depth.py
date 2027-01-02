@@ -315,7 +315,6 @@ class SkillScalingService:
         wounds=None,
         scars=None,
         learned_skills=None,
-        traits=None,
         current_role: str = "VANGUARD",
         base_hp: int = 100,
         base_atk: float = 10.0,
@@ -329,7 +328,7 @@ class SkillScalingService:
     ) -> Dict[str, Any]:
         """
         Full effective stat recomputation:
-        base stats + gear + traits + wound penalties + scar penalties.
+        base stats + gear + wound penalties + scar penalties.
         Law: Effective stats clamp to valid ranges (min 1 for atk/def, min 1 for HP).
         """
         # VERIFIED v2: stat_recalculation_parity
@@ -339,7 +338,7 @@ class SkillScalingService:
         from src.progression.leveling import LevelingService
         effective_attributes = attributes_in_effect(attributes, active_breakthroughs, class_id)
         base_stats = LevelingService.recalculate_combat_stats(
-            effective_attributes, equipment, learned_skills, traits,
+            effective_attributes, equipment, learned_skills,
             current_role=current_role,
             base_hp=base_hp, base_atk=base_atk, base_def=base_def,
             base_evasion=base_evasion,

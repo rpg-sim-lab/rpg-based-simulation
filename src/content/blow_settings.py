@@ -166,10 +166,9 @@ def graze_chance(
     attributes: AttributeComponent,
     equipment: Optional[EquipmentComponent] = None,
     learned_skills: Optional[Set[str]] = None,
-    traits: Optional[Set[str]] = None,
     first: Optional[float] = None,
 ) -> float:
-    """The chance that a blow only grazes a body, the stored ``evasion``: ``first`` (default: ``first_graze_chance``) plus what attributes, gear, passive skills and traits add,
+    """The chance that a blow only grazes a body, the stored ``evasion``: ``first`` (default: ``first_graze_chance``) plus what attributes, gear and passive skills add,
     cut to 0 and ``most_graze_chance``. The one function for every body, however it is made."""
     settings = blow_settings()
     chance = settings.first_graze_chance if first is None else first
@@ -179,8 +178,6 @@ def graze_chance(
         skill = skill_row(skill_id)
         if skill is not None and skill.effect is SkillEffect.EVASION:
             chance += skill.power
-    for trait in sorted(traits or ()):
-        chance += settings.trait_graze_chances.get(trait, 0.0)
     return without_float_noise(max(0.0, min(settings.most_graze_chance, chance)))
 
 
@@ -188,7 +185,6 @@ def graze_rule(
     attributes: AttributeComponent,
     equipment: Optional[EquipmentComponent] = None,
     learned_skills: Optional[Set[str]] = None,
-    traits: Optional[Set[str]] = None,
 ) -> Tuple[float, float]:
     """(first chance, chance) for a body built now: what the makers of bodies hand the builder."""
-    return blow_settings().first_graze_chance, graze_chance(attributes, equipment, learned_skills, traits)
+    return blow_settings().first_graze_chance, graze_chance(attributes, equipment, learned_skills)
