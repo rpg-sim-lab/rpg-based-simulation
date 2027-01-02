@@ -5,7 +5,8 @@ Places come only from the body's own known places, never from the world."""
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import List, Optional, Tuple
+from functools import partial
+from typing import Callable, Dict, List, Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer
 from src.ai.goals.present_threat import present_threat_to
@@ -29,7 +30,12 @@ from src.core.strategic import (
     same_kind_record,
 )
 from src.engine.body_drives import drive_of
-from src.engine.danger_reports import feared_places
+from src.engine.danger_cost import (
+    PricedDanger,
+    danger_on_way,
+    dangers_to_a_goal,
+    priced_dangers,
+)
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.ground_walk import can_see_to_search, held_leg, next_leg
 from src.engine.news import willing_teller, willing_tellers
@@ -40,6 +46,7 @@ from src.strategy.errand import errand_objective, resting
 
 Position = Tuple[float, float]
 _Candidate = Tuple[float, int, str, CuriosityOptionRow, KnownPlace]  # cost, then the place id in its total order, then what and where
+_BidFor = Callable[[EntityState, AuthoritativeState, CuriosityOptionRow, float], Optional[GoalScore]]  # body, world, option row, what it bids
 
 
 def _worth_by_age(entity: EntityState, place: KnownPlace, option: CuriosityOptionRow, tick: int) -> bool:
@@ -64,20 +71,17 @@ def _dullness(entity: EntityState, option: CuriosityOptionRow, tick: int) -> flo
 
 
 def _candidates(entity: EntityState, option: CuriosityOptionRow, tick: int) -> List[_Candidate]:
-    """The places within reach the body may set out for now. A feared place costs more tiles, so it is chosen later and reached less. A place whose way is refused is left out: its errand would end at once."""
+    """The places within reach the body may set out for now, at their distance. A place whose way is refused is left out: its errand would end at once."""
     drive = drive_of(entity, option.drive)
     if drive <= 0.0:
         return []
     reach = option.reach_base + option.reach_per_drive * drive
-    feared = feared_places(entity)
     purpose = objective_walk_purpose(GoalKind.CURIOSITY)
     found: List[_Candidate] = []
     for place in _places(entity, option):
         if has_arrived(entity.navigation.position, place.position) or not _worth_by_age(entity, place, option, tick):
             continue
         cost = float(manhattan_tile_distance(entity.navigation.position, place.position))
-        if any(manhattan_tile_distance(danger, place.position) <= option.fear_tiles for danger in feared):
-            cost += option.fear_cost
         if cost <= reach and not resting(entity, GoalKind.CURIOSITY, option.act.value, place.place_id, tick) and propose_target(entity, place.position, tick, purpose) is not None:
             found.append((cost, len(place.place_id), place.place_id, option, place))
     return found
@@ -100,12 +104,19 @@ def _bid(utility: float, option: CuriosityOptionRow, target: Tuple[str, Position
                      metadata={"obj_kind": ObjectiveKind.REACH_LOCATION}, stay_ticks=errand_settings().look_ticks if option.act is ErrandAct.LOOK else 0)
 
 
-def _visit_bid(entity: EntityState, state: AuthoritativeState, option: CuriosityOptionRow, utility: float) -> Optional[GoalScore]:
-    """The bid for the nearest (least costly) known place worth seeing, or None."""
+def _in_danger(entity: EntityState, state: AuthoritativeState, dangers: Tuple[PricedDanger, ...], place: KnownPlace) -> bool:
+    """True when the way to ``place`` is priced for a danger the body knows of."""
+    return danger_on_way(entity, state, dangers_to_a_goal(dangers, place.place_id, None, place.position), place.position) > 0.0
+
+
+def _visit_bid(entity: EntityState, state: AuthoritativeState, option: CuriosityOptionRow, utility: float,
+               reading: Optional[DangerReading] = None) -> Optional[GoalScore]:
+    """The bid for the nearest known place worth seeing, or None. A place whose way is dangerous is passed over while another is open."""
     found = _candidates(entity, option, state.tick)
     if not found:
         return None
-    place = min(found, key=lambda c: c[:3])[4]
+    dangers = priced_dangers(entity, state, reading)
+    place = min(found, key=lambda c: (_in_danger(entity, state, dangers, c[4]), *c[:3]))[4]
     return _bid(utility, option, (place.place_id, place.position))
 
 
@@ -192,7 +203,7 @@ class CuriosityScorer(GoalScorer):
         held = _held_bid(entity, state, settings)
         if held is not None:
             return held
-        by_act = {ErrandAct.LOOK: _visit_bid, ErrandAct.EXPLORE: _search_bid, ErrandAct.ASK: _ask_bid}
+        by_act: Dict[ErrandAct, _BidFor] = {ErrandAct.LOOK: partial(_visit_bid, reading=reading), ErrandAct.EXPLORE: _search_bid, ErrandAct.ASK: _ask_bid}
         ranked = sorted(((_utility(entity, settings, option, state.tick), option) for option in settings.options), key=lambda pair: -pair[0])  # stable: ties by row order
         for utility, option in ranked:  # a target is looked for only while its bid can still win
             bid = by_act[option.act](entity, state, option, utility)

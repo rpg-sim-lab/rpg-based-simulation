@@ -357,11 +357,6 @@ def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tupl
     return tuple(answers)
 
 
-def feared_places(entity: "EntityState") -> Tuple[Tuple[float, float], ...]:
-    """The places of the reports the subject holds."""
-    return tuple(report.place for report in entity.cognition.memory.dangers)
-
-
 def remembered_foes(entity: "EntityState", tick: int) -> Tuple[RememberedFoe, ...]:
     """The held reports as a way's price reads them: each falls evenly from 1 on its last news to 0 at the end of its life. Worked out here, never stored."""
     reports = entity.cognition.memory.dangers

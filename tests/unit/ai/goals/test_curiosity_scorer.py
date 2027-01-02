@@ -87,12 +87,12 @@ def test_the_nearer_place_wins_and_the_id_breaks_a_tie():
     assert _score(_body(_place(10, 20), _place(9, -20))).target_id == "building:9"
 
 
-def test_a_danger_near_a_place_makes_it_cost_more_and_can_put_it_out_of_reach():
+def test_a_place_with_a_dangerous_way_is_passed_over_while_another_is_open():
     danger = DangerReport(DangerKind.ATTACK, 99, (70.0, 50.0), TICK, TICK, DangerSense.HEARD)
     assert _score(_body(_place(1, 20), _place(2, -30), dangers=[danger])).target_id == "building:2"
-    assert _score(_body(_place(1, 20), dangers=[danger])).target_id == "building:1"   # 20 + 20 is inside the reach of 44
-    far = DangerReport(DangerKind.ATTACK, 99, (80.0, 50.0), TICK, TICK, DangerSense.HEARD)
-    assert _score(_body(_place(1, 30), dangers=[far])).utility == 0.0
+    assert _score(_body(_place(1, 20), dangers=[danger])).target_id == "building:1"   # the only open place is still bid; its price is taken at the ranking
+    old = DangerReport(DangerKind.ATTACK, 99, (70.0, 50.0), TICK - 300, TICK - 300, DangerSense.HEARD)
+    assert _score(_body(_place(1, 20), _place(2, -30), dangers=[old])).target_id == "building:1"
 
 
 def test_a_place_that_rests_is_not_chosen_again():
