@@ -9,27 +9,27 @@ tags: [architecture, rendering, hud, assets]
 
 # Godot viewer: how map, HUD, sprites and simulation data connect
 
-Kept by `viewer-planner`. Decisions: rpg-private#2 8299664388 (Godot shows, the simulation decides), 8299684740 (host ubuntu), 8299798406 (prepare first, build later), 8300255602 (seat for setup, one shared core). Nothing here allows building; that starts with the owner's word after milestone 1 of the simulation master plan. "Checked" marks what was tried or read in the code on 2027-01-02; the rest comes from a reading of the older plans.
+Kept by `viewer-planner`. Decisions: rpg-private#2 8299664388 (Godot shows, the simulation decides), 8299684740 (host ubuntu), 8299798406 (prepare first, build later), 8300255602 (seat for setup, one shared core), 8301668278 (live map design, first version). What the map shows and how it is steered is on its own page, `live_map_design.md` (kept by `viewer-designer`); this page does not repeat it. The HUD design is still to come (`hud-designer`). Nothing here allows building; that starts with the owner's word after milestone 1 of the simulation master plan. "Checked" marks what was tried or read in the code on 2027-01-02; the rest comes from a reading of the older plans.
 
 Steps: (1) play back a finished run; (2) after milestone 2 or 3, the live world with a full HUD; (3) after milestone 5 or later, taking part.
 
 ## 1. The shape
 Simulation -> review record (one file, JSON lines) -> READER -> world picture of one tick -> MAP and HUD, side by side.
 - One input path for both steps: the server already hands out the record of a run that is still going (`/api/v1/observability/history/runs/{run_id}/review-record?offset=`, checked). So step 2 reads the same rows as step 1, only from a growing file. The map websocket is not the base: its event list is always empty (checked, read_model_cache.py). Limit: a record stops at its size cap, about 2 hours live.
-- Folders from day one: `viewer/core` (reader, clock, world picture, selection), `viewer/map`, `viewer/hud`, `viewer/art`, `viewer/modes` (thin). Map and HUD never call each other; both know only the world picture and one shared "selected body". This is what allows a second HUD seat later.
+- Folders from day one: `viewer/core` (reader, clock, world picture, selection), `viewer/map`, `viewer/hud`, `viewer/art`, `viewer/modes` (thin). Map and HUD never call each other; both know only the world picture and the shared state: the selection (a body or a place) and the filters, owned by neither side. This is what allows a second HUD seat later.
 - New facts go into the record as added fields (readers ignore unknown ones), made by the RPG seats.
 
 ## 1a. One core, many uses (rpg-private#2 8300255602)
 - ONE program, ONE drawing core, ONE HUD. After-game review and live game are the same screens; there is no second review UI.
 - They differ only in the CLOCK: a finished run is a closed file, a live game is a file that still grows. The clock has: play, pause, step, speed, jump to a tick, and "now" (only when live: stay at the newest tick). A live game can therefore be paused and looked back at; speed above 1 works until it catches up with "now".
 - The simulation's own speed is separate: the viewer's pause and speed never touch it.
-- Every picture feature uses the same core and adds only a source, a selection or a layer: playback, live, follow one body, "open this run at this tick" (from a daily report or SimQ finding), two runs side by side, still pictures for a report or a test. None of them may have its own map, colours or sprite table.
+- Every picture feature uses the same core and adds only a source, a selection or a layer: playback, live, later follow one body, "open this run at this tick" (from a daily report or SimQ finding), two runs side by side, still pictures for a report or a test. None of them may have its own map, colours or sprite table.
 - Core = reader, clock, world picture, map, sprite lookup, selection, HUD panels. Modes are thin settings on top. Test for the seat: a new mode adds no drawing code; the same tick from a closed and from a growing file gives the same picture.
 - A panel says what it needs; where a source lacks the fact, the panel says "not recorded".
 - The web review page stays a work tool and gets no new picture features; new ones go into this core.
 
 ## 2. Rules kept from the old plans
-1. The viewer shows, it never invents an outcome. 2. Missing rows are shown as a gap, never as a jump. 3. Only ordinary steps are smoothed; birth, death, entering a house snap. 4. Pausing the picture does not pause the simulation. 5. Map owns camera, hover, selection, follow; HUD owns inspector, history, filters; moving the camera never opens a panel. 6. Follow ends on a drag or on death. 7. Layers: ground, buildings and resources, bodies, range, selection, effects, HUD. 8. Nothing is told by colour or motion alone. 9. An unknown kind gets a visible stand-in. 10. Beliefs are shown as beliefs.
+1. The viewer shows, it never invents an outcome. 2. Missing rows are shown as a gap, never as a jump. 3. Only ordinary steps are smoothed; birth, death, entering a house snap. 4. Pausing the picture does not pause the simulation. 5. Map owns camera and hover; HUD owns inspector, history, clock controls and the filter switches; selection and filters are shared (proposal of both designers, see the map design, section 4); moving the camera never opens a panel. 6. First version: the camera never moves by itself and follows nobody (rpg-private#2 8301573963); the selection stays on a dead body. 7. Layers: ground, buildings and resources, bodies, range, selection, effects, HUD. 8. Nothing is told by colour or motion alone. 9. An unknown kind gets a visible stand-in. 10. Beliefs are shown as beliefs.
 Dropped: Canvas/PixiJS contest, browser validation, React HUD, the coordinator between two programs.
 Working code to follow: frontend/src/lib/reviewRecord/{record,timeline,scene}.ts; same expected results file (tests/fixtures/review_record/timelines_expected.json).
 
@@ -38,7 +38,7 @@ Working code to follow: frontend/src/lib/reviewRecord/{record,timeline,scene}.ts
 |---|---|---|
 | name of kind and people, health, level, gold, goal, out of breath, lodging | ready | - |
 | hits, kills, births, deaths, trail, day, counts | ready | - |
-| hunger, sleepiness, action | after the ticket rpg-designer asked for | RPG |
+| hunger, sleepiness, action, a job that changes | after TCK-20270102-THE-REVIEW-RECORD-SHOWS-NEEDS-AND-THE-RUNNING-ACTION | RPG (rpg-planner) |
 | swing of a blow, skill used | skill ready; swing start missing | RPG, step 2 |
 | carried items | live detail route only | RPG: record field, step 2 |
 | worn gear | nowhere outside the state (checked: no reader in src/api) | RPG, step 2 |
@@ -46,9 +46,11 @@ Working code to follow: frontend/src/lib/reviewRecord/{record,timeline,scene}.ts
 
 ## 4. Sprites
 - `python -m visual_assets.store export-runtime --catalog-id pilot --release-id rc-0012` gives 116 PNGs and one manifest (checked, works today, 0.5 MB). The viewer pins one release id; the export is generated, never committed or edited by hand.
-- Nightly worlds: ground, buildings, resources covered. Creatures: human, goblin, spider, undead, wolf, small_plant_eater have NO figure, only role icons.
-- Asset batch 1 (step 1): six still figures; names and aliases added to the export, so the viewer keeps no second name table; a new release.
-- Asset batch 2 (before step 2): export of several frames (TCK-20261011-VISUAL-ASSETS-BUILD-EXPORTS-FRAME-ONE-ONLY), then walk, strike, hurt, fall; then eight more kinds, held weapons, effects, bars and buttons. Font: none in the repo, licence needed.
+- Nightly worlds: ground, buildings, resources covered. Creatures: NO species has a figure, there are only role icons. Nine species cover the eight records read: human, goblin, wolf, spider, undead, small_plant_eater, orc, elf, spirit.
+- Names (proposal, asset-planner): a figure is `figure.<species>`, the job mark stays `icon.entity.<occupation>`; the viewer builds the key from the recorded name and keeps no table of its own. About one body in six has no job, so the species is the main picture.
+- Asset batch 1 (step 1): names and aliases as an extra file of the export; nine still figures, 16x24, one facing mirrored, first the six of `frontier_living_world`; the fight and death marks; missing job marks; a new release.
+- Asset batch 2 (before step 2): export of several frames (TCK-20261011-VISUAL-ASSETS-BUILD-EXPORTS-FRAME-ONE-ONLY), then walk, strike, hurt, fall; then the other five species, held weapons, effects, bars and buttons. Font: none in the repo, licence needed.
+- Shared test values for both clients: the hash that picks a ground variant and the rules for borders. One decision record of the asset store covers the second client; asset-planner writes it when the final plan is ready.
 - Adoption and release stay the owner's. Aseprite runs on this host only with a strict local proof.
 
 ## 5. Who and in which order
@@ -56,9 +58,11 @@ Working code to follow: frontend/src/lib/reviewRecord/{record,timeline,scene}.ts
 |---|---|---|---|
 | A | role `viewer-planner`, folder ownership, worker rights, architecture record for Godot | lead | setup |
 | B | correct the old plans and the held tickets (section 6) | viewer-planner | setup, done |
-| C | design with the owner: sizes, look, first screen, HUD | viewer-designer (meaning of an act: rpg-designer) | setup |
-| D | hunger, sleepiness, action in the record | rpg-planner (u24) | before the end of milestone 1 |
-| E | six figures | asset seats | after C |
+| C1 | live map design with the owner | viewer-designer (meaning of an act: rpg-designer) | setup, done for the first version |
+| C2 | HUD design with the owner | hud-designer | setup |
+| C3 | final plan and build tickets for map and HUD together | viewer-planner | setup, after C2 |
+| D | hunger, sleepiness, action, job change in the record | rpg-planner (u24) | before the end of milestone 1 |
+| E | figures and marks (section 4, batch 1) | asset seats | after C3 and the owner's word for real art |
 | F | reader, then map and bodies, then click a body | viewer-planner, workers | build, after milestone 1 |
 | G | export for watching on a normal computer | viewer-planner | with F |
 Setup = text and tickets only, no game or viewer code. RPG work goes first on the host.
@@ -68,7 +72,7 @@ Corrected 2027-01-02 (TCK-20270102-THE-OLDER-RENDER-PLANS-SAY-THAT-GODOT-SHOWS-T
 Left to their owners: the frontend and API contracts under `docs/engine/contracts/` (rpg-planner). The ADR of the asset store names a second client as a reason to look again: when the viewer starts to read the export.
 
 ## 7. Open questions, asked when they are due, one at a time
-1. With the design (viewer-designer asks): figure size and view (proposal: 16x16 to fit the ground tiles, one figure per kind plus a role mark); the system the viewer runs on for watching; whether it shows everything or only what a followed body knows (proposal: everything).
+1. The system the viewer runs on for watching. (Figure size and what is shown are settled in the map design: 16x24, everything is visible.)
 2. What becomes of the live web map and the held web panels (proposal: keep the map as a work tool, drop the panels).
 3. Before step 2: export of animation frames from the asset store, a font and its licence.
 Seat's own choice: GDScript or C#, test tool, CI time.
