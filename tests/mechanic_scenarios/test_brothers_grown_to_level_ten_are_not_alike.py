@@ -27,6 +27,7 @@ def test_the_two_brothers_that_differ_most_each_fight_and_the_record_names_their
 
 
 @pytest.mark.slow
+@pytest.mark.extra_slow  # fifty births through the kernel take minutes
 def test_fifty_pairs_by_the_same_rule_are_counted() -> None:
     as_is, alone = brother_growth.count_apart(brother_pairs.SHARE_SEEDS)
     print(f"fifty pairs: {as_is} apart as grown, {alone} by the placing alone")
