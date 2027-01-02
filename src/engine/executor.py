@@ -206,6 +206,19 @@ class LocalSequentialExecutor:
         """Local executor is always sequential."""
         pass
 
+def _carried_as_they_are(state: AuthoritativeState) -> Dict[str, Any]:
+    """The state's fields a packet carries unchanged, by packet field name, so that a worker reads the same answer as the sequential executor does."""
+    return {
+        "building_tiles": state.building_tiles,
+        "blocked_tiles": state.blocked_tiles,  # buildings and walls are solid (the compiler adds each building tile here); a packet that defaulted to [] let a worker walk into the inn
+        "town_center": state.town_center,
+        "clans": state.clans,
+        "guilds": state.guilds,
+        "global_resources": state.global_resources,
+        "information_providers": state.information_providers,
+    }
+
+
 class ConcurrentExecutionAdapter:
     """
     The concurrent execution strategy.
@@ -325,13 +338,7 @@ class ConcurrentExecutionAdapter:
                         _corpse_map_cache=views["corpse_map"],
                         _ground_item_map_cache=views["ground_item_map"],
                         feature_flags=views["feature_flags"],
-                        building_tiles=state.building_tiles,
-                        blocked_tiles=state.blocked_tiles,  # buildings and walls are solid (the compiler adds each building tile here); a packet that defaulted to [] let a worker walk into the inn
-                        town_center=state.town_center,
-                        clans=state.clans,
-                        guilds=state.guilds,
-                        global_resources=state.global_resources,
-                        information_providers=state.information_providers,
+                        **_carried_as_they_are(state),
                     )
                     packets.append(packet)
                     source_meta[packet_id] = (item, packet)
