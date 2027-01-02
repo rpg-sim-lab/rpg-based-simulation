@@ -505,11 +505,20 @@ roles:
     handover: .claude/handover/platform-implementer.md
     card_note: "Host ubuntu; twin `-u24`."
 
+  - role: viewer-designer   # brainstorms and designs with the owner; the planner makes the final plan from it (rpg-private#2, 2027-01-02)
+    identity: {domain: viewer, function: designer, session_name: viewer-designer,
+               legacy_session_name: null, seat_status: staffed}
+    responsibility:
+      accepts_dispatch_from: [user]
+    capability: {may_write: [".claude/handover/drafts/**", "docs/viewer/**", "docs/brainstorm/**"]}
+    placement: {worktree: viewer-designer, max_sessions: 1}
+    handover: .claude/handover/viewer-designer.md
+    card_note: "Host ubuntu, no twin."
   - role: viewer-planner   # setup only until the owner opens the building; its implementer and worker rights come then
     identity: {domain: viewer, function: planner, session_name: viewer-planner,
                legacy_session_name: null, seat_status: staffed}
     responsibility:
-      accepts_dispatch_from: [user]
+      accepts_dispatch_from: [user, viewer-designer]
     capability: {may_write: [".claude/handover/drafts/**", "docs/viewer/**", "docs/plans/**", "agent-working/tickets/**",
                              "agent-working/staging_artifacts/**", "agent-working/agent-monitoring/**"]}
     placement: {worktree: viewer-planner, max_sessions: 1}
@@ -590,6 +599,7 @@ worktrees:
   perf-planner: {writer: perf-planner}
   platform: {writer: platform-implementer}
   platform-planner: {writer: platform-planner}
+  viewer-designer: {writer: viewer-designer}
   viewer-planner: {writer: viewer-planner}
   platform-u24: {writer: platform-implementer-u24}
   platform-planner-u24: {writer: platform-planner-u24}

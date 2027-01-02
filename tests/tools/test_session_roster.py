@@ -109,14 +109,14 @@ def test_real_registry_has_thirty_two_seats_two_unstaffed():
     # no designer seat (their planners take dispatch from the user). lead-planner is the lead domain's only seat, and
     # no role accepts dispatch from it (owner: advisory and sequencing only).
     roster = load_roster(REAL_ROOT)
-    assert len(roster.roles) == 33  # +1 viewer-planner (TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-PLANNER-SEAT); +3 rpg -ubuntu twins (TCK-20261025-RPG-UBUNTU-SEATS); +4 architecture seats (#715); +5 host-suffixed -u24 twins (#620); agent-working-planner and agent-working-designer staffed (owner 2026-10-30)
+    assert len(roster.roles) == 34  # +2 viewer-designer and viewer-planner (TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-PLANNER-SEAT); +3 rpg -ubuntu twins (TCK-20261025-RPG-UBUNTU-SEATS); +4 architecture seats (#715); +5 host-suffixed -u24 twins (#620); agent-working-planner and agent-working-designer staffed (owner 2026-10-30)
     assert not any("lead-planner" in r.accepts_dispatch_from for r in roster.roles)
     assert {r.role for r in roster.roles if r.seat_status == "unstaffed"} == {
         "testing-designer", "codebase-designer",
     }
     assert {(r.domain, r.function) for r in roster.roles} == {
         (d, f) for d in ("rpg", "agent-working", "testing", "codebase") for f in ("designer", "planner", "implementer")
-    } | {(d, f) for d in ("asset", "perf", "platform") for f in ("planner", "implementer")} | {("lead", "planner"), ("architecture", "planner"), ("architecture", "implementer"), ("viewer", "planner")}
+    } | {(d, f) for d in ("asset", "perf", "platform") for f in ("planner", "implementer")} | {("lead", "planner"), ("architecture", "planner"), ("architecture", "implementer"), ("viewer", "designer"), ("viewer", "planner")}
 
 
 def test_glob_matches_nothing(fixture_root):

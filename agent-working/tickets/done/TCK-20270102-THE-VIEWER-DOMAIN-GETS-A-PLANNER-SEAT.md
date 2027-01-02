@@ -37,7 +37,7 @@ The viewable game is built with Godot, by a domain of its own on host ubuntu (rp
 
 ## Scope
 1. Domain `viewer` in `registries/session_roles.yaml`: the viewer's docs and the older render and HUD plans, which no domain owned.
-2. Role `viewer-planner` with card and domain page.
+2. Role `viewer-planner` with card and domain page, and role `viewer-designer`, which brainstorms and designs with the owner; the planner makes the final plan from it (rpg-private#2 8300495759).
 3. `docs/viewer/viewer_wiring_plan.md`: how map, HUD, sprites and simulation data connect, one shared core for a finished run and a live game, and the order of work.
 
 ## Out of Scope
@@ -79,7 +79,7 @@ Revert the commit; nothing reads the new entries but the session tools.
 `viewer/**` joins the owned paths when the Godot project is created (the validator refuses a path without a file). No implementer role: a role without work would only be noise until building is opened.
 
 ## Test Summary
-- `python -m tools.sessions.validate`: 0 findings, 33 roles.
+- `python -m tools.sessions.validate`: 0 findings, 34 roles.
 - Session suites: 91 and 254 passed (two skipped, one expected failure); `tests/docs` without slow tests: 1558 passed.
 - New: `tests/tools/test_session_viewer_domain.py` (routing, unchanged owners, no worker rights, card budget).
 
@@ -87,4 +87,4 @@ Revert the commit; nothing reads the new entries but the session tools.
 registries/session_roles.yaml, registries/session_decisions.yaml, docs/guidelines/session_roles/domains/viewer.md, docs/viewer/viewer_wiring_plan.md, tools/sessions/cards/session-viewer-planner.md, four test files
 
 ## Completion Summary
-The viewer domain and its planner seat exist for setup work; the plan that connects map, HUD, sprites and the review record is in the repository. Building, an implementer role and worker rights stay closed.
+The viewer domain with a designer and a planner seat exists for setup work; the plan that connects map, HUD, sprites and the review record is in the repository. Building, an implementer role and worker rights stay closed.
