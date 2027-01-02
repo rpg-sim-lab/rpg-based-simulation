@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=6 format=3]
+[gd_resource type="Theme" load_steps=9 format=3]
 
 [sub_resource type="StyleBoxFlat" id="panel_box"]
 content_margin_left = 16.0
@@ -10,6 +10,35 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="bar_box"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.09, 0.1, 0.12, 0.94)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="track_back"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.32, 0.35, 0.4, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="track_done"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.62, 0.7, 0.82, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="bar_back"]
 content_margin_top = 5.0
@@ -38,6 +67,19 @@ corner_radius_bottom_left = 3
 
 [resource]
 default_font_size = 18
+screen/base_type = &"MarginContainer"
+screen/constants/margin_left = 8
+screen/constants/margin_top = 8
+screen/constants/margin_right = 8
+screen/constants/margin_bottom = 8
+bar_panel/base_type = &"PanelContainer"
+bar_panel/styles/panel = SubResource("bar_box")
+bar_panel/constants/track_width = 120
+bar_panel/colors/gap = Color(0.86, 0.45, 0.35, 0.75)
+track/base_type = &"HSlider"
+track/styles/slider = SubResource("track_back")
+track/styles/grabber_area = SubResource("track_done")
+track/styles/grabber_area_highlight = SubResource("track_done")
 panel/base_type = &"PanelContainer"
 panel/styles/panel = SubResource("panel_box")
 panel/constants/width = 360

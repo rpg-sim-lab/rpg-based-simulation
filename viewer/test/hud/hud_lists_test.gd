@@ -36,6 +36,12 @@ func test_each_fault_is_named_with_file_row_and_field() -> void:
 		["events", {"name": "e", "sentence": "t_front", "weight": 3},
 			"events.json, row 1 \"e\": field \"weight\": not a text"],
 		["places", {"name": "x", "wide": "left"}, "places.json, row 1 \"x\": field \"narrow\": is not there"],
+		["places", {"name": "x", "wide": "left", "narrow": "left"},
+			"places.json, row 1 \"x\": field \"name\": no panel \"x\""],
+		["places", {"name": "time", "wide": "middle", "narrow": "left"},
+			"places.json, row 1 \"time\": field \"wide\": not one of left, right, top, bottom"],
+		["places", {"name": "window", "narrow_under": "wide"},
+			"places.json, row 1 \"window\": field \"narrow_under\": not a number above 0"],
 		["words", "loose", "words.json, row 12: not a row of fields"],
 	]
 	for case: Array in cases:

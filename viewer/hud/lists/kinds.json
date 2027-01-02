@@ -1,1 +1,4 @@
-[]
+[
+	{"name": "creature", "pages": ["creature_first"]},
+	{"name": "world", "pages": ["world_first"]}
+]

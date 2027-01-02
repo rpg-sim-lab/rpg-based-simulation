@@ -5,6 +5,9 @@ extends RefCounted
 const FOLDER: String = "res://hud/lists"
 const FILES: Array[String] = ["words", "facts", "pages", "kinds", "events", "places"]
 const LEAVE_OUT: Array[String] = ["missing", "null", "never"]
+## The panels a row of places can put somewhere, and the parts of the screen it can name.
+const PANELS: Array[String] = ["opened", "number", "time", "news"]
+const PARTS: Array[String] = ["left", "right", "top", "bottom"]
 
 var words: HudWords = HudWords.new()
 ## All by name, in the order of the file.
@@ -116,11 +119,40 @@ func _read_events() -> void:
 
 
 func _read_places() -> void:
-	var fields: Dictionary = {"wide": ListReader.Type.TEXT, "narrow": ListReader.Type.TEXT}
-	for row: Dictionary in _rows("places", fields, ["wide", "narrow"]):
+	var fields: Dictionary = {"narrow_under": ListReader.Type.NUMBER}
+	for field: String in ["wide", "narrow", "kind", "fact"]:
+		fields[field] = ListReader.Type.TEXT
+	for row: Dictionary in _rows("places", fields, []):
+		# The row of the window holds the limit, every other row puts a panel somewhere.
+		var needed: Array = ["narrow_under"] if row["name"] == "window" else ["wide", "narrow"]
+		var whole: bool = true
+		for field: String in needed:
+			if not row.has(field):
+				_fault(row, field, "is not there")
+				whole = false
+		if not whole or (row["name"] != "window" and not _fits_screen(row)):
+			continue
 		var place: HudRows.Place = HudRows.Place.new()
 		_fill(place, row)
 		places[place.name] = place
+
+
+func _fits_screen(row: Dictionary) -> bool:
+	var out: bool = true
+	if not row["name"] in PANELS:
+		_fault(row, "name", "no panel \"%s\"" % row["name"])
+		out = false
+	for field: String in ["wide", "narrow"]:
+		if not row[field] in PARTS:
+			_fault(row, field, "not one of %s" % ", ".join(PARTS))
+			out = false
+	if row.has("kind") and not kinds.has(row["kind"]):
+		_fault(row, "kind", "no kind \"%s\"" % row["kind"])
+		out = false
+	if row.has("fact") and not facts.has(row["fact"]):
+		_fault(row, "fact", "no fact \"%s\"" % row["fact"])
+		out = false
+	return out
 
 
 ## Every field of the row into the member of the same name.

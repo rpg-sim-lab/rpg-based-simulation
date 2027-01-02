@@ -15,7 +15,8 @@ What the watcher sees is decided in `docs/viewer/live_map_design.md`; what the m
 | File | Does |
 |---|---|
 | `main.tscn`, `main.gd` | opens a record (command line, file window, dropped file), feeds the clock, turns mouse and keys into calls, writes the window title and the sentences on the screen |
-| `start/` | the command line words; what lies beside the built program and where the pictures are; the button and the file window; source, map and camera of one record; the check of the build |
+| `start/` | the command line words; what lies beside the built program and where the pictures are; the button and the file window; source, map, camera and HUD of one record; the check of the build |
+| `hud/` | the panels over the map, from the lists in `hud/lists/` (`docs/viewer/hud_design.md`): the opened thing, the number alive, the time bar. A panel takes the mouse from the map; no control takes the keys |
 | `map/record_tail.gd` | opens a file and reads what is added to it, once a second; a `.gz` file does not grow |
 | `map/map_view.gd` | the map of one source: ground, things on the ground, bodies |
 | `map/map_camera.gd` | drag, whole zoom steps around a point; always keeps a part of the world in view |
@@ -42,9 +43,9 @@ What the watcher sees is decided in `docs/viewer/live_map_design.md`; what the m
 - **A zoom step**: a whole number in `zoom_steps`, in order.
 
 ## Tools
-- `tools/save_picture.gd`: the map of one tick as a PNG.
+- `tools/save_picture.gd`: the map of one tick as a PNG; with a window size or a thing to open, with the HUD.
 - `tools/measure_map.gd`: pictures a second, longest frame, time to paint the ground; with 150 made-up bodies, or with `own` the record's.
 - `tools/play_film.gd`: plays a stretch of a record in the program and quits; with the engine's movie option it is a film (`viewer/README.md`).
 
 ## Not there yet
-Selection, marks, bars, a HUD, real figures.
+Selection, marks, bars over the figures, real figures.

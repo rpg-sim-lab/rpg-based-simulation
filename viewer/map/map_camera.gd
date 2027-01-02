@@ -32,9 +32,10 @@ func _init(looks: Dictionary, world: Vector2, screen: Vector2) -> void:
 	center_on(world / 2.0)
 
 
-## Puts a map pixel in the middle of the screen.
-func center_on(point: Vector2) -> void:
-	position = (_screen / 2.0 - point * zoom).round()
+## Puts a map pixel in the middle of the screen, or at the screen pixel `at`.
+func center_on(point: Vector2, at: Variant = null) -> void:
+	var on: Vector2 = _screen / 2.0 if at == null else at
+	position = (on - point * zoom).round()
 	_hold()
 
 

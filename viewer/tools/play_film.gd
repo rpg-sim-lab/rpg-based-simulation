@@ -3,12 +3,12 @@ extends SceneTree
 ## godot --path viewer --write-movie /full/path/film.avi --fixed-fps 20 -s res://tools/play_film.gd -- <words>
 ## The seconds are those of the film: the frame deltas added up, not the clock on the wall.
 
-const USAGE: String = "words: <record> <tick> <zoom> <tile x> <tile y> <speed> <seconds>"
+const USAGE: String = "words: <record> <tick> <zoom> <tile x> <tile y> <speed> <seconds> [<thing to open>]"
 
 
 func _initialize() -> void:
 	var words: PackedStringArray = OS.get_cmdline_user_args()
-	if words.size() != 7 or not int(words[5]) in PlayClock.SPEEDS or float(words[6]) <= 0.0:
+	if words.size() < 7 or words.size() > 8 or not int(words[5]) in PlayClock.SPEEDS or float(words[6]) <= 0.0:
 		_fail(USAGE)
 		return
 	var main: Node2D = (load("res://main.tscn") as PackedScene).instantiate()
@@ -25,6 +25,8 @@ func _initialize() -> void:
 		_fail("zoom is one of %s" % str(steps))
 		return
 	main.source.clock.jump(int(words[1]))
+	if words.size() == 8:
+		main.hud.shared.open(Hud.thing_of(words[7]))
 	camera.zoom_at_middle(-steps.size())
 	while camera.zoom < zoom:
 		camera.zoom_at_middle(1)

@@ -1,1 +1,4 @@
-[]
+[
+	{"name": "creature_first", "title": "t_creature", "facts": ["health", "level", "gold"]},
+	{"name": "world_first", "title": "t_world", "facts": ["alive", "alive_change"]}
+]

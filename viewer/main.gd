@@ -16,6 +16,7 @@ var screen: OpenScreen = null
 var source: Source = null
 var view: MapView = null
 var camera: MapCamera = null
+var hud: Hud = null
 ## The sentence on the screen; empty when all is well.
 var notice: String = ""
 
@@ -74,7 +75,12 @@ func show_record(record: RunRecord, tick: Variant = null) -> void:
 	source = parts.source
 	view = parts.view
 	camera = parts.camera
+	hud = parts.hud
 	add_child(view)
+	add_child(hud)
+	hud.free_area_changed.connect(_on_free_area_changed)
+	parts.center_in_free_area()
+	_on_free_area_changed()
 	screen.button.hide()
 	_move_speed = float(view.looks["move_pixels_per_second"])
 	_apply()
@@ -89,6 +95,11 @@ func _close() -> void:
 		remove_child(view)
 		view.queue_free()
 	view = null
+	if hud != null:
+		remove_child(hud)
+		hud.queue_free()
+	hud = null
+	screen.keep_in(get_viewport_rect(), get_viewport_rect().size)
 	source = null
 	camera = null
 	_tail = null
@@ -202,17 +213,20 @@ func _key(event: InputEventKey) -> void:
 	match action:
 		"play_pause":
 			if not event.echo:
-				if clock.playing:
-					clock.pause()
-				else:
-					clock.play()
+				TimeBar.toggle(clock)
+		"back":
+			hud.shared.back()
+		"close":
+			hud.shared.close()
+		"hide_hud":
+			if not event.echo:
+				hud.toggle_hidden()
 		"step_back":
 			clock.step(-1)
 		"step_forward":
 			clock.step(1)
 		"slower", "faster":
-			var index: int = PlayClock.SPEEDS.find(clock.speed) + (1 if action == "faster" else -1)
-			clock.set_speed(PlayClock.SPEEDS[clampi(index, 0, PlayClock.SPEEDS.size() - 1)])
+			TimeBar.change_speed(clock, 1 if action == "faster" else -1)
 		"jump_to_start":
 			clock.jump(source.record.first_tick())
 		"jump_to_now":
@@ -236,6 +250,11 @@ func _on_size_changed() -> void:
 		_apply()
 
 
+## The sentence stands where no panel is.
+func _on_free_area_changed() -> void:
+	screen.keep_in(hud.free_area(), get_viewport_rect().size)
+
+
 func _tell_problems() -> void:
 	var said: PackedStringArray = []
 	if not _refused.is_empty():
@@ -247,6 +266,8 @@ func _tell_problems() -> void:
 		problems.append(_tail.refusal)
 	if not problems.is_empty():
 		said.append("This record has problems: %s." % "; ".join(problems))
+	if not hud.lists.errors.is_empty():
+		said.append("The lists of the HUD have faults: %s." % "; ".join(hud.lists.errors))
 	_say("\n".join(said))
 
 

@@ -84,20 +84,26 @@ Revert the commit. The viewer is a program of its own: no simulation code reads 
 
 ## Implementation Notes
 
-Step 1 of 3 (lists, forms, theme, one panel) is built; steps 2 and 3 are open.
-- The six lists are JSON arrays in `viewer/hud/lists/`; all are empty except the two words the forms need. `HudLists.read()` gives typed rows (`HudRows`) and `errors`, one sentence each with file, row and field. Showing the errors at program start is step 2.
+Steps 1 (lists, forms, theme, one panel) and 2 (places, time bar, number alive, wiring) of 3 are built; step 3 is open.
+- The six lists are JSON arrays in `viewer/hud/lists/`; events is empty, the others hold the least that is true without new core values (step 3 replaces them). `HudLists.read()` gives typed rows (`HudRows`) and `errors`, one sentence each with file, row and field; the program shows them with its other sentences.
+- `Hud` (`hud/hud.tscn`) is made in `RunParts`; containers lay out the parts left, right, top, bottom and the free middle. `hud.panels` maps a panel name of the places list to its node; `free_area()` and `free_area_changed` are the seam to the map.
+- Places rows: `name`, `wide`, `narrow`; a one-figure panel also `kind`, `fact`; the row `window` holds `narrow_under`. The only thing of its kind has the id null (`Thing.new(Thing.WORLD, null)`).
+- A control that takes the mouse keeps a press from the map; for the wheel Godot also needs `mouse_force_pass_scroll_events` off and, on a ScrollContainer, `MOUSE_FILTER_STOP`.
+- The time bar reads the clock every frame (the clock tells no change of speed, a growing file no new end); the panels are drawn again only after a signal.
+- The HUD's layout is sorted at once after opening, so that the first centring uses the free area.
 - `HudForms` is the one table from form name to scene. Forms get values (`FormValues`), never the source.
 - `ThingPanel.show_thing(thing, source, lists)`, `refresh()`, signal `open_asked`. It draws one page at a time. The source is a `PanelSource` (a `Source` at its shown tick).
 - A link's value is a `Thing`; the kind row's `title_value` names a thing.
 - `leave_out`: `missing` leaves out what is not recorded, `null` what is known to be empty, `never` (default) nothing.
-- The places list is read with `name`, `wide`, `narrow`; step 2 adds what it needs, such as the narrow limit.
 
 ## Test Summary
-Godot tests, whole viewer project: 142 of 142 pass, among them the new `viewer/test/hud/`: proofs 1, 2, 7, 9 and 10 for the panel, the first half of 6 with invented facts. Proofs 4 and 8 belong to step 2. Looked at with `viewer/tools/save_panel_picture.gd` at 1280x720; other window sizes belong to steps 2 and 3. No measurements.
+Godot tests, whole viewer project: 156 of 156 pass. `viewer/test/hud/`: proofs 1, 2, 4, 7, 8, 9 and 10, the first half of 6 with invented facts, and the step 2 rows of the test plan. Pictures with an opened thing looked at in the virtual screen at 1280x720, 900x700 and 1920x1080 (`viewer/tools/save_picture.gd`, fixture record): no text cut, no panel over another. No measurements.
 
 ## Files Changed
 - `viewer/hud/**` (new)
 - `viewer/test/hud/**` (new)
 - `viewer/tools/save_panel_picture.gd` (new)
+- `viewer/main.gd`, `viewer/start/run_parts.gd`, `viewer/start/open_screen.gd`, `viewer/map/map_camera.gd`
+- `viewer/tools/save_picture.gd`, `viewer/tools/play_film.gd`, `viewer/test/map/main_test.gd`, `docs/viewer/map.md`
 
 ## Completion Summary

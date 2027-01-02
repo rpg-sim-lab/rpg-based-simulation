@@ -68,6 +68,9 @@ func _name_of(named: Thing) -> String:
 		var title: FactValue = _source.value(named, kind.title_value)
 		if title.is_known() and title.data != null:
 			return _lists.words.text(str(title.data))
+	# The only thing of its kind has no id.
+	if named.id == null:
+		return _lists.words.text(named.kind)
 	var id: String = str(int(named.id)) if named.id is float else str(named.id)
 	return "%s %s" % [_lists.words.text(named.kind), id]
 

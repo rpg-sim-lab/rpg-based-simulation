@@ -1,1 +1,7 @@
-[]
+[
+	{"name": "window", "narrow_under": 1000},
+	{"name": "number", "wide": "top", "narrow": "top", "kind": "world", "fact": "alive"},
+	{"name": "opened", "wide": "left", "narrow": "left"},
+	{"name": "news", "wide": "right", "narrow": "left"},
+	{"name": "time", "wide": "bottom", "narrow": "bottom"}
+]

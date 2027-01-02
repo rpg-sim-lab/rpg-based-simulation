@@ -43,8 +43,14 @@ class Event:
 	var links: Array[String] = []
 
 
-## Which panel sits where, in a wide and in a narrow window.
+## Which panel sits where, in a wide and in a narrow window. The row `window` holds the limit between them.
 class Place:
 	var name: String = ""
+	## The part of the screen: left, right, top or bottom.
 	var wide: String = ""
 	var narrow: String = ""
+	## A panel of one figure: the kind of the thing and the name of the fact.
+	var kind: String = ""
+	var fact: String = ""
+	## A window narrower than this is narrow.
+	var narrow_under: int = 0

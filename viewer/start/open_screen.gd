@@ -34,6 +34,14 @@ func _init() -> void:
 	add_child(dialog)
 
 
+## The sentence at the top of `area` of a window of size `window`, as wide as the area.
+func keep_in(area: Rect2, window: Vector2) -> void:
+	# The label hangs on the top edge from side to side: its offsets are the distances from there.
+	label.offset_left = area.position.x
+	label.offset_right = area.end.x - window.x
+	label.offset_top = area.position.y
+
+
 ## The system's own file window where there is one, else the engine's.
 func choose() -> void:
 	dialog.popup_centered_ratio(0.7)

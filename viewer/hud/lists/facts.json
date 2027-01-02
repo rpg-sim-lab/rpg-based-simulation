@@ -1,1 +1,7 @@
-[]
+[
+	{"name": "health", "value": "hp", "of": "max_hp", "form": "bar", "word": "health"},
+	{"name": "level", "value": "level", "form": "number", "word": "level"},
+	{"name": "gold", "value": "gold", "form": "number", "word": "gold"},
+	{"name": "alive", "value": "alive", "form": "number", "word": "alive"},
+	{"name": "alive_change", "value": "alive_change", "form": "number", "word": "alive_change"}
+]

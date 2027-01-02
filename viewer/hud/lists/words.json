@@ -1,4 +1,20 @@
 [
 	{"name": "not_recorded", "text": "not recorded"},
-	{"name": "none", "text": "none"}
+	{"name": "none", "text": "none"},
+	{"name": "health", "text": "Health"},
+	{"name": "level", "text": "Level"},
+	{"name": "gold", "text": "Gold"},
+	{"name": "alive", "text": "Alive"},
+	{"name": "alive_change", "text": "In a day"},
+	{"name": "t_creature", "text": "Creature"},
+	{"name": "t_world", "text": "World"},
+	{"name": "play", "text": "▶ Play"},
+	{"name": "pause", "text": "‖ Pause"},
+	{"name": "step_back", "text": "◀"},
+	{"name": "step_forward", "text": "▶"},
+	{"name": "slower", "text": "−"},
+	{"name": "faster", "text": "+"},
+	{"name": "go_now", "text": "Now"},
+	{"name": "speed", "text": "{speed}x"},
+	{"name": "day_tick", "text": "Day {day}, tick {tick}"}
 ]

@@ -7,6 +7,8 @@ const OWN_WORDS: Array[String] = [
 	"name", "value", "form", "of", "word", "sentence", "picture", "leave_out", "title", "facts", "pages",
 	"title_value", "weight", "links", "wide", "narrow", "text", "words", "kinds", "events", "places", "page",
 	"number", "bar", "link", "panel", "quiet", "missing", "bar_good", "never", "null", "none", "not_recorded",
+	# The places list: its fields, the row of the window, the panels and the parts of the screen.
+	"kind", "fact", "narrow_under", "window", "opened", "time", "news", "left", "right", "top", "bottom",
 ]
 ## Names the core gives that the real lists will have, before they have them.
 const CORE_NAMES: Array[String] = [

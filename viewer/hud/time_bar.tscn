@@ -1,0 +1,50 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hud/time_bar.gd" id="1"]
+
+[node name="TimeBar" type="PanelContainer"]
+theme_type_variation = &"bar_panel"
+script = ExtResource("1")
+
+[node name="Row" type="HBoxContainer" parent="."]
+
+[node name="Play" type="Button" parent="Row"]
+
+[node name="Back" type="Button" parent="Row"]
+
+[node name="Forward" type="Button" parent="Row"]
+
+[node name="Slower" type="Button" parent="Row"]
+
+[node name="Speed" type="Label" parent="Row"]
+theme_type_variation = &"value"
+
+[node name="Faster" type="Button" parent="Row"]
+
+[node name="Track" type="HSlider" parent="Row"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"track"
+
+[node name="Gaps" type="Control" parent="Row/Track"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="When" type="Label" parent="Row"]
+theme_type_variation = &"value"
+
+[node name="Now" type="Button" parent="Row"]
+
+[connection signal="pressed" from="Row/Play" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="Row/Back" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="Row/Forward" to="." method="_on_forward_pressed"]
+[connection signal="pressed" from="Row/Slower" to="." method="_on_slower_pressed"]
+[connection signal="pressed" from="Row/Faster" to="." method="_on_faster_pressed"]
+[connection signal="pressed" from="Row/Now" to="." method="_on_now_pressed"]
+[connection signal="value_changed" from="Row/Track" to="." method="_on_track_changed"]
+[connection signal="drag_started" from="Row/Track" to="." method="_on_drag_started"]
+[connection signal="drag_ended" from="Row/Track" to="." method="_on_drag_ended"]
+[connection signal="draw" from="Row/Track/Gaps" to="." method="_draw_gaps"]
