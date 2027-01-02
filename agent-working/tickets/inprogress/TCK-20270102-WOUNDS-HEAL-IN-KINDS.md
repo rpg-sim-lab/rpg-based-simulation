@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-WOUNDS-HEAL-IN-KINDS
-phase: open
+phase: inprogress
 date: 2027-01-02
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 Wounds heal, in kinds
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
