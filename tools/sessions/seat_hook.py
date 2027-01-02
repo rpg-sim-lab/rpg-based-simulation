@@ -7,11 +7,14 @@ A check is a function of the hook payload that returns a line or None. This runs
 which prints nothing. `SessionStart` here only prints
 the owner rules after a compaction, in two entries (`--rules-part 2` prints what did not fit the first); the role card is
 `session_start_hook.py`'s. They are separate entries because Claude Code limits each hook's output on its own.
-A subagent's call (`agent_id`) is silent, and any error gives no output and exit 0.
+A subagent's call (`agent_id`) is silent, and any error gives no output and exit 0. A headless worker gets no line
+either: each of them is about a seat's handover note, reset or next ticket, and a worker has none of these. Only its
+`context_over` row is written.
 """
 from __future__ import annotations
 
 import json
+import os
 import sys
 from functools import partial
 from pathlib import Path
@@ -75,9 +78,33 @@ def run(payload: dict, rules_part: int = 1) -> dict | str | None:
     return output
 
 
+def _is_worker() -> bool:
+    """True inside a headless worker; an error counts as no worker."""
+    try:
+        from tools.sessions.headless_runs import MARKER  # noqa: PLC0415 - fail-open
+
+        return bool(os.environ.get(MARKER))
+    except Exception:  # noqa: BLE001 - a seat keeps its lines
+        return False
+
+
+def _record_worker(payload: dict) -> None:
+    """A worker's `context_over` row, without the line."""
+    try:
+        from tools.sessions.context_size import context_warning  # noqa: PLC0415 - fail-open
+
+        context_warning(payload)
+    except Exception:  # noqa: BLE001 - a broken check never costs the tool call
+        pass
+
+
 def _output(payload: dict, rules_part: int) -> dict | str | None:
     """What the registered checks of the event say."""
     event = payload.get("hook_event_name")
+    if _is_worker():
+        if event in ("UserPromptSubmit", "PostToolUse"):
+            _record_worker(payload)
+        return None
     if event == "PreCompact":
         try:
             from tools.sessions.seat_notes import precompact_text  # noqa: PLC0415 - fail-open

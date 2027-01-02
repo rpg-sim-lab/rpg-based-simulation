@@ -184,6 +184,8 @@ python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply
 - The start pack takes `plan.md` and `test_plan.md` from `agent-working/stored_artifacts/<ticket>/`, else from
   `agent-working/staging_artifacts/<ticket>/`, each file on its own.
 - A worker's SessionStart prints its role card, the binding result and a writer-lease warning, nothing else.
+- A worker gets no context notice, no compaction text about a handover note and no owner rules after a compaction: they
+  are for seats (`tools/sessions/seat_hook.py`). Its `context_over` row is still written.
 - A planner session's start shows each open run it started, with its `wait` command.
 - `start` refuses unless the caller's `SESSION_ROLE` has `start_headless_worker` on `origin/main` and is the
   `--planner`. Limits come from `origin/main` too: `--timeout` and `--budget` can only lower them, and
