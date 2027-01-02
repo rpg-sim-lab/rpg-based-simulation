@@ -1,0 +1,1 @@
+{"timestamp": "2027-01-02T05:59:55.991874Z", "ticket_id": "TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-PLANNER-SEAT", "title": "The Godot viewer gets its own domain and a planner seat for the setup work", "status": "DONE", "summary": "Domain viewer, role viewer-planner (setup only) and docs/viewer/viewer_wiring_plan.md.", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

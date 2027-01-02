@@ -213,6 +213,19 @@ domains:
       "docs/performance/**": perf-planner
       "agent-working/**": agent-working-designer
       "tools/**": agent-working-designer
+  viewer:   # the Godot viewer: shows what the simulation decided, decides nothing (rpg-private#2 8299664388, 8299684740, 8300255602)
+    owns:
+      - docs/viewer/**                        # the Godot project's own folder joins when it is created
+      - docs/plans/render-and-art/**          # the web-map plans the viewer replaces or corrects
+      - docs/plans/render_and_art_program_roadmap.md
+      - docs/plans/live_map_rendering_and_surface_integration_milestone_plan.md
+    owns_not: []
+    routes:
+      "src/**": rpg-planner                   # new facts in the review record
+      "frontend/**": rpg-planner              # the web review page stays a work tool
+      "visual_assets/**": asset-planner       # sprites and their release
+      "docs/architecture/**": lead-planner
+      "agent-working/**": agent-working-designer
 # Intentional overlaps between domains (a path matched by two domains' owns is an error unless a
 # split here names both domains and covers it).
 ownership_splits:
@@ -492,6 +505,17 @@ roles:
     handover: .claude/handover/platform-implementer.md
     card_note: "Host ubuntu; twin `-u24`."
 
+  - role: viewer-planner   # setup only until the owner opens the building; its implementer and worker rights come then
+    identity: {domain: viewer, function: planner, session_name: viewer-planner,
+               legacy_session_name: null, seat_status: staffed}
+    responsibility:
+      accepts_dispatch_from: [user]
+    capability: {may_write: [".claude/handover/drafts/**", "docs/viewer/**", "docs/plans/**", "agent-working/tickets/**",
+                             "agent-working/staging_artifacts/**", "agent-working/agent-monitoring/**"]}
+    placement: {worktree: viewer-planner, max_sessions: 1}
+    handover: .claude/handover/viewer-planner.md
+    card_note: "Host ubuntu, no twin."
+
   # Host-suffixed twins (#620, owner 2026-10-18): same function as the plain role, run on host u24desktop.
   # Each has its own logical worktree name; the physical path stays what u24 already uses (--worktree).
   - role: platform-planner-u24   # runs on host u24desktop (#620, owner 2026-10-18)
@@ -566,6 +590,7 @@ worktrees:
   perf-planner: {writer: perf-planner}
   platform: {writer: platform-implementer}
   platform-planner: {writer: platform-planner}
+  viewer-planner: {writer: viewer-planner}
   platform-u24: {writer: platform-implementer-u24}
   platform-planner-u24: {writer: platform-planner-u24}
   agent-working-u24: {writer: agent-working-implementer-u24}

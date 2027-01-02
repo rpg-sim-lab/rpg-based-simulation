@@ -7,6 +7,8 @@ decisions:
     path: docs/architecture/system_overview.md#what-is-deliberately-not-distributed
   distributed_workers_adr:
     path: docs/architecture/distributed_workers_adr.md
+  viewer_wiring_plan:
+    path: docs/viewer/viewer_wiring_plan.md
   devops_adr:
     path: docs/architecture/devops_baseline_adr.md
     aliases: ["the devops ADR"]
