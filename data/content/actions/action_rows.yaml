@@ -1,10 +1,12 @@
 # data/content/actions/action_rows.yaml
 # One row per action (catalog family `action_rows`, schema ActionRowDefinition). In the catalog fingerprint. A wrong name or an impossible number stops the load.
-#   sort             what happens at the end; a name the code knows: take | work | strike | mend
-#   not_begun        what keeps it from starting: under_blows (an enemy that can strike the body where it stands acts on it); left out = nothing
+#   sort             what happens at the end; a name the code knows: take | work | strike | mend | wear
+#   not_begun        what keeps it from starting: under_blows (an enemy that can strike the body where it stands acts on it),
+#                    harmful_land (the land under the body takes health from it); left out = nothing. A row names harmful_land only for an act no goal has priced
 #   ticks            length in ticks, `from_target` (the thing's own row says it) or `from_bar` (a share of the body's own time between two blows; strike only)
 #   share            only with `from_bar`: that share, above 0 and below 1; a skill row's swing_share replaces it
-#   stopped_by       what ends it early: target_leaves, own_choice; left out = both (death and collapse always do)
+#   stopped_by       what ends it early: target_leaves, own_choice, new_plan (a new plan not done where the body stands; without it the act goes on,
+#                    but an answer to a danger report ends every action); left out = all three (death and collapse always do)
 #   paid             at_start | at_end: when bar, stamina and a skill's rest are taken; left out = at_end
 #   quicker_with     the body attribute that shortens it; left out = none
 #   per_point, most  share a point above 5 saves, and the limit; left out = the common values (action_settings.yaml)
@@ -25,5 +27,9 @@
 - {id: paid_shift, sort: work, ticks: 200, stamina_per_tick: 0.2, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: part, part_worth: 1.0}
 # Mending worn gear, at a smith or with a kit (the item row that names this action). Its price and limits: mend_settings.yaml.
 - {id: repair, sort: mend, ticks: 40, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost, not_begun: [under_blows]}
+# Putting on carried gear: each weapon and armour names its row (`used_by_action`, world/items.yaml). The new piece is worn after the last tick.
+# `under_blows` does not see a skill's longer range, nor a wall between.
+- {id: put_on_weapon, sort: wear, ticks: 5, quicker_with: agility, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows, harmful_land]}
+- {id: put_on_armour, sort: wear, ticks: 20, quicker_with: agility, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows, harmful_land]}
 # The swing of a blow, shot or direct spell (ch02): the record keeps the time, combat lands the hit at its end.
 - {id: blow, sort: strike, ticks: from_bar, share: 0.5, stamina_per_tick: 0.0, bar: fills, when_stopped: lost, stopped_by: [], paid: at_start}

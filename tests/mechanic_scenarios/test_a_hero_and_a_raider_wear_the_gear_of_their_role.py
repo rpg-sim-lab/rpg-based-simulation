@@ -23,7 +23,7 @@ from tests.helpers.staging import at_time, stage
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario"), pytest.mark.usefixtures("blows_land_at_once")]
 
-WORLD, WINDOW = "crowded_frontier", 30
+WORLD, WINDOW = "crowded_frontier", 45  # a first decision within ten ticks, a weapon of 5 ticks, then armour of 20
 HAND, TORSO = EquipSlot.MAIN_HAND, EquipSlot.TORSO
 
 
@@ -52,9 +52,14 @@ def test_a_body_dresses_in_the_gear_of_its_role_and_hits_harder(archetype, wears
         assert {stack.item_id for stack in body.inventory.items}.issuperset(wears.values()) == (arm == "treatment")
         return True
 
-    result = run_with_control(lambda: compile_world(WORLD), ticks=WINDOW, observe=lambda s: s.entities[body_id],
+    result = run_with_control(lambda: compile_world(WORLD), ticks=WINDOW, observe=lambda s: s.entities[body_id], trace=lambda s: s.entities[body_id].action,
                               stage_treatment=scene, stage_control=stage(scene, empty_inventories), check_setup=check_setup)
     dressed, bare = result.treatment.observed, result.control.observed
+
+    # The time is filled by the first decision and then the puttings on, one after the other: none is begun twice.
+    acts = sorted({a for a in result.treatment.trace if a is not None}, key=lambda a: a.since_tick)
+    assert [a.what for a in acts] == list(wears.values()), acts
+    assert all(later.since_tick <= earlier.until_tick + 2 for earlier, later in zip(acts, acts[1:], strict=False)), acts
 
     assert dict(dressed.equipment.slots) == wears
     assert not bare.equipment.slots

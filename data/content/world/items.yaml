@@ -1,6 +1,7 @@
 # STATE: LEGACY-EXPORT
 - id: "rusted_sword"
   display_name: "Rusted Sword"
+  used_by_action: "put_on_weapon"
   weapon_type: "sword"
   categories: ["weapon", "melee"]
   rarity: "COMMON"
@@ -10,6 +11,7 @@
 # STATE: LEGACY-EXPORT
 - id: "wooden_staff"
   display_name: "Wooden Staff"
+  used_by_action: "put_on_weapon"
   weapon_type: "staff"
   categories: ["weapon", "magic"]
   rarity: "COMMON"
@@ -19,6 +21,7 @@
 # STATE: LEGACY-EXPORT
 - id: "basic_bow"
   display_name: "Basic Bow"
+  used_by_action: "put_on_weapon"
   weapon_type: "bow"
   categories: ["weapon", "ranged"]
   rarity: "COMMON"
@@ -28,6 +31,7 @@
 # STATE: LEGACY-EXPORT
 - id: "leather_armor"
   display_name: "Leather Armor"
+  used_by_action: "put_on_armour"
   categories: ["armor"]
   rarity: "COMMON"
   base_value: 25
@@ -36,6 +40,7 @@
 # STATE: LEGACY-EXPORT
 - id: "iron_sword"
   display_name: "Iron Sword"
+  used_by_action: "put_on_weapon"
   weapon_type: "sword"
   categories: ["weapon", "melee"]
   rarity: "UNCOMMON"
@@ -45,6 +50,7 @@
 # STATE: LEGACY-EXPORT
 - id: "steel_sword"
   display_name: "Steel Sword"
+  used_by_action: "put_on_weapon"
   weapon_type: "sword"
   categories: ["weapon", "melee"]
   rarity: "UNCOMMON"
@@ -54,6 +60,7 @@
 # STATE: LEGACY-EXPORT
 - id: "hunter_blade"
   display_name: "Hunter Blade"
+  used_by_action: "put_on_weapon"
   weapon_type: "sword"
   categories: ["weapon", "melee"]
   rarity: "RARE"
@@ -63,6 +70,7 @@
 # STATE: LEGACY-EXPORT
 - id: "apprentice_staff"
   display_name: "Apprentice Staff"
+  used_by_action: "put_on_weapon"
   weapon_type: "staff"
   categories: ["weapon", "magic"]
   rarity: "UNCOMMON"
@@ -205,6 +213,7 @@
 # STATE: ADDITIONAL
 - id: "iron_shield"
   display_name: "Iron Shield"
+  used_by_action: "put_on_armour"
   categories: ["armor", "shield"]
   rarity: "UNCOMMON"
   base_value: 70
@@ -213,6 +222,7 @@
 # STATE: ADDITIONAL
 - id: "silvered_blade"
   display_name: "Silvered Blade"
+  used_by_action: "put_on_weapon"
   weapon_type: "sword"
   categories: ["weapon", "melee", "anti_undead"]
   rarity: "RARE"
@@ -230,6 +240,7 @@
 # STATE: ADDITIONAL
 - id: "ember_axe"
   display_name: "Ember Axe"
+  used_by_action: "put_on_weapon"
   weapon_type: "axe"
   categories: ["weapon", "fire"]
   rarity: "RARE"
@@ -247,6 +258,7 @@
 # STATE: ADDITIONAL
 - id: "venom_dagger"
   display_name: "Venom Dagger"
+  used_by_action: "put_on_weapon"
   weapon_type: "dagger"
   categories: ["weapon", "poison"]
   rarity: "UNCOMMON"

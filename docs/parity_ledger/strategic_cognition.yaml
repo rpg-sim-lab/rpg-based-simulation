@@ -5138,3 +5138,13 @@
   test_path: tests/unit/engine/test_a_bed_is_chosen_from_known_places.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.380.
   support_boundary: 'Unit rows; no shipped world has a home.'
+- id: STRAT-393
+  text: 'A running act of any sort keeps its head start in the decision, also for a body without a project (TCK-20270102-CHANGING-GEAR-TAKES-TIME).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/decision/decide.py (carry_on_proposal), src/core/decision_bids.py, docs/mechanics/04_strategic_cognition.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_act_table.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.369.
+  support_boundary: 'Unit rows.'

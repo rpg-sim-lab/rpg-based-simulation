@@ -12,12 +12,14 @@ from src.content.action_schema import (
     FROM_BAR,
     FROM_TARGET,
     MEND_SETTINGS_FILE,
+    NEW_PLAN,
     ActionContentError,
     ActionRowDefinition,
     ActionSettingsDefinition,
     MendSettingsDefinition,
 )
 from src.content.common_knowledge_seed import warmed_catalog
+from src.core.action_record import ActionRecord, ActionRequest
 from src.core.busy import action_length, share_of
 from src.core.registries import ResourceRegistry
 
@@ -43,6 +45,17 @@ def action_row(action_id: str, catalog: Optional[Any] = None) -> ActionRowDefini
     return row
 
 
+def outlives_a_new_plan(action_id: str) -> bool:
+    """True when an ordinary new plan leaves a running action of this row going: its ``stopped_by`` does not name ``new_plan``. A strike is left to the blow part."""
+    row = action_row(action_id)
+    return row.sort != "strike" and NEW_PLAN not in row.stopped_by
+
+
+def request_of(record: ActionRecord) -> ActionRequest:
+    """The request the running action answers: its row's sort, at its target, ``what`` of it."""
+    return ActionRequest(action_row(record.action).sort, record.target, record.what)
+
+
 def action_settings(catalog: Optional[Any] = None) -> ActionSettingsDefinition:
     """The shared record."""
     cat = warmed_catalog() if catalog is None else catalog
@@ -65,6 +78,16 @@ def items_used_by(action_id: str, catalog: Optional[Any] = None) -> tuple[str, .
     """The items whose own row says the action ``action_id`` uses one of them up, by id."""
     cat = warmed_catalog() if catalog is None else catalog
     return tuple(sorted(item_id for item_id, item in getattr(cat, "items", {}).items() if item.used_by_action == action_id))
+
+
+def wear_row_of(item_id: str, catalog: Optional[Any] = None) -> str:
+    """The row the weapon or armour ``item_id`` is put on by: the one its item row names. An item with none (one added to a registry by hand) is an error."""
+    cat = warmed_catalog() if catalog is None else catalog
+    item = getattr(cat, "items", {}).get(item_id)
+    action_id: Optional[str] = None if item is None else item.used_by_action
+    if action_id is None or action_row(action_id, cat).sort != "wear":
+        raise ActionContentError(f"data/content/world/items.yaml: row {item_id!r} names no row of sort 'wear' (used_by_action)")
+    return action_id
 
 
 def swing_length(action_id: str, blow_ticks: int, own_share: Optional[float] = None, catalog: Optional[Any] = None) -> int:
