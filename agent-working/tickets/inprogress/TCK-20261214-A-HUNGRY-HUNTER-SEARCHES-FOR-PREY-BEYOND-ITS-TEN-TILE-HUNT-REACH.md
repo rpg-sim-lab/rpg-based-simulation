@@ -141,6 +141,18 @@ Finding (not changed): a wild creature gets no hostility bonus in neighbour sali
 
 Test results on the final code: `tests/unit/engine`, `strategic`: 5440 passed, 3 skipped. `tests/unit/ai`, `content`, `observability`, `tests/architecture`: 3226 passed, 1 skipped. 17 hunt, hungry, search and carcass scenarios: 74 passed, 1 xpassed. mypy: no new errors. Import contracts: 18 kept. Code health: 0 new, 0 worse.
 
+### Run 3: one still-body description, plan section 4
+
+Commits: `9e98b75c3bd5cd68346c1a0329f48d2908efade6` (one description), `bc0b9fe9b4e4df31fa3c6f1b6b1423b6b30cf391` (section 4, ticket TCK-20261225-A-HUNTING-BODY-DOES-NOT-SWITCH-TO-A-NEARER-PREY, notes there).
+
+Decided: `body_presence_signals` in `perception_signals.py` gives what a still living body gives off; `emitted_signals`, `still_body_ceiling` and the prey-search signals use it. No behaviour change.
+
+Tried and failed: nothing on the correction.
+
+Left to do: plan section 5; the wide test check; docs (ch02 and ch04 hunt switch, divergences, parity) are rpg-planner's.
+
+Moved pins: none seen. Changed old tests: none for the correction.
+
 ## Test Summary
 
 - `tests/unit/engine`: 4035 passed, 3 skipped.

@@ -73,9 +73,29 @@ Confirm with a kernel trace first, then decide where the pass re-reads which pre
 Revert the PR.
 
 ## Implementation Notes
+Plan section 4 of TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH.
+
+Decided:
+- The strategic pass re-reads the nearest prey (`_chosen_prey` in `opening_steps.py`). It changes only when the walking time to the other prey is under `hunt_switch_travel_share` (0.5, first value, not measured) of the time to the quarry.
+- A hunter stays with a quarry that is still perceived prey when it is swinging, has the quarry in reach, or has already hurt it.
+- The change is a new objective in the same project; the left quarry's objective is FAILED. `repoint_hunt_to_nearer` sets that after the one re-point.
+
+Tried and failed:
+- A sixth parameter on `repoint_to_consume` for the left status: code health rejected it.
+
+Left to do:
+- Open finding: after a switch, the new hunt stopped being the current project some ticks later (SUSPENDED, then ABANDONED as superseded by target) and the next hunt took the nearest prey, which was the first quarry (1 tile against 2). The share guard applies only while a hunger project is current. The cause of the suspension is not verified.
+- A switch is seen only at the strategic pass (about every ten ticks).
+- Docs, divergence and parity entries are rpg-planner's.
+
+Moved pins: none seen. Changed old tests: `test_pursuit_settings.py` asserts the shipped values and now includes the switch share (plan section 4 adds it).
 
 ## Test Summary
+Engine, ai and hunter scenario file: 4457 passed, 3 skipped. Strategic, perception calibration, pursuit settings and hunt scenarios: 1427 passed, 1 xpassed. Import contracts 18 kept, mypy no new errors, code health 0 new. Not verified on this host: five tests in tests/unit/tools and tests/architecture exceeded the resource time limit (see the run report).
 
 ## Files Changed
+- data/content/movement/pursuit_settings.yaml, src/content/pursuit_settings.py, src/content/schema.py
+- src/ai/goals/opening_steps.py, src/ai/goals/live_record_route.py
+- tests/mechanic_scenarios/test_a_hungry_hunter_goes_after_the_prey_it_senses.py, tests/unit/content/test_pursuit_settings.py
 
 ## Completion Summary
