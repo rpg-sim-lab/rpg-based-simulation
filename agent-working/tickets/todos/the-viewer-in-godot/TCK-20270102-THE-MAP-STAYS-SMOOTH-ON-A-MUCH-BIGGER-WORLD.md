@@ -41,6 +41,7 @@ A bigger map with biomes comes after RPG milestone 1 (rpg-private#2 8306991428).
 3. At high speed a picture is built with work in line with what changed, not with all bodies for each tick passed over.
 4. Ground squares far from the view are let go again; their number has a limit in the settings.
 5. Long records of big worlds: reading in parts instead of refusing above 60 MB (`RecordReader.MAX_PLAIN_BYTES`). Before this step: ask rpg-planner how large such a record gets and what the recorder's own size cap does.
+6. Before own code is made faster: Godot's ways are measured on the same made-up world (one picture atlas, MultiMeshInstance2D, TileMapLayer with larger blocks) and the faster, simpler one is taken (docs/viewer/proven_ways.md, rpg-private#2 8308762646). The result goes into that page.
 
 ## Out of Scope
 A small overview map, new zoom steps, the world itself.
