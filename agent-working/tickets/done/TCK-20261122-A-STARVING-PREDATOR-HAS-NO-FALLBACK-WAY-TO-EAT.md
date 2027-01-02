@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT
-phase: open
+phase: done
 date: 2026-11-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A starving predator has no fallback way to eat (no carcass, no food node, and its hunt belief says it cannot win)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -90,6 +90,18 @@ rpg-designer ruled them EXPOSED and pre-existing, not a #992 regression (#715 70
 ## Durable state, lifecycle and clocks
 None.
 
+## Problem
+
+A starving meat eater with no carcass and no weaker prey near had no way left to food: it believed it could not win against an equal, and it never looked for living game farther off.
+
+## Approach
+
+At the starving line a hunter also starts on an equal it can eat (the one power judgement, no second comparison); a merely hungry one does not. The other ways out come from the same batch: the longer reach, the remembered sighting and the search for living game. The time limit on a hunt became "a chase ends when it stops gaining" (divergence 2.361).
+
+## Revert Path
+
+Revert this ticket's commit: hunters start again only on prey they believe they can overcome, and the known-entry for V9 comes back.
+
 ## Implementation Notes
 **2027-01-02, rpg-planner: takes over TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL and belongs to the milestone "creatures look after themselves" (rpg-designer).** In daily run 53211483095 31 wolves and 31 spiders stood at hunger 95 or more for over 1,500 ticks without a meal, many without any known way to food; in the same run wolves died out in 7 of 14 worlds. The same bodies also went unrested for thousands of ticks: recount TCK-20261125-A-COHORT-IN-FRONTIER-NEVER-SLEEPS once these eat.
 **2026-12-28, rpg-planner (old tickets sorted for the creature-building milestone, owner #1093 8142389065): priority P1 -> P2.** The rows that raised it are gone and the owner held it. M1 to M4 change who can catch whom, so numbers set now would not last. Keep in mind: Owner direction #715 7094165498: a time limit on a hunt, prey slightly easier to catch, values shown to the owner first.
@@ -107,12 +119,13 @@ Tried and failed: a scene that made the wolf equal to a person by weakening only
 
 Open: before it has fought an individual, the hunter judges its kind's believed rank, so "equal" can be a body that is really stronger.
 
-Left to do: the gate re-run and the ecosystem report (acceptance 1 to 5), the V9 entry in `tools/test_architecture/rpg_gate_known.yaml` and docs (rpg-planner).
+The gate re-run and the V9 entry: done, see Test Summary.
 
 Moved pins: none seen. Changed old tests: none.
 
 ## Test Summary
 
+- The starvation check (V9) through the gate harness at aa5e4d23d, 15 (world, seed) pairs, the 14 of the known-entry among them: 0 violations each.
 - `tests/unit/engine`, `ai`, `strategic`, `content`, `tactical`: 6781 passed, 3 skipped.
 - 21 hunt, hungry, search and carcass scenarios with `tests/unit/tools` and `observability`: 3908 passed, 2 skipped, 1 xpassed, 3 failed under load; their 2 files rerun alone: 69 passed.
 - `tests/architecture`: 406 passed. `tests/tools`: 10001 passed, 1 xfailed, 1 failed (`test_paths_under_tmp_are_bound_again_after_the_tmp_mount`: the worker's test temp directory is not under `/tmp`).
@@ -120,4 +133,9 @@ Moved pins: none seen. Changed old tests: none.
 
 ## Files Changed
 
+- src/engine/appraisal.py, src/engine/decision/strike_candidates.py, docs/mechanics/04_strategic_cognition.md, tools/test_architecture/rpg_gate_known.yaml, tests (see the batch)
+
 ## Completion Summary
+
+A starving hunter dares an equal, people included, where a merely hungry one does not; a starving person still hunts no people. The starvation check is clean in all 14 (world, seed) pairs of its known-entry, so the entry is removed. Main was not run beside it: which merge since 2026-12-13 mended which pair is not known.
+Two points of the scope went elsewhere. "Prey slightly easier to catch" is not built; it stands, with the new kill counts, in TCK-20261226-A-WOLF-HUNTS-LARGER-PREY-WITH-ITS-PACK-OR-LEAVES-FOR-NEW-LAND. Wolves drained by harmful land while they search go with the danger tickets (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE). The ecosystem figures for three worlds are in TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH, Test Summary. They cover 4,000 ticks; whether a kind dies out later is for the long test of the milestone.
