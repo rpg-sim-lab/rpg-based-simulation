@@ -171,8 +171,8 @@ def test_a_tool_process_that_outlives_claude_keeps_the_run_open_until_it_ends(wo
 def test_a_worker_knows_when_it_will_be_ended(world):
     begin = int(time.time())
     done = _run(world, timeout_s=900)
-    folder = next(Path(world.root).rglob(f"{done.run_id}/stream.jsonl"))
-    told = int(json.loads(folder.read_text(encoding="utf-8").splitlines()[0])["deadline"])
+    stream = hr.run_dir(world[1], "TCK-1", done.run_id) / "stream.jsonl"
+    told = int(json.loads(stream.read_text(encoding="utf-8").splitlines()[0])["deadline"])
     assert begin + 900 <= told <= time.time() + 900
 
 

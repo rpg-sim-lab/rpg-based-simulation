@@ -73,6 +73,8 @@ itself (`systemd-run --user --scope`) goes down with it. Limits: for a kit that 
 cap the real work and an inner OOM shows as the kit's own rc (`stopped`, not `oom_killed`); the time cap and cancel stay exact.
 
 New terminal statuses: `cancelled`, `timed_out`, `oom_killed` (written by the runner), `expired` (stale ask). `host_wait.sh` ends on all of them (exit 1) and prints the end of the job's log on stderr, so the waiting seat or worker sees what failed.
+A headless worker carries the time of its own end (`HEADLESS_DEADLINE`). `host_wait.sh` stops 12 minutes before it with exit 3 and says to commit and report
+`waiting_host`, so the run ends with a report and not by a kill.
 
 ## Cancel
 
