@@ -79,7 +79,9 @@ If the committed target outlives a tick, it is typed search state with a lifecyc
 Search re-picks its nearest target every decision, so two near-equal targets make a body walk back and forth without arriving.
 
 ## Approach
-Keep a target until it is reached or invalid; make the STUCK skip rule read SEARCH's closed reason.
+Nothing is built: counted again on main, a search no longer flips between two targets.
+
+The plan before that: Keep a target until it is reached or invalid; make the STUCK skip rule read SEARCH's closed reason.
 
 ## Revert Path
 Revert the commit.

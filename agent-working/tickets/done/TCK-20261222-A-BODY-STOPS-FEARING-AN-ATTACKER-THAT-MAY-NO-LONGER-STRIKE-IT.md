@@ -68,7 +68,9 @@ None.
 A body can keep holding still for fear of an attacker that is no longer allowed to strike it.
 
 ## Approach
-Ask the owner about test_9, then read legality in the fear check.
+Nothing is built: the permission rule this fear would have read was replaced, so the case no longer exists.
+
+The plan before that: Ask the owner about test_9, then read legality in the fear check.
 
 ## Revert Path
 Revert the one commit.
