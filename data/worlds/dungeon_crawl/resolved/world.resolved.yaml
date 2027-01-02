@@ -35,7 +35,7 @@ regions:
   - 85
   - 60
   terrain: forest
-  hazard_level: 2.0
+  hazard_level: 0.0
   hazard_kind: NATURAL_TERRAIN
   tags:
   - forest

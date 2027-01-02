@@ -286,7 +286,7 @@ class RegionState:
     bounds: tuple[int, int, int, int] # x_min, y_min, x_max, y_max
     kind: str = "FOREST"
     hazard_level: float = 0.0      # 0.0 to 1.0, affects HP/Readiness drain
-    hazard_kind: str = "PHYSICAL"  # Semantic hazard type; matched against FactionDefinition.hazard_immunities
+    hazard_kind: str = "PHYSICAL"  # Semantic hazard type; matched against a species' hazard_tolerance
     suppression_active: bool = False # Prevents certain worker actions
     calamity_intensity: float = 0.0  # Scales regional hazards
     trauma_score: float = 0.0      # Persistent regional 'scar' value

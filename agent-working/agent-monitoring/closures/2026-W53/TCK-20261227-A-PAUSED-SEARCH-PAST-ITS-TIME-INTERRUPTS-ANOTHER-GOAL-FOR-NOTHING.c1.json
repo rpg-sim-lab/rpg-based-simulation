@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5612b462ebe9e4488ff96cb91339ccf9639b1a01",
+  "close_ts": "2027-01-01T22:59:49Z",
+  "closure_id": "TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING",
+    "claude-TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING-1798844387903"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81899860-f69c-4da0-a486-bce16580e8ee": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "81899860-f69c-4da0-a486-bce16580e8ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING",
+  "tier": "standard",
+  "writer": "hand"
+}

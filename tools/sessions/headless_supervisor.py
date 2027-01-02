@@ -102,6 +102,7 @@ def supervise(state_root: Path, record: hr.RunRecord, target: Target, timeout_s:
     worktree = Path(record.worktree)
     limits = hw.load_limits(_REPO_ROOT, limits_ref)
     env = hw.worker_env(os.environ, record.seat, record.run_id, folder, limits.worker_env)
+    env[hr.DEADLINE] = str(int(time.time()) + timeout_s)
     confine = sb.sandbox_argv(worktree, folder, st.state_root(worktree).parent, limits.sandbox, Path.home())
     argv = confine + hw.worker_argv(target, record, folder, _card_root(target, worktree), timeout_s)
 

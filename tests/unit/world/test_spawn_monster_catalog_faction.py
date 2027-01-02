@@ -1,9 +1,9 @@
 """
 TCK-20261005-SPAWN-MONSTER-STRIPS-CATALOG-FACTION-FROM-EVERY-RUNTIME-SPAWNED-MONSTER
 
-A runtime-spawned monster whose kind has a catalog faction carries that faction's `faction_id`, so the
-endurance the catalog declares for it applies. Kinds with no unambiguous catalog faction (bosses included)
-keep only the legacy bucket. The legacy bucket itself is never granted immunity.
+A runtime-spawned monster whose kind has a catalog faction carries that faction's `faction_id`. Kinds with
+no unambiguous catalog faction (bosses included) keep only the legacy bucket. What land does to a spawned
+body follows its species, not its faction (Bible ch05).
 """
 from __future__ import annotations
 
@@ -17,12 +17,11 @@ CAMP_KINDS = ["goblin_warrior", "orc_warrior", "goblin_raider", "wolf", "slime",
 
 
 @pytest.mark.parametrize("kind", CAMP_KINDS)
-def test_spawned_monster_carries_its_catalog_faction_and_endurance(kind):
+def test_spawned_monster_carries_its_catalog_faction(kind):
     mob = EntityGenerator(seed=1).spawn_monster((0.0, 0.0), species=kind, occupation=kind)
     faction_id = get_faction_id_str(mob)
     assert faction_id == SPAWN_KIND_CATALOG_FACTION[kind]
     assert mob.identity.faction == Faction.MONSTER_HORDE
-    assert "NATURAL_TERRAIN" in get_faction_semantics_service().get_hazard_immunities(faction_id)
 
 
 def test_every_mapped_faction_exists_in_the_catalog():
@@ -35,13 +34,12 @@ def test_kinds_without_a_catalog_faction_are_unchanged(kind):
     mob = EntityGenerator(seed=1).spawn_monster((0.0, 0.0), species=kind, occupation=kind)
     assert "faction_id" not in mob.identity.properties
     assert get_faction_id_str(mob) == "monster_horde"
-    assert not get_faction_semantics_service().get_hazard_immunities("monster_horde")
 
 
-def test_disabling_control_without_the_table_goblin_loses_endurance(monkeypatch):
+def test_disabling_control_without_the_table_goblin_has_no_catalog_faction(monkeypatch):
     monkeypatch.setattr("src.systems.world_systems.generator.SPAWN_KIND_CATALOG_FACTION", {})
     mob = EntityGenerator(seed=1).spawn_monster((0.0, 0.0), species="goblin_warrior", occupation="goblin_warrior")
-    assert not get_faction_semantics_service().get_hazard_immunities(get_faction_id_str(mob))
+    assert get_faction_id_str(mob) == "monster_horde"
 
 
 # TCK-20261005-LAW-OCCUPANCY-COLLISION-HARD-LAW-ERRORS-ON-MAIN: spawn_monster placed a respawn on a tile an

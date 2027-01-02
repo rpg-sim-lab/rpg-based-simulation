@@ -45,9 +45,8 @@ The mypy part leaves out errors that are in the committed baseline, and a mypy c
 errors only in the files you name, not in files they import: name every file you changed. CI checks the rest.
 The tests run in two processes, as in CI; a measurement runs in one. Measured on 2027-01-01: the same 8,984 tests took 12 minutes
 instead of 21. The two share 2 GB. When they need more, the step is stopped and the verdict line says `OUT OF MEMORY`; that is no
-finding about a test. `MEM_WANT=3G` gives the test step 3 GB. Ask with it for the largest checks only: about ten whole folders in one
-job, such as all of `tests/unit/engine`, `combat`, `content` and `kernel` with `tests/architecture` (2.3 GB at its peak). Single
-files, all scenes or all integration tests stayed between 0.4 and 1.2 GB.
+finding about a test. `MEM_WANT=3G` gives the test step 3 GB. Ask with it only after a job ended that way: seven to nine whole
+folders of `tests/unit` together with `tests/architecture` used about 1.2 GB, apart from one test that has been repaired since.
 A job asked with `MEASURE_WANT` or `MEM_WANT` counts as a measure job: only rpg-planner approves it.
 The kit's memory limit is a variable, and it is read only when the installed kit equals the one in the repository. After a change to
 the kit, planners' own approvals of its jobs are refused until the new copy is installed; rpg-planner can still approve them.
@@ -73,6 +72,8 @@ itself (`systemd-run --user --scope`) goes down with it. Limits: for a kit that 
 cap the real work and an inner OOM shows as the kit's own rc (`stopped`, not `oom_killed`); the time cap and cancel stay exact.
 
 New terminal statuses: `cancelled`, `timed_out`, `oom_killed` (written by the runner), `expired` (stale ask). `host_wait.sh` ends on all of them (exit 1) and prints the end of the job's log on stderr, so the waiting seat or worker sees what failed.
+A headless worker carries the time of its own end (`HEADLESS_DEADLINE`). `host_wait.sh` stops 12 minutes before it with exit 3 and says to commit and report
+`waiting_host`, so the run ends with a report and not by a kill.
 
 ## Cancel
 

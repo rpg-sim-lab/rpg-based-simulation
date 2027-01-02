@@ -9,14 +9,9 @@ calibration world corpus:
    population-collapse bug (Finding 3, agent-working/stored_artifacts/TCK-20260703-SIMQ-UPLIFT3-
    WORLD-CORPUS/investigation.md): every world must keep >=60% of its starting
    entity count alive at every 50-tick checkpoint through 300 ticks.
-3. ``test_hazard_kind_completeness`` — every non-zero-hazard region must either
-   declare ``hazard_kind`` or have every populating archetype's faction declare a
-   matching ``hazard_immunities`` entry (the native-endurance mechanism from
-   TCK-20260701-HAZARD-NATIVE-IMMUNITY, docs/mechanics/05_world_evolution.md §3).
-3b. ``test_hazard_kind_matches_populating_faction_immunity`` — the same
-   ``hazard_kind``/``hazard_immunities`` matching check, but now runs unconditionally
-   across the full calibration corpus (every world_id under ``data/worlds/*``), not a
-   fixed allowlist (TCK-20260710-HAZARD-KIND-CORPUS-WIDE).
+3. ``test_hazard_kind_completeness`` — every non-zero-hazard region must declare
+   ``hazard_kind`` (docs/mechanics/05_world_evolution.md §3). That no one's home
+   harms him is checked in ``test_home_land.py``.
 4. ``test_module_family_anchored`` — the 10 previously-never-anchored world
    modules this ticket brought into the anchored corpus stay anchored, leaving
    only ``moon_cult_ruins`` outside any anchored world's module list.
@@ -178,16 +173,6 @@ def _mean_score(target: dict, scores: list, n_trials: int) -> float | None:
     A status mismatch between live and anchor is never skipped here: ``_snap_failure`` fails it, and every caller asserts that before it calls this."""
     return sum(scores) / n_trials if _score_applies(target) else None
 
-
-FACTIONS_CATALOG_PATH = REPO_ROOT / "data" / "content" / "social" / "factions.yaml"
-
-# test_hazard_kind_matches_populating_faction_immunity now runs corpus-wide (all
-# data/worlds/* world_ids) instead of a fixed allowlist — TCK-20260710-HAZARD-KIND-CORPUS-WIDE.
-# This self-updates as the corpus grows, replacing the reactive per-sweep allowlist edits that
-# preceded it (TCK-20260708-DUNGEON-URBAN-POPULATION-COLLAPSE,
-# TCK-20260708-GENERATED-FRONTIER-LATE-TICK-POPULATION-COLLAPSE).
-ALL_CORPUS_WORLDS = sorted(p.name for p in WORLDS_ROOT.iterdir() if p.is_dir())
-
 # The 5 worlds this ticket anchored, and the entity-count band each was chosen to
 # fill (docs/simulation_quality/eval_matrix_results.md /
 # agent-working/stored_artifacts/TCK-20260703-SIMQ-UPLIFT3-WORLD-CORPUS/plan.md Step 4 table).
@@ -318,11 +303,6 @@ def _world_modules(world_id: str) -> list[str]:
     if "modules" in raw:
         return list(raw["modules"])
     return [ref["module_id"] for ref in raw.get("module_refs", [])]
-
-
-def _faction_hazard_immunities() -> dict[str, set[str]]:
-    catalog = yaml.safe_load(FACTIONS_CATALOG_PATH.read_text())
-    return {entry["id"]: set(entry.get("hazard_immunities", [])) for entry in catalog}
 
 
 def _anchored_world_ids() -> set[str]:
@@ -584,10 +564,8 @@ def test_generated_frontier_3_42_extended_population_stability() -> None:
 def test_hazard_kind_completeness(world_id: str) -> None:
     """Every region with hazard_level > 0 must declare hazard_kind.
 
-    This is the native-endurance mechanism's prerequisite (TCK-20260701-HAZARD-
-    NATIVE-IMMUNITY): without hazard_kind, no faction's hazard_immunities can ever
-    match, and hazard-drain applies unconditionally, reproducing Finding 3's
-    population-collapse pattern.
+    This is the prerequisite of a species' hazard_tolerance: without hazard_kind the region
+    falls back to PHYSICAL, which no species tolerates, and every body takes the whole drain.
     """
     spec = _load_resolved_spec(world_id)
     for region in spec.get("regions", []):
@@ -597,60 +575,6 @@ def test_hazard_kind_completeness(world_id: str) -> None:
                 f"{world_id}: region '{region.get('id')}' has hazard_level={hazard_level} "
                 f"but no hazard_kind — native/immune populations would take unconditional drain."
             )
-
-
-# ---------------------------------------------------------------------------
-# 3b. Hazard-kind matches populating faction's immunity
-# ---------------------------------------------------------------------------
-
-@pytest.mark.parametrize("world_id", ALL_CORPUS_WORLDS)
-def test_hazard_kind_matches_populating_faction_immunity(world_id: str) -> None:
-    """Every hazardous, populated region's hazard_kind must match at least one of its
-    populating factions' hazard_immunities.
-
-    test_hazard_kind_completeness only checks presence (truthy hazard_kind); it cannot
-    catch a populated-but-mismatched hazard_kind/hazard_immunities pair, which is exactly
-    the resolver-default ("PHYSICAL") trap that produced Finding 3-shaped population
-    collapse in both worlds this test covers (TCK-20260708-DUNGEON-URBAN-POPULATION-
-    COLLAPSE). A region with hazard_level > 0 and no matching immunity is an unconditional,
-    unmitigated per-tick drain to every entity spawned there.
-
-    Matching here is region-level "any populating faction is immune," not per-faction
-    "every populating faction is immune" (see ``matched = any(...)`` below). At
-    ``bandit_road`` (present in 6 of the 17 corpus worlds), ``town_council`` is not immune
-    to NATURAL_TERRAIN but co-located ``bandit_company``/``merchant_league`` are, so this
-    region-level check passes even though ``town_council``'s own entities take real,
-    unmitigated per-tick drain at runtime (``calculate_hazard_drain`` resolves immunity
-    per-entity, not per-region). This is a known, ratified condition — see
-    docs/guidelines/intentional_divergences.md §2.30 and
-    TCK-20260710-TOWN-COUNCIL-HAZARD-DA — not an oversight in this test. Do not add an
-    xfail/skip/exception for it: the region-level "any" semantics already make it pass
-    corpus-wide, and redesigning the semantics to per-faction "every" is a separate,
-    out-of-scope change (TCK-20260710-HAZARD-KIND-CORPUS-WIDE investigation.md Risk 2).
-    """
-    spec = _load_resolved_spec(world_id)
-    immunities = _faction_hazard_immunities()
-
-    populating_factions_by_region: dict[str, set[str]] = {}
-    for entity in spec.get("entities", []):
-        region_id = entity.get("spawn_region")
-        faction_id = entity.get("faction")
-        if region_id and faction_id:
-            populating_factions_by_region.setdefault(region_id, set()).add(faction_id)
-
-    for region in spec.get("regions", []):
-        hazard_level = region.get("hazard_level", 0.0) or 0.0
-        region_id = region.get("id")
-        populating_factions = populating_factions_by_region.get(region_id)
-        if hazard_level <= 0 or not populating_factions:
-            continue
-        hazard_kind = region.get("hazard_kind")
-        matched = any(hazard_kind in immunities.get(f, set()) for f in populating_factions)
-        assert matched, (
-            f"{world_id}: region '{region_id}' hazard_kind={hazard_kind!r} matches none of "
-            f"its populating factions' hazard_immunities ({sorted(populating_factions)}) — "
-            "these entities take unconditional, unmitigated per-tick drain."
-        )
 
 
 # ---------------------------------------------------------------------------

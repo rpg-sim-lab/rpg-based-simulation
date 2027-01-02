@@ -242,6 +242,14 @@ def test_stopped_runs_and_failed_checks_are_warned(rules: dict) -> None:
     assert "Serious problems: none" not in report
 
 
+def test_a_run_cut_off_at_its_time_limit_is_named_as_such(rules: dict) -> None:
+    """Also when a command was refused on the way; it has ended, so it is not "still running"."""
+    record = _record()
+    record["hosts"][HOST]["worker_runs"] = [_run(), _run(status="stalled", denials=1)]
+    report = render.render(record, _usual(rules), rules)
+    assert "**1 of 2 worker runs stopped early:** 1 were cut off at their time limit" in report
+
+
 def test_a_stopped_run_says_who_was_asked_and_what_became_of_its_ticket(rules: dict) -> None:
     """The planner acts only for a ticket nobody went on with."""
     def stopped(done: bool, taken_up: bool, **more: str) -> dict:

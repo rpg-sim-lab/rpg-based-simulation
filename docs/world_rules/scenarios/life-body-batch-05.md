@@ -71,7 +71,7 @@ reduced bodily consequence results.
 
 - **Rules invoked:** BODY-07, ENV-02 (reused directly from Batch 04).
 - **Result: covered — reuses Batch 04's own SPC-S13 evidence.**
-  `get_hazard_immunities(faction_id)` returning a match zeroes the drain before it ever reaches
+  A species whose `hazard_tolerance` is 0 for the hazard zeroes the drain before it ever reaches
   Life/Body's own update path — confirming the "subject-specific protection" step this family's
   own BODY-07 depends on.
 

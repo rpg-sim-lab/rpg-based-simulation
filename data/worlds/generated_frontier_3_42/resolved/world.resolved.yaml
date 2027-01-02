@@ -83,6 +83,19 @@ regions:
   tags:
   - wilderness
   places: []
+- id: moon_cave_hollow
+  type: wilderness
+  bounds:
+  - 101
+  - 71
+  - 107
+  - 77
+  terrain: cave
+  hazard_level: 0.0
+  hazard_kind: ARCANE_CORRUPTION
+  tags:
+  - cave
+  places: []
 - id: moon_cave
   type: wilderness
   bounds:
@@ -91,7 +104,7 @@ regions:
   - 130
   - 110
   terrain: cave
-  hazard_level: 4.0
+  hazard_level: 1.0
   hazard_kind: ARCANE_CORRUPTION
   tags:
   - cave
@@ -278,7 +291,7 @@ entities:
   count: 4
   role: mage
   faction: arcane_circle
-  spawn_region: moon_cave
+  spawn_region: moon_cave_hollow
   archetype_id: apprentice_mage
 - id: old_mine_spider_cluster_cave_spider
   count: 5

@@ -611,6 +611,29 @@ def test_host_wait_shows_the_log_end_of_a_job_that_failed(tmp_path: Path, status
     assert (lines[-1:] == ["FAILED tests/tools/test_a.py::test_b"] and "line 51" in lines and "line 50" not in lines) if shown else lines == []
 
 
+@needs_bash
+@pytest.mark.parametrize(("seconds_left", "wanted", "told"), [
+    (600, ["540"], True), (600, [], True), (-5, ["540"], True), (722, ["540"], True), (7200, ["1"], False), (None, ["1"], False)])
+def test_host_wait_lets_a_worker_go_before_its_own_end(tmp_path: Path, seconds_left: int | None, wanted: list[str], told: bool) -> None:
+    """12 minutes before its deadline a worker waits no longer and is told what to do; with more time left the wait is as asked."""
+    root = make_root_v6(tmp_path)
+    add_row(root, "q1", ASKER, write_kit(tmp_path, "kit.sh"), "approved")
+    extra = {} if seconds_left is None else {"HEADLESS_DEADLINE": str(int(time.time()) + seconds_left)}
+    begin = time.monotonic()
+    res = subprocess.run([str(root / "host_wait.sh"), "q1", *wanted], env=runner_env(**extra), capture_output=True, text=True, check=False, timeout=30)
+    assert res.returncode == 3 and res.stdout.splitlines() == ["\t".join(row_of(root, "q1"))] and time.monotonic() - begin < 10
+    assert ("report waiting_host with --waiting-job q1" in res.stderr) is told
+
+
+@needs_bash
+def test_host_wait_shows_an_ended_job_also_when_the_worker_has_no_time_left(tmp_path: Path) -> None:
+    """The result comes first."""
+    root = make_root_v6(tmp_path)
+    add_row(root, "q1", ASKER, write_kit(tmp_path, "kit.sh"), "ended", {8: "0"})
+    res = subprocess.run([str(root / "host_wait.sh"), "q1", "540"], env=runner_env(HEADLESS_DEADLINE="1"), capture_output=True, text=True, check=False, timeout=30)
+    assert res.returncode == 0 and "nearly up" not in res.stderr
+
+
 def _fake_ps(tmp_path: Path, line: str) -> str:
     """A PATH whose `ps` prints only `line`, so the host's own runner does not decide the test."""
     bin_dir = tmp_path / "bin"
