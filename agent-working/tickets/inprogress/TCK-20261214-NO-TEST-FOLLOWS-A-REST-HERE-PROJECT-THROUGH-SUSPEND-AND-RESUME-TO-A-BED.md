@@ -88,8 +88,39 @@ Revert the one commit (tests only).
 
 ## Implementation Notes
 
+**Decided**
+- The sequence runs through the real kernel, tick by tick: rest here, suspended by a hunger project, a walk to a bush, a meal, resumed on the new tile, then the inn opens. Fatigue and recover, human and goblin, each at its species' rest hour.
+- The inn opens on the tick the record is resumed, before the body lies down: a sleeping body chooses no goal.
+- The project id is the same from first step to bed. The objective id is `<need>_rest_here` until the bed; the re-point (`repoint_to_consume`) resolves it and gives the same project `<need>_20003`. The Scope, the acceptance line and the ruling say "same objective id" to the bed: the code does not do that, and `repoint_resting_step` is not changed here. The test asserts what the code does.
+- Contested branch: the real strategic pass (`evaluate_strategic_intent_with_expiry`), won and lost. The fatigue body is at debt 40 and 75 HP: a pressing need takes the switch past a lock, and above 80% HP with no hostile near a lock counts as expired.
+
+**Finding, left out of the tests (planner to rule: defect or intended)**
+A bed that becomes a way while the rest is still SUSPENDED gives a second record. Seen in the real kernel, human, fatigue and recover:
+1. The body rests here (`proj_<need>_19`, objective `<need>_rest_here`).
+2. Hunger 75 and a known bush: the rest is SUSPENDED by a hunger project.
+3. On that tick, set the inn functional, give 30 gold and a known `building:20003` that serves REST.
+4. When the rest goal wins again: `proj_<need>_19` is ABANDONED and a new project (`proj_fatigue_70`, `proj_recover_79`) is ACTIVE with objective `<need>_20003`.
+
+From the code: the candidate names the inn, `_resting_record_taken_up` takes only a resting id, no re-point applies to a record that is not current, and `supersede_on_win` ends it.
+
+**Tried and failed**
+- Contested scene on the inn's reach tiles: the goal there is `rest_spot`, not `rest_here`.
+- Contested "lost" arm with debt 60, then with debt 40 at full HP: the errand lost the switch both times, for the two rules above.
+
+**Left to do**: the ruling on the finding; close the ticket.
+
+**Moved pins**: none. **Changed old tests**: none.
+
+**SimQ coverage**: none; tests only, no behaviour change.
+
 ## Test Summary
 
+- `tests/unit/strategic/test_a_rest_here_project_keeps_its_record_to_the_bed.py`: 14 cases pass (4 sequence, 2 debt under the start line, 8 contested).
+- `tests/unit/strategic`: passes, by `tools/sessions/worker_tests.sh`, which ran more than one process (it takes no options).
+- Ruff on the new file and `codebase.health check`: pass, no new finding.
+
 ## Files Changed
+
+- `tests/unit/strategic/test_a_rest_here_project_keeps_its_record_to_the_bed.py` (new)
 
 ## Completion Summary
