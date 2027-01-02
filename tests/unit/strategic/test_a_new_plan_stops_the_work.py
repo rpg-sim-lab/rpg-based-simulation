@@ -87,11 +87,11 @@ def test_a_body_with_no_action_is_asked_nothing() -> None:
     assert _asked(_plan("2", target_position=FAR), record=None) is False
 
 
-WORK, EAT = {"action": "WORK", "target_id": 10}, {"action": "EAT", "item_id": "bread"}
+WORK, SALE = {"action": "WORK", "target_id": 10}, {"action": "SELL", "item_id": "bread"}  # a sale asks for no action record; a meal request waits like any other
 
 
 @pytest.mark.parametrize("new, held, chosen, expected", [
-    (FAR, WORK, None, True), (FAR, None, WORK, True), (HERE, WORK, None, False), (FAR, WORK, EAT, False), (FAR, EAT, None, False),
+    (FAR, WORK, None, True), (FAR, None, WORK, True), (HERE, WORK, None, False), (FAR, WORK, SALE, False), (FAR, SALE, None, False),
 ], ids=["stands_since_earlier", "written_this_tick", "plan_for_this_place", "something_else_chosen", "no_work_asked"])
 def test_a_request_that_waits_to_start_is_stopped_like_work(new, held, chosen, expected) -> None:
     """A body that just arrived waits for its step to end; a plan changed in that tick must reach the request, or the whole shift starts for the old plan."""

@@ -10,6 +10,7 @@ from src.core.updates import StateUpdate, EntityUpdate
 from src.systems.routine import RoutineService
 from src.systems.strategic import StrategicIntelligenceSystem
 from src.engine.apply import ApplyPath
+from tests.helpers.meal import meal_update
 
 def test_biological_decay_per_tick():
     """Verify that biological needs increase over time (decay)."""
@@ -108,8 +109,8 @@ def test_routine_action_execution():
     assert upd_sleep[1].biological is None  # the debt falls per tick asleep (apply.py), not by the act
     
     # 2. Test EAT
-    upd_eat = SimulationDomainLogic.execute_action(ent, {"action": "EAT"}, current_tick=600)
+    upd_eat = meal_update(ent, AuthoritativeState(tick=600, seed=1, entities={1: ent}))
     # [TAG C REMOVED LAW] decision 73: EAT with nothing carried and no inn serving the subject is the typed SOURCE_MISSING failure, no relief (was: the free meal, hunger -40)
     from src.core.enums import ReasonCode
-    assert upd_eat[1].biological is None
-    assert upd_eat[1].navigation.failure_reason == ReasonCode.SOURCE_MISSING
+    assert upd_eat.biological is None
+    assert upd_eat.navigation.failure_reason == ReasonCode.SOURCE_MISSING

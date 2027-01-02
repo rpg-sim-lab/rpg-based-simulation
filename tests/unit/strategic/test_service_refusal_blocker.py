@@ -21,6 +21,7 @@ from src.engine.apply import ApplyPath
 from src.engine.building_services import with_service
 from src.engine.checkpoint import CanonicalStateHasher
 from src.systems.strategic_systems.blocker_lifecycle import infer_blockers, service_refusal_blockers
+from tests.helpers.meal import meal_update
 from tests.unit.engine.lodging_kernel import INN_ID, REACH, hero, kernel
 
 SETTINGS = service_refusal_settings()
@@ -149,11 +150,10 @@ def test_a_delivered_service_clears_the_held_refusals_of_that_way_and_a_subject_
 
 
 def test_an_eat_refused_for_payment_keeps_its_typed_failure_reason_and_is_also_counted():
-    from src.engine.domain.action_router import _survival_action
     k = kernel([hero(1, REACH[0], gold=0, action="EAT")], beds=2)
     try:
         st = k._state
-        out = _survival_action(st.entities[1], "EAT", {"action": "EAT", "target_id": INN_ID}, st.tick, st)[1]
+        out = meal_update(st.entities[1], st, target_id=INN_ID)
         assert out.navigation.failure_reason.value == "INSUFFICIENT_GOLD" and out.navigation.service_refusal_add == ServiceRefusal("EAT", INN_ID, st.tick, "INSUFFICIENT_GOLD")
     finally:
         k.shutdown()
