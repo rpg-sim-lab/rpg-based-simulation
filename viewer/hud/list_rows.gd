@@ -73,5 +73,11 @@ class Place:
 	## A panel of one figure: the kind of the thing and the name of the fact.
 	var kind: String = ""
 	var fact: String = ""
+	## The page a press on the figure opens.
+	var page: String = ""
+	## The switch of the map whose being on shows a sign beside the figure, with its word and mouse-over.
+	var sign_of: String = ""
+	var sign_word: String = ""
+	var sign_over: String = ""
 	## A window narrower than this is narrow.
 	var narrow_under: int = 0

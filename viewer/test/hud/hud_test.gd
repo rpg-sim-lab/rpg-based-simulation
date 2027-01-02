@@ -86,13 +86,13 @@ func test_a_short_page_takes_only_its_height_and_leaves_the_rest_to_the_map() ->
 
 func test_the_number_alive_is_shown_and_a_press_on_it_opens_the_world() -> void:
 	var hud: Hud = _hud(WIDE, _record(3, true))
-	var figure: Button = hud.number_panel.get_node("Figure")
+	var figure: Button = hud.number_panel.get_node("Line/Figure")
 	assert_str(figure.text).is_equal("Alive: 2")
 	figure.pressed.emit()
 	hud.refresh()
 	assert_str(hud.shared.shown().kind).is_equal(Thing.WORLD)
 	assert_str((hud.thing_panel.get_node("Body/Title") as Label).text).is_equal("World")
-	assert_array(_texts(hud)).contains(["Alive", "2", "Change since tick 0", "0", "Who is alive", "Creature 1"])
+	assert_array(_texts(hud)).contains(["Alive", "2", "Change since tick 0", "0", "Number alive over time"])
 
 
 func test_the_same_tick_of_a_closed_and_of_a_growing_file_gives_the_same_texts() -> void:

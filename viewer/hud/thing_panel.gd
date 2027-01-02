@@ -6,6 +6,8 @@ extends PanelContainer
 signal open_asked(thing: Thing)
 signal back_asked
 signal go_to_asked(tile: Vector2i)
+## A switch of the map on a page was pressed.
+signal filter_asked(name: String, on: bool)
 
 ## The moves of `HudLists.MOVES` that open another thing -> how far from the shown one.
 const STEPS: Dictionary = {"previous": -1, "next": 1}
@@ -15,7 +17,12 @@ var thing: Thing = null
 var creature: Variant = null
 ## There is something to go back to.
 var can_go_back: bool = false
+## (name) -> whether that switch of the map is on; not set where there is no map.
+var filter_of: Callable = Callable()
 
+## The one table of how a people looks, and the pictures made from it.
+var _looks: PeoplesLooks = PeoplesLooks.read()
+var _dots: Dictionary = {}
 var _source: PanelSource = null
 var _lists: HudLists = null
 ## The page one chose, by kind: it stays for the next thing of that kind.
@@ -57,6 +64,11 @@ func choose_page(name: String) -> void:
 	if kind != null:
 		_chosen[kind.name] = name
 		refresh()
+
+
+## The page to show for things of a kind from now on, as if it had been chosen.
+func prefer(kind: String, name: String) -> void:
+	_chosen[kind] = name
 
 
 ## Draws the values as they are now.
@@ -164,6 +176,7 @@ func _show_facts() -> void:
 		for name: String in names:
 			var made: HudForm = HudForms.make((_lists.facts[name] as HudRows.Fact).form)
 			made.open_asked.connect(open_asked.emit)
+			made.switched.connect(_on_switched.bind((_lists.facts[name] as HudRows.Fact).value))
 			box.add_child(made)
 	for index: int in names.size():
 		var fact: HudRows.Fact = _lists.facts[names[index]]
@@ -174,11 +187,29 @@ func _show_facts() -> void:
 
 func _values(fact: HudRows.Fact) -> FormValues:
 	var out: FormValues = FormValues.new()
-	out.value = _source.value(thing, fact.value)
+	if fact.form in HudForms.OF_STATE:
+		out.value = FactValue.known(filter_of.is_valid() and filter_of.call(fact.value) == true)
+	else:
+		out.value = _source.value(thing, fact.value)
 	if fact.of != "":
 		out.of = _source.value(thing, fact.of)
 	out.name_of = _name_of
+	out.value_of = _source.value
+	out.dot_of = _dot_of
+	out.until = _source.end_tick()
 	return out
+
+
+func _on_switched(on: bool, name: String) -> void:
+	filter_asked.emit(name, on)
+
+
+func _dot_of(named: Thing) -> Texture2D:
+	if named.kind != Thing.PEOPLE:
+		return null
+	if not _dots.has(named.id):
+		_dots[named.id] = ImageTexture.create_from_image(_looks.dot(named.id))
+	return _dots[named.id]
 
 
 static func _left_out(fact: HudRows.Fact, state: HudForm.State) -> bool:

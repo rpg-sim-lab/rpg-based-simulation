@@ -46,7 +46,7 @@ func test_a_finished_and_a_growing_file_give_the_same_panels_at_the_same_watched
 		var news: Array = hud.news.shown_rows().map(func(row: Button) -> String: return row.tooltip_text)
 		var marks: Array = hud.time_bar.event_marks().map(
 			func(mark: Dictionary) -> String: return "%d %s" % [mark["tick"], mark["weight"]])
-		seen.append([news, marks, _rows(hud), (hud.number_panel.get_node("Figure") as Button).text])
+		seen.append([news, marks, _rows(hud), (hud.number_panel.get_node("Line/Figure") as Button).text])
 	assert_array(seen[0][0]).is_not_empty()
 	assert_array(seen[0][1]).is_not_empty()
 	assert_array(seen[1]).is_equal(seen[0])

@@ -141,7 +141,7 @@ func event_rules() -> Dictionary:
 
 func _read_places() -> void:
 	var fields: Dictionary = {"narrow_under": ListReader.Type.NUMBER}
-	for field: String in ["wide", "narrow", "kind", "fact"]:
+	for field: String in ["wide", "narrow", "kind", "fact", "page", "sign_of", "sign_word", "sign_over"]:
 		fields[field] = ListReader.Type.TEXT
 	for row: Dictionary in _rows("places", fields, []):
 		# The row of the window holds the limit, every other row puts a panel somewhere.
@@ -173,6 +173,11 @@ func _fits_screen(row: Dictionary) -> bool:
 	if row.has("fact") and not facts.has(row["fact"]):
 		_fault(row, "fact", "no fact \"%s\"" % row["fact"])
 		out = false
+	if row.has("page") and not pages.has(row["page"]):
+		_fault(row, "page", "no page \"%s\"" % row["page"])
+		out = false
+	for field: String in ["sign_word", "sign_over"]:
+		_check_word(row, field, row.get(field, ""))
 	return out
 
 

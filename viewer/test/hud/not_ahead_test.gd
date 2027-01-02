@@ -49,7 +49,7 @@ func test_the_mouse_over_a_fact_says_its_sentence_with_the_exact_number() -> voi
 	# A fact without a sentence says nothing, and so does one that is not known.
 	assert_str(told["Gold"]).is_empty()
 	assert_str(told["Wants"]).is_empty()
-	assert_str((hud.number_panel.get_node("Figure") as Button).tooltip_text) \
+	assert_str((hud.number_panel.get_node("Line/Figure") as Button).tooltip_text) \
 		.is_equal("4 creatures are alive at the shown tick")
 
 

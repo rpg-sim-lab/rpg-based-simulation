@@ -6,7 +6,14 @@
 theme_type_variation = &"bar_panel"
 script = ExtResource("1")
 
-[node name="Figure" type="Button" parent="."]
+[node name="Line" type="HBoxContainer" parent="."]
+
+[node name="Figure" type="Button" parent="Line"]
 theme_type_variation = &"link"
 
-[connection signal="pressed" from="Figure" to="." method="_on_pressed"]
+[node name="Sign" type="Button" parent="Line"]
+visible = false
+theme_type_variation = &"link"
+
+[connection signal="pressed" from="Line/Figure" to="." method="_on_pressed"]
+[connection signal="pressed" from="Line/Sign" to="." method="_on_pressed"]

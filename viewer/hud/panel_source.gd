@@ -30,6 +30,11 @@ func shown_tick() -> int:
 	return 0 if _run == null else _run.clock.tick
 
 
+## The last tick of the time bar.
+func end_tick() -> int:
+	return 0 if _run == null else _run.clock.now()
+
+
 func moment(at: int) -> DayTick:
 	return DayTick.new(at, Source.TICKS_PER_DAY if _run == null else _run.ticks_per_day)
 

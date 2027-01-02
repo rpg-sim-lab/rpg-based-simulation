@@ -53,6 +53,7 @@ func setup(of: Source, state: SharedState, with: HudLists) -> void:
 	_make_panels()
 	source.picture_changed.connect(mark)
 	shared.opened_changed.connect(mark)
+	shared.filter_changed.connect(_on_filter_changed)
 	($Root as Control).resized.connect(mark)
 	_free().item_rect_changed.connect(free_area_changed.emit)
 
@@ -91,6 +92,15 @@ func open(thing: Thing) -> void:
 			shared.open_event(thing, moment[0], moment[1])
 			return
 	shared.open(thing)
+
+
+## Opens a thing on one of its pages.
+func open_page(thing: Thing, page: String) -> void:
+	if page != "":
+		thing_panel.prefer(thing.kind, page)
+	open(thing)
+	# The thing may be open already, on another page.
+	mark()
 
 
 ## What the mouse over a mark of the map says: its row of the list of events and its moment; "" without a row.
@@ -137,6 +147,10 @@ func is_narrow() -> bool:
 	return window != null and ($Root as Control).size.x < window.narrow_under
 
 
+func _on_filter_changed(_name: String) -> void:
+	mark()
+
+
 func _free() -> Control:
 	return $Root/Margin/Column/Middle/Free
 
@@ -152,6 +166,8 @@ func _make_panels() -> void:
 	thing_panel.open_asked.connect(open)
 	thing_panel.back_asked.connect(shared.back)
 	thing_panel.go_to_asked.connect(shared.go_to)
+	thing_panel.filter_of = shared.filter
+	thing_panel.filter_asked.connect(shared.set_filter)
 	# As tall as its page; a page higher than the place scrolls inside it.
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -160,7 +176,7 @@ func _make_panels() -> void:
 	_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 	_scroll.add_child(thing_panel)
 	number_panel = (load("res://hud/number_panel.tscn") as PackedScene).instantiate()
-	number_panel.open_asked.connect(open)
+	number_panel.page_asked.connect(open_page)
 	news = (load("res://hud/news_panel.tscn") as PackedScene).instantiate()
 	news.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	news.setup(_asks, lists)
@@ -195,6 +211,7 @@ func _show_number() -> void:
 	number_panel.visible = fact != null
 	if fact != null:
 		number_panel.show_number(Thing.new(row.kind, null), _asks, fact, lists.words)
+		number_panel.show_sign(row, row.sign_of != "" and shared.filter(row.sign_of, false) == true, lists.words)
 
 
 ## Each panel of the list into the part of the screen it names, in the order of the list.
