@@ -108,6 +108,8 @@ Step 4, high speed and a film:
 - `tools/play_film.gd` for the engine's movie option (not run with that option here). `tools/measure_map.gd` takes `own` to play the record's own bodies. `MapView.looks` replaces the call of its private reader.
 
 ## Test Summary
+112 gdUnit4 tests pass (the whole suite of both tickets, run again by the planner); `tests/tools/test_viewer_get_art.py` passes.
+
 `tools/measure_map.gd` on the nightly record (frontier_living_world, seed 43) on this host (software rendering, shared), 1280x720, zoom 1 to 6, pictures a second (longest frame), before and after step 4:
 
 | Bodies, run | speed 1 | dragging | speed 16 |

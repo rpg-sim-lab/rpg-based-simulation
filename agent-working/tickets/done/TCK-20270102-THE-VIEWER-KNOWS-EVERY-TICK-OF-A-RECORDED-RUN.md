@@ -112,6 +112,8 @@ Step 3 of 3 (what must be worked out): `viewer/core/derived` (fights, moments, t
 Step 4: the Viewer workflow on GitHub, and `viewer/` belongs to viewer-planner in the session registry.
 
 ## Test Summary
+112 gdUnit4 tests pass (the whole suite of both tickets); the shared expected timelines come out line for line.
+
 Step 1: 21 gdUnit tests pass (12 reading, 8 picture, 1 every script loads). With the death-tick drop taken out of `PictureBuilder`, `test_a_body_is_there_on_its_death_tick_and_not_after` and `test_the_picture_holds_what_the_record_says` fail.
 
 Step 2: 43 gdUnit tests pass (22 new: 7 clock, 4 growing record, 11 state and sources). With the stamp check taken out of `PictureBuilder`, `test_a_picture_already_given_is_right_again_when_more_rows_arrive` fails.
