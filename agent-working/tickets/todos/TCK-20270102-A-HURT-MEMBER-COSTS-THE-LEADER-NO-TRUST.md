@@ -32,15 +32,15 @@ Found by rpg-designer by reading at 5612b462eb; nothing was run and how often it
 Ruling (rpg-designer): the penalty goes. Being hurt is no betrayal. An opinion of somebody changes once, from something he did.
 
 ## Scope
-1. The loss of trust and the grudge for "member abandoning" are removed. What happens when the leader is lost stays.
+1. The whole penalty goes: no loss of trust and no grudge for a badly hurt member, for a member with low trust, or because the leader died (rpg-designer's complete ruling, 2027-01-02). That the group ends when its leader is lost stays.
 2. The group chapter says what is true: today nothing makes a member leave by itself, and defection cannot happen because nothing writes its record.
 
 ## Out of Scope
-Joining an existing group, leaving by one's own decision, weighing an invitation: the designer's page on leaving and joining a group. If that page is built first, this ticket goes into it.
+Joining an existing group, leaving by one's own decision, weighing an invitation, groups that last beyond their task: they wait for the group layer (rpg-private#2 8297666119). This ticket is a plain repair and waits for none of it.
 
 ## Acceptance Criteria
 - Real kernel, default flags, a live group of two kinds with one follower under a quarter of its health for 50 ticks: the trust and grudge of every follower towards the leader are unchanged. Control: the same group on the old code loses trust (the red run is written into the ticket).
-- A group whose leader dies still reacts as today.
+- A group whose leader dies still ends as today; no follower loses trust in the dead leader or keeps a grudge against it.
 - Watch: how long groups last. Wrong if: groups end as soon after a wound as before.
 
 ## Related Tickets
@@ -56,5 +56,4 @@ None.
 the cooperation phase; the group cohesion service
 
 ## Assumptions / Open Questions
-- The same code makes followers resent a leader who died: check whether that happens once or on every tick, and say so.
-- Whether a healthy follower's low trust should end the membership belongs to the designer's page.
+- None open. Whether a healthy follower's low trust should end the membership belongs to the group layer.
