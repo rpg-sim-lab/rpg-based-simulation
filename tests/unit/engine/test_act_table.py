@@ -44,15 +44,15 @@ def _body(**changes):
 
 
 def test_each_list_of_act_names_is_made_from_the_table():
-    assert busy.ACTION_REQUESTS == ("INTERACT", "WORK", "REPAIR", "EQUIP")
-    assert act_table.ASKS_ONLY == ("WORK", "REPAIR", "EQUIP")
+    assert busy.ACTION_REQUESTS == ("INTERACT", "WORK", "REPAIR", "EQUIP", "EAT")
+    assert act_table.ASKS_ONLY == ("WORK", "REPAIR", "EQUIP", "EAT")
     assert busy._TAKEN_FROM == (TargetSort.NODE, TargetSort.GROUND_ITEM, TargetSort.CORPSE, TargetSort.CHEST)
     assert set(ACTS_NEEDING_NO_BAR) == {"EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "INTERACT", "REPAIR"}
-    assert set(actions._SURVIVAL_ACTIONS) == {"EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "REPAIR"}
-    assert danger_reports._RELEASABLE_ACTIONS == frozenset({"INTERACT", "WORK", "REPAIR", "EQUIP"})
+    assert set(actions._SURVIVAL_ACTIONS) == {"REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "REPAIR"}
+    assert [a for a in act_table.ACT_TABLE if danger_reports._releases(a)] == ["INTERACT", "WORK", "REPAIR", "EQUIP"]  # a meal is not dropped for a report
 
 
-@pytest.mark.parametrize("action,ends", [("WORK", False), ("REPAIR", False), ("EQUIP", False), (REST_AWAKE, False), ("EAT", True), ("BUY", True)])
+@pytest.mark.parametrize("action,ends", [("WORK", False), ("REPAIR", False), ("EQUIP", False), (REST_AWAKE, False), ("EAT", False), ("BUY", True)])
 def test_a_request_for_a_record_outlives_its_success(action, ends):
     assert actions._survival_action_ends(action, True, "SUCCESS", ({}, _body())) is ends
 
@@ -88,7 +88,8 @@ def _asked(payload):
     ({"action": "REPAIR"}, ("mend", TargetSort.SELF, BODY)),
     ({"action": "REPAIR", "target_id": "8"}, None),
     ({"action": "REPAIR", "target_id": 8, "outcome": "FAILURE"}, None),
-    ({"action": "EAT", "target_id": 8}, None),
+    ({"action": "EAT", "target_id": 8}, ("consume", TargetSort.BUILDING, 8)),
+    ({"action": "EAT", "target_id": "8"}, None),
 ])
 def test_the_table_says_what_a_task_asks_for(payload, expected):
     wanted = None if expected is None else ActionRequest(expected[0], ActionTarget(expected[1], expected[2]))

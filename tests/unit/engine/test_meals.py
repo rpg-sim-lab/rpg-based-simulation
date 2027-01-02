@@ -40,7 +40,7 @@ def _state(body):
 def _paid(body, offered_to=None):
     """What lands on ``body`` when the meal offered to it (as it stood when offered, ``offered_to``) is resolved."""
     state = _state(body)
-    offer = meals.inn_meal_offer(offered_to or body, INN)
+    offer = meals.inn_meal_offer(offered_to or body, INN, 5)
     update = StateUpdate(entity_updates={body.id: EntityUpdate(entity_id=body.id, resource_transfers=[offer])})
     return ResourceTransactionSystem.resolve_all(state, update).entity_updates[body.id]
 
@@ -59,7 +59,7 @@ def test_coin_short_at_the_payment_leaves_the_visit_open():
 
 
 def test_a_meal_at_another_inn_than_the_visits_ends_no_visit():
-    assert meals.inn_meal_offer(_hungry(stands_at=OTHER_INN), INN).strategic_upd is None
+    assert meals.inn_meal_offer(_hungry(stands_at=OTHER_INN), INN, 5).strategic_upd is None
 
 
 def test_the_inn_meal_follows_its_row(monkeypatch):
@@ -67,7 +67,7 @@ def test_the_inn_meal_follows_its_row(monkeypatch):
 
     monkeypatch.setattr("src.engine.service_admission.inn_meal", meals.inn_meal)
 
-    offer = meals.inn_meal_offer(_hungry(), INN)
+    offer = meals.inn_meal_offer(_hungry(), INN, 5)
     assert offer.biological_upd.hunger_delta == -30.0 and offer.gold_cost == 7
     assert (inn_meal().price, inn_meal().hunger_relief) == (5, 60.0)
 

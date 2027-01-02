@@ -1,7 +1,7 @@
 """TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1 (owner decisions 44 and 73): nothing is free.
 
 A meal at the inn gives 60 hunger for 5 gold, a bed gives hp +5 and readiness +10 for 10 gold, each applied with the payment or not at all, with no
-clamp to what the subject holds. Every case runs through the real path: `ActionRouter.execute_action`, then `ResourceTransactionSystem.resolve_all`.
+clamp to what the subject holds. Every case runs through the real path: the action step for a meal (`meal_update`), `ActionRouter.execute_action` for a bed, then `ResourceTransactionSystem.resolve_all`.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from src.core.updates import EntityUpdate, ResourceTransferIntent, StateUpdate
 from src.engine.domain.action_router import ActionRouter
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.service_prices import REST_PRICE_GOLD
+from tests.helpers.meal import meal_update
 from tests.meal_values import EAT_PRICE_GOLD, INN_MEAL_HUNGER
 
 
@@ -32,6 +33,12 @@ def _act(action: str, gold: int, **kw):
     return ent, state, upd
 
 
+def _meal(gold: int, **kw):
+    """The same subject and the update of its whole meal at the inn."""
+    ent, state = _world(gold, **kw)
+    return ent, state, meal_update(ent, state, target_id=1)
+
+
 def _resolve(state, upd):
     return ResourceTransactionSystem.resolve_all(state, StateUpdate(entity_updates={1: upd})).entity_updates[1]
 
@@ -46,7 +53,7 @@ def _purse_change(state, upd):
 
 def test_a_broke_subject_beside_the_inn_is_not_fed_and_the_task_ends_with_the_typed_payment_refusal():
     """Ruling (i): a serving inn that refused the payment gives the task its own typed reason, not SOURCE_MISSING."""
-    _, state, upd = _act("EAT", EAT_PRICE_GOLD - 1)
+    _, state, upd = _meal(EAT_PRICE_GOLD - 1)
     assert not upd.resource_transfers and upd.biological is None
     assert upd.navigation.failure_reason == ReasonCode.INSUFFICIENT_GOLD and upd.readiness_delta == 0.0
 
@@ -54,18 +61,18 @@ def test_a_broke_subject_beside_the_inn_is_not_fed_and_the_task_ends_with_the_ty
 def test_the_same_broke_subject_with_no_inn_in_reach_keeps_source_missing():
     ent, state = _world(0)
     state = replace(state, buildings={}, building_tiles={})
-    upd = ActionRouter.execute_action(ent, {"action": "EAT"}, state.tick, None, state)[1]
+    upd = meal_update(ent, state)
     assert upd.navigation.failure_reason == ReasonCode.SOURCE_MISSING and upd.biological is None and not upd.resource_transfers
 
 
 def test_an_inn_whose_meal_the_body_cannot_eat_is_no_food_source_so_source_missing_stands(monkeypatch):
     """The diet edge with a real species: a wolf's diet has no prepared food. A wolf does not keep coin, so the inn would not serve it for that reason first; the coin trait is
     forced on here so the DIET is the one thing refusing the meal. Broke, so a payment refusal would be INSUFFICIENT_GOLD: the typed reason must stay SOURCE_MISSING."""
-    monkeypatch.setattr("src.engine.building_services.keeps_coin", lambda entity: True)
+    monkeypatch.setattr("src.engine.meals.keeps_coin", lambda entity: True)
     from src.engine.appraisal import can_use_inn_meal
     ent, state = _world(0, species="wolf")
     assert not can_use_inn_meal(ent)
-    upd = ActionRouter.execute_action(ent, {"action": "EAT", "target_id": 1}, state.tick, None, state)[1]
+    upd = meal_update(ent, state, target_id=1)
     assert upd.navigation.failure_reason == ReasonCode.SOURCE_MISSING and upd.biological is None and not upd.resource_transfers
 
 
@@ -75,12 +82,12 @@ def test_the_free_meal_is_gone_under_clamp_too(monkeypatch):
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", service_admission.PaymentLaw.CLAMP)
     ent, state = _world(50)
     state = replace(state, buildings={}, building_tiles={})
-    upd = ActionRouter.execute_action(ent, {"action": "EAT"}, state.tick, None, state)[1]
+    upd = meal_update(ent, state)
     assert upd.biological is None and not upd.resource_transfers and upd.navigation.failure_reason == ReasonCode.SOURCE_MISSING
 
 
 def test_a_subject_holding_exactly_the_price_pays_in_full_and_is_fed_in_one_accepted_transfer():
-    _, state, upd = _act("EAT", EAT_PRICE_GOLD)
+    _, state, upd = _meal(EAT_PRICE_GOLD)
     (meal,) = upd.resource_transfers
     assert meal.gold_cost == EAT_PRICE_GOLD and meal.gold_delta == 0 and meal.biological_upd.hunger_delta == -INN_MEAL_HUNGER == -60.0
     out = _resolve(state, upd)
@@ -92,7 +99,7 @@ def test_a_subject_holding_exactly_the_price_pays_in_full_and_is_fed_in_one_acce
 
 def test_a_meal_rejected_at_apply_time_gives_no_hunger_relief_and_moves_no_coin():
     """The race the up-front check cannot close: the purse is empty when the transfer resolves. The relief rides on the transfer, so it is refused with it."""
-    _, state, upd = _act("EAT", EAT_PRICE_GOLD)
+    _, state, upd = _meal(EAT_PRICE_GOLD)
     ent = state.entities[1]
     broke_state = replace(state, entities={1: replace(ent, inventory=replace(ent.inventory, gold=0))})
     out = _resolve(broke_state, upd)
@@ -108,7 +115,7 @@ def test_carried_food_is_eaten_without_the_inn_and_without_gold():
     food = next(i for i in ("bread", "cooked_meat", "meal", "wild_berries", "berries") if food_hunger_recovery(i) > 0.0)
     ent = replace(ent, inventory=replace(ent.inventory, items=[ItemStack(item_id=food, quantity=1)]))
     state = replace(state, entities={1: ent})
-    upd = ActionRouter.execute_action(ent, {"action": "EAT", "target_id": 1}, state.tick, None, state)[1]
+    upd = meal_update(ent, state, target_id=1)
     assert upd.navigation is None or upd.navigation.failure_reason is None
     assert any(t.items_remove for t in upd.resource_transfers)
 
@@ -116,24 +123,24 @@ def test_carried_food_is_eaten_without_the_inn_and_without_gold():
 def test_eat_with_nothing_carried_and_no_inn_fails_typed_and_does_not_burn_readiness():
     ent, state = _world(50)
     state = replace(state, buildings={}, building_tiles={})
-    upd = ActionRouter.execute_action(ent, {"action": "EAT"}, state.tick, None, state)[1]
+    upd = meal_update(ent, state)
     assert upd.biological is None and not upd.resource_transfers and upd.navigation.failure_reason == ReasonCode.SOURCE_MISSING
 
 
 def test_a_meal_at_a_serving_inn_carries_the_requires_payee_flag_only_under_atomic(monkeypatch):
     from src.engine import service_admission
-    _, _, upd = _act("EAT", 50)
+    _, _, upd = _meal(50)
     assert upd.resource_transfers[0].requires_payee is True
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", service_admission.PaymentLaw.CLAMP)
-    _, _, upd = _act("EAT", 50)
+    _, _, upd = _meal(50)
     assert upd.resource_transfers[0].requires_payee is False
 
 
 def test_the_typed_failure_does_not_fire_when_an_inn_serves_a_subject_that_can_pay():
     """The merge order: the failure is for nothing to eat, not for the plain EAT update the inn's transfer is merged into."""
-    _, state, upd = _act("EAT", 50)
+    _, state, upd = _meal(50)
     assert upd.navigation is None or upd.navigation.failure_reason is None
-    assert upd.readiness_delta == -100.0 and len(upd.resource_transfers) == 1
+    assert upd.readiness_delta == 0.0 and len(upd.resource_transfers) == 1
 
 
 # ---- the bed --------------------------------------------------------------------------------------------------------------------------------------
@@ -258,12 +265,12 @@ def test_grant_beds_puts_the_laws_terms_on_a_granted_bed_under_each_law(monkeypa
 
 def test_the_inn_meal_and_the_rough_rest_bed_put_the_price_where_the_law_says(monkeypatch):
     from src.engine import service_admission
-    _, _, meal = _act("EAT", 50)
+    _, _, meal = _meal(50)
     assert (meal.resource_transfers[0].gold_cost, meal.resource_transfers[0].gold_delta) == (EAT_PRICE_GOLD, 0)
     _, _, bed = _act("REST", 50)
     assert (bed.resource_transfers[0].gold_cost, bed.resource_transfers[0].gold_delta) == (REST_PRICE_GOLD, 0)
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", service_admission.PaymentLaw.CLAMP)
-    _, _, meal = _act("EAT", 50)
+    _, _, meal = _meal(50)
     assert (meal.resource_transfers[0].gold_cost, meal.resource_transfers[0].gold_delta) == (0, -EAT_PRICE_GOLD)
     _, _, bed = _act("REST", 50)
     assert (bed.resource_transfers[0].gold_cost, bed.resource_transfers[0].gold_delta) == (0, -REST_PRICE_GOLD)
@@ -274,7 +281,7 @@ def test_a_broke_subject_under_clamp_is_served_with_debit_equal_to_credit(monkey
     from src.engine import service_admission
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", service_admission.PaymentLaw.CLAMP)
     ent, state = _world(2)
-    upd = ActionRouter.execute_action(ent, {"action": "EAT", "target_id": 1}, state.tick, None, state)[1]
+    upd = meal_update(ent, state, target_id=1)
     out = _resolve(state, upd)
     assert [r.accepted for r in out.intent_results] == [True]
     assert out.biological.hunger_delta == -INN_MEAL_HUNGER and out.inventory.gold_delta == -2

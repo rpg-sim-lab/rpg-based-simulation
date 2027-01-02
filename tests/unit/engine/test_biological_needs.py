@@ -18,6 +18,7 @@ from src.engine.need_paths import need_path_report
 from src.engine.service_reach import service_tile
 from src.core.update_models.resources import ResourceTransferIntent
 from src.engine.service_prices import REST_PRICE_GOLD
+from tests.helpers.meal import meal_update
 from tests.meal_values import EAT_PRICE_GOLD, INN_MEAL_HUNGER
 from src.engine.town_resolution import TownResolutionSystem
 
@@ -120,7 +121,7 @@ def test_eat_is_served_by_the_inn_when_a_home_is_nearer_in_reach():
         tick=1, seed=1, entities={1: ent}, buildings={1: inn, 2: home},
         building_tiles={(11, 10): "inn", (10, 9): "home"}, town_tiles={(10, 10), (11, 10), (10, 9)},
     )
-    ent_upd = ActionRouter.execute_action(ent, {"action": "EAT", "target_id": 1}, state.tick, None, state)[1]
+    ent_upd = meal_update(ent, state, target_id=1)
     (meal,) = ent_upd.resource_transfers
     assert meal.source_id == inn.id  # the inn served it, not the nearer home (TOWN-019)
     assert meal.transfer_kind == "EAT" and meal.gold_cost == EAT_PRICE_GOLD  # [TAG B RESHAPE] the price rides gold_cost under ATOMIC (was gold_delta)
@@ -135,6 +136,8 @@ def test_a_home_serves_no_meal_but_the_same_paid_bed_as_an_inn() -> None:
     def served(kind: str, action: str) -> list[ResourceTransferIntent]:
         building = BuildingState(id=2, kind=kind, position=(10, 9))
         state = AuthoritativeState(tick=1, seed=1, entities={1: ent}, buildings={2: building}, building_tiles={(10, 9): kind}, town_tiles={(10, 10), (10, 9)})
+        if action == "EAT":
+            return meal_update(ent, state, target_id=2).resource_transfers
         return ActionRouter.execute_action(ent, {"action": action, "target_id": 2}, state.tick, None, state)[1].resource_transfers
 
     assert not served("home", "EAT")
@@ -160,7 +163,7 @@ def test_inn_meal_is_served_to_a_subject_beside_the_inn():
         tick=1, seed=1, entities={1: ent}, buildings={1: inn},
         building_tiles={(10, 10): "inn"}, town_tiles={(11, 10), (10, 10)},
     )
-    ent_upd = ActionRouter.execute_action(ent, {"action": "EAT", "target_id": 1}, state.tick, None, state)[1]
+    ent_upd = meal_update(ent, state, target_id=1)
     (meal,) = ent_upd.resource_transfers
     assert meal.transfer_kind == "EAT" and meal.gold_cost == EAT_PRICE_GOLD  # [TAG B RESHAPE] the price rides gold_cost under ATOMIC (was gold_delta)
     assert meal.biological_upd.hunger_delta == -INN_MEAL_HUNGER == -60.0 and ent_upd.biological is None  # [TAG B] one paid meal, relief only with the payment (decision 73)

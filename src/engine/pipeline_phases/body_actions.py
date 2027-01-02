@@ -601,7 +601,7 @@ def _start(state: AuthoritativeState, update: StateUpdate, ent_upd: Optional[Ent
     refused = sort.refuse(state, update, entity, request, thing)
     if refused is not None:
         turn.answered = True
-        return _told(refused, turn, thing)
+        return refused if thing.note is None else _told(refused, turn, thing)  # only a sort that writes a note says why here
     action_id, length = sort.plan(state, entity, request)
     row = action_row(action_id)
     if (barred := may_not_begin(state, entity, row)) is not None:

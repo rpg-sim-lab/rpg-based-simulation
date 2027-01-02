@@ -138,8 +138,10 @@ def _inn_offer(state: "AuthoritativeState", entity: "EntityState", building_id: 
     building = state.buildings.get(building_id)
     if building is None:
         return None
-    if not building.functional or building.kind != "inn" or not keeps_coin(entity) or not can_use_inn_meal(entity):
+    if not building.functional or building.kind != "inn":
         return MealOffer(building.position, reason=ReasonCode.PLACE_CLOSED, serves=True)
+    if not keeps_coin(entity) or not can_use_inn_meal(entity):  # an inn is no food source for such a body
+        return MealOffer(building.position, reason=ReasonCode.SOURCE_MISSING, serves=True)
     if (refused := refusal_reason(entity, "EAT")) is not None:
         return MealOffer(building.position, reason=refused, serves=True)
     return MealOffer(building.position, transfer=inn_meal_offer(entity, building_id, state.tick), serves=True)
