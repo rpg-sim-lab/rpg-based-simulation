@@ -85,3 +85,6 @@ Wild animals and neutral folk are no enemies by alignment; a kind that hates all
 
 ## Age Check 2027-01-02
 Read against main f988ec2a3, nothing run. The fallback still exists (`faction.py:195-200`). For wild creatures only the label is left. Open question for rpg-designer: do invaders count neutral factions as enemies?
+
+## Ruling 2027-01-02 (rpg-designer)
+An invader is not hostile to wild animals or to neutral bodies unless a row says so: the comment in `factions.yaml` is right, the fallback is wrong. They still hunt them for food and fight back when attacked. Build it inside TCK-20261228-A-KINDS-BLUEPRINT-LISTS-WHO-IT-IS-HOSTILE-TO: with each kind's own list the guess from the faction's alignment goes, at least for these pairs. Control: goblins still attack the people their list or a row names. Close this ticket with that one.
