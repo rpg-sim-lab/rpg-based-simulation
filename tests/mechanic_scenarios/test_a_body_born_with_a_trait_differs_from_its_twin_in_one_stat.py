@@ -29,6 +29,8 @@ SIDES = {"human": (("town_council", "village_worker"), ("orc", "orc_clan", "orc_
          "wolf": (("wild_beast_pack", "hungry_wolf"), ("human", "town_council", "village_worker"), 85.0)}
 #: Trait: the combat field it changes, its share.
 TRAITS = {"strong_arms": ("atk", 0.10), "thick_hide": ("def_stat", 0.25), "thin_skin": ("def_stat", -0.25), "big_frame": ("max_hp", 0.15)}
+#: What follows from the stat: a level-up fills the larger health, and the record of the open fight holds the larger damage dealt.
+FOLLOWS = {"max_hp": {"hp"}, "atk": {"fight_record"}}
 WOUND = WoundState(id="w", kind="cut", severity=0.5, tick_inflicted=1, atk_penalty=3.0, def_penalty=1.0, max_hp_penalty=10.0)
 PENALTY = {"atk": 3.0, "def_stat": 1.0, "max_hp": 10}
 
@@ -73,7 +75,7 @@ def test_the_twins_differ_in_one_stat_and_a_wound_is_not_multiplied(kind: str, t
     plain, born = _levelled(kind, ()), _levelled(kind, (trait,))
 
     assert getattr(born.combat, field) == _with_share(getattr(plain.combat, field), field, share) != getattr(plain.combat, field)
-    assert _differing(born, plain) == ({"max_hp", "hp"} if field == "max_hp" else {field})
+    assert _differing(born, plain) == {field} | FOLLOWS.get(field, set())
     assert born.attributes == plain.attributes
 
     hurt_plain, hurt_born = _levelled(kind, (), (WOUND,)), _levelled(kind, (trait,), (WOUND,))

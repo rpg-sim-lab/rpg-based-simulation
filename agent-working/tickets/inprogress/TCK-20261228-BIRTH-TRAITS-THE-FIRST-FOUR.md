@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR
-phase: inprogress
+phase: done
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body is born with none to three traits
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -66,7 +66,7 @@ More traits; a trait whose stat has no reader.
 docs/plans/systemic_world/character_building_design.md
 
 ## Related Stored Artifacts
-agent-working/stored_artifacts/TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR/ (investigation, plan, test plan; written before the work by rpg-designer)
+agent-working/stored_artifacts/TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR/
 
 ## Related Code Areas
 src/worldbuilding/founder_content.py; src/core/birth_gift.py; src/progression/birth_talent.py; src/progression/leveling.py; data/content/progression/
@@ -105,6 +105,10 @@ Run 2 (plan steps 3 to 5). The tuning-literal row of run 1 is added (ruled `not_
 - The guard on the gift's readers names the apply (a reader) and `trait_shares` (a rule caller: the apply, the survivor rebuild).
 
 ## Test Summary
+Last check of the finished code: q1748 (b5a1318c55), own and related scenes, unit tests of progression, content, core, world, entities, combat, observability, worldbuilding, domains, perf and tools: 9,931 passed, 4 failed, mypy no new error; the job then ran out of memory inside tests/architecture. q1758 repeated that folder with tests/static and two tool tests: 693 passed. q1761 named the four, all in the tests: the strong-armed twin also differs in the damage its fight record holds (2 cases), and the recorded output of the birth event lacked the new field `traits` (one recorded test, read by 2 tests; the new value is the one q1761 computed at two hash seeds). @@LAST@@ Health check and the 18 import contracts are clean. The frontend tests of the review page run in CI only.
+
+Earlier runs:
+
 Run 1, queued jobs on 195018a573: q1715 5,560 passed, mypy 0. q1716 7,114 passed, 4 skipped, 4 failed, mypy 0. Three of the four are the checkpoint rule lists, fixed after it in 16191495e6 (re-run in the run report). The fourth, `test_no_new_tuning_literals_in_decision_paths`, is open: `_TRAIT_DRAW_STRIDE = 256` needs a ruling from rpg-planner and a row in `tests/architecture/tuning_literal_allowlist.yaml`.
 
 Run 2, health check and import contracts clean after steps 3, 4 and 5. Queued: q1724 (540c218250) one failure in a new test, fixed; q1725 the twin scene red before the code, as planned; q1731 (b2f9163eb4) mypy 0, 6492 passed, 18 failed; q1732 (b2f9163eb4) result not read. The 18 of q1731, open:
@@ -133,9 +137,86 @@ Run 3 (steps 6 and 7).
 - TCK-20261207-COGNITION-C1: this change solves it only in part (birth traits); curiosity, drive, loyalty, `physique_band` and `attribute_bias` stay open.
 
 ## Files Changed
-Run 2 (steps 3 to 5): `src/` (`progression/leveling.py`, `engine/rpg_depth.py`, `engine/apply.py`, `engine/checkpoint_fields.py`, `domains/campaigns/survivor_rebuild.py`, `content/blow_settings.py`, `content/settings_schema.py`, `core/builder.py`, `core/derived_stats.py`, `content_semantics/birth_talent.py`, `observability/lifecycle_payloads.py`, `observability/review_record_rows.py`); `data/content/combat/blow_settings.yaml`; `frontend/src/` (review record and page); `docs/` (attribute contract, chapters 01 and 02, review record, event ledger); `tests/` (tuning allowlist row, changed unit tests, twin scene, `test_birth_trait_shares.py`).
-
-Run 1: `data/content/progression/progression_settings.yaml`; `src/content/` (`progression_settings.py`, `repository.py`, `settings_schema.py`); `src/content_semantics/birth_talent.py`; `src/core/birth_gift.py`; `src/domains/campaigns/` (`orchestrator.py`, `runner.py`, `state.py`, `survivor_rebuild.py`); `src/engine/` (`checkpoint.py`, `checkpoint_fields.py`); `src/entities/archetype_factory.py`; `src/perf/benchmark_record.py`; `src/systems/world_systems/generator.py`; `src/world/births.py`; `src/worldassembly/entity_spawner.py`; `src/worldbuilding/compiler.py`; tests under `tests/helpers`, `tests/mechanic_scenarios`, `tests/unit`.
+- data/content/combat/blow_settings.yaml
+- data/content/progression/progression_settings.yaml
+- docs/engine/contracts/substrate_baseline_contract.md
+- docs/engine/deterministic_execution.md
+- docs/engine/known_limitations.md
+- docs/event_ledger/entity.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/attribute_progression_contract.md
+- docs/observability/review_record.md
+- frontend/src/lib/reviewRecord/record.ts
+- frontend/src/review/ReviewApp.tsx
+- frontend/src/test/ReviewApp.test.tsx
+- registries/mechanisms.yaml
+- src/content/blow_settings.py
+- src/content/progression_settings.py
+- src/content/repository.py
+- src/content/settings_schema.py
+- src/content_semantics/birth_talent.py
+- src/core/birth_gift.py
+- src/core/builder.py
+- src/core/derived_stats.py
+- src/core/pregnancy.py
+- src/core/state.py
+- src/domains/campaigns/orchestrator.py
+- src/domains/campaigns/runner.py
+- src/domains/campaigns/state.py
+- src/domains/campaigns/survivor_rebuild.py
+- src/engine/apply.py
+- src/engine/blow_numbers.py
+- src/engine/checkpoint.py
+- src/engine/checkpoint_fields.py
+- src/engine/rpg_depth.py
+- src/entities/archetype_factory.py
+- src/observability/lifecycle_payloads.py
+- src/observability/review_record_rows.py
+- src/perf/benchmark_record.py
+- src/progression/leveling.py
+- src/systems/world_systems/generator.py
+- src/world/births.py
+- src/worldassembly/entity_spawner.py
+- src/worldbuilding/compiler.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/helpers/brother_growth.py
+- tests/helpers/brother_pairs.py
+- tests/helpers/no_born_traits.py
+- tests/mechanic_scenarios/test_a_body_born_with_a_trait_differs_from_its_twin_in_one_stat.py
+- tests/mechanic_scenarios/test_a_staged_pair_bears_the_brothers_of_the_finish_line.py
+- tests/mechanic_scenarios/test_a_staged_pair_conceives_and_bears_young.py
+- tests/mechanic_scenarios/test_brothers_grown_to_level_ten_are_not_alike.py
+- tests/unit/combat/test_every_body_is_built_quick.py
+- tests/unit/combat/test_graze_chance.py
+- tests/unit/content_semantics/test_birth_rank_readers.py
+- tests/unit/content_semantics/test_birth_talent.py
+- tests/unit/content_semantics/test_birth_traits.py
+- tests/unit/core/test_domain_6_hardening.py
+- tests/unit/domains/campaigns/test_carry_forward_birth_gift.py
+- tests/unit/engine/test_canonical_digest_equals_reference.py
+- tests/unit/engine/test_checkpoint_birth_gift.py
+- tests/unit/engine/test_checkpoint_group_fields.py
+- tests/unit/engine/test_checkpoint_schema.py
+- tests/unit/engine/test_fight_record.py
+- tests/unit/engine/test_hash_scheduler.py
+- tests/unit/engine/test_proof_digest_contract.py
+- tests/unit/entities/test_archetype_entity_factory.py
+- tests/unit/observability/test_meals_births_and_deaths_as_events.py
+- tests/unit/observability/test_review_record.py
+- tests/unit/perf/test_long_run_record.py
+- tests/unit/perf/test_proof_digest_populated_parity.py
+- tests/unit/progression/test_attack_and_defence_hold_fractions.py
+- tests/unit/progression/test_birth_trait_shares.py
+- tests/unit/progression/test_lifecycle.py
+- tests/unit/progression/test_species_base_stats_preserved.py
+- tests/unit/tools/test_scenario_staging.py
+- tests/unit/world/test_births.py
+- tests/unit/world/test_boss_gate_reachability.py
+- tests/unit/world/test_difficulty_scaling.py
+- tests/unit/world/test_every_created_body_has_a_birth_gift.py
+- tests/unit/worldbuilding/test_compiler_context.py
 
 ## Completion Summary
-A body is born with none to three of four traits (strong arms, thick hide, thin skin, big frame), each a data row with its chance to appear and to be handed on. Its share is taken once, after gear and before wounds, by one shared step. The old words Tough, Strong and Quick change nothing any more. The finish line is passed: 4 of 5 brother pairs are at least 10% apart at level 10, 47 of 50 in the larger count; most of it comes from how each places its points, a trait is rare. In the staged fight the brothers behave alike and differ in length and cost of the fight; grazes are not counted apart.
+A body is born with none to three of four traits (strong arms, thick hide, thin skin, big frame), each a data row with its chance to appear and to be handed on. Its share is taken once, after gear and before wounds, by one shared step. The old words Tough, Strong and Quick change nothing any more. The finish line is passed: 4 of 5 brother pairs are at least 10% apart at level 10, 47 of 50 in the larger count; most of it comes from how each places its points, a trait is rare. In the staged fight the brothers behave alike and differ in length and cost of the fight; grazes are not counted apart. Known limits: with strong arms the worth of a weapon is off by a tenth when two kinds of blow are compared; health earned near death counts from the next derivation for a big frame; a campaign survivor copies the gift field by field. Curiosity, drive and loyalty stay in TCK-20261207-COGNITION-C1.
