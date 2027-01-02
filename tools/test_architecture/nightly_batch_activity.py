@@ -6,7 +6,9 @@ living ticks; ``bodies`` species -> one ``[living ticks, tiles walked, different
 ticks (in the "Other" row, and in no row's list); ``last_tick``; ``danger`` ``{"span_ticks": n, "spans": [[blows, living ticks], ...]}``, one
 pair per ``n`` ticks from tick 1 up to ``last_tick``, where a blow is one ``fight`` mark; ``growth`` (``nightly_batch_growth``), made from the last
 level and full health of every body ever seen, the dead ones too (a body that never had both is left out); only when a bed price is given and
-the record has its header row, ``town`` (``nightly_batch_town``); and, only when ``is_night`` is given, ``stands`` (``nightly_batch_stand``).
+the record has its header row, ``town`` (``nightly_batch_town``); and, only when ``is_night`` is given, ``stands`` (``nightly_batch_stand``); and,
+only when the header's map can be read, ``explore`` (``nightly_batch_explore``), with ``explorers`` (the species that hold a curiosity drive) when
+they are given.
 """
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from tools.test_architecture import (
+    nightly_batch_explore,
     nightly_batch_growth,
     nightly_batch_stand,
     nightly_batch_town,
@@ -64,6 +67,15 @@ class Stands:
 
 
 @dataclass(frozen=True)
+class Explore:
+    """The settings of "Exploring and making" (``nightly_batch_explore``)."""
+
+    square_tiles: int
+    curve_ticks: Sequence[int]
+    curious_goal: str
+
+
+@dataclass(frozen=True)
 class Settings:
     """The content of the settings file."""
 
@@ -80,6 +92,7 @@ class Settings:
     growth: Growth
     power: Power
     stands: Stands
+    explore: Explore
 
 
 def load_settings(path: Path = CONFIG) -> Settings:
@@ -91,6 +104,7 @@ def load_settings(path: Path = CONFIG) -> Settings:
     data["growth"] = Growth(**data["growth"])
     data["power"] = Power(**data["power"])
     data["stands"] = Stands(**data["stands"])
+    data["explore"] = Explore(**data["explore"])
     return Settings(**data)
 
 
@@ -113,8 +127,11 @@ class _Body:
 class Activity:
     """The running sum over one record."""
 
-    def __init__(self, settings: Settings, bed_price: Optional[int] = None, is_night: Optional[Callable[[int], bool]] = None) -> None:
+    def __init__(self, settings: Settings, bed_price: Optional[int] = None, is_night: Optional[Callable[[int], bool]] = None,
+                 explorers: Optional[Sequence[str]] = None) -> None:
         self.settings = settings
+        self.explorers = explorers
+        self.explore: Optional[nightly_batch_explore.ExploreSum] = None
         self.bed_price = bed_price
         self.stands: Optional[nightly_batch_stand.StandSum] = None
         if is_night is not None:
@@ -135,9 +152,8 @@ class Activity:
     def feed(self, row: Mapping[str, Any]) -> None:
         """Add one row of the record."""
         kind = row["type"]
-        if kind == "header" and self.bed_price is not None:
-            inns = [building["position"] for building in row["world"]["buildings"] if building["kind"] == "inn"]
-            self.town = nightly_batch_town.TownSum(inns, self.bed_price, self.settings.danger.span_ticks)
+        if kind == "header":
+            self._header(row)
         elif kind == "body":
             self.species[row["id"]] = row["kind"]
             self.work[row["id"]] = row.get("occupation")
@@ -148,6 +164,20 @@ class Activity:
             self._hit(row)
         elif kind in ("key", "tick"):
             self._tick(row)
+
+    def _header(self, row: Mapping[str, Any]) -> None:
+        limits = self.settings.explore
+        self.explore = nightly_batch_explore.of_world(row.get("world"), limits.square_tiles, limits.curve_ticks, limits.curious_goal)
+        if self.bed_price is not None:
+            inns = [building["position"] for building in row["world"]["buildings"] if building["kind"] == "inn"]
+            self.town = nightly_batch_town.TownSum(inns, self.bed_price, self.settings.danger.span_ticks)
+
+    def _explore(self, tick: int) -> None:
+        """Tick 0 too: it gives every body of the start its start square."""
+        if self.explore is None:
+            return
+        self.explore.tick(tick, ((eid, self.species[eid], None if (goal := body.fields.get("goal")) is None else goal_name(goal, self.settings),
+                                  body.fields.get("position")) for eid, body in self.followed.items()))
 
     def _tick(self, row: Mapping[str, Any]) -> None:
         tick, changed = row["t"], {int(eid): fields for eid, fields in row["bodies"].items()}
@@ -162,6 +192,7 @@ class Activity:
                 body.tiles += int(abs(after[0] - before[0]) + abs(after[1] - before[1]))
         for eid in [eid for eid, body in self.followed.items() if not body.fields.get("alive", True)]:
             del self.followed[eid]
+        self._explore(tick)
         if tick >= 1:
             self.living[self._span(tick)] += len(self.followed)
             for eid, body in self.followed.items():
@@ -224,6 +255,10 @@ class Activity:
             out["town"] = self.town.summary()
         if self.stands is not None:
             out["stands"] = self.stands.summary()
+        if self.explore is not None:
+            out["explore"] = self.explore.summary()
+            if self.explorers is not None:
+                out["explore"]["explorers"] = sorted(self.explorers)
         return out
 
 

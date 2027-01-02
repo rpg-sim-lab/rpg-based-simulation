@@ -16,6 +16,7 @@ from tools.test_architecture import nightly_batch_activity as activity
 RECORD_NAME = "review_record.jsonl"
 SCHEMA = 1
 WHOLE, MISSING = "whole", "missing"
+LIVING = Path(__file__).resolve().parents[2] / "data" / "content" / "living"
 
 
 def record_name(world: str, seed: int) -> str:
@@ -78,6 +79,15 @@ class _Reader:
         return {"state": WHOLE}
 
 
+def explorers_of(living: Path = LIVING) -> List[str]:
+    """The species whose drive profile holds a curiosity drive, read from the two data files."""
+    import yaml  # noqa: PLC0415 - only the shard sums
+
+    profiles, species = (yaml.safe_load((living / name).read_text(encoding="utf-8")) for name in ("drive_profiles.yaml", "species.yaml"))
+    curious = {profile["id"] for profile in profiles if "curiosity" in profile["drives"]}
+    return sorted(one["id"] for one in species if one.get("drive_profile") in curious)
+
+
 def _new_sum() -> Optional[activity.Activity]:
     try:
         from src.engine.service_prices import REST_PRICE_GOLD  # noqa: PLC0415 - only the shard, which has the game, sums
@@ -92,7 +102,11 @@ def _new_sum() -> Optional[activity.Activity]:
     except Exception:  # noqa: BLE001 - without the calendar the rest of the block is still kept
         is_night = None
     try:
-        return activity.Activity(activity.load_settings(), bed_price, is_night)
+        explorers: Optional[List[str]] = explorers_of()
+    except Exception:  # noqa: BLE001 - without the data files the kinds are shown in one list
+        explorers = None
+    try:
+        return activity.Activity(activity.load_settings(), bed_price, is_night, explorers)
     except Exception:  # noqa: BLE001 - a bad settings file must not lose the record
         return None
 
