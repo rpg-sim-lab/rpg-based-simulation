@@ -11,6 +11,7 @@ from src.core.inventory import InventoryService
 from src.systems.world_systems.generator import EntityGenerator
 from src.world.boss import BossService
 from src.world.spawn_config import DIFFICULTY_TIERS
+from tests.helpers.no_born_traits import nobody_born_with_a_trait  # noqa: F401  (a fixture)
 
 
 def test_difficulty_tier_5_is_defined_and_stronger_than_tier_4():
@@ -27,6 +28,7 @@ def test_difficulty_tier_5_is_defined_and_stronger_than_tier_4():
     assert tier5.level_max > tier4.level_max
 
 
+@pytest.mark.usefixtures("nobody_born_with_a_trait")
 def test_spawn_monster_at_tier_5_does_not_fall_back_to_tier_1():
     """The historical defect: EntityGenerator.spawn_monster()'s DIFFICULTY_TIERS.get()
     silently fell back to tier 1 for any unregistered tier. With tier 5 now defined,

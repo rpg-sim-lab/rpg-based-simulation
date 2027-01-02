@@ -13,6 +13,7 @@ from src.engine.checkpoint import CanonicalStateHasher
 from src.worldbuilding.compiler import _load_class_table
 from tests.helpers import staging
 from tests.helpers.clock import DAWN_WORLD_TIME, NIGHT_WORLD_TIME
+from tests.helpers.no_born_traits import no_born_traits
 from tests.helpers.scenario import body_events, compile_world, delta, occurs_within, run_scenario, run_with_control
 from tests.helpers.staging import add_body, at, at_time, pick_body, place_food, remove_nodes, stage, with_needs
 
@@ -73,9 +74,11 @@ def test_pick_body_filters_by_species_and_raises_when_none(small):
         pick_body(small, species="dragon")
 
 
-def test_added_body_has_the_fields_the_compile_path_sets(small):
-    region, (spot,) = _spot(small)
-    state = add_body(SMALL, "orc", spot)(small)
+def test_added_body_has_the_fields_the_compile_path_sets():
+    with no_born_traits():  # the two bodies differ by their number, and a trait is drawn by the number
+        small = compile_world(SMALL)
+        region, (spot,) = _spot(small)
+        state = add_body(SMALL, "orc", spot)(small)
     added = state.entities[small.next_entity_id]
     compiled = small.entities[pick_body(small, species="orc")]
     assert (added.kind, added.identity.role, added.identity.faction, added.identity.occupation) == \

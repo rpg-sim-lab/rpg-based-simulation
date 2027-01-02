@@ -8,6 +8,7 @@ from src.entities.runtime_contract import ResolvedEntityRuntimeContract
 from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnContext
 from src.platform.rng import DeterministicRNG
 from src.core.species import species_of
+from tests.helpers.no_born_traits import nobody_born_with_a_trait  # noqa: F401  (a fixture)
 
 
 def _contract(**overrides) -> ResolvedEntityRuntimeContract:
@@ -41,6 +42,7 @@ def _spawn(**overrides) -> EntitySpawnContext:
 FACTORY = ArchetypeEntityFactory()
 
 
+@pytest.mark.usefixtures("nobody_born_with_a_trait")
 def test_build_human_worker_entity_from_contract():
     c = _contract(
         archetype_id="human_worker",
@@ -63,6 +65,7 @@ def test_build_human_worker_entity_from_contract():
     assert entity.navigation.position == (10.0, 10.0)
 
 
+@pytest.mark.usefixtures("nobody_born_with_a_trait")
 def test_build_wolf_entity_from_contract():
     c = _contract(
         archetype_id="wolf_alpha",

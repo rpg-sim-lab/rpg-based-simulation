@@ -10,6 +10,7 @@ from src.worldassembly.models import (
     ResolvedFactionEconomyProfile,
 )
 from src.core.enums import EntityRole, Faction
+from tests.helpers.no_born_traits import nobody_born_with_a_trait  # noqa: F401  (a fixture)
 
 
 def create_base_spec() -> dict:
@@ -70,6 +71,7 @@ def test_compiler_with_no_context():
     assert state.global_resources.get("faction_hero_guild_gold") == 1000.0
 
 
+@pytest.mark.usefixtures("nobody_born_with_a_trait")
 def test_compiler_with_full_context():
     """Verify that specifying a fully populated context overrides all compiler values correctly."""
     data = create_base_spec()

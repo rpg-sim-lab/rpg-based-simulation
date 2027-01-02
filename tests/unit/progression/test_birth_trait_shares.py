@@ -12,7 +12,7 @@ from src.content.repository import CatalogRepository
 from src.content_semantics.birth_talent import trait_shares, with_birth_gift
 from src.core.birth_gift import BirthGift, UnknownBirthTraitError
 from src.core.builder import V2EntityBuilder
-from src.core.derived_stats import whole_health, with_shares
+from src.core.derived_stats import whole_health, with_shares, without_float_noise
 from src.core.models.inventory import EquipSlot
 from src.core.state import AuthoritativeState, EntityState, EquipmentComponent
 from src.core.updates import AttributeUpdate, EntityUpdate, StateUpdate
@@ -133,8 +133,8 @@ def test_a_rebuilt_survivor_carries_the_share_once(trait: str) -> None:
     combat = _recomputed_combat(born, born.equipment)
     assert (combat.max_hp, combat.atk, combat.def_stat) == (
         whole_health(want["max_hp"]),
-        want["atk"],
-        want["def_stat"],
+        without_float_noise(want["atk"]),
+        without_float_noise(want["def_stat"]),
     )
 
 
