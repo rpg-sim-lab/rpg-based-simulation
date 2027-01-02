@@ -118,7 +118,7 @@ def capture_lines(agent_monitoring_dir: Path) -> dict[str, list[str]]:
     for filename in _FILES_BY_SOURCE:
         lines: list[str] = []
         for path in _source_paths(agent_monitoring_dir, filename):
-            with open(path, "r", encoding="utf-8") as file:
+            with path.open("r", encoding="utf-8") as file:
                 for line in file:
                     lines.append(line)
         result[filename] = lines

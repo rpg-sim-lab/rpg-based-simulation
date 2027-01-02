@@ -33,6 +33,10 @@ _REAL_FIXTURE_PATH = (
 )
 
 
+# These tests write probe files into this tree's monitoring data and read all of it: one process at a time.
+pytestmark = pytest.mark.xdist_group("monitoring_data_probe")
+
+
 @pytest.fixture(autouse=True)
 def _monitoring_rows_stay_in_git(monkeypatch: pytest.MonkeyPatch) -> None:
     """The guard here reads git shards, so the code under test writes there, as in a cloud clone, not to the host store."""

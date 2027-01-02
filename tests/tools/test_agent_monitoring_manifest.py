@@ -61,25 +61,30 @@ def test_build_manifest_shape_against_real_corpus():
 # Reproducibility test (AC2)
 # ---------------------------------------------------------------------------
 
-def test_manifest_cli_reproducible_byte_identical_across_two_runs(tmp_path):
+@pytest.fixture(scope="module")
+def frozen_corpus(tmp_path_factory: pytest.TempPathFactory) -> Path:
     # Frozen snapshot of the real corpus (TCK-20260919-AGENT-MONITORING-MANIFEST-
-    # REPRODUCIBILITY-CI-FAILURE): this test asserts the CLI is deterministic for a
+    # REPRODUCIBILITY-CI-FAILURE): the two tests below assert that the manifest is deterministic for a
     # given input, not that the live agent-working/agent-monitoring/ directory never changes between
-    # two subprocess calls a couple seconds apart — the latter is a race the test was
-    # never meant to depend on. Copying real content into tmp_path here is unlike the
+    # two calls a couple seconds apart — the latter is a race they were
+    # never meant to depend on (on a seat's computer every session's hooks append to the host store). Copying real content into tmp_path here is unlike the
     # module docstring's "never a tmp_path copy" rule above, which guards the
     # zero-mutation and streaming-guard tests specifically (they need a real, live path
-    # to prove something wasn't silently swapped out from under them); this test's own
+    # to prove something wasn't silently swapped out from under them); their own
     # assertion is unaffected by the source being frozen.
-    snapshot_dir = tmp_path / AGENT_MONITORING
+    snapshot_dir = tmp_path_factory.mktemp("frozen") / "monitoring"
     shutil.copytree(_REAL_AGENT_MONITORING_DIR / "data", snapshot_dir / "data")
+    return snapshot_dir
 
+
+def test_manifest_cli_reproducible_byte_identical_across_two_runs(frozen_corpus: Path) -> None:
+    """The command prints the same bytes twice for the same input."""
     result_1 = subprocess.run(
-        [sys.executable, str(_MANIFEST_PATH), "--dir", str(snapshot_dir)],
+        [sys.executable, str(_MANIFEST_PATH), "--dir", str(frozen_corpus)],
         cwd=str(_REPO_ROOT), capture_output=True, text=True, check=True,
     )
     result_2 = subprocess.run(
-        [sys.executable, str(_MANIFEST_PATH), "--dir", str(snapshot_dir)],
+        [sys.executable, str(_MANIFEST_PATH), "--dir", str(frozen_corpus)],
         cwd=str(_REPO_ROOT), capture_output=True, text=True, check=True,
     )
 
@@ -111,9 +116,10 @@ def test_manifest_cli_no_dir_flag_still_defaults_to_the_real_corpus():
     assert {r["file"] for r in records} == {r["file"] for r in direct}
 
 
-def test_build_manifest_reproducible_byte_identical_direct_call():
-    output_1 = build_manifest(_REAL_AGENT_MONITORING_DIR)
-    output_2 = build_manifest(_REAL_AGENT_MONITORING_DIR)
+def test_build_manifest_reproducible_byte_identical_direct_call(frozen_corpus: Path) -> None:
+    """The function gives the same records twice for the same input."""
+    output_1 = build_manifest(frozen_corpus)
+    output_2 = build_manifest(frozen_corpus)
     assert output_1 == output_2
 
 

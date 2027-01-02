@@ -125,7 +125,8 @@ A planner can hand one bounded step to a disposable `claude -p` worker instead o
 `registries/session_authority.yaml`. Workers replace the regular implementer seats of every domain on both hosts
 (rpg-private#2 8282545724; what does not fit a worker yet: "What a worker cannot do yet"). Each planner has at most one open run (#1093 8084093300; `rpg-planner` on u24 two, see
 "Two workers at once"), and only for a role that accepts
-dispatch from it.
+dispatch from it. A new building domain gets its worker setup (implementer role, grant, settings file) in the change that
+creates its planner seat; a lead has no workers (rpg-private#2 8304998840).
 The project settings allow `start` without a prompt (#1093 7984123846); the grant check inside `start` is what
 refuses other seats. Tested 2026-12-23: auto mode honoured the line and `start` ran without a prompt; that start
 was refused by the tool's own check, so no worker ran.
@@ -323,7 +324,7 @@ separately. Uncommitted files and line-level conflicts are not seen. `--branch <
 
 Owner decision 2026-10-22, narrowed 2026-12-10 (#1045 7580614369). Since 2026-12-31 the owner log is
 issue 2 of the private repository `rpg-sim-lab/rpg-private` (`rpg-private#2 8248514558`). It records only the owner's
-gameplay and design decisions and rule changes, and the merges a lead does. Other merges are recorded by GitHub. Runs, pushes, test and pin changes
+gameplay and design decisions and rule changes. Merges are recorded by GitHub. Runs, pushes, test and pin changes
 and deletes are decided by the domain planner and noted in the ticket or the PR's Review notes, not on the log. The
 earlier logs #715, #1045 and #1093 are closed; their comment ids stay valid to cite and old citations are not changed. The log is an issue because it must
 be durable and both hosts must see it: a Remote Control message to the other lead (see "Cross-host: lead to lead

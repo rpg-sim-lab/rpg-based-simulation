@@ -139,13 +139,10 @@ Owner, #1093 8024911069, until about 90% of the planned RPG exists.
 - **Plans** (#1093 7836193209 item 5): the rpg-designer world-rule check runs alongside the architecture review, and the
   notes of an `APPROVED_WITH_NOTES` verdict are fixed during coding. At most two plan versions.
 
-**Who merges** (#1093 7836193209 item 6, which narrows #1045 7580614369). The lead merges a PR that changes no game code once
-`merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded. Game code means `src/`, `frontend/`,
-`data/`, `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`. The lead logs each merge
-on the owner log. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
-merges every PR that changes game code, and decides every design question. On both hosts each planner asks the owner for its
-own merges and the lead does not read the PR a second time ([cross-session messages](cross_session_messages.md), "Who asks
-the owner"); the review by a fresh reader and `merge_ready` stay.
+**Who merges** (owner, rpg-private#2 8304666996, both hosts). The owner merges every PR. The planner whose change it is
+asks him in its own terminal, once `merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded
+([cross-session messages](cross_session_messages.md), "Who asks the owner"). A lead asks for its own changes the same way
+and merges nothing itself. The owner also decides every design question.
 
 **What each host's lead does** (owner, both hosts, rpg-private#2 8301971553):
 
@@ -554,7 +551,7 @@ Other pages cite this paragraph.
 - **A force push on the seat's own feature branch** follows it too: the planner checks the new commit first, and the push
   uses `--force-with-lease`. Never on `main`, never on another seat's branch. A review of the replaced commits no longer
   counts. A missing CI run is never a reason for one ("CI Failure Triage", step 1).
-- **Still the owner's:** every merge outside the no-game-code rule ("Who merges"), any push to `main`, and deleting a
+- **Still the owner's:** every merge ("Who merges"), any push to `main`, and deleting a
   remote branch.
 - **A push that a permission check refuses stays refused:** send the planner and the host lead one line, then stop. Never
   route around it (#1093 7933612626).

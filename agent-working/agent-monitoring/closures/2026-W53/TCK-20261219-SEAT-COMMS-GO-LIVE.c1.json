@@ -1,0 +1,35 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "34f4335ca75a20536e40d54419c138f7fd933e5c",
+  "close_ts": "2027-01-02T10:45:54Z",
+  "closure_id": "TCK-20261219-SEAT-COMMS-GO-LIVE#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-427a700ee9754f86",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-e74f6abf4ba644fc",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261219-SEAT-COMMS-GO-LIVE",
+    "claude-TCK-20261219-SEAT-COMMS-GO-LIVE-1798886752027"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "259fabd8-2614-4389-9882-e8e97164250f": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "259fabd8-2614-4389-9882-e8e97164250f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261219-SEAT-COMMS-GO-LIVE",
+  "tier": "standard",
+  "writer": "hand"
+}
