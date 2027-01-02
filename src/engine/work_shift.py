@@ -29,7 +29,7 @@ from src.engine.need_pull import step_travel_ticks
 from src.engine.place_tax import building_holder, tax_on
 from src.engine.serves import serves
 from src.engine.service_admission import admits
-from src.engine.sleep_debt import debt_change_per_tick, must_collapse
+from src.engine.sleep_debt import stays_awake
 from src.engine.starvation import STARVING_LINE, hp_loss_period
 from src.engine.walking_clock import own_pace
 from src.engine.way_in_range import way_in_range
@@ -133,7 +133,7 @@ def shift_takeable(entity: Any, state: Any, work_pos: Any) -> bool:
 def _awake_to_the_end(entity: Any, work_pos: Any) -> bool:
     """True when the sleep debt stays under the collapse line for the walk to the work and the whole shift."""
     ticks = step_travel_ticks(entity.navigation.position, work_pos, own_pace(entity), float(shift_ticks(entity)))
-    return not must_collapse(entity.biological.sleep_debt + ticks * debt_change_per_tick(need_rates(entity)[1], asleep=False))
+    return stays_awake(entity, ticks)
 
 
 def shift_survivable(entity: Any, state: Any, work_pos: Any) -> bool:

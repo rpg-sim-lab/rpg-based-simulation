@@ -25,6 +25,14 @@ def check_action_rows(repo: CatalogRepository) -> None:
     _check_rows_the_code_names(repo)
     _check_stamina_prices(repo)
     _check_item_actions(repo)
+    _check_collapse_due(repo)
+
+
+def _check_collapse_due(repo: CatalogRepository) -> None:
+    """A row that is not begun when a collapse is due states its own length: the question is asked of a number of ticks."""
+    for action_id, row in sorted(repo.action_rows.items()):
+        if "collapse_due" in row.not_begun and not isinstance(row.ticks, int):
+            raise ActionContentError(f"{ACTION_ROWS_FILE}: row {action_id!r}: not_begun collapse_due needs ticks to be a number")
 
 
 def _check_item_actions(repo: CatalogRepository) -> None:

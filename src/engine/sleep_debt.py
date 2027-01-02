@@ -25,6 +25,7 @@ from typing import Any
 from src.content.activity_settings import is_rested_enough, sleep_numbers  # noqa: F401  (is_rested_enough is defined in content so systems may use it)
 from src.core.movement_modes import MovementMode
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
+from src.engine.biological_needs import need_rates
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +81,11 @@ def must_collapse(sleep_debt: float) -> bool:
 def recovery_scale(sleep_debt: float) -> float:
     """Multiplier on stamina and readiness regeneration: 1.0 unless weakened."""
     return SLEEP_DEBT.recovery_scale if is_weakened(sleep_debt) else 1.0
+
+
+def stays_awake(entity: Any, ticks: float) -> bool:
+    """True when the sleep debt stays under the collapse line for ``ticks`` more ticks awake: asked before a shift and a meal, which a collapse would end."""
+    return not must_collapse(entity.biological.sleep_debt + ticks * debt_change_per_tick(need_rates(entity)[1], asleep=False))
 
 
 def collapse_update(entity: Any) -> EntityUpdate:

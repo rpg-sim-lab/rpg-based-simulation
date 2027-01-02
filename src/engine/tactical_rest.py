@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, Optional, Sequence, Tuple
 
-from src.content.actions import action_row, wear_row_of
+from src.content.actions import action_row, action_ticks, wear_row_of
 from src.content.activity_settings import sleep_numbers
 from src.content.decision_settings import decision_settings
 from src.core.busy import EAT_ROW
@@ -39,7 +39,7 @@ from src.engine.need_pull import SLEEP_LINE, arrival_fraction
 from src.engine.observed_acts import distance_to
 from src.engine.rest_tile import land_harms, may_rest_at
 from src.engine.service_reach import service_tile
-from src.engine.sleep_debt import is_asleep, is_rested_enough
+from src.engine.sleep_debt import is_asleep, is_rested_enough, stays_awake
 from src.engine.tactical_threat import perceived_threats, strike_reach, under_blows
 from src.engine.walking_clock import travel_ticks
 from src.engine.wear import wear_choice
@@ -151,6 +151,7 @@ def meal_to_begin(state: AuthoritativeState, entity: EntityState, meal: Optional
 #: Keys in ``rejections_delta`` counting a start refused by a word of the row's ``not_begun``.
 UNDER_BLOWS_KEY = "ACTION_UNDER_BLOWS"
 HARMFUL_LAND_KEY = "ACTION_HARMFUL_LAND"
+COLLAPSE_DUE_KEY = "ACTION_COLLAPSE_DUE"
 
 
 def may_not_begin(state: AuthoritativeState, entity: EntityState, row: ActionRowDefinition) -> Optional[str]:
@@ -159,6 +160,8 @@ def may_not_begin(state: AuthoritativeState, entity: EntityState, row: ActionRow
         return UNDER_BLOWS_KEY
     if "harmful_land" in row.not_begun and land_harms(state, entity):
         return HARMFUL_LAND_KEY
+    if "collapse_due" in row.not_begun and not stays_awake(entity, action_ticks(row.id, entity.attributes)):
+        return COLLAPSE_DUE_KEY
     return None
 
 

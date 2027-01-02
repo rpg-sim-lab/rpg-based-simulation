@@ -2,7 +2,9 @@
 # One row per action (catalog family `action_rows`, schema ActionRowDefinition). In the catalog fingerprint. A wrong name or an impossible number stops the load.
 #   sort             what happens at the end; a name the code knows: take | work | strike | mend | wear | consume
 #   not_begun        what keeps it from starting: under_blows (an enemy that can strike the body where it stands acts on it),
-#                    harmful_land (the land under the body takes health from it); left out = nothing. A row names harmful_land only for an act no goal has priced
+#                    harmful_land (the land under the body takes health from it), collapse_due (the sleep debt would reach the collapse line before the
+#                    end; needs a number in ticks; on the eat row, hunger also wakes no sleeper that has no such room); left out = nothing.
+#                    A row names harmful_land only for an act no goal has priced
 #   ticks            length in ticks, `from_target` (the thing's own row says it) or `from_bar` (a share of the body's own time between two blows; strike only)
 #   share            only with `from_bar`: that share, above 0 and below 1; a skill row's swing_share replaces it
 #   stopped_by       what ends it early: target_leaves, own_choice, new_plan (a new plan not done where the body stands; without it the act goes on,
@@ -33,6 +35,6 @@
 - {id: put_on_weapon, sort: wear, ticks: 5, quicker_with: agility, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows, harmful_land]}
 - {id: put_on_armour, sort: wear, ticks: 20, quicker_with: agility, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows, harmful_land]}
 # Eating: carried food, a carcass or the inn's meal. The meal lands (and is paid) after the last tick. A danger report does not pull a body off it (report_releases: false).
-- {id: eat, sort: consume, ticks: 20, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, serves_need: hunger, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows], report_releases: false}
+- {id: eat, sort: consume, ticks: 20, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, serves_need: hunger, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows, collapse_due], report_releases: false}
 # The swing of a blow, shot or direct spell (ch02): the record keeps the time, combat lands the hit at its end.
 - {id: blow, sort: strike, ticks: from_bar, share: 0.5, stamina_per_tick: 0.0, bar: fills, when_stopped: lost, stopped_by: [], paid: at_start}

@@ -15,6 +15,7 @@ from src.core.action_record import ActionRecord, ActionTarget, TargetSort
 from src.core.enums import ReasonCode
 from src.core.models.inventory import ItemStack
 from src.core.state import CorpseState
+from src.engine.sleep_debt import COLLAPSE_FLAG, COLLAPSE_LINE
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.entities import make_entity
@@ -111,6 +112,23 @@ def test_a_hard_hit_before_the_end_of_a_meal_leaves_the_hunger_and_the_food(who)
     after = hit.observed.entities[body_id]
     assert hit.first_tick is not None and after.combat.alive and after.combat.hp < 200
     assert after.biological.hunger >= HUNGRY and _meat_left(hit.observed) == 1
+
+
+def _worn_out(state, body):
+    tired = state.entities[body.id]
+    asleep = replace(tired.task, work_kind="ENTITY_ACT", payload={"action": "SLEEP", COLLAPSE_FLAG: True})
+    tired = replace(tired, task=asleep, biological=replace(tired.biological, sleep_debt=COLLAPSE_LINE - 1.0))
+    return replace(_with_corpse(state, tired), entities={body.id: tired})
+
+
+@pytest.mark.parametrize("who", KINDS)
+def test_a_worn_out_hungry_body_ends_every_meal_it_begins(who):
+    run = _run(who, _alone(who, extra=_worn_out), ticks=200)
+
+    begun = _meals(run)
+    ended = [tick for (_, _, before, _), (tick, _, after, _) in zip(run.trace, run.trace[1:]) if before - after > 10.0]
+    assert begun and len(ended) == len(begun), (begun, ended, run.trace[-1])
+    assert _meat_left(run.final_state) == 0
 
 
 def _inn_of(state):

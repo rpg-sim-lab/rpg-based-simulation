@@ -8,9 +8,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Callable, Dict, Sequence
 
-from src.content.actions import action_row
+from src.content.actions import action_row, action_ticks
 from src.content.interruption_settings import interruption_settings
-from src.core.busy import swinging
+from src.core.busy import EAT_ROW, swinging
 from src.core.calendar import is_night
 from src.core.danger_report_objective import has_new_report
 from src.core.enums import ReasonCode
@@ -25,6 +25,7 @@ from src.engine.sleep_debt import (
     is_asleep,
     is_rested_enough,
     must_collapse,
+    stays_awake,
 )
 from src.engine.work_shift import shift_held
 
@@ -32,8 +33,18 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
 
+#: Ticks a woken sleeper needs before its meal can start: the wake tick, when it chooses, and the next, when the meal starts.
+_TICKS_TO_START = 2
+
+
+def _no_room_for_a_meal(ent: "EntityState") -> bool:
+    """True for a sleeper that would collapse before a meal begun now had ended (the ``eat`` row's ``not_begun: collapse_due``)."""
+    row = action_row(EAT_ROW)
+    return "collapse_due" in row.not_begun and not stays_awake(ent, action_ticks(EAT_ROW, ent.attributes) + _TICKS_TO_START)
+
+
 def _hunger_strength(ent: "EntityState", tick: int, stimulus: Any) -> float:
-    return ent.biological.hunger
+    return 0.0 if is_asleep(ent) and _no_room_for_a_meal(ent) else ent.biological.hunger
 
 
 def _hit_strength(ent: "EntityState", tick: int, stimulus: Any) -> float:
@@ -134,6 +145,9 @@ def sleeping_ids(state: "AuthoritativeState") -> frozenset[int]:
 
 
 def woke_last_tick(ent: "EntityState", tick: int) -> bool:
-    """A sleeper that `wakes_now` held for on the tick before, so the pass has since chosen: read with the hunger the body had then (one accrual step less)."""
-    then = replace(ent, biological=replace(ent.biological, hunger=ent.biological.hunger - need_rates(ent)[0]))
+    """A sleeper that `wakes_now` held for on the tick before, so the pass has since chosen: read with the hunger and the sleep debt the body had then
+    (one step of hunger less, one step of sleep more)."""
+    hunger_rate, rest_rate = need_rates(ent)
+    debt = ent.biological.sleep_debt - debt_change_per_tick(rest_rate, asleep=True) if is_asleep(ent) else ent.biological.sleep_debt
+    then = replace(ent, biological=replace(ent.biological, hunger=ent.biological.hunger - hunger_rate, sleep_debt=debt))
     return wakes_now(then, tick - 1)

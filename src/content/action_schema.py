@@ -58,7 +58,7 @@ class ActionRowDefinition(CatalogBaseDefinition):
     stopped_by: List[Literal["target_leaves", "own_choice", "new_plan"]] = Field(
         default=["target_leaves", "own_choice", "new_plan"],
         description="what ends it early; new_plan: a new plan not done where the body stands (an answer to a danger report ends every action)")
-    not_begun: List[Literal["under_blows", "harmful_land"]] = Field(default=[], description="what keeps it from starting")
+    not_begun: List[Literal["under_blows", "harmful_land", "collapse_due"]] = Field(default=[], description="what keeps it from starting")
     paid: Literal["at_start", "at_end"] = "at_end"
     quicker_with: Optional[str] = None
     per_point: Optional[float] = Field(None, ge=0.0, strict=True, allow_inf_nan=False)
