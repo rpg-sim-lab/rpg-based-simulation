@@ -34,6 +34,7 @@ from src.engine.decision.strike_candidates import (
     may_start_on,
     pair_permitted,
 )
+from src.engine.huntable_prey import huntable_prey
 from src.engine.need_wake import NEED_WAKE_CADENCE
 from src.engine.perceived_neighbours import perceived_hostiles, uncapped_perceived
 from src.engine.tactical_threat import need_yields
@@ -141,9 +142,9 @@ def engagement_is_weighed(
 
 
 def sights_a_fight(entity: "EntityState", state: "AuthoritativeState", policy: Optional["GovernorPolicy"] = None) -> bool:
-    """True when the strategic pass must weigh ``entity``'s goals off its cadence: the body's ordinary brain turn is the next tick, no fight or flight is
-    under way, and it perceives a living body it may start a fight with. What the pass writes now, that turn reads. ``policy`` is the tick's
-    ``current_policy_set``, whose cadence the scheduler gives brain turns on. Stateless."""
+    """True when the strategic pass must weigh ``entity``'s goals off its cadence: the body's ordinary brain turn is the next tick, no fight, hunt or flight is
+    under way, and it perceives a living body it may start a fight with, or, once hungry enough, prey as far as a hunt reaches (``huntable_prey``). What the pass
+    writes now, that turn reads. ``policy`` is the tick's ``current_policy_set``, whose cadence the scheduler gives brain turns on. Stateless."""
     if not should_run(state.tick + 1, entity.id, _brain_cadence(policy)) or chosen_target(entity) is not None:
         return False
     if any(same_kind(p, GoalKind.COMBAT_ENGAGE) or same_kind(p, GoalKind.COMBAT_RETREAT) for p in live_projects(entity.strategic.projects).values()):
@@ -151,7 +152,7 @@ def sights_a_fight(entity: "EntityState", state: "AuthoritativeState", policy: O
     return any(
         other.combat.alive and pair_permitted(entity, other, state) and may_start_on(entity, other, state)
         for other in uncapped_perceived(entity, state)
-    )
+    ) or bool(huntable_prey(entity, state))
 
 
 def _landed_a_blow(entity: "EntityState", other_id: int) -> bool:

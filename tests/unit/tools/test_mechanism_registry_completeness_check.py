@@ -378,7 +378,8 @@ def test_wider_scope_numbers_pinned():
     # 303 -> 305 (TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT): +src/engine/land_cost.py and +src/ai/goals/land_price.py, not yet cited by a mechanism (rpg-planner binds).
     # 305 -> 306 (same ticket): +src/ai/goals/leave_land_scorer.py, not yet cited by a mechanism (rpg-planner binds).
     # 306 -> 307 (with the one line of the normal attacks).
-    assert wider["unbound_files"] == 307
+    # 307 -> 308 (TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH): +src/engine/huntable_prey.py, not yet cited by a mechanism (rpg-planner binds).
+    assert wider["unbound_files"] == 308
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

@@ -11,7 +11,8 @@ import pytest
 
 from src.core.models.inventory import ItemStack
 from src.core.models.world_records import CorpseState
-from src.core.state import AuthoritativeState, EntityState
+from src.core.state import AuthoritativeState, EntityState, RegionState
+from src.engine.huntable_prey import huntable_prey
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
@@ -39,7 +40,8 @@ def _plant_eater(body_id: int, east: float) -> EntityState:
 
 def _world(*bodies: EntityState, corpses: Tuple[CorpseState, ...] = ()) -> AuthoritativeState:
     state = make_state(entities=list(bodies), tick=1, seed=42, world_time=DAY_WORLD_TIME, town_center=FAR_TOWN)
-    return replace(state, corpses={c.id: c for c in corpses})
+    wild = RegionState(id="wild", name="wild", bounds=(0, 0, 100, 80), kind="WILDERNESS")   # a search needs ground to search
+    return replace(state, corpses={c.id: c for c in corpses}, regions={wild.id: wild})
 
 
 def _quarry(hunter: EntityState) -> Optional[int]:
@@ -58,6 +60,60 @@ def _row(state: AuthoritativeState):
 
 def _run(state: AuthoritativeState, ticks: int):
     return run_scenario(state, ticks=ticks, observe=_row, trace=_row)
+
+
+def _spider(hunger: float = 65.0) -> EntityState:
+    return _body(HUNTER, AT, "spider", "wild_beast_pack", "cave_spider", hp=300, hunger=hunger)
+
+
+HUNTERS = {"wolf": _wolf, "spider": _spider}
+
+
+def _small_game(east: float) -> EntityState:
+    return _body(PREY, (AT[0] + east, AT[1]), "small_plant_eater", "wild_fauna", "wild_small_plant_eater", hp=20, atk=1)
+
+
+def _farthest_sensed(hunter: EntityState) -> int:
+    """The farthest tile due east at which ``hunter`` perceives small game as prey."""
+    return max(d for d in range(1, 31) if huntable_prey(hunter, _world(hunter, _small_game(float(d)))))
+
+
+@pytest.mark.parametrize("make_hunter", HUNTERS.values(), ids=HUNTERS)
+def test_a_hunter_sets_out_for_the_farthest_prey_it_senses_and_kills_it(make_hunter):
+    reach = _farthest_sensed(make_hunter())
+    assert reach > 10, reach
+
+    run = run_scenario(_world(make_hunter(), _small_game(float(reach))), ticks=400, observe=_row, trace=_row,
+                       until=lambda s: not s.entities[PREY].combat.alive)
+
+    assert run.first_tick is not None, run.trace[:60]
+
+
+@pytest.mark.parametrize("make_hunter", HUNTERS.values(), ids=HUNTERS)
+def test_a_hunter_searches_when_the_prey_is_just_past_its_senses(make_hunter):
+    reach = _farthest_sensed(make_hunter())
+
+    run = _run(_world(make_hunter(), _small_game(float(reach + 1))), 40)
+
+    assert all(quarry != PREY for quarry, _, _ in run.trace), run.trace
+    assert run.final_state.entities[HUNTER].navigation.position != AT, run.trace
+
+
+def _hunts_begun(trace) -> int:
+    quarries = [quarry for quarry, _, _ in trace]
+    return sum(1 for before, now in zip([None] + quarries, quarries) if now == PREY and before != PREY)
+
+
+def _goblin(body_id: int, east: float, south: float = 0.0) -> EntityState:
+    return _body(body_id, (AT[0] + east, AT[1] + south), "goblin", "goblin_warband", "goblin_scout", hp=100, atk=20)
+
+
+def test_a_wolf_does_not_set_out_again_and_again_for_prey_that_has_company_far_off():
+    alone = _run(_world(_wolf(), _goblin(PREY, 14.0)), 40)
+    company = _run(_world(_wolf(), _goblin(PREY, 14.0), _goblin(3, 14.0, 1.0), _goblin(4, 14.0, -1.0)), 60)
+
+    assert _hunts_begun(alone.trace) >= 1, alone.trace
+    assert _hunts_begun(company.trace) <= 1, company.trace
 
 
 def _carcass_world(food: str) -> AuthoritativeState:

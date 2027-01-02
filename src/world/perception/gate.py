@@ -265,6 +265,13 @@ class PerceptionGate:
             profile_source=profile_source,
         )
 
+    def sight_bound(self, entity: Any) -> float:
+        """The distance past which no scored channel of this body can reach the threshold: the best sense, signal and terrain at the default alertness,
+        solved for the distance. A bound for a wide query only; the gate still decides each pair."""
+        settings = self.settings
+        needed = settings.perception_threshold / (0.5 + DEFAULT_ALERTNESS * 0.5)
+        return (1.0 - needed) / settings.distance_falloff_per_tile * self._reach_factor(entity)
+
     def _reach_factor(self, entity: Any) -> float:
         """How many times as far this body's senses reach: 1 and what the ``sense_reach`` rows add. A source without attributes (a test stand-in) has 1."""
         attributes = getattr(entity, "attributes", None)

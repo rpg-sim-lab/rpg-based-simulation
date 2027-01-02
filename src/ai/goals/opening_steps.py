@@ -28,8 +28,8 @@ from src.core.state import (
 )
 from src.core.strategic import SEARCH_TARGET_ID
 from src.engine import work_shift
-from src.engine.appraisal import Relation, carries_food
-from src.engine.hostility import relation
+from src.engine.appraisal import carries_food
+from src.engine.huntable_prey import huntable_prey
 from src.engine.known_places import (
     CLASS_BUILDING,
     CLASS_CARCASS,
@@ -45,7 +45,6 @@ from src.engine.known_places import (
     refused_for,
     search_probe,
 )
-from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
 from src.engine.search_cells import (
     area_tiers,
@@ -99,8 +98,7 @@ def _forage_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
     return OpeningStep(OpeningStepKind.FORAGE, True, target_id=str(best.id), target_pos=best.position, stay_ticks=gather_ticks(best.kind, best.required_ticks, entity.attributes))
 
 
-# Fiction reasons: a scavenger smells carrion from farther than a hunter can track living prey; a hunt is held to the radius an entity-targeted
-# objective is held to (a target beyond it ends the objective), so the two cannot disagree.
+# Fiction reason: a scavenger smells carrion from far off. A hunt has no radius of its own: noticing the prey is its reach (``huntable_prey``).
 SCAVENGE_RADIUS = 20.0
 TOO_DARK = "too dark: the body cannot see far enough to search"  # the typed close reason of SEARCH when the perception probe fails now (NeedAccess.TOO_DARK); it reopens when the probe passes
 NO_SEARCHABLE_FOOD = "no searchable food: no class of its diet is perceived at the search distance by day"  # the typed close reason of SEARCH for a body with no searchable class (NeedAccess.NO_SEARCHABLE_FOOD)
@@ -110,13 +108,12 @@ SEEK_WORK_CLOSED = "closed for good (M1 item 4 S2b-i): a subject finds a hiring 
 SEARCHED_OUT = "searched out: every cell of its area is swept"  # the typed close reason of SEARCH when the cell rule has nothing left (NeedAccess.NO_WAY_FOUND)
 CAN_ALREADY_PAY = "it can already pay for a meal: it lacks a place that sells one, not coin"  # the typed close reason of EARN_THEN_BUY for a body the inn would serve
 CARRIES_FOOD_NO_EARN = "it carries food it can eat: it needs no coin for its next meal"  # the typed close reason of EARN_THEN_BUY for a body with its meal in its bag
-HUNT_RADIUS = 10.0
 
 
 def _within(entity: EntityState, position: Tuple[float, float], radius: float) -> Optional[float]:
     """The Manhattan distance to ``position`` when it is within ``radius`` and inside the entity's leash, else None.
 
-    A territorial animal hunts and scavenges within its own range: past its leash radius the tactical pass returns it home every tick
+    A territorial animal scavenges within its own range:past its leash radius the tactical pass returns it home every tick
     (LEASH_RETURN) before any objective is pursued, so a target out there could never be reached."""
     nav = entity.navigation
     if nav.leash_radius and nav.leash_radius > 0 and nav.home_position is not None:
@@ -136,17 +133,11 @@ def _scavenge_step(entity: EntityState, state: AuthoritativeState) -> OpeningSte
 
 
 def _hunt_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
-    """Decision 44: the nearest living creature the subject appraises as PREDATION. Nothing is stored: the objective ends with its target, and the
+    """Decision 44: the nearest prey the subject perceives (``huntable_prey``: as far as its senses carry). Nothing is stored: the objective ends with its target, and the
     relation is read again at every decision, so a subject that is fed or no longer perceives the target stops hunting."""
-    best, best_distance = None, 0.0
-    for other in perceived_neighbours(entity, state, HUNT_RADIUS):
-        if relation(entity, other, state=state) is not Relation.PREDATION:
-            continue
-        distance = _within(entity, other.navigation.position, HUNT_RADIUS)
-        if distance is not None and (best is None or distance < best_distance):
-            best, best_distance = other, distance
+    best = next(iter(huntable_prey(entity, state)), None)
     if best is None:
-        return OpeningStep(OpeningStepKind.HUNT, False, "no creature it can eat and believes it can overcome within reach")
+        return OpeningStep(OpeningStepKind.HUNT, False, "no creature it perceives that it can eat and believes it can overcome")
     return OpeningStep(OpeningStepKind.HUNT, True, target_id=str(best.id), target_pos=best.navigation.position, target_entity_id=best.id)
 
 
