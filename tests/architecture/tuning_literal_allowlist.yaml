@@ -219,7 +219,7 @@ rows:
 - {file: src/engine/lod.py, symbol: LODService.determine_lod, value: 3600, count: 1, class: unruled}
 - {file: src/engine/lod.py, symbol: LODService.determine_lod, value: 625, count: 1, class: unruled}
 - {file: src/engine/lodging.py, symbol: LEAVE_RING_RADIUS, value: 3, count: 1, class: unruled}
-- {file: src/engine/meals.py, symbol: EAT_AT_CORPSE_REACH, value: 2.0, count: 1, class: unruled}
+- {file: src/engine/meals.py, symbol: EAT_AT_CORPSE_REACH, value: 2.0, count: 1, class: unruled, renamed_from: {file: src/engine/domain/core_actions.py, symbol: EAT_AT_CORPSE_REACH}}
 - {file: src/engine/military_conflict.py, symbol: _DEF_ENTITY_THRESHOLD, value: 3, count: 1, class: unruled}
 - {file: src/engine/military_conflict.py, symbol: _DEF_PROGRESS_DELTA, value: -0.02, count: 1, class: unruled}
 - {file: src/engine/military_conflict.py, symbol: _DEF_SVC_DELTA, value: 0.02, count: 1, class: unruled}

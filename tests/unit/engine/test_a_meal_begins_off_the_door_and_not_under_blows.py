@@ -1,6 +1,6 @@
 """TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME: food and gear of the bag are taken up off a door tile, and no meal begins under blows.
 
-One inn at (20, 20). The body stands on its north door (20, 19); the tile it steps to is then (20, 17).
+One inn at (20, 20). The body stands on its north door (20, 19); the tile it steps to is then (20, 18).
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from src.core.state import AuthoritativeState, BuildingState, CorpseState
 from src.engine.tactical import TacticalDecisionSystem
 
 INN = 10
-DOOR, CLEAR, ASIDE = (20, 19), (20, 10), (20.0, 17.0)
+DOOR, CLEAR, ASIDE = (20, 19), (20, 10), (20.0, 18.0)
 
 
 def _body(at, *items, eid=1, kind="human", hunger=90.0, weapon=False):
