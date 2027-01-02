@@ -6,6 +6,8 @@ from __future__ import annotations
 from statistics import median
 from typing import Any, Callable, Dict, List, Mapping, Sequence, Set, Tuple
 
+from tools.test_architecture.report_common import left_out_line
+
 # ``Any`` below: cells of summary.json, a serialization boundary
 Cells = Mapping[Tuple[str, int], Mapping[str, Any]]
 Blocks = Mapping[Tuple[str, int], Mapping[str, Any]]
@@ -88,7 +90,7 @@ def lines(cells: Cells, label_of: Callable[[str], str]) -> List[str]:
         return head + ["Land discovered: not measured, because no run has these numbers.", ""]
     left_out = len(cells) - len(blocks)
     if left_out:
-        head += [f"Left out, because these numbers could not be read: {left_out} of {len(cells)} runs.", ""]
+        head += [left_out_line(left_out, len(cells)), ""]
     first_key = next(iter(blocks))
     visited = sum(block["visited"] for block in blocks.values())
     squares = sum(block["squares"] for block in blocks.values())

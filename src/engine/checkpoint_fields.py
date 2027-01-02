@@ -135,6 +135,18 @@ def _combats(state: Any) -> Iterable[Any]:
         yield (f"entity {e.id}", e.combat)
 
 
+def _wounds(state: Any) -> Iterable[Any]:
+    for label, combat in _combats(state):
+        for wound in combat.wounds:
+            yield (f"{label} {wound.id}", wound)
+
+
+def _scars(state: Any) -> Iterable[Any]:
+    for label, combat in _combats(state):
+        for scar in combat.scars:
+            yield (f"{label} {scar.id}", scar)
+
+
 def _knowledge_models(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         yield (f"entity {e.id} self_model", e.self_model.knowledge)
@@ -287,6 +299,10 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("pregnancy", _lifecycles, "pregnancy", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, Q-G1: a state that predates gestation had no pregnancy", record="LifecycleComponent"),
     # Levelling step 2 (fight XP): a state that predates the fight record had no fight open, so None is exactly that state.
     FieldRule("fight_record", _combats, "fight_record", fill=lambda state, owner: None, ruling="rpg-planner ruling 1 on levelling step 2 (owner #1045 7367991071, Q1 A): a state that predates the fight record had no fight open", record="CombatComponent"),
+    # Wounds that heal. The converter of an old wound (checkpoint_schema) sets healed_ticks itself; the rule makes the append known to the schema check.
+    FieldRule("healed_ticks", _wounds, "healed_ticks", fill=lambda state, owner: 0, ruling="TCK-20270102-WOUNDS-HEAL-IN-KINDS: a wound that predates healing has healed nothing", record="WoundState"),
+    # Before the base_range row, whose fill works out the stats and reads it.
+    FieldRule("scar.max_hp_penalty", _scars, "max_hp_penalty", fill=lambda state, owner: 0.0, ruling="TCK-20270102-WOUNDS-HEAL-IN-KINDS: a scar that predates it took nothing from the largest health", record="ScarState"),
     # Own reach: that of the body's normal attack row for an empty hand; 1 for a body that names no known archetype (such a state recomputed every body from reach 1).
     # The reach and the readiness speed of such a body are worked out again with it (``_own_reach``); a state that carries base_range is not touched.
     FieldRule("base_range", _combats, "base_range", fill=_own_reach, ruling="TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK: reach has one source, the rows of normal attacks, read from the archetype id the body keeps", record="CombatComponent"),

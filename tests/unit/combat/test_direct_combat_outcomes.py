@@ -101,22 +101,17 @@ def test_wound_penalties_scale_with_severity_through_live_combat_path():
     assert mild_wound.atk_penalty != 5.0
     assert mild_wound.def_penalty != 5.0
 
-    # Severity-scaled per WoundService.create_wound's contract, and measurably different
-    # between the two wounds -- this is the live-path behavior under test, not a re-test
-    # of WoundService.create_wound() in isolation.
+    # Severity-scaled: the row's numbers (data) times the share, attack and defence as fractions; a wound does not slow.
     assert mild_wound.severity < severe_wound.severity
     assert mild_wound.atk_penalty < severe_wound.atk_penalty
     assert mild_wound.def_penalty < severe_wound.def_penalty
-    assert mild_wound.speed_penalty < severe_wound.speed_penalty
     assert mild_wound.max_hp_penalty < severe_wound.max_hp_penalty
-    assert mild_wound.atk_penalty == int(mild_wound.severity * 3)
-    assert mild_wound.def_penalty == int(mild_wound.severity * 2)
-    assert mild_wound.speed_penalty == int(mild_wound.severity * 2)
-    assert mild_wound.max_hp_penalty == int(mild_wound.severity * 10)
-    assert severe_wound.atk_penalty == int(severe_wound.severity * 3)
-    assert severe_wound.def_penalty == int(severe_wound.severity * 2)
-    assert severe_wound.speed_penalty == int(severe_wound.severity * 2)
-    assert severe_wound.max_hp_penalty == int(severe_wound.severity * 10)
+    for wound in (mild_wound, severe_wound):
+        assert wound.atk_penalty == pytest.approx(wound.severity * 3)
+        assert wound.def_penalty == pytest.approx(wound.severity * 2)
+        assert wound.speed_penalty == 0.0
+        assert wound.max_hp_penalty == int(wound.severity * 10)
+    assert (mild_wound.kind, severe_wound.kind) == ("bruise", "deep_wound")  # bare hands are blunt
 
 
 def test_severe_wound_max_hp_penalty_reduces_effective_max_hp_through_apply_path():
@@ -151,14 +146,13 @@ def test_severe_wound_max_hp_penalty_reduces_effective_max_hp_through_apply_path
 def test_wound_infliction_below_live_threshold_produces_no_wound():
     """
     [TCK-20260824-WOUND-THRESHOLD-DECISION] Negative-boundary companion to
-    test_wound_penalties_scale_with_severity_through_live_combat_path: damage at or below
-    max_hp * 0.25 (the live strict `>` gate in _get_wound_infliction) must not produce a
-    wound, through the real resolve_attack() entry point.
+    test_wound_penalties_scale_with_severity_through_live_combat_path: damage below the smallest
+    share of full health in wound_kinds.yaml must not produce a wound, through the real resolve_attack() entry point.
     """
     attacker = create_mock_entity(1, faction=Faction.HERO_GUILD, atk=10, dfn=5)
     defender = create_mock_entity(2, faction=Faction.MONSTER_HORDE, atk=5, dfn=5, hp=100)
     state = AuthoritativeState(tick=1, seed=42, entities={1: attacker, 2: defender})
     update = CombatResolutionSystem.resolve_attack(attacker, defender, state=state)
 
-    assert update.damage_taken <= defender.combat.max_hp * 0.25
+    assert update.damage_taken < defender.combat.max_hp * 0.25
     assert update.wound_update is None

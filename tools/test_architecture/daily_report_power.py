@@ -8,6 +8,7 @@ from statistics import median
 from typing import Any, Callable, Dict, List, Mapping, Sequence, Tuple
 
 from tools.test_architecture.daily_report_town import NONE, percent
+from tools.test_architecture.report_common import left_out_line
 
 # ``Any`` below: cells of summary.json, a serialization boundary
 Block = Mapping[str, Any]
@@ -97,7 +98,7 @@ def lines(cells: Sequence[Block], label_of: Callable[[str], str], watch_fewest: 
         return head + ["Not measured: no run has these numbers.", ""]
     left_out = len(cells) - len(blocks)
     if left_out:
-        head += [f"Left out, because these numbers could not be read: {left_out} of {len(cells)} runs.", ""]
+        head += [left_out_line(left_out, len(cells)), ""]
     order = _order(cells, blocks, label_of)
     weights = blocks[0]["weights"]
     judged, fights = (sum(block[name] for block in blocks) for name in ("judged", "fights"))

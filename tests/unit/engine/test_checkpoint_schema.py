@@ -152,6 +152,8 @@ def _record_classes(state):
     classes["PregnancyState"] = PregnancyState  # likewise, only while a body is pregnant (the father_gift row)
     from src.core.approach_memory import ApproachMemory
     classes["ApproachMemory"] = ApproachMemory  # likewise, only while a move closes on a quarry (the nearest and no_gain rows, TCK-20261215)
+    from src.core.state import ScarState, WoundState
+    classes["WoundState"], classes["ScarState"] = WoundState, ScarState  # only while a body holds a wound or a scar (TCK-20270102-WOUNDS-HEAL-IN-KINDS)
     return classes
 
 

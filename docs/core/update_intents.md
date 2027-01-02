@@ -49,7 +49,7 @@ Intents exist to decouple intent expression (decision logic) from intent applica
 | `task` | `TaskUpdate` | updates.py:198–216 | Work kind and payload for next tick |
 | `strategic` | `StrategicUpdate` | updates.py:466–559 | Blockers, leads, directives, projects, concerns, beliefs, overload |
 | `stamina_update` | `StaminaUpdate` | updates.py:561–578 | Current stamina delta/set, max stamina set |
-| `wound_update` | `WoundUpdate` | updates.py:580–597 | New wounds, wound heals by ID, new scars |
+| `wound_update` | `WoundUpdate` | updates.py:580–597 | New wounds (healing and scars are the apply step's own, not an update) |
 | `group_id_set` | `Optional[int]` (inline) | updates.py:629 | Group membership change (None = no change) |
 | `self_model_bundle_set` | `Optional[Any]` (inline) | updates.py:630 | Full self-model replacement (from cognition layer) |
 | `intent_results` | `List[IntentResult]` | updates.py:631 | Outcomes for UI/feedback (not applied to durable state) |

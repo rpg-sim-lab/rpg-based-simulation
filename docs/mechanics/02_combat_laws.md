@@ -121,45 +121,32 @@ Every hit in a tick is judged against the health the body has left after the hit
 ---
 
 ## 5. Wound Infliction
-A **Wound** is inflicted on a surviving defender when a single hit deals damage **strictly greater than 25% of the defender's Max HP**.
+A **Wound** is inflicted on a surviving defender when a single hit takes **at least 25% of the defender's Max HP**, 25% included.
 ```python
-is_wound = damage > (defender.max_hp * 0.25) and defender.alive
+share = min(1.0, damage / defender.max_hp)
+is_wound = share >= 0.25 and defender.alive
 ```
-- Wound severity: `severity = min(1.0, damage / defender.max_hp)` (proportional, capped at 1.0).
-- Wound type: derived from severity, not attacker role — `CRUSH` if `severity >= 0.8`, `SLASH` if
-  `severity >= 0.6`, otherwise `PIERCE` (`WoundService.create_wound`, `src/engine/rpg_depth.py`).
-- Wound penalty: severity-scaled, not a flat value — `atk_penalty = int(severity * 3)`,
-  `def_penalty = int(severity * 2)`, `speed_penalty = int(severity * 2)`,
-  `max_hp_penalty = int(severity * 10)` (applied as long as the wound is active). `atk_penalty`,
-  `def_penalty`, and `max_hp_penalty` are subtracted from effective ATK/DEF/Max HP by
-  `SkillScalingService.get_effective_stats()`; `speed_penalty` is computed and stored on the wound
-  but is **not yet read** by `get_effective_stats()` — no move-cost/speed stat is currently reduced
-  by wounds (tracked as a separate follow-up, not a bug in this formula).
-- Wound Permanence: Wounds are permanent. No code path currently heals a wound — verified: the
-  only production constructor of `WoundUpdate` is `CombatResolutionSystem._get_wound_infliction()`
-  (`src/engine/combat.py:605-617`), which always builds `WoundUpdate(wounds_add=[wound])` and never
-  populates `wounds_heal` or `scars_add`; `WoundUpdate.wounds_heal`/`scars_add` both default to `[]`
-  (`src/core/updates.py:604-609`). A wound's penalty applies for as long as the wound exists on the
-  entity. Permanent Scars — a lesser, persistent penalty replacing a healed wound — remain a
-  data-model concept only: `scars_add` has zero production producers, and no mechanic currently
-  creates a `ScarState` from a healed wound (this remains a settled, open follow-up, not
-  implemented by any landed ticket).
+- Wound severity is that share.
+- Wound kind: chosen by the blow's damage tags and its share, not by the attacker's role — **bruise** (blunt),
+  **cut** (slashing or piercing, and any blow no other kind fits), **deep wound** (any blow from half of full
+  health). An ordinary blow carries the tags of its normal attack, a magical normal attack those of its own row.
+  A physical skill takes the tags of the normal attack of the weapon in hand when the blow lands; a magical skill
+  and an area blow carry none. A blow no row fits leaves the default kind, a cut. Beasts without a row of their
+  own strike by the fists row and so bruise.
+- Wound penalty: what the kind's row weakens, times the share. Attack and defence hold fractions, largest
+  health is cut to a whole number. A wound does not slow a step.
+- A wound heals with time and leaves the body; only a deep wound leaves a scar (chapter 01, section 6).
 - Tactical consequence (`TCK-20260824-TACTICAL-WOUND-SCAR-WIRING`): `TacticalDecisionSystem`
-  reads the structured wound/scar penalty data — never re-deriving it — as an additional signal
-  alongside the raw `hp_percent`/`hp_ratio` checks. All three are ways of carrying out a strike
-  that has already won the comparison of chapter 4, "One comparison"; none of them is reached
-  otherwise:
-  - Cover-seeking gate: an entity whose active wounds sum to
-    `WoundService.get_wound_stat_penalties(...)` `>= 9.0` (equivalent to a single wound at
-    `severity >= 0.6`) takes cover from a ranged attacker independently of `hp_percent`. A flight
-    from a ranged attacker also takes cover when there is some.
-  - The same gate's `hp_percent` threshold is raised by `0.01` per aggregate scar-penalty point
-    (`WoundService.get_scar_stat_penalties(...)` summed), capped at `+0.10` — a scarred entity
-    takes cover at a durably higher HP than an otherwise identical unscarred entity at the same
-    `hp_ratio`.
-  - PROTECTOR guard-wounded-ally branch: an ally (or the group leader) with combined wound+scar
-    distress `>= 5.0` (equivalent to a single wound at `severity >= 0.4`) becomes an additional
-    guard-priority qualifier, alongside the existing `hp_ratio < 0.8`/`< 0.7` checks.
+  reads the summed severity of a body's wounds as an additional signal alongside the raw
+  `hp_percent`/`hp_ratio` checks. Scars count in neither line below: they never go. Both are ways of
+  carrying out a strike that has already won the comparison of chapter 4, "One comparison"; neither is
+  reached otherwise:
+  - Cover-seeking gate: a body whose wounds sum to a severity of at least 0.6 takes cover from a ranged
+    attacker independently of its health share (below 0.4 it does so too). A flight from a ranged
+    attacker also takes cover when there is some.
+  - PROTECTOR guard-wounded-ally branch: an ally (or the group leader) whose wounds sum to at least 0.4
+    becomes an additional guard-priority qualifier, alongside the existing `hp_ratio < 0.8`/`< 0.7`
+    checks. Two wounds of a quarter each pass that line.
 
 ### 5.5 Which Blow (COMB-264, COMB-265; divergences 2.144, 2.330)
 Before every blow, the first and each one after it, a body picks the one that hurts this enemy most: the plain blow, or a blow skill it knows (`src/engine/blow_choice.py`). A passive skill is never a blow, and a body that knows no blow skill strikes plainly.
