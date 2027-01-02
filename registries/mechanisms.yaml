@@ -232,6 +232,7 @@ mechanisms:
       - src/engine/tactical_approach.py::await_quarry_update
       - src/engine/tactical_approach.py::remember_approach
       - src/engine/hostility.py::perceived_hostile
+      - src/engine/huntable_prey.py::huntable_prey
       - src/core/food_taboos.py::refuses
       - src/engine/rpg_depth.py::LeashService
       - src/world/motivation/pressure_resolver.py::MotivationPressureResolver

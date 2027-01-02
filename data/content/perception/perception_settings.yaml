@@ -79,6 +79,8 @@
   lead_search_ticks: 200
   lead_search_recheck_ticks: 600
   lead_search_give_up_ticks: 800
+  # prey_sighting_ticks (required): how long a body remembers where it last saw game, if it neither goes there and finds none nor sees game again. One day, as a swept mark; planner default, not measured.
+  prey_sighting_ticks: 2400
   place_perception_every_ticks: 5
   known_places_per_kind: 8
   place_signals:

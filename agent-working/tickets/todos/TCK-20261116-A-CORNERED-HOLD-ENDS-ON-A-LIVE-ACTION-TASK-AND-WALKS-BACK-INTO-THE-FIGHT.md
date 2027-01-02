@@ -79,3 +79,6 @@ Evidence: spy `dying_window_v8.py` 3828af12 (docstring-only revision 082e99e8). 
 ## Files Changed
 
 ## Completion Summary
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. The hold it names is gone. Left to prove: regrouping (`tactical.py`, cohesion check) does not ask whether a foe stands on the way. Scene: a cornered group member, its anchor behind a foe.

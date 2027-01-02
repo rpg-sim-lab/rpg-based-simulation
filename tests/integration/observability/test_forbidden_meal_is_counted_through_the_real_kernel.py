@@ -51,12 +51,12 @@ def _v4_row(run_id: str, ticks: int = 25) -> Dict[str, Any]:
 
 
 def test_a_meat_only_body_that_eats_plant_food_in_a_real_run_fires_the_v4_row(monkeypatch):
-    import src.engine.domain.core_actions as core_actions
+    import src.engine.appraisal as appraisal
     import src.engine.tactical_rest as tactical_rest
     from src.observability.run_ledger import RunLedger
 
     monkeypatch.setattr(tactical_rest, "can_eat_item", lambda *a, **k: True)  # the observer is under test, so the diet gate that normally refuses is opened
-    monkeypatch.setattr(core_actions, "can_eat_item", lambda *a, **k: True)
+    monkeypatch.setattr(appraisal, "can_eat_item", lambda *a, **k: True)
     row = _v4_row("v4_real_pipeline_forbidden_meal")
     assert row["violations"] > 0, row
     assert any(e.get("consumption") == "meat|CARRIED_FOOD|wild_berries" and e.get("group") == "meat" and e.get("source") == "CARRIED_FOOD"

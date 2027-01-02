@@ -55,6 +55,7 @@ class PerceptionSettings:
     lead_search_ticks: int  # S3: the counted ticks that mark a told region searched
     lead_search_recheck_ticks: int  # S3: how long the searched mark stands
     lead_search_give_up_ticks: int  # S3: how long a told region stays the destination before it is given up
+    prey_sighting_ticks: int  # how long a body goes on remembering where it last saw game
 
     @property
     def undeclared_visibility(self) -> str:
@@ -79,4 +80,5 @@ def perception_settings(catalog: Optional[Any] = None) -> PerceptionSettings:
         float(record.search_widen_hunger_onset), float(record.search_widen_hunger_step), int(record.search_widen_rings_cap), float(record.search_night_hunger_line),
         float(record.search_night_reach_tiles), float(record.search_night_utility_factor), int(record.search_night_mark_forget_ticks),
         int(record.lead_search_ticks), int(record.lead_search_recheck_ticks), int(record.lead_search_give_up_ticks),
+        int(record.prey_sighting_ticks),
     )

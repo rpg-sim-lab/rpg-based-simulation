@@ -20,16 +20,19 @@ from typing import List, Optional, Tuple
 from src.ai.goals.base import OpeningStepKind
 from src.content.actions import action_ticks, gather_ticks
 from src.content.perception_settings import perception_settings
-from src.core.cognition import KnownPlace, RefusalPurpose
+from src.content.pursuit_settings import pursuit_settings
+from src.core.busy import swinging
+from src.core.cognition import PREY_SIGHTING_ID, KnownPlace, RefusalPurpose, known_place
 from src.core.items import food_hunger_recovery
 from src.core.state import (
     AuthoritativeState,
     EntityState,
 )
-from src.core.strategic import SEARCH_TARGET_ID
+from src.core.strategic import SEARCH_TARGET_ID, GoalKind, same_kind
 from src.engine import work_shift
-from src.engine.appraisal import Relation, carries_food
-from src.engine.hostility import relation
+from src.engine.appraisal import carries_food
+from src.engine.decision.strike_candidates import chosen_target
+from src.engine.huntable_prey import hungry_enough_to_hunt, huntable_prey
 from src.engine.known_places import (
     CLASS_BUILDING,
     CLASS_CARCASS,
@@ -45,7 +48,6 @@ from src.engine.known_places import (
     refused_for,
     search_probe,
 )
-from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
 from src.engine.search_cells import (
     area_tiers,
@@ -58,6 +60,8 @@ from src.engine.serves import keeps_coin
 from src.engine.service_admission import admits
 from src.engine.shop_sale import spare_quantity
 from src.engine.tactical_destinations import containing_region
+from src.engine.tactical_hold import in_swing_reach
+from src.engine.walking_clock import travel_ticks
 from src.engine.work_shift import (
     meal_position_after,
     shift_takeable,
@@ -99,8 +103,7 @@ def _forage_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
     return OpeningStep(OpeningStepKind.FORAGE, True, target_id=str(best.id), target_pos=best.position, stay_ticks=gather_ticks(best.kind, best.required_ticks, entity.attributes))
 
 
-# Fiction reasons: a scavenger smells carrion from farther than a hunter can track living prey; a hunt is held to the radius an entity-targeted
-# objective is held to (a target beyond it ends the objective), so the two cannot disagree.
+# Fiction reason: a scavenger smells carrion from far off. A hunt has no radius of its own: noticing the prey is its reach (``huntable_prey``).
 SCAVENGE_RADIUS = 20.0
 TOO_DARK = "too dark: the body cannot see far enough to search"  # the typed close reason of SEARCH when the perception probe fails now (NeedAccess.TOO_DARK); it reopens when the probe passes
 NO_SEARCHABLE_FOOD = "no searchable food: no class of its diet is perceived at the search distance by day"  # the typed close reason of SEARCH for a body with no searchable class (NeedAccess.NO_SEARCHABLE_FOOD)
@@ -110,18 +113,16 @@ SEEK_WORK_CLOSED = "closed for good (M1 item 4 S2b-i): a subject finds a hiring 
 SEARCHED_OUT = "searched out: every cell of its area is swept"  # the typed close reason of SEARCH when the cell rule has nothing left (NeedAccess.NO_WAY_FOUND)
 CAN_ALREADY_PAY = "it can already pay for a meal: it lacks a place that sells one, not coin"  # the typed close reason of EARN_THEN_BUY for a body the inn would serve
 CARRIES_FOOD_NO_EARN = "it carries food it can eat: it needs no coin for its next meal"  # the typed close reason of EARN_THEN_BUY for a body with its meal in its bag
-HUNT_RADIUS = 10.0
 
 
 def _within(entity: EntityState, position: Tuple[float, float], radius: float) -> Optional[float]:
     """The Manhattan distance to ``position`` when it is within ``radius`` and inside the entity's leash, else None.
 
-    A territorial animal hunts and scavenges within its own range: past its leash radius the tactical pass returns it home every tick
+    A territorial animal scavenges within its own range: past its leash radius the tactical pass returns it home every tick
     (LEASH_RETURN) before any objective is pursued, so a target out there could never be reached."""
+    if not LeashService.way_in_range(entity, position):
+        return None
     nav = entity.navigation
-    if nav.leash_radius and nav.leash_radius > 0 and nav.home_position is not None:
-        if abs(position[0] - nav.home_position[0]) + abs(position[1] - nav.home_position[1]) > nav.leash_radius:
-            return None
     distance = abs(position[0] - nav.position[0]) + abs(position[1] - nav.position[1])
     return distance if distance <= radius else None
 
@@ -135,18 +136,29 @@ def _scavenge_step(entity: EntityState, state: AuthoritativeState) -> OpeningSte
     return OpeningStep(OpeningStepKind.SCAVENGE, True, target_id=known.place_id.split(":", 1)[1], target_pos=known.position, stay_ticks=action_ticks("loot", entity.attributes))
 
 
+def _chosen_prey(entity: EntityState, state: AuthoritativeState) -> Optional[EntityState]:
+    """The prey the hunt goes after: the nearest, but a hunt that runs keeps its quarry while that is still prey, unless another takes less than the switch share of
+    the way there (``pursuit_settings``), so two prey at about the same distance are not swapped back and forth. A body that swings, has its quarry in reach or has hurt
+    it stays with it."""
+    prey = huntable_prey(entity, state)
+    project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
+    running = chosen_target(entity) if project is not None and same_kind(project, GoalKind.HUNGER) else None
+    quarry = next((other for other in prey if other.id == running), None)
+    if quarry is None:
+        return next(iter(prey), None)
+    record = quarry.combat.fight_record
+    if swinging(entity) or in_swing_reach(state, entity, quarry) or (record is not None and record.hurt_by(entity.id)):
+        return quarry
+    limit = pursuit_settings().hunt_switch_travel_share * travel_ticks(entity, quarry.navigation.position)
+    return prey[0] if travel_ticks(entity, prey[0].navigation.position) < limit else quarry
+
+
 def _hunt_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
-    """Decision 44: the nearest living creature the subject appraises as PREDATION. Nothing is stored: the objective ends with its target, and the
+    """Decision 44: the prey the subject perceives (``huntable_prey``: as far as its senses carry), the nearest unless a hunt already runs (``_chosen_prey``). Nothing is stored: the objective ends with its target, and the
     relation is read again at every decision, so a subject that is fed or no longer perceives the target stops hunting."""
-    best, best_distance = None, 0.0
-    for other in perceived_neighbours(entity, state, HUNT_RADIUS):
-        if relation(entity, other, state=state) is not Relation.PREDATION:
-            continue
-        distance = _within(entity, other.navigation.position, HUNT_RADIUS)
-        if distance is not None and (best is None or distance < best_distance):
-            best, best_distance = other, distance
+    best = _chosen_prey(entity, state)
     if best is None:
-        return OpeningStep(OpeningStepKind.HUNT, False, "no creature it can eat and believes it can overcome within reach")
+        return OpeningStep(OpeningStepKind.HUNT, False, "no creature it perceives that it can eat and believes it can overcome")
     return OpeningStep(OpeningStepKind.HUNT, True, target_id=str(best.id), target_pos=best.navigation.position, target_entity_id=best.id)
 
 
@@ -286,8 +298,19 @@ def _search_purpose(entity: EntityState, earlier: List[OpeningStep]) -> str:
 
 
 def food_search_probe(entity: EntityState, state: AuthoritativeState) -> str:
-    """``search_probe`` as the food search asks it: a body that keeps coin looks for a building either way, a place to hire or buy, or an inn. Read by the SEARCH step and by the end of a search under way, so they cannot disagree."""
-    return search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if keeps_coin(entity) else ())
+    """``search_probe`` as the food search asks it: a body that keeps coin looks for a building either way, a place to hire or buy, or an inn; a meat eater looks for living game too. Read by the SEARCH step and by the end of a search under way, so they cannot disagree."""
+    return search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if keeps_coin(entity) else (), living_prey=True)
+
+
+def _remembered_game(entity: EntityState) -> Optional[Tuple[float, float]]:
+    """Where the body last saw game, while it is hungry enough to hunt, that is inside its range and it has not searched that cell since (a mark older than the sighting does not count), or None."""
+    place = known_place(entity, PREY_SIGHTING_ID)
+    if place is None or not hungry_enough_to_hunt(entity) or not LeashService.way_in_range(entity, place.position):
+        return None
+    searched = entity.cognition.memory.spatial.swept_cells.get(cell_of(place.position, perception_settings().search_cell_tiles))
+    if searched is not None and searched > place.last_seen_tick:
+        return None
+    return (float(place.position[0]), float(place.position[1]))
 
 
 def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[OpeningStep]) -> OpeningStep:
@@ -309,6 +332,10 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
         return OpeningStep(OpeningStepKind.SEARCH, False, NO_SEARCHABLE_FOOD)   # nothing in its diet can be searched for: the body holds (a named observer row for a body with no kind or sense profile)
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
     night = probe == PROBE_NIGHT   # starving in the dark: it searches at a reduced reach, and the brain weighs that against rest
+    # Game it saw and lost comes before any other ground: it goes there first, then outward by the cells.
+    game = _remembered_game(entity)
+    if game is not None:
+        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=game, purpose=purpose, night=night)
     # RULE 0: a body that KNOWS a place in a settlement region (the places S1's settlement_region_types declares) but no food building there walks first to the nearest such known place, where food ways are found.
     settlement = _nearest_known_settlement_place(state, entity, (px, py))
     if settlement is not None:

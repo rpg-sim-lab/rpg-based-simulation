@@ -911,6 +911,33 @@ keys:
     fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
     label_key: label.figure.small_plant_eater
     label: "Small plant eater"
+  - key: figure.orc
+    family: figure
+    description: Map figure of the orc species, green, with tusks and a topknot; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.orc
+    label: "Orc"
+  - key: figure.elf
+    family: figure
+    description: Map figure of the elf species, long hair and pointed ears; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.elf
+    label: "Elf"
+  - key: figure.spirit
+    family: figure
+    description: Map figure of the spirit species, a pale floating ghost; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.spirit
+    label: "Spirit"
 # Aliases (TCK-20261012-VISUAL-ASSETS-V2-TERRAIN-ALIASES, owner answer on #523, 2026-10-12): V2 terrain names are canonical and their art is reused through these aliases.
 # The name -> key rule is lower case with spaces to underscores, so `PLAIN` and `plain` both resolve through `terrain.plain` (a key cannot be upper case, `identities.py`); whether
 # `PLAIN` and `plain` stay two names is rpg's to dedupe (#523: no two V2 terrain names may differ only by case). No release carries an alias; the

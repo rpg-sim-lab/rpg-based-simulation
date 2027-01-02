@@ -74,9 +74,20 @@ As in Scope; the plan decides the code.
 Revert the pull request; no migration.
 
 ## Implementation Notes
+**2027-01-02, rpg-planner-ubuntu: the owner's "prey slightly easier to catch" (#715 7094165498) waits here now** (from TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT). After the hunt batch, 4,000 ticks, one run each: frontier_marches 6 hunts of 17 ended in a kill (main 7 of 16), wilderness_survival 2 of 7 (main 1 of 6), crowded_frontier none. Values go to the owner before they enter data. The remembered sighting (`sighting:prey`) is there to build on.
+
 
 ## Test Summary
 
 ## Files Changed
 
 ## Completion Summary
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Still a wish, not built. Companions already count in the strength estimate (TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS).
+
+## Ruling 2027-01-02 (rpg-designer)
+Still wanted, smaller and later (milestone 5, with wolf packs that hunt and share).
+- Out: companions count when it judges prey. That exists.
+- Left of the first part: with companions near it a wolf PREFERS the larger prey it can now beat; alone it keeps to what it can beat alone. Today it only dares more, it does not choose bigger.
+- The second part stays: a pack on land that no longer feeds it leaves and settles where it ate. It is the more valuable half and may come first if wolves keep dying out. Its base is the search for prey and the place where prey was last seen (TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH).

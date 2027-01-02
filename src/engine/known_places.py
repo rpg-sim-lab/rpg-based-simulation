@@ -35,6 +35,7 @@ from src.core.cognition import (  # noqa: F401  (the readers moved to src.core.c
     CLASS_CARCASS,
     CLASS_NODE,
     PLACE_ID_PREFIX,
+    PREY_SIGHTING_ID,
     KnownPlace,
     PlaceSign,
     RefusalPurpose,
@@ -51,14 +52,17 @@ from src.core.updates import EntityUpdate
 from src.engine.appraisal import (
     can_eat_item,
     can_use_inn_meal,
+    first_meal,
     get_kind_properties,
     refuses_body_kind,
 )
 from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.carcass import CORPSE_ID_BASE, body_meat
+from src.engine.huntable_prey import hungry_enough_to_hunt, huntable_prey
 from src.engine.news import heard_place
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
+from src.engine.perception_signals import body_presence_signals
 from src.engine.search_cells import (
     area_tiers,
     cell_of,
@@ -71,6 +75,7 @@ from src.engine.search_cells import (
 )
 from src.engine.serves import controlling_faction, keeps_coin, sign_serves
 from src.engine.spatial_query import SpatialQueryService
+from src.engine.tile_distance import manhattan_tile_distance
 from src.strategy.errand import walking_errand
 
 logger = logging.getLogger(__name__)
@@ -80,6 +85,7 @@ logger = logging.getLogger(__name__)
 KIND_CARCASS = "carcass"  # the prefix of a carcass's place_kind: `carcass:<kind of the dead body>` (rpg-designer, M1 item 4 S1: a carcass keys on the dead body's kind, like a node on its kind; K applies per key)
 RAW_MEAT_ITEM = "raw_meat"  # what a meat-eating kind leaves on its body (src/engine/carcass.py RAW_MEAT_ITEM; docs/mechanics/03_economic_laws.md 3.2)
 UNKNOWN_BODY_KIND = "unknown"  # a corpse whose dead entity is no longer in the state
+SEARCH_PREY = "living_prey"  # the one thing a food search looks for that is no place: game on the hoof
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,15 +123,18 @@ def node_sign(node: Any, settings: PerceptionSettings) -> PlaceSign:
     return PlaceSign(open=harvestable, food_visible=is_food and harvestable)
 
 
-def carcass_sign(settings: PerceptionSettings, corpse: Any) -> PlaceSign:
-    """A carcass shows whether food shows: the kind's own declaration AND at least one FOOD item with quantity left on the body (the same ``food_class`` test ``node_sign`` and the diet readers use; a gear-only carcass
-    shows no food). Which food it is is not recorded: the carcass reader checks the dead kind's meat and the subject's diet, never the items. It is open to any body. Whether food shows, never how much."""
+def carcass_sign(settings: PerceptionSettings, corpse: Any, body: Any) -> PlaceSign:
+    """A carcass as ``body`` sees it: food shows when the class declares it AND the carcass holds at least one item THIS body can eat (``first_meal``, the meal's own diet test). The sign is written by and for
+    one seeing body; which item it is is not recorded. It is open to any body. Whether food shows, never how much."""
     declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
-    return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 and food_class(stack.item_id) is not None for stack in corpse.items))
+    return PlaceSign(open=True, food_visible=bool(declared) and first_meal(body, corpse.items) is not None)
 
 
 def _signals(settings: PerceptionSettings, place_class: str, food: bool = False) -> Dict[str, str]:
-    """What a place of ``place_class`` gives off. ``food`` is True for a node whose yield is food (``food_hunger_recovery > 0``): then the declared ``food_scent`` is its scent (an ore node stays scentless)."""
+    """What a place of ``place_class`` gives off. ``food`` is True for a node whose yield is food (``food_hunger_recovery > 0``): then the declared ``food_scent`` is its scent (an ore node stays scentless).
+    ``SEARCH_PREY`` is no place: living game gives off what a still small living body does."""
+    if place_class == SEARCH_PREY:
+        return {"visibility": settings.size_visibility["small"], **body_presence_signals()}
     sig = settings.place_signals[place_class]
     out = {"visibility": sig["visibility"]}
     if "scent" in sig:
@@ -157,7 +166,7 @@ def _candidates(state: Any, subject: Any, settings: PerceptionSettings) -> Itera
     for cid in sorted(state.corpses):
         c = state.corpses[cid]
         if abs(c.position[0] - px) <= DEFAULT_RADIUS and abs(c.position[1] - py) <= DEFAULT_RADIUS:
-            yield CLASS_CARCASS, KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c))
+            yield CLASS_CARCASS, KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c, subject))
 
 
 def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None) -> PerceivedPlaces:
@@ -234,10 +243,14 @@ def non_searchable_pairs(subject: Any, settings: PerceptionSettings) -> Tuple[Tu
     return tuple((species_of(subject), cls) for cls in _diet_place_classes(subject) if cls not in found)
 
 
-def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_classes: Tuple[str, ...] = ()) -> str:
+def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_classes: Tuple[str, ...] = (), living_prey: bool = False) -> str:
     """The perception probe (designer rulings, S2a night ruling and iv): ``PROBE_OK`` when every SEARCHABLE class of the body's diet is perceived at side + mark under the live conditions (the current night flag), ``PROBE_TOO_DARK``
     when a searchable class passes by day but fails now (the typed SEARCH close TOO_DARK; it reopens at dawn or for a body with night vision or smell), ``PROBE_NIGHT`` when at night a body at or past ``search_night_hunger_line`` perceives every such class at ``search_night_reach_tiles``, and ``PROBE_NONE_SEARCHABLE`` when no class is searchable or the body has no
-    kind or no sense profile (it reads baseline senses; owner ask 7539311262 holds what SEARCH does then: for now it neither marks nor closes). One live-gate call per class; read-only, no RNG."""
+    kind or no sense profile (it reads baseline senses; owner ask 7539311262 holds what SEARCH does then: for now it neither marks nor closes). One live-gate call per class; read-only, no RNG.
+
+    ``living_prey`` (the food search and a hunger project's walk) adds living game as one more thing to look for, for a body whose diet takes meat and whose senses reach it by day (``_game_searchable``). Game may
+    open a search and never closes one that is open without it. In the dark at ``search_night_hunger_line`` any one of its foods is then enough to search on, and ground where only some of them could be perceived
+    gets the short night mark; below the line the night is as without game."""
     species = species_of(subject)
     gate = get_perception_gate()
     unprofiled_before = gate.unprofiled_counts.get(species, 0)
@@ -245,14 +258,29 @@ def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_c
     # S2b-i (rpg-planner rule: a hungry body's food search is never weaker because it also looks for work): the extra classes of an EARN search count ONLY for a body whose diet leaves nothing searchable; any body with a searchable diet class is probed on its diet alone, so the night rule below is exactly the food search's.
     if not searchable:
         searchable = tuple(cls for cls in extra_classes if _class_perceived(subject, settings, cls, False))
-    if not species or not searchable or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
+    game = living_prey and _game_searchable(subject, settings)
+    if not species or not (searchable or game) or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
         return PROBE_NONE_SEARCHABLE
-    if is_night(state.world_time) and not all(_class_perceived(subject, settings, cls, True) for cls in searchable):
-        # Owner 2026-12-11: at ``search_night_hunger_line`` a body may search on at a reduced reach, when it can still perceive each class at ``search_night_reach_tiles``.
-        if float(subject.biological.hunger) >= settings.search_night_hunger_line and all(_class_perceived(subject, settings, cls, True, settings.search_night_reach_tiles) for cls in searchable):
-            return PROBE_NIGHT
-        return PROBE_TOO_DARK
-    return PROBE_OK
+    return _night_probe(subject, settings, searchable, game) if is_night(state.world_time) else PROBE_OK
+
+
+def _night_probe(subject: Any, settings: PerceptionSettings, searchable: Tuple[str, ...], game: bool) -> str:
+    """The probe in the dark: every food must pass at a mark's distance, or, for a body at ``search_night_hunger_line``, at a reduced reach (``search_night_reach_tiles``; owner 2026-12-11)."""
+    hungry = float(subject.biological.hunger) >= settings.search_night_hunger_line
+    foods = (*searchable, SEARCH_PREY) if game and hungry else searchable
+    if not foods:
+        return PROBE_TOO_DARK   # the caller has found something to search for by day: only living game, which this body does not search for in the dark yet
+    if all(_class_perceived(subject, settings, cls, True) for cls in foods):
+        return PROBE_OK
+    enough = any if game else all
+    if hungry and enough(_class_perceived(subject, settings, cls, True, settings.search_night_reach_tiles) for cls in foods):
+        return PROBE_NIGHT
+    return PROBE_TOO_DARK
+
+
+def _game_searchable(subject: Any, settings: PerceptionSettings) -> bool:
+    """True when the body's diet takes meat and its senses reach a still small living body at a mark's distance by day."""
+    return CLASS_CARCASS in _diet_place_classes(subject) and _class_perceived(subject, settings, SEARCH_PREY, False)
 
 
 def perception_probe(state: Any, subject: Any, settings: PerceptionSettings) -> bool:
@@ -354,7 +382,7 @@ def arrival_places(state: Any, subject: Any, settings: Optional[PerceptionSettin
         found.append(KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)))
     c = SpatialQueryService.get_corpse_at(state, (x, y))
     if c is not None:
-        found.append(KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c)))
+        found.append(KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c, subject)))
     return PerceivedPlaces(tuple(found))
 
 
@@ -584,14 +612,14 @@ def starting_places(state: Any, entity: Any, settings: Optional[PerceptionSettin
     return tuple({p.place_id: p for p in places}.values())
 
 
-def every_standing_place(state: Any, settings: Optional[PerceptionSettings] = None) -> Tuple[KnownPlace, ...]:
-    """Every building, node and carcass of the world, as seen now. For observers only (the starvation record's true column): no decision
+def every_standing_place(state: Any, body: Any, settings: Optional[PerceptionSettings] = None) -> Tuple[KnownPlace, ...]:
+    """Every building, node and carcass of the world, as ``body`` would see it now. For observers only (the starvation record's true column): no decision
     reads it. Read-only, no RNG."""
     settings = settings or perception_settings()
     tick = int(state.tick)
     places = [_building_place(state, state.buildings[bid], tick, settings) for bid in sorted(state.buildings)]
     places += [KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)) for _, n in sorted(state.resource_nodes.items())]
-    places += [KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c)) for _, c in sorted(state.corpses.items())]
+    places += [KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c, body)) for _, c in sorted(state.corpses.items())]
     return tuple(places)
 
 
@@ -606,12 +634,12 @@ def with_known_places(entity: Any, places: Iterable[KnownPlace], per_kind: int) 
 
 def with_own_kill(striker: Any, victim: Any, update: EntityUpdate, tick: int) -> EntityUpdate:
     """``update`` (the striker's, of a landed blow that killed ``victim``) with the place of that blow written into its known places as a carcass: the striker felt its own blow (2.363). The usual limits apply.
-    Only the victim's kind and where it stood are read; whether food shows is what its kind leaves."""
+    Only the victim's kind and where it stood are read; whether food shows is what its kind leaves that the striker can eat."""
     settings = perception_settings()
     declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
     position = (float(victim.navigation.position[0]), float(victim.navigation.position[1]))
     place = KnownPlace(f"carcass:{CORPSE_ID_BASE + victim.id}", f"{KIND_CARCASS}:{species_of(victim)}", position, tick,
-                       PlaceSign(open=True, food_visible=bool(declared) and bool(body_meat(victim))))
+                       PlaceSign(open=True, food_visible=bool(declared) and first_meal(striker, body_meat(victim)) is not None))
     base = read_through_cognition(striker.cognition, update)
     spatial = remember_all(base.memory.spatial, (place,), settings.known_places_per_kind, settings.known_place_refresh_ticks)
     if spatial is base.memory.spatial:
@@ -856,10 +884,27 @@ def _search_sight(state: Any, e: Any, spatial: SpatialMemory, settings: Percepti
 def _walk_sight(state: Any, e: Any, settings: PerceptionSettings) -> Optional[str]:
     """The probe of a body that ``walks_cells``: the food search's on a hunger project, else that of its errand's brief."""
     if hunger_project_active(e):
-        return search_probe(state, e, settings)
+        return search_probe(state, e, settings, living_prey=True)
     objective = walking_errand(e)
     brief = None if objective is None else objective.errand_search
     return None if brief is None else walk_probe(state, e, settings, brief.classes)
+
+
+def _prey_sighting(state: Any, e: Any, settings: PerceptionSettings, tick: int, due: bool) -> Tuple[Optional[KnownPlace], Tuple[str, ...]]:
+    """``(written, gone)`` for the one place where the body last saw game. On a perception tick it is written where the nearest prey it would hunt stands now. A sighting not written this
+    tick is gone once it is older than ``prey_sighting_ticks``, or once a body hungry enough to hunt has come within ``search_mark_tiles`` of it (so a tile it cannot stand on holds nothing) and
+    perceives nothing it would hunt (none at all, or only prey it now judges too strong). A body below that line is not looking for game, so its being there says nothing. Read-only, no RNG."""
+    prey = huntable_prey(e, state) if due else ()
+    if prey:
+        position = prey[0].navigation.position
+        return KnownPlace(PREY_SIGHTING_ID, PREY_SIGHTING_ID, (float(position[0]), float(position[1])), tick, PlaceSign()), ()
+    held = known_place(e, PREY_SIGHTING_ID)
+    if held is None:
+        return None, ()
+    there = manhattan_tile_distance(e.navigation.position, held.position) <= settings.search_mark_tiles
+    if tick - held.last_seen_tick > settings.prey_sighting_ticks or (due and there and hungry_enough_to_hunt(e)):
+        return None, (PREY_SIGHTING_ID,)
+    return None, ()
 
 
 def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionSettings, tick: int) -> Any:
@@ -872,7 +917,10 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     heard = heard_place(state, e)   # after the body's own sight: hearsay never overwrites it
     if heard is not None:
         perceived.append(heard)
-    gone = gone_places(state, e, settings, due)
+    sighting, faded = _prey_sighting(state, e, settings, tick, due)
+    if sighting is not None:
+        perceived.append(sighting)
+    gone = gone_places(state, e, settings, due) + faded
     base = read_through_cognition(e.cognition, existing)
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
     new_spatial = with_refusals(new_spatial, {**arrival_refusals(state, e), **crowd_refusals(state, e)}, settings)   # the door's verdict where the subject stands, and a crowded place it leaves
