@@ -132,7 +132,6 @@ class BiologicalComponent:
     """State for sleep, hunger, and other biological pressures."""
     sleep_debt: float = 0.0      # 0.0 to 100.0, affects performance
     hunger: float = 0.0          # 0.0 to 100.0, affects stamina/readiness
-    rest_pressure: float = 0.0   # 0.0 to 100.0, forced rest at high values
     last_meal_tick: int = 0
     last_sleep_tick: int = 0
     well_rested_until: int = -1   # Tick until which well-rested buff applies
@@ -144,7 +143,6 @@ class BiologicalComponent:
         res = {
             "sleep_debt": self.sleep_debt,
             "hunger": self.hunger,
-            "rest_pressure": self.rest_pressure,
             "last_meal_tick": self.last_meal_tick,
             "last_sleep_tick": self.last_sleep_tick,
             "well_rested_until": self.well_rested_until

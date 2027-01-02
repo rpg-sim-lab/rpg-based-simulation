@@ -31,7 +31,7 @@ def _setup(knows: str):
     body_id = min(i for i, e in state.entities.items() if e.identity.occupation == "hero" and e.combat.alive and e.navigation.lodged_in is None)
     hall = next(b for b in state.buildings.values() if b.kind == HALL_KIND)
     body = state.entities[body_id]
-    body = replace(body, biological=replace(body.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0))
+    body = replace(body, biological=replace(body.biological, hunger=0.0, sleep_debt=0.0))
     spatial = body.cognition.memory.spatial
     spatial = forget(spatial, [p for p, place in spatial.known_places.items() if place.place_kind == HALL_KIND])
     body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial)))

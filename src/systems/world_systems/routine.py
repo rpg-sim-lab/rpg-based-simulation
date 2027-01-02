@@ -18,7 +18,7 @@ class RoutineService:
     @staticmethod
     def evaluate_biological_needs(entity: EntityState, world_time: int) -> List[ConcernState]:
         """
-        Generate concerns based on hunger, sleep debt, and rest pressure.
+        Generate concerns based on hunger, sleep debt and low health.
         VERIFIED v2: biological_need_concerns
         """
         concerns = []
@@ -43,16 +43,7 @@ class RoutineService:
                 created_tick=0
             ))
 
-        # 3. Rest Pressure
-        if bio.rest_pressure > 70.0:
-            concerns.append(ConcernState(
-                id="concern_forced_rest",
-                kind="fatigue",
-                urgency=bio.rest_pressure / 100.0,
-                created_tick=0
-            ))
-
-        # 4. Critical Health (Safety Concern)
+        # 3. Critical Health (Safety Concern)
         hp_percent = entity.combat.hp / max(1, entity.combat.max_hp)
         if hp_percent < 0.3:
             concerns.append(ConcernState(

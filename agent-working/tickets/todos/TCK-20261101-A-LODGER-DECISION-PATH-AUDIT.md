@@ -87,6 +87,8 @@ For every row of the 59 not covered by ticket 1:
 ## Implementation Notes
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: an audit, not a repair.
 
+- 2027-01-02 (rpg-planner-ubuntu, area check): kept, narrower. Rows 1 and 2 are closed by divergence 2.380: the strategic pass chooses no goal for a sleeping body (`sleeping_ids`). Row 22 cannot occur in a shipped world (none registers an information provider). Still open by reading, `is_lodged_stayer` has no other reader: 3, 6-7, 9, 16, 19, 20, 35, 43, 51 and the not-determined rows.
+
 ## Test Summary
 
 ## Files Changed

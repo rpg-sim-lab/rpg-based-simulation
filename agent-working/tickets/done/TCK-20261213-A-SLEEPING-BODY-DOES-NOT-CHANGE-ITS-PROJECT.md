@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
-phase: open
+phase: done
 date: 2026-12-13
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
 
 ## Title
-A sleeping body does not change its project until it wakes
+A sleeping body keeps its goal until it is rested or woken
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -65,12 +65,14 @@ Effects, by reading:
 - TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE
 - TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA
 
+overlap scan: 2 hits at most, none duplicate (the other need tickets of this batch, or other goals)
+
 ## Related Docs
 - docs/guidelines/intentional_divergences.md (2.267)
 - docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST/ (plan, investigation)
 
 ## Related Code Areas
 - src/systems/strategic_systems/intelligence.py (`fused_strategic_pass`)
@@ -93,9 +95,24 @@ Skip project changes while the body is asleep and not interrupted; close the fat
 Revert the PR.
 
 ## Implementation Notes
+- Decided: the engine names the sleepers (`interruption.sleeping_ids`: asleep, not yet rested, not woken this tick or the last) and the strategic pass gives them no goal choice (scoring, detour and detour resumption) and no walk target. One rule for every kind.
+- Left going for a sleeper: ends and expiry of projects (they are what keeps records true, and an errand or blocker deadline runs on as before), blockers, concerns, capacity, give-up records. So no deadline is newly hurt; a sleeper only takes up nothing new until it wakes.
+- Decided: a rested body is not a sleeper, so it chooses on the tick its sleep ends.
+- Decided: a sleeper's cry or new danger report no longer changes its goal unless it also wakes it (the rule names `wakes_now` and `woke_last_tick`).
+- Decided: the unused `cadence` argument of `evaluate_strategic_intent` and its `_with_expiry` entry is replaced by `chooses` (the health limit on arguments).
+- Tried and failed: a test that expected a hit to change the goal; the locked rest kept it, so the test reads `sleeping_ids` instead.
+- Left: scope 1 (the counts per kind) is not measured, this host has no form for measurements. Divergence 2.267's limit line and the PR's SimQ coverage are the planner's step 4.
+- Moved pins: none seen.
+- Changed old test: the recording stub in `test_the_pipeline_hands_the_woken_body_to_the_strategic_pass` takes the new `sleepers` argument (plan rule 2).
 
 ## Test Summary
+- `tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py` (real kernel, human and goblin, inn and home, debt 50 and 10; a hit and a strong hunger give the choice back).
+- SimQ: no scorer reads this yet; the sleep ledger records each sleep and the strategic events record each end of a project.
+
+- Wide run on 6b33bf44a with main 15252e3c7 (tests/unit, integration, mechanic_scenarios, api, visual_assets, architecture, cli, tools, not slow): 33,393 passed, 10 failed. Three were pins of the removed need (repaired, pass); six pass when run alone; `test_bravery_quartile_combat_rate_2x` is red on main.
 
 ## Files Changed
+- src/engine/interruption.py, src/engine/pipeline.py, src/systems/strategic_systems/intelligence.py
 
 ## Completion Summary
+A sleeping body keeps its goal until it is rested or something wakes it. Before, another goal took its project in the hours in which its kind is active, and the rest was left behind.

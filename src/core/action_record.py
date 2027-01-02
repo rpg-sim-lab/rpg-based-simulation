@@ -18,6 +18,7 @@ class TargetSort(str, Enum):
     CHEST = "CHEST"
     BUILDING = "BUILDING"
     BODY = "BODY"
+    SELF = "SELF"  # the acting body itself, number = its own id; not BODY, which means a blow under way
 
 
 class ActionClearReason(str, Enum):
@@ -55,6 +56,16 @@ class ActionTarget:
     def to_canonical_dict(self) -> Dict[str, Any]:
         """The hashed form."""
         return {"sort": self.sort.value, "number": self.number}
+
+
+#: The sorts each prefix of a goal's target id names. The prefixes are ``cognition.PLACE_ID_PREFIX``'s and ``strategic.BODY_TARGET_PREFIX`` (written out: this module is a leaf).
+_SORTS_NAMED = {"building": (TargetSort.BUILDING,), "node": (TargetSort.NODE,), "body": (TargetSort.SELF, TargetSort.BODY)}
+
+
+def names_target(target_id: Optional[str], target: ActionTarget) -> bool:
+    """Whether a goal's ``target_id`` names ``target``: ``<prefix>:<number>`` by sort and number, a bare number (its goal knows the sort) by number."""
+    prefix, _, number = (target_id or "").rpartition(":")
+    return number == str(target.number) and (not prefix or target.sort in _SORTS_NAMED.get(prefix, ()))
 
 
 @dataclass(frozen=True, slots=True)

@@ -164,6 +164,8 @@ This is enforced structurally — the authoritative `apply` path only processes 
 - The payee is credited exactly `paid`: the service building's purse, else the treasury the intent names (`:305-310`). The debit never leans on the apply-time clamp at 0.
 - With no payee (the source is not a building of the world and no treasury is named, `is_no_payee`), nothing is debited, the service goes ahead without a charge, and, when the price is above 0, the result carries `payee_missing`, counted for observability only (`:312`).
 
+**A repair** is one transfer that carries the mended points: at a smith a `TOWN_SERVICE` charge that requires a payee, so the smith gets exactly what the body pays; with a kit a `CARRIED_KIT` transfer that removes the one kit and moves no coin. Refused, it changes neither the gear nor a purse.
+
 ---
 
 ## Home Storage Rules

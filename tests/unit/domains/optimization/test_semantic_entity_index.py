@@ -10,7 +10,6 @@ from src.engine.apply import ApplyPath
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.semantic_entity_index import (
     HUNGER_NEED_THRESHOLD,
-    REST_PRESSURE_NEED_THRESHOLD,
     SLEEP_DEBT_NEED_THRESHOLD,
     SemanticEntityIndexService,
     SemanticEntityQuery,
@@ -35,8 +34,7 @@ def _mixed_state() -> AuthoritativeState:
     wanderer = make_entity(4, role=EntityRole.HERO, faction=Faction.NEUTRAL, class_id="ROGUE")
     starving = with_biological(make_entity(5, role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL), hunger=99.0)
     exhausted = with_biological(make_entity(6, role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL), sleep_debt=99.0)
-    forced_rest = with_biological(make_entity(7, role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL), rest_pressure=71.0)
-    fine = with_biological(make_entity(8, role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL), hunger=10.0, sleep_debt=10.0, rest_pressure=10.0)
+    fine = with_biological(make_entity(8, role=EntityRole.CITIZEN, faction=Faction.TOWN_COUNCIL), hunger=10.0, sleep_debt=10.0)
 
     provider = InformationProviderState(
         entity_id=9,
@@ -45,7 +43,7 @@ def _mixed_state() -> AuthoritativeState:
     )
 
     return make_state(
-        entities=[hero1, hero2, monster, wanderer, starving, exhausted, forced_rest, fine],
+        entities=[hero1, hero2, monster, wanderer, starving, exhausted, fine],
         tick=10,
         information_providers={9: provider},
     )
@@ -101,11 +99,9 @@ def test_by_entity_needs_matches_naive_scan_against_biological_thresholds():
 
     naive_hunger = {e.id for e in state.entities.values() if e.biological.hunger >= HUNGER_NEED_THRESHOLD}
     naive_sleep_debt = {e.id for e in state.entities.values() if e.biological.sleep_debt >= SLEEP_DEBT_NEED_THRESHOLD}
-    naive_rest_pressure = {e.id for e in state.entities.values() if e.biological.rest_pressure > REST_PRESSURE_NEED_THRESHOLD}
 
     assert set(SemanticEntityQuery.by_need(state, None, "hunger")) == naive_hunger == {5}
     assert set(SemanticEntityQuery.by_need(state, None, "sleep_debt")) == naive_sleep_debt == {6}
-    assert set(SemanticEntityQuery.by_need(state, None, "rest_pressure")) == naive_rest_pressure == {7}
     assert set(SemanticEntityQuery.by_need(state, None, "unknown_need")) == set()
 
     # Regression guard: must not reference the out-of-scope from_entity_need/need_kind concept.

@@ -40,6 +40,11 @@ def perceived_threats(entity: EntityState, neighbors: List[EntityState], state: 
     ]
 
 
+def strike_reach(hostile: EntityState) -> int:
+    """How far ``hostile`` can strike from where it stands, in Manhattan distance."""
+    return max(1, hostile.combat.range)
+
+
 def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
     """(b) The hostile is the body that took hp from the subject in its last hit (`last_hit_attackers`), and that hit is within one brain cadence.
 
@@ -50,7 +55,7 @@ def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
     if hit_tick is None or hostile.id not in subject.combat.last_hit_attackers or tick - hit_tick > NEED_WAKE_CADENCE:
         return False
     if subject.biological.hunger >= STARVING_LINE:
-        return distance_to(subject, hostile.navigation.position) <= max(1, hostile.combat.range)
+        return distance_to(subject, hostile.navigation.position) <= strike_reach(hostile)
     return True
 
 
@@ -59,6 +64,13 @@ def hostile_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bo
     window (PERC-02b: the hostile's task is never read). A hostile that stands still and neither swings nor has struck is not acting on the subject yet, adjacent or not, and one that closed and has stood or slept longer
     than the window stops acting (the known limit, divergence 2.211). The caller passes only bodies the subject perceives."""
     return swinging_at(hostile, subject) or closed_the_distance(hostile, subject, tick) or _hit_acts_on(hostile, subject, tick)
+
+
+def under_blows(subject: EntityState, hostiles: Sequence[EntityState], tick: int) -> bool:
+    """True when one of ``hostiles`` can strike ``subject`` from where it stands (Manhattan distance within max(1, its `combat.range`)) and ACTS on it (`hostile_acts_on`).
+
+    An action row that names ``under_blows`` in ``not_begun`` does not start then. The caller passes the bodies it judges hostile."""
+    return any(distance_to(subject, h.navigation.position) <= strike_reach(h) and hostile_acts_on(h, subject, tick) for h in hostiles)
 
 
 def need_yields(entity: EntityState, hostiles: Sequence[EntityState], tick: int) -> bool:

@@ -58,19 +58,24 @@ def test_EAT_at_an_inn_is_charged_once(route, monkeypatch):
 
 @pytest.mark.parametrize("dx", (1.0, 0.0), ids=("beside_the_inn", "on_the_inns_tile"))
 def test_REST_at_an_inn_is_charged_once(route, monkeypatch, dx):
-    st, bid, eid = S.service_scene("inn", "REST", dx=dx, bio={"rest_pressure": 80.0})
+    st, bid, eid = S.service_scene("inn", "REST", dx=dx, bio={"sleep_debt": 80.0})
     rec, after = _run(st, route, monkeypatch)
     _one_delivery(rec, eid, "REST")
     assert 200 - after.entities[eid].inventory.gold == 10, "main charged 20 for two copies"
 
 
 def test_REPAIR_is_charged_once(route, monkeypatch):
+    # TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR: a repair takes 40 ticks; the last one pays half the sword's value (80) for the 60 missing points
     st, bid, eid = S.service_scene("blacksmith", "REPAIR")
+    st = replace(st, tick=301)  # off the upkeep period, which tops up a building's purse
     body = next(iter(st.entities.values()))
-    body = replace(body, equipment=replace(body.equipment, slots={EquipSlot.MAIN_HAND: "iron_sword"}, durability={EquipSlot.MAIN_HAND: 40.0}))
+    body = replace(body, equipment=replace(body.equipment, slots={EquipSlot.MAIN_HAND: "iron_sword"}, durability={EquipSlot.MAIN_HAND: 40.0}),
+                   action=ActionRecord("repair", ActionTarget(TargetSort.BUILDING, bid), 301 - 40 + 1, 301), task=replace(body.task, payload={}))
     rec, after = _run(replace(st, entities={body.id: body}), route, monkeypatch)
     _one_delivery(rec, eid, "REPAIR")
-    assert 200 - after.entities[eid].inventory.gold == 30, "main charged 60 for two copies"
+    assert 200 - after.entities[eid].inventory.gold == 24
+    assert after.buildings[bid].inventory.gold - st.buildings[bid].inventory.gold == 24
+    assert after.entities[eid].equipment.durability[EquipSlot.MAIN_HAND] == 100.0
 
 
 def test_S1_SELL_is_one_sale_made_by_the_routing_alone(route, monkeypatch):

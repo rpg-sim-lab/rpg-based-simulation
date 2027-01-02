@@ -58,7 +58,7 @@ if TYPE_CHECKING:
     from src.core.updates import StateUpdate
 
 # Held actions a new report may pull a body off: a shift and a harvest run no brain of their own. A swing, a meal or a sleep is left to end by its own rules.
-_RELEASABLE_ACTIONS = frozenset({"WORK", "INTERACT"})
+_RELEASABLE_ACTIONS = frozenset({"WORK", "INTERACT", "REPAIR"})
 
 
 @dataclass(frozen=True, slots=True)

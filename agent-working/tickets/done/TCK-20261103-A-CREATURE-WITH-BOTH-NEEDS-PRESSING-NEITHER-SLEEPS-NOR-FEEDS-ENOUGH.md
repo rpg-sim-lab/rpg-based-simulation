@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH
-phase: open
+phase: done
 date: 2026-11-03
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH
 
 ## Title
-A wild creature with hunger and sleep both pressing collapses again and again instead of sleeping or feeding enough: counts first
+A body with hunger and tiredness both pressing eats and sleeps
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -86,6 +86,18 @@ Counts first:
 - ENG's gate: rpg-designer counts its wild_creature watch as answered, not cleared, and ENG's row discloses this.
 - A' for persons (TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED).
 
+## Problem
+A wild creature with hunger and sleep both pressing collapsed again and again in the long runs, and stood awake in between.
+
+## Approach
+Count first, then repair what the counts show: full project places (TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES) and the rest rules of this batch.
+
+## Durable state, lifecycle and clocks
+None.
+
+## Revert Path
+Nothing of its own to revert.
+
 ## Acceptance Criteria
 - Counts 1-4 reported, [D]/[I] marked; rpg-designer rules on shape.
 - Hot-loop: no for counts.
@@ -94,11 +106,13 @@ Counts first:
 - TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED (A')
 - TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED (ENG)
 
+overlap scan: 2 hits at most, none duplicate (the other need tickets of this batch, or other goals)
+
 ## Related Docs
 - docs/world_rules/life-body/survival-needs.md (SURV-02, SURV-07); docs/mechanics/01_entity_anatomy.md (staged sleep debt)
 
 ## Related Stored Artifacts
-- /mnt/data2/scratch-eng/ab_*_frontier_living_world_{43,45}.json (lane A, scratch)
+agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST/ (plan, investigation)
 
 ## Related Code Areas
 - src/engine/sleep_debt.py, src/engine/opening_steps.py (`_forage_step`), src/ai/goals/scorers.py
@@ -108,9 +122,26 @@ Counts first:
 
 ## Implementation Notes
 - 2026-11-16 (rpg-designer ruling, rpg-planner): its V3 case frontier_living_world/45/53 no longer fails at 9c398a068 (M1-base; rpg gate run 43840618903, stale_known_entries); the known entry is removed from tools/test_architecture/rpg_gate_known.yaml. This ticket still owes its own-job counts. If the case fails again, under M1 pace it is a BALANCE red (an m1_disclosure row), not a stop.
+- 2027-01-02: counted on urban_political 44 (7,200 ticks) and frontier_living_world 45 and crowded_frontier 45 (5,000 ticks), probe `count.py`. The cause of the repeated collapses was neither need: asking projects nobody could answer held every project place, so a tired body could not start a rest (TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES).
+- Planned and left out, agreed with rpg-designer: letting a collapsed body sleep through hunger until 95. No body collapsed twice in any of the three worlds, so the rule would answer nothing that happens.
 
 ## Test Summary
+Town world urban_political 44 over 7,200 ticks: collapses 9 on main, 3 with #1553, 0 with this batch; nobody starved.
+
+| world, seed, ticks | | main | question repair | with the rest batch |
+|---|---|---|---|---|
+| urban_political 44, 7,200 | collapses | 9 | 3 | 0 |
+| | stood awake on one tile over 1,000 ticks | 20 | 1 | 0 |
+| | alive of 30 | 25 | 25 | 26 |
+| frontier_living_world 45, 5,000 | collapses | - | 3 | 1 |
+| crowded_frontier 45, 5,000 | collapses | - | 0 | 0 |
+
+Starved: 0 in every run. Eight long stands are left in frontier_living_world: six undead with no needs and nobody in view (wanted), two of them counted twice while they recover.
+
+- Wide run on 6b33bf44a with main 15252e3c7 (tests/unit, integration, mechanic_scenarios, api, visual_assets, architecture, cli, tools, not slow): 33,393 passed, 10 failed. Three were pins of the removed need (repaired, pass); six pass when run alone; `test_bravery_quartile_combat_rate_2x` is red on main.
 
 ## Files Changed
+- No source change of its own; docs/guidelines/intentional_divergences.md 2.380 names the rule left out.
 
 ## Completion Summary
+A body with hunger and tiredness both pressing no longer collapses again and again: 9 collapses in three days of a town world became 0, with nobody starved. The cause was full project places, not the needs themselves, and the rest rules of this batch close what was left.

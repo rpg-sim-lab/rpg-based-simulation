@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from src.core.strategic import ObjectiveStatus, ProjectStatus
-from src.core.updates import BiologicalUpdate, EntityUpdate
+from src.core.updates import EntityUpdate
 from src.engine.building_services import with_service
 from src.engine.building_services import no_bed_in_reach
 from src.engine.lodging import finds_no_bed, is_lodged, lodgers_of
@@ -19,7 +19,7 @@ def _full_inn_state(beds=2):
 
 
 def _rest_update(entity_id):
-    return {entity_id: EntityUpdate(entity_id=entity_id, biological=BiologicalUpdate(rest_pressure_delta=-30.0))}
+    return {entity_id: EntityUpdate(entity_id=entity_id)}
 
 
 def test_a_first_execution_rest_beside_a_full_inn_is_refused_with_a_typed_reason_and_a_fatigue_project_ends_way_closed():

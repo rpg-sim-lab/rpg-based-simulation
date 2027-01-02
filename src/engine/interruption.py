@@ -20,7 +20,12 @@ from src.engine.biological_needs import need_rates
 from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
 from src.engine.need_pull import need_is_pressing
-from src.engine.sleep_debt import debt_change_per_tick, is_asleep, must_collapse
+from src.engine.sleep_debt import (
+    debt_change_per_tick,
+    is_asleep,
+    is_rested_enough,
+    must_collapse,
+)
 from src.engine.work_shift import shift_held
 
 if TYPE_CHECKING:
@@ -120,6 +125,12 @@ def busy_cry_wakes(ent: "EntityState", tick: int) -> bool:
 def woken_ids(state: "AuthoritativeState") -> frozenset[int]:
     """The bodies `wakes_now`, `busy_need_wakes` or `busy_cry_wakes` holds for on this tick, for the strategic pass, which may not ask the engine itself."""
     return frozenset(e_id for e_id, ent in state.entities.items() if wakes_now(ent, state.tick) or busy_need_wakes(ent, state.tick) or busy_cry_wakes(ent, state.tick))
+
+
+def sleeping_ids(state: "AuthoritativeState") -> frozenset[int]:
+    """The bodies asleep, not yet rested, that no stimulus woke on this tick or the last: the strategic pass chooses no goal for them."""
+    return frozenset(e_id for e_id, ent in state.entities.items()
+                     if is_asleep(ent) and not is_rested_enough(ent.biological.sleep_debt) and not (wakes_now(ent, state.tick) or woke_last_tick(ent, state.tick)))
 
 
 def woke_last_tick(ent: "EntityState", tick: int) -> bool:

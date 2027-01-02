@@ -83,12 +83,6 @@ class OpponentPerceptionService:
         if perception < 4:
             unknown_factors.append("poor_perception")
 
-        bio = getattr(actor, "biological", None)
-        rest_pressure = getattr(bio, "rest_pressure", 0.0)
-        if rest_pressure > 70.0:
-            uncertainty = min(0.95, uncertainty + 0.1)
-            unknown_factors.append("fatigued")
-
         return PerceivedOpponentEstimate(
             target_id=target.id,
             estimated_power=round(opponent_power, 2),

@@ -15,7 +15,11 @@ from src.observability.extraction.combat import (
 )
 from src.observability.extraction.context import ExtractContext
 from src.observability.extraction.contracts import contract_events
-from src.observability.extraction.economy import gold_events, intent_result_events
+from src.observability.extraction.economy import (
+    gold_events,
+    intent_result_events,
+    mend_events,
+)
 from src.observability.extraction.leads import lead_events
 from src.observability.extraction.lifecycle import movement_events
 from src.observability.extraction.progression import (
@@ -54,6 +58,7 @@ def entity_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) ->
     events.extend(xp_events(ctx, eid, entity, prior_ent))
     events.extend(evolution_events(ctx, eid, entity, prior_ent))
     events.extend(gold_events(ctx, eid, entity, prior_ent))
+    events.extend(mend_events(ctx, eid, prior_ent))
     events.extend(_agency_events(ctx, eid, entity, prior_ent))
     events.extend(lead_events(ctx, eid, entity, prior_ent))
     events.extend(group_events(ctx, eid, entity, prior_ent))

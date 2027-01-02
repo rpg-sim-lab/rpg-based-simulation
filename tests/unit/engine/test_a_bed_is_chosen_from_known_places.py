@@ -52,10 +52,12 @@ def test_the_nearest_known_inn_is_chosen_and_an_unknown_one_is_not():
     assert known_bed(nobody, _state(nobody, buildings=_inn())) is None  # it stands, but the body was never told of it
 
 
-def test_a_home_is_not_an_inn_and_a_body_the_inn_would_not_serve_has_no_bed():
+def test_a_home_is_a_bed_by_its_sign_and_a_body_it_would_not_serve_has_none():
     home = _body(_place(kind="home"))
-    assert known_bed(home, _state(home)) is None
-    for body in (_body(_place(), species="wolf"), _body(_place(), gold=0)):
+    assert known_bed(home, _state(home)).place_id == PLACE_ID
+    shop = _body(KnownPlace(PLACE_ID, "inn", (12.0, 10.0), 1, PlaceSign(serves=("SELL",))))
+    assert known_bed(shop, _state(shop)) is None  # the sign decides, never the building kind
+    for body in (_body(_place(kind="home"), species="wolf"), _body(_place(kind="home"), gold=0)):
         assert known_bed(body, _state(body)) is None
 
 
