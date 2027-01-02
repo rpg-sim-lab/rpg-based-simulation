@@ -44,8 +44,8 @@ _SHARED_STATS: Dict[str, str] = {"physical_attack": "atk", "physical_defence": "
 
 
 def with_shares(stats: Mapping[str, Any], shares: Sequence[Tuple[str, float]]) -> Dict[str, Any]:
-    """``stats`` with each ``(stat, part of it)`` share taken on the finished sum of its stat, as a new dict: line 3 of the order of bonuses of a body's
-    stats (docs/plans/systemic_world/character_building_design.md). The shares of one stat never add up, so a second share on one stat is refused.
+    """``stats`` with each ``(stat, part of it)`` share taken on the finished sum of its stat, as a new dict. One call is one line of the order of bonuses
+    of a body's stats. Shares of one stat in one line will add up once gear gives shares too; until then nothing gives two, so a second one is refused.
     Attack and health stay at least 1, defence may be 0 and stays 0. Health comes back unrounded: the caller rounds it once, after the last line (``whole_health``)."""
     result = dict(stats)
     if len({stat for stat, _ in shares}) != len(shares):

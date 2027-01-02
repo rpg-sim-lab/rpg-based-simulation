@@ -71,10 +71,12 @@ def require_known_gift(gift: Optional[BirthGift], where: str, rules: Optional[Bi
     if gift.rank not in {row.name for row in (rules or progression_settings().birth_talent).ranks}:
         raise UnknownBirthRankError(f"birth rank {gift.rank!r} on {where}, and the progression settings have no row for it: refused.")
     if gift.traits:
-        known = {row.id for row in (progression_settings().birth_traits if rows is None else rows)}
+        known = {row.id: row.stat for row in (progression_settings().birth_traits if rows is None else rows)}
         for trait in gift.traits:
             if trait not in known:
                 raise UnknownBirthTraitError(f"birth trait {trait!r} on {where}, and the progression settings have no row for it: refused.")
+        if len({known[trait] for trait in gift.traits}) != len(gift.traits):
+            raise UnknownBirthTraitError(f"birth traits {gift.traits!r} on {where} share one stat in the progression settings of today: refused.")
 
 
 def _place(gift: Optional[BirthGift], rules: BirthTalent) -> int:

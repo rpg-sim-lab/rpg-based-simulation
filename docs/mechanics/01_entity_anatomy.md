@@ -58,7 +58,7 @@ Range = with a worn, unbroken MAIN_HAND weapon: the reach of the normal attack's
 
 1. the base of the body's kind, the attribute amounts and the gear;
 2. permanent health earned by surviving near death;
-3. **a share on a stat**: attack, defence or largest health is multiplied by 1 plus the share (today only a birth trait gives one; see "Birth talent"). Two shares on one stat are refused. Attack and defence keep their fractions; health is rounded to the nearest whole number, halves up. Attack and health never fall below 1; a defence of 0 stays 0;
+3. **a share on a stat**: attack, defence or largest health is multiplied by 1 plus the share (today only a birth trait gives one; see "Birth talent"). Until gear gives shares too, two shares on one stat are refused. Attack and defence keep their fractions; health is rounded to the nearest whole number, halves up. Attack and health never fall below 1; a defence of 0 stays 0;
 4. wounds and scars, whose amounts are therefore never multiplied.
 
 **Normal attack rows** (which row a body strikes with, and what it does: chapter 02, "The ordinary blow"). A row holds an id and a display name; the weapon types it is for (a basic row one, a special row one or more; `none` is the bare body); whether it is special; its sort; an optional reach; strength; pace; and damage tags, which are a mark with no effect. An archetype names its special attack or none, and nothing about it is stored on a body.
@@ -393,7 +393,7 @@ A body from a save made before ranks has none and grows as common.
 - A body with a share on health is born at full health.
 - A trait is not a natural trait of the kind: no skill requirement reads it, and no creature knows it or decides by it. People who watch see it with the rank and in the potential score.
 - A saved trait that has no row any more is refused. A body from a save made before traits has none.
-- A big frame also raises the health earned by surviving near death, and on a body with fewer than 4 health it shows nothing.
+- A big frame also raises the health earned by surviving near death, from the body's next derivation on (a level, a change of gear, a wound), and on a body with fewer than 4 health it shows nothing.
 
 ### Reputation Seed
 

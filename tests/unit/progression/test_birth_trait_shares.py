@@ -1,6 +1,7 @@
 """A birth trait's share on a stat (TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR): taken once, on the finished sum, before wounds."""
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 from typing import Any, Dict, Tuple
 
@@ -150,3 +151,14 @@ def _catalog_species(kind: str) -> Any:
     from src.content.common_knowledge_seed import warmed_catalog
 
     return warmed_catalog().get_species(kind)
+
+
+def test_every_derivation_in_the_game_says_which_shares_it_takes():
+    """``shares`` has a default for the tests of other rules; in ``src`` a call that leaves it out would drop a body's traits without a word."""
+    calls, silent = 0, []
+    for path in sorted(Path("src").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "get_effective_stats":
+                calls += 1
+                silent += [] if any(word.arg == "shares" for word in node.keywords) else [f"{path}:{node.lineno}"]
+    assert calls and not silent, silent

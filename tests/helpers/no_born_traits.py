@@ -16,7 +16,7 @@ from src.content_semantics import birth_talent
 
 @contextmanager
 def no_born_traits() -> Iterator[None]:
-    """For a module-scoped build; a test uses the fixture below."""
+    """For one build, also in a module-scoped fixture: leave the block before the yield, or every later test of the module has no traits. A test uses the fixture below."""
     real = birth_talent.progression_settings
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(birth_talent, "progression_settings", lambda: dataclasses.replace(real(), birth_traits=()))

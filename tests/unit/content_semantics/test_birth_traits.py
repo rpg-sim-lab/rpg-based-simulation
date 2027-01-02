@@ -190,3 +190,9 @@ def test_an_unknown_trait_is_refused_by_name(settings):
     require_known_gift(_gift("strong_arms"), "entity 1", settings.birth_talent, settings.birth_traits)
     with pytest.raises(UnknownBirthTraitError, match="'wings' on entity 1"):
         require_known_gift(_gift("strong_arms", "wings"), "entity 1", settings.birth_talent, settings.birth_traits)
+
+
+def test_two_saved_traits_on_one_stat_are_refused(settings):
+    """A save from before a row changed its stat can hold such a pair; it is refused where the gift is checked, not at the body's next derivation."""
+    with pytest.raises(UnknownBirthTraitError, match="share one stat"):
+        require_known_gift(_gift("thick_hide", "thin_skin"), "entity 1", settings.birth_talent, settings.birth_traits)

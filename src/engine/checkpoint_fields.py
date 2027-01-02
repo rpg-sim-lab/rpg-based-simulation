@@ -264,7 +264,8 @@ def _own_reach(state: Any, owner: Any) -> int:
     identity = body.identity
     derived = SkillScalingService.get_effective_stats(
         body.attributes, body.equipment, wounds=owner.wounds, scars=owner.scars, learned_skills=identity.learned_skills,
-        active_breakthroughs=identity.active_breakthroughs, class_id=identity.class_id, base_range=1, archetype_id=identity.properties.get("archetype_id"))
+        active_breakthroughs=identity.active_breakthroughs, class_id=identity.class_id, base_range=1, archetype_id=identity.properties.get("archetype_id"),
+        shares=())  # only the reach and the quickness are read, and no share changes them
     object.__setattr__(owner, "range", derived["range"])
     object.__setattr__(owner, "readiness_speed", derived["readiness_speed"])
     for record in (owner, body):  # a saved canonical dict still holds the old numbers

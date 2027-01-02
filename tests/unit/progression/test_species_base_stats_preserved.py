@@ -47,7 +47,7 @@ def _compile(world_id: str):
 @pytest.fixture(scope="module")
 def goblin_state():
     with no_born_traits():  # the species numbers written out below are of bodies with no trait
-        yield _compile(WORLD_ID)
+        return _compile(WORLD_ID)
 
 
 def _recalc(entity, update: EntityUpdate):
@@ -266,7 +266,8 @@ def test_new_fields_in_canonical_dict_and_hash_stable(goblin_state):
     for k in ("base_hp", "base_atk", "base_def", "base_evasion", "permanent_max_hp_bonus"):
         assert d[k] == getattr(c, k)
     h1 = CanonicalStateHasher.get_hash(goblin_state)
-    h2 = CanonicalStateHasher.get_hash(_compile(WORLD_ID))
+    with no_born_traits():
+        h2 = CanonicalStateHasher.get_hash(_compile(WORLD_ID))
     assert h1 == h2
 
 
