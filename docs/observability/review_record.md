@@ -34,7 +34,7 @@ JSON lines with sorted keys. Every row has `seq` (0, 1, 2, ... with no gap when 
 | type | when | what it holds |
 |---|---|---|
 | `header` | first | `schema` (1), `run_id` (the default run id holds the start time and the process id), `seed`, `keyframe_every`, `world`: terrain, buildings, nodes and places as they were at the start; `peoples`: every faction of the content catalog, id to name |
-| `body` | a body first seen | `id`, `kind`, `occupation`, `max_hp`, `birth_tick`, `parents`, `talent` (the birth rank's name, null with none), `potential` (the kind's points a level and the rank's, each in hundredths of the general points; for people who watch) |
+| `body` | a body first seen | `id`, `kind`, `occupation`, `max_hp`, `birth_tick`, `parents`, `talent` (the birth rank's name, null with none), `traits` (the ids of the birth traits, a list, empty with none: `["strong_arms","big_frame"]`; a record written before traits has no `traits`), `potential` (the kind's points a level and the rank's, each in hundredths of the general points, plus the score of each trait; for people who watch) |
 | `key` | after the header (at the start tick, from the state before the first tick), every `keyframe_every` ticks, and after any loss | `mode` and `bodies`: the full fields of every living body, and of a body on its death tick |
 | `tick` | every other tick, even with no change | `bodies`: per body id, only the fields that changed; `mode` only when the governor mode changed |
 | `mark` | as below | `kind` and its fields |

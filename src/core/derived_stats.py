@@ -8,8 +8,9 @@ spawn-time residual (`residual_base_terms`) call it, so the two cannot drift apa
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Mapping, Optional, Sequence, Tuple
 
 if TYPE_CHECKING:
     from src.core.state import AttributeComponent
@@ -36,6 +37,29 @@ def without_float_noise(value: float) -> float:
     """``value`` as a float rounded to six decimals: the one rounding of attack and defence, so that 0.3 sums stay exact and a
     spawned value comes back from the derivation bit for bit. Adding 0.0 turns a negative zero into a plain one: the saved text of the two differs."""
     return round(float(value), 6) + 0.0
+
+
+#: A stat a share may change -> the key of the derived stats that holds it.
+_SHARED_STATS: Dict[str, str] = {"physical_attack": "atk", "physical_defence": "def_stat", "largest_health": "max_hp"}
+
+
+def with_shares(stats: Mapping[str, Any], shares: Sequence[Tuple[str, float]]) -> Dict[str, Any]:
+    """``stats`` with each ``(stat, part of it)`` share taken on the finished sum of its stat, as a new dict. One call is one line of the order of bonuses
+    of a body's stats. Shares of one stat in one line will add up once gear gives shares too; until then nothing gives two, so a second one is refused.
+    Attack and health stay at least 1, defence may be 0 and stays 0. Health comes back unrounded: the caller rounds it once, after the last line (``whole_health``)."""
+    result = dict(stats)
+    if len({stat for stat, _ in shares}) != len(shares):
+        raise ValueError(f"two shares on one stat in one line: {sorted(shares)}")
+    for stat, share in shares:
+        key = _SHARED_STATS[stat]
+        value = result[key] * (1 + share)
+        result[key] = value if key == "def_stat" else max(1.0, value)
+    return result
+
+
+def whole_health(value: float) -> int:
+    """A largest health as a whole number, half up."""
+    return math.floor(without_float_noise(value) + 0.5)
 
 
 def attribute_amount(uses: Sequence[AttributeUse], changes: str, attributes: AttributeComponent) -> float:

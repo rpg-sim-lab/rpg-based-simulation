@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "662bb7303b2cff5206fb2d5a33fc09156f188599",
+  "close_ts": "2027-01-02T17:34:03Z",
+  "closure_id": "TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR",
+    "claude-TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR-1798911235765"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR",
+  "tier": "standard",
+  "writer": "hand"
+}

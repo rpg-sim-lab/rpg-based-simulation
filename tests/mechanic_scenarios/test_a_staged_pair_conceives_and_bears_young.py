@@ -129,7 +129,7 @@ def test_a_staged_pair_conceives_carries_and_bears_young_that_take_after_it_and_
         gift = lifecycle.birth_gift
         assert gift is not None and gift.rank in ranks, "a real birth must carry a birth gift with a rank of the data"
 
-        if gift != own_gift(state.seed, born.id):
+        if gift != own_gift(state.seed, born.id, born.kind):
             parents = [state.entities.get(i) for i in (MOTHER, MATE)]  # the young's recorded parents, asserted above
             # A parent without a gift counts as the lowest rank, and so does one no longer in the state.
             lower = min(ranks.index(p.lifecycle.birth_gift.rank) if p is not None and p.lifecycle.birth_gift else 0 for p in parents)

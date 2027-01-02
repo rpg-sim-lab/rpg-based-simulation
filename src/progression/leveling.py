@@ -48,7 +48,6 @@ class LevelingService:
         attributes: AttributeComponent,
         equipment: Optional[EquipmentComponent] = None,
         learned_skills: Optional[Set[str]] = None,
-        traits: Optional[Set[str]] = None,
         current_role: str = "VANGUARD",
         base_hp: int = 100,
         base_atk: float = 10.0,
@@ -62,7 +61,7 @@ class LevelingService:
         HP: base_hp + attribute term + gear_hp + permanent_max_hp_bonus
         ATK: base_atk + attribute term + gear_atk
         DEF: base_def + attribute term + gear_def
-        Evasion: the chance to be only grazed, src.content.blow_settings.graze_chance from base_evasion (default: the data's first chance), attributes, gear, passive skills and traits
+        Evasion: the chance to be only grazed, src.content.blow_settings.graze_chance from base_evasion (default: the data's first chance), attributes, gear and passive skills
         The attribute terms are the rows of data/content/progression/attribute_uses.yaml.
         """
         # 1. Base from Attributes
@@ -72,7 +71,7 @@ class LevelingService:
         max_hp = base_hp + hp_term + permanent_max_hp_bonus
         atk = base_atk + atk_term
         def_stat = base_def + def_term
-        evasion = graze_chance(attributes, equipment, learned_skills, traits, first=base_evasion)
+        evasion = graze_chance(attributes, equipment, learned_skills, first=base_evasion)
         attack = attack_numbers(archetype_id, equipment, base_range)  # reach and pace of the normal attack with what is held
         readiness_speed = readiness_gain(attributes, attack.pace)
 
@@ -96,14 +95,6 @@ class LevelingService:
         # 3. Passive skills add to the chance to be only grazed, inside graze_chance above.
         # VERIFIED v2: passive_skill_bonus_application
 
-        # 3.1. Add Trait Bonuses (Task 6.3)
-        if traits:
-            # Simple mapping for now
-            if "Tough" in traits:
-                max_hp += 20
-            if "Strong" in traits:
-                atk += 3
-        
         # 5. Tactical Role Derivation (Task 6.4)
         # Logic: Highest primary attribute defines role
         # Str -> VANGUARD, Agi -> SKIRMISHER, Vit -> PROTECTOR

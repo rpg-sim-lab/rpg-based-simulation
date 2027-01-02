@@ -14,6 +14,7 @@ from src.entities.identity_resolver import EntityIdentityResolver
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.species import species_of
+from tests.helpers.no_born_traits import nobody_born_with_a_trait  # noqa: F401  (a fixture)
 
 
 @pytest.fixture(scope="module")
@@ -39,6 +40,7 @@ def test_archetype_native_path_produces_valid_entity_state(catalog):
     assert species_of(entity) == "wolf"
 
 
+@pytest.mark.usefixtures("nobody_born_with_a_trait")
 def test_archetype_native_path_combat_values_match_resolved(catalog):
     resolver = EntityArchetypeResolver(catalog)
     arch = resolver.resolve("hungry_wolf")

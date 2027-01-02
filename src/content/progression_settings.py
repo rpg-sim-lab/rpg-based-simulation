@@ -59,6 +59,19 @@ class BirthTalent:
     highest_handed_on: str
 
 
+@dataclass(frozen=True, slots=True)
+class BirthTrait:
+    """One trait a body can be born with (``birth_traits``); ``kinds`` empty is every kind, ``draw`` is its own draw number."""
+    id: str
+    stat: str
+    share: float
+    score: int
+    appears: float
+    handed_on: float
+    kinds: Tuple[str, ...]
+    draw: int
+
+
 def _read_only_rows(rows: Mapping[Any, Mapping[Any, float]]) -> Mapping[Any, Mapping[Any, float]]:
     return MappingProxyType({key: MappingProxyType(dict(row)) for key, row in rows.items()})
 
@@ -81,6 +94,8 @@ class ProgressionSettings:
     band_factor_max: float
     level_up_choice: LevelUpChoice
     birth_talent: BirthTalent
+    birth_traits: Tuple[BirthTrait, ...]
+    most_traits: int
     attribute_gain_per_level: Mapping[str, int]
     skill_unlocks: Mapping[int, Tuple[str, ...]]
     largest_stamina_base: float
@@ -118,6 +133,13 @@ def _talent(record: ProgressionSettingsDefinition) -> BirthTalent:
     )
 
 
+def _traits(record: ProgressionSettingsDefinition) -> Tuple[BirthTrait, ...]:
+    return tuple(
+        BirthTrait(id=row.id, stat=row.stat, share=row.share, score=row.score, appears=row.appears, handed_on=row.handed_on, kinds=tuple(row.kinds), draw=row.draw)
+        for row in record.birth_traits
+    )
+
+
 def progression_settings(catalog: Optional[Any] = None) -> ProgressionSettings:
     """The levelling values from ``catalog`` (default: the warmed catalog)."""
     cat = warmed_catalog() if catalog is None else catalog
@@ -144,6 +166,8 @@ def progression_settings(catalog: Optional[Any] = None) -> ProgressionSettings:
         largest_stamina_per_endurance=record.largest_stamina_per_endurance,
         largest_stamina_counted_from=record.largest_stamina_counted_from,
         birth_talent=_talent(record),
+        birth_traits=_traits(record),
+        most_traits=record.most_traits,
         attribute_gain_per_level=MappingProxyType(dict(record.attribute_gain_per_level)),
         skill_unlocks=MappingProxyType({level: tuple(skills) for level, skills in record.skill_unlocks.items()}),
     )

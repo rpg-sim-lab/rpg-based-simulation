@@ -985,7 +985,7 @@ mechanisms:
         test_natural_aging_death_is_recorded_as_old_age_and_dispatches_succession`.
   - id: genetics_aptitude
     layer: entity
-    summary: "A child is born with a talent rank and takes after one of its parents."
+    summary: "A body is born with a talent rank and none to three traits that change a stat, and a child takes after its parents."
     systems: [progression]
     depends_on: []
     state: done

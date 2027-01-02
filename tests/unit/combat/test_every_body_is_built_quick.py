@@ -34,7 +34,7 @@ def _assert_quick(bodies) -> None:
     for body in bodies:
         assert body.attributes.agility > 0, body.id
         assert body.combat.readiness_speed == readiness_gain(body.attributes) > 10.0, (body.id, body.kind)
-        chance = graze_chance(body.attributes, body.equipment, body.identity.learned_skills, body.identity.traits)
+        chance = graze_chance(body.attributes, body.equipment, body.identity.learned_skills)
         assert body.combat.evasion == chance > 0.05, (body.id, body.kind)
 
 

@@ -40,7 +40,7 @@
 - id: "progression_settings"
   display_name: "Progression settings"
   description: "The XP curve, the combat XP grants and the level-up gains"
-  schema_version: "progressionsettings.v6"
+  schema_version: "progressionsettings.v7"
   largest_stamina_base: 100
   largest_stamina_per_endurance: 5
   largest_stamina_counted_from: 5
@@ -96,6 +96,15 @@
     keeps_rank: 0.5
     # A parent above this rank hands on only this one, so the ranks above are only ever rolled.
     highest_handed_on: excellent
+  # The traits a body can be born with (TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR). stat: a target of the attribute table; share: the part of the stat it adds;
+  # score: what it adds to the potential; appears: the chance a body has it by itself; handed_on: the chance one parent who has it hands it on; kinds: species ids,
+  # empty = all; draw: the trait's own draw number, 7 to 84, never given to another. One body has at most one trait a stat and most_traits in all.
+  birth_traits:
+    - {id: strong_arms, stat: physical_attack, share: 0.10, score: 6, appears: 0.03, handed_on: 0.30, kinds: [], draw: 10}
+    - {id: thick_hide, stat: physical_defence, share: 0.25, score: 9, appears: 0.03, handed_on: 0.30, kinds: [], draw: 11}
+    - {id: thin_skin, stat: physical_defence, share: -0.25, score: -9, appears: 0.03, handed_on: 0.30, kinds: [], draw: 12}
+    - {id: big_frame, stat: largest_health, share: 0.15, score: 7, appears: 0.03, handed_on: 0.30, kinds: [], draw: 13}
+  most_traits: 3
   attribute_gain_per_level:
     vitality: 3
     strength: 3

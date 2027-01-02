@@ -207,7 +207,7 @@ class LifecycleComponent:
             "birth_city_id": self.birth_city_id,
             "reproduction_cooldowns": dict(sorted(self.reproduction_cooldowns.items())),
             "active": self.active,
-            "birth_gift": asdict(self.birth_gift) if self.birth_gift else None
+            "birth_gift": self.birth_gift.to_canonical_dict() if self.birth_gift else None
         }
         if self.pregnancy is not None:
             res["pregnancy"] = self.pregnancy.to_canonical_dict()

@@ -57,7 +57,7 @@ Limits: wounds and scars lower the stored Atk and Def only, so they do not weake
 ### A blow may only graze
 A blow that lands may only graze: it does a quarter of the damage. The share is taken before the one rounding, and a hit still does at least 1. Plain, skill, area and splash blows are all the same here.
 
-*   **Chance** (`CombatComponent.evasion`, the struck body's): 0.05, plus 0.01 for each point of agility above 5 (at most 0.35 from agility), plus gear `evasion_bonus`, passive skills of effect `evasion` (`swift_reflexes`, 0.05) and traits (`Quick`, 0.02), cut to 0 and 0.40. An average body is grazed 1 blow in 20, and 1 in 10 once it has learned `swift_reflexes` at level 5.
+*   **Chance** (`CombatComponent.evasion`, the struck body's): 0.05, plus 0.01 for each point of agility above 5 (at most 0.35 from agility), plus gear `evasion_bonus` and passive skills of effect `evasion` (`swift_reflexes`, 0.05), cut to 0 and 0.40. An average body is grazed 1 blow in 20, and 1 in 10 once it has learned `swift_reflexes` at level 5.
 *   **Never grazed**: a body that is asleep (a collapsed body is asleep), frozen, stunned or out of breath.
 *   **The draw** is keyed by seed, tick, attacker, defender and sort of blow. Two blows of one attacker in one tick are two draws. Nothing is stored.
 *   **No body foresees luck**: the choice of a blow and every estimate use the full damage. `last_hit_damage` and `last_hit_damages` keep the full blow, so a body just grazed does not take the enemy for weak.

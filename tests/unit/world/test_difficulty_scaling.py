@@ -1,6 +1,11 @@
+import pytest
+
 from src.core.state import AuthoritativeState
 from src.systems.world_systems.generator import EntityGenerator
 from src.world.spawn_config import DIFFICULTY_TIERS
+from tests.helpers.no_born_traits import nobody_born_with_a_trait  # noqa: F401  (a fixture)
+
+pytestmark = pytest.mark.usefixtures("nobody_born_with_a_trait")  # the tier numbers below are of bodies with no trait
 
 def test_difficulty_tier_1_baseline():
     state = AuthoritativeState(tick=0, seed=42)

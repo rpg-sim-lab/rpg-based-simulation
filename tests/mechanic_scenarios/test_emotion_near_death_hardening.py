@@ -39,6 +39,7 @@ from src.config.profiles import PROD_SMALL
 from src.platform.rng import DeterministicRNG
 from src.core.state import TaskComponent
 from src.engine.pipeline_phases.hardening import NearDeathHardeningPhase
+from tests.helpers.no_born_traits import no_born_traits
 
 pytestmark = [pytest.mark.usefixtures("blows_land_at_once")]  # what a near-death blow leaves, not a swing's time
 
@@ -51,7 +52,8 @@ SEED = 42
 def _compile_world():
     repo = WorldRepository(os.path.join("data", "worlds"))
     spec, context = repo.load_world_with_context(WORLD_ID)
-    state, _report = WorldCompiler.compile(spec, SEED, context=context)
+    with no_born_traits():  # the staged health is sized for the orc's own attack
+        state, _report = WorldCompiler.compile(spec, SEED, context=context)
     return state
 
 

@@ -184,4 +184,4 @@ class WorldEntitySpawner:
             .begins_with_skills(skills_at_the_start(profile.species_id, birth_offers(profile.species_id, profile.archetype_id)))
         )
         entity: EntityState = with_profile_inventory(builder, profile).build()
-        return with_birth_gift(entity, own_gift(seed, entity_id))
+        return with_birth_gift(entity, own_gift(seed, entity_id, entity.kind))

@@ -44,7 +44,7 @@ Max_Stamina = 100.0 + 5.0 * max(0, endurance - 5)
 # Offense & Defense
 Attack = base_atk + (strength * 0.5) + gear_atk
 Defense = base_def + (vitality * 0.3) + gear_def
-Evasion = clamp(base_evasion + 0.01 * max(0, agility - 5) + gear_evasion + skills + traits, 0, 0.40)   # chance to be only grazed (ch02 section 1)
+Evasion = clamp(base_evasion + 0.01 * max(0, agility - 5) + gear_evasion + skills, 0, 0.40)   # chance to be only grazed (ch02 section 1)
 Readiness_Speed = 10 * min(2, 1 + p / (p + 49)) / pace   # p = max(0, agility - 5); pace: of the body's normal attack
 
 # Movement: nothing reads Move_Cost any more; it stays in the saved form until a later change of that form. Walking time is the walking clock (ch02 section 8).
@@ -53,6 +53,13 @@ Move_Cost = 10.0
 # Reach
 Range = with a worn, unbroken MAIN_HAND weapon: the reach of the normal attack's row, else the weapon's; with none: base_range
 ```
+
+**The order of bonuses**, each line working on the result of the one before:
+
+1. the base of the body's kind, the attribute amounts and the gear;
+2. permanent health earned by surviving near death;
+3. **a share on a stat**: attack, defence or largest health is multiplied by 1 plus the share (today only a birth trait gives one; see "Birth talent"). Until gear gives shares too, two shares on one stat are refused. Attack and defence keep their fractions; health is rounded to the nearest whole number, halves up. Attack and health never fall below 1; a defence of 0 stays 0;
+4. wounds and scars, whose amounts are therefore never multiplied.
 
 **Normal attack rows** (which row a body strikes with, and what it does: chapter 02, "The ordinary blow"). A row holds an id and a display name; the weapon types it is for (a basic row one, a special row one or more; `none` is the bare body); whether it is special; its sort; an optional reach; strength; pace; and damage tags, which are a mark with no effect. An archetype names its special attack or none, and nothing about it is stored on a body.
 
@@ -369,6 +376,24 @@ percentage of the general points a level. Nothing stores the score. A common hum
 one 117, a common troll 125.
 
 A body from a save made before ranks has none and grows as common.
+
+**Traits.** A body is also born with none to three traits, which last its whole life and change one stat each by a share (the order of bonuses, section 2):
+
+| Trait | Stat | Share | Potential score |
+|---|---|---|---|
+| strong arms | attack | +10% | +6 |
+| thick hide | defence | +25% | +9 |
+| thin skin | defence | -25% | -9 |
+| big frame | largest health | +15% | +7 |
+
+- A trait **appears** by itself in 3 of 100 bodies. A parent that has it **hands it on** in 30 of 100 births, each parent drawing on its own.
+- A body holds **at most one trait on a stat and at most three**. Where more hit, the ones with the luckiest draw for their chance are taken, so neither the order of the rows nor the trait itself wins.
+- A row may be open to some kinds only; today all four are open to every kind.
+- The draws follow from the world's seed and the body's number alone, and a new row changes no draw of the others.
+- A body with a share on health is born at full health.
+- A trait is not a natural trait of the kind: no skill requirement reads it, and no creature knows it or decides by it. People who watch see it with the rank and in the potential score.
+- A saved trait that has no row any more is refused. A body from a save made before traits has none.
+- A big frame also raises the health earned by surviving near death, from the body's next derivation on (a level, a change of gear, a wound), and on a body with fewer than 4 health it shows nothing.
 
 ### Reputation Seed
 

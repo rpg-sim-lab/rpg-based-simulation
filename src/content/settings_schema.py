@@ -157,11 +157,10 @@ class BlowSettingsDefinition(CatalogBaseDefinition):
     blow_stamina_cost: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="stamina a plain blow takes")
     area_blow_stamina_cost: float = Field(..., ge=0.0, strict=True, allow_inf_nan=False, description="stamina an area blow takes")
     stamina_between_blows: Literal["none", "returns"] = Field(..., description="whether stamina returns while the readiness bar, filling, is not full")
-    first_graze_chance: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="chance to be only grazed before attributes, gear, skills and traits")
+    first_graze_chance: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="chance to be only grazed before attributes, gear and skills")
     most_graze_chance: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="the limit of that chance from everything together")
     grazed_damage_share: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="share of a blow's damage a graze does")
     never_grazed: Tuple[str, ...] = Field(..., description="conditions, by the names the code knows (src/engine/graze.py), under which a body is never grazed")
-    trait_graze_chances: Dict[str, Annotated[float, Field(strict=True, allow_inf_nan=False)]] = Field(..., description="what a trait, by name, adds to the chance to be only grazed")
 
 
 class SkillElementError(ValueError):
@@ -561,6 +560,19 @@ class BirthTalentValues(BaseModel):
         return self
 
 
+class BirthTraitValues(BaseModel):
+    """One trait a body can be born with (src/content_semantics/birth_talent.py)."""
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(..., min_length=1, description="The trait's id, as a saved body and the birth event carry it")
+    stat: Literal["physical_attack", "physical_defence", "largest_health"] = Field(..., description="The stat it changes, named as the attribute table names its targets")
+    share: float = Field(..., gt=-1.0, allow_inf_nan=False, description="The part of the stat it adds (below 0: takes away)")
+    score: int = Field(..., strict=True, description="What it adds to the potential")
+    appears: Share = Field(..., description="The chance that a body is born with it by itself")
+    handed_on: Share = Field(..., description="The chance that one parent who has it hands it on")
+    kinds: List[str] = Field(..., description="The species it is for; empty = all")
+    draw: int = Field(..., ge=7, le=84, strict=True, description="Its own draw number, never given to another trait")
+
+
 #: The one record of the progression settings family.
 PROGRESSION_SETTINGS_ID = "progression_settings"
 
@@ -589,6 +601,8 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     band_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of band_weight[opp] / band_weight[own]")
     level_up_choice: LevelUpChoiceValues = Field(..., description="How a body places the points of its open attributes")
     birth_talent: BirthTalentValues = Field(..., description="The ranks of talent a body is born with and how a child takes after a parent")
+    birth_traits: List[BirthTraitValues] = Field(..., description="The traits a body can be born with")
+    most_traits: int = Field(..., ge=0, strict=True, description="The most traits one body has")
     attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: any attribute names, each an integer >= 0; their sum is the points a level of a kind without its own points_a_level")
     skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids offered from that level on")
     largest_stamina_base: float = Field(..., gt=0.0, strict=True, description="The largest stamina of a body with no endurance above the counted-from point")
@@ -613,6 +627,17 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
             raise ValueError(f"level_factor_min {self.level_factor_min} > level_factor_max {self.level_factor_max}")
         if self.band_factor_min > self.band_factor_max:
             raise ValueError(f"band_factor_min {self.band_factor_min} > band_factor_max {self.band_factor_max}")
+        return self
+
+    @model_validator(mode="after")
+    def validate_birth_traits(self) -> "ProgressionSettingsDefinition":
+        """One row a trait id and one a draw number. A trait's kinds are checked against the species at catalog load."""
+        for column in ("id", "draw"):
+            values = [getattr(row, column) for row in self.birth_traits]
+            repeated = sorted({value for value in values if values.count(value) > 1})
+            if repeated:
+                named = [row.id for row in self.birth_traits if getattr(row, column) in repeated]
+                raise ValueError(f"birth_traits has two rows of one {column}: {repeated}, on the rows {named}")
         return self
 
     @field_validator("attribute_gain_per_level")

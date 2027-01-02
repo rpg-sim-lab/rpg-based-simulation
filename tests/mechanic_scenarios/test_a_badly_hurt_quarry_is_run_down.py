@@ -24,6 +24,7 @@ from src.core.state import (
 from src.engine import body_states as engine_body_states
 from tests.helpers.chase import nobody_runs
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.no_born_traits import no_born_traits
 from tests.helpers.scenario import (
     Arm,
     Stage,
@@ -59,7 +60,8 @@ class Row(NamedTuple):
 
 @lru_cache(maxsize=1)
 def _compiled() -> AuthoritativeState:
-    return compile_world("frontier_living_world")
+    with no_born_traits():  # the blows are sized for the kinds' own stats
+        return compile_world("frontier_living_world")
 
 
 def _injured(body) -> bool:

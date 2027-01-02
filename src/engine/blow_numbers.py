@@ -68,7 +68,7 @@ def weapon_terms(entity: EntityState, item: ItemDefinition) -> WeaponTerms | Non
     row, bare = normal_attack_of(entity, weapon_type), normal_attack_of(entity, BARE_TYPE)
     if row is None or bare is None:
         return None
-    base = entity.combat.atk - weapon_in_hand(entity.equipment)[1]  # the physical attack with an empty hand
+    base = entity.combat.atk - weapon_in_hand(entity.equipment)[1]  # the physical attack with an empty hand; a share of the whole attack (strong arms) still holds its part of the weapon
 
     def start(sort: str) -> float:
         return base if SkillCategory(sort) is SkillCategory.PHYSICAL else attack_of(entity, SkillCategory(sort))

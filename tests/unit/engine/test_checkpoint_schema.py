@@ -154,6 +154,8 @@ def _record_classes(state):
     classes["ApproachMemory"] = ApproachMemory  # likewise, only while a move closes on a quarry (the nearest and no_gain rows, TCK-20261215)
     from src.core.state import ScarState, WoundState
     classes["WoundState"], classes["ScarState"] = WoundState, ScarState  # only while a body holds a wound or a scar (TCK-20270102-WOUNDS-HEAL-IN-KINDS)
+    from src.core.birth_gift import BirthGift
+    classes["BirthGift"] = BirthGift  # only while a body holds a gift (TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR, plan step 2: the traits row names this record)
     return classes
 
 

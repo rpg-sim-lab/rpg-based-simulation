@@ -51,7 +51,7 @@ def certain(monkeypatch):
 def _check(bodies, seed=SEED):
     assert bodies
     for body in bodies:
-        assert body.lifecycle.birth_gift == own_gift(seed, body.id), (body.id, body.kind)
+        assert body.lifecycle.birth_gift == own_gift(seed, body.id, body.kind), (body.id, body.kind)
 
 
 def test_compiled_born_and_risen_bodies_have_the_gift_of_their_number(certain):
@@ -90,5 +90,5 @@ def test_the_old_guard_and_the_campaign_runner_give_a_gift():
 
 def test_the_world_seed_decides_the_gift_of_a_number():
     ids = range(1, 21)
-    assert [own_gift(SEED, i) for i in ids] == [own_gift(SEED, i) for i in ids]
-    assert [own_gift(SEED, i) for i in ids] != [own_gift(SEED + 1, i) for i in ids]
+    assert [own_gift(SEED, i, "human") for i in ids] == [own_gift(SEED, i, "human") for i in ids]
+    assert [own_gift(SEED, i, "human") for i in ids] != [own_gift(SEED + 1, i, "human") for i in ids]

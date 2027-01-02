@@ -173,7 +173,7 @@ class V2EntityBuilder:
         """Mark the combat stats as FINAL spawned values from a stat profile (see build()); ``uses`` are the rows of what an attribute point gives.
         ``largest_stamina`` is the rule for the body's largest stamina from its endurance: with it, the body starts full at that maximum.
         ``readiness_gain`` is the rule for the readiness a body gains a tick from its attributes: with it, the body is as quick from its first tick as after any later derivation.
-        ``graze_rule`` is the rule for the chance to be only grazed, called with attributes, equipment, learned skills and traits, answering (first chance, chance): with it, they are
+        ``graze_rule`` is the rule for the chance to be only grazed, called with attributes, equipment and learned skills, answering (first chance, chance): with it, they are
         the stored ``base_evasion`` and ``evasion``, so no attribute term is taken out of the base as a residual.
         ``attack_rule`` is called with archetype id, equipment and the given range, answering the own reach (``base_range``), the reach and the pace of the normal attack: with it, the
         given range is only the own reach of a body that names no known archetype."""
@@ -211,7 +211,7 @@ class V2EntityBuilder:
             if begun:
                 self._identity = replace(self._identity, learned_skills=set(held) | set(begun))
         if self._graze_rule is not None:
-            first, chance = self._graze_rule(self._attributes, self._equipment, self._identity.learned_skills, self._identity.traits)
+            first, chance = self._graze_rule(self._attributes, self._equipment, self._identity.learned_skills)
             self._combat = replace(self._combat, evasion=chance, base_evasion=first)
         navigation = _component(
             NavigationComponent,

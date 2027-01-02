@@ -20,6 +20,7 @@ from src.engine.combat import CombatResolutionSystem
 from src.engine.rpg_depth import SkillScalingService
 from src.observability.hit_events import combat_entity_snapshot
 from src.systems.world_systems.generator import EntityGenerator
+from tests.helpers.no_born_traits import nobody_born_with_a_trait  # noqa: F401  (a fixture)
 
 _PROFILES = Path(__file__).resolve().parents[3] / "data" / "content"
 
@@ -111,6 +112,7 @@ def test_wounds_take_whole_points_from_a_fractional_number_and_leave_at_least_on
     assert [type(floor["atk"]), type(floor["def_stat"])] == [float, float]
 
 
+@pytest.mark.usefixtures("nobody_born_with_a_trait")
 def test_a_generated_body_keeps_the_fraction_of_its_tier() -> None:
     goblin = EntityGenerator(seed=42).spawn_goblin((0, 0), AuthoritativeState(tick=0, seed=42), difficulty_tier=2)
     assert (goblin.combat.atk, goblin.combat.def_stat) == (10.4, 2.4)

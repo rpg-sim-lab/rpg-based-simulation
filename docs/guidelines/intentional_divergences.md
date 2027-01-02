@@ -4934,3 +4934,9 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Considered and left out**: a longer hold of search targets (TCK-20261209-A-SEARCH-TARGET-IS-KEPT-UNTIL-REACHED-OR-INVALID: a count showed searches no longer swing); a time limit on a hunt (2.361 ends a chase that does not gain); choosing prey by how easily it is caught.
 - **Rationale**: **Intentional Gameplay Change** and, for the carcass sign and the mark, **Bug Fix**.
 - **Verification**: `tests/mechanic_scenarios/test_a_hungry_hunter_goes_after_the_prey_it_senses.py`.
+
+### 2.384 A Body Is Born With None To Three Traits (ch01, "Birth talent" and the order of bonuses; amends 2.333 and 2.338; TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR)
+- **Legacy Behavior**: nothing made one body special for life but its rank. Two words written into the stat calculation (`Tough`, `Strong`) and one in the blow settings (`Quick`) could change a stat, and no body was ever given any of them.
+- **New Behavior**: a body is born with at most three traits, at most one a stat: strong arms (+10% attack), thick hide (+25% defence), thin skin (-25% defence), big frame (+15% largest health). A trait appears in 3 of 100 bodies and is handed on in 30 of 100 births. Its share is one line of the order of bonuses, after gear and before wounds. The three old words change no stat; a saved body that holds one keeps the word, which does nothing.
+- **Rationale**: **Intentional Gameplay Change** (owner #1093 8142743587) and **Unified** (one way for a trait to change a stat).
+- **Verification**: `tests/mechanic_scenarios/test_a_body_born_with_a_trait_differs_from_its_twin_in_one_stat.py`, `tests/mechanic_scenarios/test_brothers_grown_to_level_ten_are_not_alike.py`, `tests/unit/progression/test_birth_trait_shares.py`, `tests/unit/content_semantics/test_birth_traits.py`.

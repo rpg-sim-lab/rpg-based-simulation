@@ -121,6 +121,7 @@ class EntityCarryForward:
                        per-entity search origin at reconstruction, never a shared constant.
       learned       <- entity.self_model.knowledge.learned (M1 item 2): what the body learned from its own fights.
       birth_rank    <- entity.lifecycle.birth_gift.rank; empty for no gift and for records from before the field, never rolled anew.
+      birth_traits  <- entity.lifecycle.birth_gift.traits; empty for none and for records from before the field, never drawn anew.
       kind          <- entity.kind (TCK-20260911-CAMPAIGN-SURVIVOR-IDENTITY-NOT-RESTORED-ON-
                        RECONSTRUCTION). The species id (M1 step 4). Empty string for pre-existing records
                        serialized before this field existed; reconstruction refuses such a record
@@ -183,6 +184,7 @@ class EntityCarryForward:
     occupation: Optional[str] = None  # M1: the role label (IdentityComponent.occupation); None = none
     learned: Tuple[dict, ...] = ()  # M1 item 2: the learned ratings (LearnedRating.to_canonical_dict), in key order; () = none
     birth_rank: str = ""  # the birth gift's rank; "" = no gift
+    birth_traits: Tuple[str, ...] = ()  # the birth gift's trait ids, in the gift's order
 
     def to_dict(self) -> dict:
         res = {
@@ -213,6 +215,8 @@ class EntityCarryForward:
             res["occupation"] = self.occupation
         if self.learned:  # omitted while empty, like occupation
             res["learned"] = list(self.learned)
+        if self.birth_traits:  # omitted while empty, like occupation
+            res["birth_traits"] = list(self.birth_traits)
         return res
 
     @classmethod
@@ -228,6 +232,7 @@ class EntityCarryForward:
             last_position=tuple(raw_pos) if raw_pos is not None else None,
             kind=d.get("kind", ""),
             birth_rank=d.get("birth_rank", ""),
+            birth_traits=tuple(d.get("birth_traits", [])),
             role=_required_key(d, "role"),
             faction=_required_key(d, "faction"),
             properties=d.get("properties", {}),

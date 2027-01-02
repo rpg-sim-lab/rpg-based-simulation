@@ -9,11 +9,10 @@
 #   blow_stamina_cost     stamina a plain blow takes (a skill's cost is on its own row)
 #   area_blow_stamina_cost  stamina an area blow takes
 #   stamina_between_blows none | returns: whether stamina returns while the readiness bar, filling, is not full (the time between two blows or skills)
-#   first_graze_chance    chance that a blow only grazes a body, before what attributes (progression/attribute_uses.yaml), gear, skills and traits add
+#   first_graze_chance    chance that a blow only grazes a body, before what attributes (progression/attribute_uses.yaml), gear and skills add
 #   most_graze_chance     the limit of that chance from everything together
 #   grazed_damage_share   share of the damage a graze does (at least 1 is dealt)
 #   never_grazed          conditions under which a body is never grazed, by the names the code knows: asleep (a collapsed body is asleep), frozen, stunned, out_of_breath
-#   trait_graze_chances   what a trait, by its name, adds to that chance
 - id: "blow_settings"
   first_magic_attack: 8.0
   first_magic_defence: 2.0
@@ -26,4 +25,3 @@
   most_graze_chance: 0.40
   grazed_damage_share: 0.25
   never_grazed: ["asleep", "frozen", "stunned", "out_of_breath"]
-  trait_graze_chances: {Quick: 0.02}

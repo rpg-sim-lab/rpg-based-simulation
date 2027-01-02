@@ -210,7 +210,7 @@ def _birth_at_term(check: _Check, mother: EntityState, profile: ReproductionProf
             continue
         child_id = generator.get_next_id()
         birth = NewbornBirth(
-            mother, father, position, state.tick, state.seed, child_gift(mother.lifecycle.birth_gift, pregnancy.father_gift, state.seed, child_id),
+            mother, father, position, state.tick, state.seed, child_gift((mother.lifecycle.birth_gift, pregnancy.father_gift), state.seed, child_id, species_id),
             home_region_id, declared_newborn_role(check.catalog, mother)[0],
         )
         newborn = ArchetypeEntityFactory().build_newborn(child_id, check.contract(species_id), birth)

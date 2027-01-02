@@ -4,7 +4,11 @@ from __future__ import annotations
 import pytest
 
 from src.content_semantics.birth_talent import with_birth_gift
-from src.core.birth_gift import BirthGift, UnknownBirthRankError
+from src.core.birth_gift import (
+    BirthGift,
+    UnknownBirthRankError,
+    UnknownBirthTraitError,
+)
 from src.core.builder import V2EntityBuilder
 from src.domains.campaigns.orchestrator import CampaignOrchestrator
 from src.domains.campaigns.state import EntityCarryForward
@@ -43,6 +47,19 @@ def test_a_record_from_before_the_field_gives_a_body_with_no_gift():
 
 def test_a_body_with_no_gift_is_recorded_with_none():
     assert _extracted(None).birth_rank == ""
+
+
+def test_a_survivor_keeps_its_traits_and_a_record_without_them_has_none():
+    gift = BirthGift("gifted", ("strong_arms", "big_frame"))
+    record = _extracted(gift).to_dict()
+    assert _rebuilt(EntityCarryForward.from_dict(record)).lifecycle.birth_gift == gift
+    del record["birth_traits"]
+    assert _rebuilt(EntityCarryForward.from_dict(record)).lifecycle.birth_gift == BirthGift("gifted")
+
+
+def test_a_trait_that_is_no_longer_in_the_data_refuses_the_rebuild():
+    with pytest.raises(UnknownBirthTraitError, match="'no_such_trait'.*entity 42"):
+        _rebuilt(_carry(birth_rank="common", birth_traits=("no_such_trait",)))
 
 
 def test_a_rank_that_is_no_longer_in_the_data_refuses_the_rebuild():

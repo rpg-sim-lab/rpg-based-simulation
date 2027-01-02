@@ -68,7 +68,7 @@ class SimulationAnalysisRunner:
                 personality = build_personality_for_entity(i, Faction.HERO_GUILD.name.lower(), spec.seed)
                 builder.identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, class_id=class_id, traits=traits, occupation=role, personality=personality)
                 builder.combat(action_style=get_action_style_for_bravery(personality.bravery))
-                entities[i] = with_birth_gift(builder.build(), own_gift(spec.seed, i))
+                entities[i] = with_birth_gift(body := builder.build(), own_gift(spec.seed, i, body.kind))
 
             state = AuthoritativeState(tick=0, seed=spec.seed, entities=entities)
         return state

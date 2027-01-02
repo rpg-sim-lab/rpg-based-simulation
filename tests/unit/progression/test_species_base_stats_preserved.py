@@ -17,6 +17,7 @@ from dataclasses import fields, replace
 import pytest
 
 from src.content.attribute_uses import attribute_uses
+from src.content_semantics.birth_talent import trait_shares
 from src.core.builder import V2EntityBuilder
 from src.core.derived_stats import attribute_stat_terms, residual_base_terms
 from src.core.fight import FightOpponent, FightRecord
@@ -26,6 +27,7 @@ from src.engine.apply import ApplyPath
 from src.engine.pipeline_phases.hardening import NearDeathHardeningPhase
 from src.engine.rpg_depth import SkillScalingService
 from src.progression.leveling import LevelingService
+from tests.helpers.no_born_traits import no_born_traits
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 SEED = 42
@@ -44,7 +46,8 @@ def _compile(world_id: str):
 
 @pytest.fixture(scope="module")
 def goblin_state():
-    return _compile(WORLD_ID)
+    with no_born_traits():  # the species numbers written out below are of bodies with no trait
+        return _compile(WORLD_ID)
 
 
 def _recalc(entity, update: EntityUpdate):
@@ -62,7 +65,7 @@ def _from_scratch_max_hp(entity, combat) -> int:
     return SkillScalingService.get_effective_stats(
         entity.attributes, entity.equipment,
         wounds=combat.wounds, scars=combat.scars,
-        learned_skills=entity.identity.learned_skills, traits=entity.identity.traits,
+        learned_skills=entity.identity.learned_skills,
         current_role=combat.tactical_role,
         base_hp=combat.base_hp, base_atk=combat.base_atk,
         base_def=combat.base_def, base_evasion=combat.base_evasion,
@@ -241,10 +244,11 @@ def test_round_trip_identity_for_every_entity(world_id):
     assert state.entities
     for e in state.entities.values():
         c = e.combat
-        out = LevelingService.recalculate_combat_stats(
+        out = SkillScalingService.get_effective_stats(
             e.attributes, base_hp=c.base_hp, base_atk=c.base_atk,
             base_def=c.base_def, base_evasion=c.base_evasion,
             permanent_max_hp_bonus=c.permanent_max_hp_bonus,
+            shares=trait_shares(e.lifecycle.birth_gift),
         )
         assert out["max_hp"] == c.max_hp, (e.id, e.kind)
         assert out["atk"] == c.atk, (e.id, e.kind)
@@ -262,7 +266,8 @@ def test_new_fields_in_canonical_dict_and_hash_stable(goblin_state):
     for k in ("base_hp", "base_atk", "base_def", "base_evasion", "permanent_max_hp_bonus"):
         assert d[k] == getattr(c, k)
     h1 = CanonicalStateHasher.get_hash(goblin_state)
-    h2 = CanonicalStateHasher.get_hash(_compile(WORLD_ID))
+    with no_born_traits():
+        h2 = CanonicalStateHasher.get_hash(_compile(WORLD_ID))
     assert h1 == h2
 
 
@@ -321,10 +326,11 @@ def test_generator_spawns_round_trip_at_non_default_tier(spawn, tier):
 
     e = spawn(EntityGenerator(seed=7), tier)
     c = e.combat
-    out = LevelingService.recalculate_combat_stats(
+    out = SkillScalingService.get_effective_stats(
         e.attributes, base_hp=c.base_hp, base_atk=c.base_atk,
         base_def=c.base_def, base_evasion=c.base_evasion,
         permanent_max_hp_bonus=c.permanent_max_hp_bonus,
+        shares=trait_shares(e.lifecycle.birth_gift),
     )
     assert out["max_hp"] == c.max_hp
     assert out["atk"] == c.atk

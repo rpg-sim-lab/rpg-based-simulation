@@ -809,7 +809,7 @@ class WorldCompiler:
                         .lifecycle(active=True)
                     )
                     builder = with_declared_content(builder, context, declared_species, pop_key)
-                    entities[next_entity_id] = with_birth_gift(builder.build(), own_gift(seed, next_entity_id))
+                    entities[next_entity_id] = with_birth_gift(body := builder.build(), own_gift(seed, next_entity_id, body.kind))
                     if region.kind == "TOWN":
                         town_entity_ids.add(next_entity_id)
                     next_entity_id += 1

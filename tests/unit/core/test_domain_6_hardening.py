@@ -26,23 +26,19 @@ def test_role_hysteresis():
     stats_v3 = LevelingService.recalculate_combat_stats(attrs_v3, current_role="SKIRMISHER")
     assert stats_v3["tactical_role"] == "VANGUARD", "Should switch to VANGUARD (diff=6)"
 
-def test_trait_composition():
-    """Verify that traits correctly modify effective stats."""
-    attrs = AttributeComponent(strength=10, agility=10, vitality=10)
-    
-    # Base stats (No traits)
-    stats_base = SkillScalingService.get_effective_stats(attrs)
-    base_hp = stats_base["max_hp"]
-    base_atk = stats_base["atk"]
-    base_eva = stats_base["evasion"]
-    
-    # With traits
-    traits = {"Tough", "Strong", "Quick"}
-    stats_traits = SkillScalingService.get_effective_stats(attrs, traits=traits)
-    
-    assert stats_traits["max_hp"] == base_hp + 20
-    assert stats_traits["atk"] == base_atk + 3
-    assert stats_traits["evasion"] == pytest.approx(base_eva + 0.02)
+def test_the_old_trait_words_change_no_stat():
+    """A trait changes a stat in one way only, a birth trait's share: a body whose identity holds ``Tough``, ``Strong`` or ``Quick`` has the stats of one without them."""
+    from src.core.builder import V2EntityBuilder
+    from src.core.state import AuthoritativeState
+    from src.core.updates import AttributeUpdate, StateUpdate
+
+    def recalculated(words):
+        entity = V2EntityBuilder(1).kind("human").location(0, 0).identity(traits=set(words)).attributes(strength=10, agility=10, vitality=10).build()
+        update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, attributes=AttributeUpdate(strength_delta=1))})
+        combat = ApplyPath.apply_generation(AuthoritativeState(tick=1, seed=1, entities={1: entity}), update).entities[1].combat
+        return (combat.max_hp, combat.atk, combat.def_stat, combat.evasion)
+
+    assert recalculated({"Tough", "Strong", "Quick"}) == recalculated(())
 
 def test_apply_path_derived_propagation():
     """Verify that ApplyPath correctly propagates derived tactical_role."""
@@ -109,7 +105,7 @@ def test_apply_path_trait_updates():
     
     new_entity = new_state.entities[1]
     assert "Tough" in new_entity.identity.traits
-    assert new_entity.combat.max_hp == 142, "Max HP should have increased to 142 due to Tough trait"
+    assert new_entity.combat.max_hp == 122, "the word is kept on the identity and changes no stat"
     
     # Remove "Tough" trait
     upd_rem = EntityUpdate(
@@ -120,7 +116,7 @@ def test_apply_path_trait_updates():
     new_state_rem = ApplyPath.apply_generation(new_state, state_upd_rem)
     new_entity_rem = new_state_rem.entities[1]
     assert "Tough" not in new_entity_rem.identity.traits
-    assert new_entity_rem.combat.max_hp == 122, "Max HP should have reverted to 122"
+    assert new_entity_rem.combat.max_hp == 122
 
 if __name__ == "__main__":
     pytest.main([__file__])
