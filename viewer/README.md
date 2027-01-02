@@ -7,6 +7,7 @@ Shows recorded runs; the simulation decides everything. Plan: `docs/viewer/viewe
 - Tests without a screen, from the repository root (seats): `tools/sessions/worker_godot.sh <worktree> test [res://test/<path>]`
 - `core/` reads a review record and gives the world at any tick. It draws nothing and has no global state. What it promises: `docs/viewer/viewer_core.md`.
 - The map and its parts: `docs/viewer/map.md`.
+- The Windows build is made by `.github/workflows/viewer.yml` from `export_presets.cfg` (upload `viewer-windows`). For the watcher: `docs/viewer/viewer_on_windows.md`.
 
 ## See the map
 From the repository root, with `godot` the 4.8 binary:

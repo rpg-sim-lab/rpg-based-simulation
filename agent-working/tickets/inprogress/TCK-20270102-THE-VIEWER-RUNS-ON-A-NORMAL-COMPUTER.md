@@ -78,7 +78,7 @@ Godot's own export; the engine version stays pinned.
 Revert the commit. The viewer is a program of its own: no simulation code reads it.
 
 ## Implementation Notes
-Step 1 of 2 (opening a record) is done; step 2 (export preset, workflow, page) is not.
+Both steps are built. Step 1 is opening a record; step 2 is the export preset, the two workflow jobs and the owner's page (`docs/viewer/viewer_on_windows.md`). The export and the Windows start have not run yet: the first GitHub run shows them. The ticket stays open until the owner has tried the program.
 - `viewer/start/` holds the words, what lies beside the program, the button and file window, the parts of one run and the check. The command line, the file window and a dropped file all end in `open()` of `main.gd`.
 - `--check` and `--tick` need `--record`. Started without words, `example.review_record.jsonl.gz` beside the program is opened.
 - Added beyond the plan: Escape (`close`) puts away the sentence about a refused file while another record stays shown.
@@ -89,6 +89,9 @@ gdUnit4, by folder, all passed: map 47, core 65, art 8, every script loads 1. Af
 
 ## Files Changed
 - New: `viewer/start/{launch_words,beside_program,run_parts,record_check,open_screen}.gd`, `viewer/test/map/opening_test.gd` (with their `.uid` files)
+- Step 2: new `viewer/export_presets.cfg`, `docs/viewer/viewer_on_windows.md`; changed `.github/workflows/viewer.yml`, `tests/tools/test_viewer_workflow.py`, `viewer/README.md`
 - Changed: `viewer/main.gd`, `viewer/map/map_view.gd`, `viewer/art/art_library.gd`, `viewer/core/data/keys.json`, `viewer/test/map/main_test.gd`, `viewer/README.md`, `docs/viewer/map.md`
+
+Step 2: `tests/tools/test_viewer_workflow.py` covers the preset, the job order, the rights, the checked downloads and the check line.
 
 ## Completion Summary

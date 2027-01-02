@@ -24,7 +24,7 @@ Result: a zip from GitHub. Unpack, double-click, see a run; drop another record 
 ## Step 2: the build (worker, workflow and page)
 1. `viewer/export_presets.cfg`: Windows x86_64, release, one program file with its data inside; without tests, add-on and tools; with the JSON files. Nothing secret is in it.
 2. `.github/workflows/viewer.yml`: a second job, after the tests, on Linux: engine and templates with checked sums, art by `get_art.py`, export, newest nightly record of `frontier_living_world` as the example (when none can be had: the fixture, and the job says so), a short text file, upload as `viewer-windows`, kept 30 days.
-3. A third job on a Windows runner takes that upload, unpacks it and runs `--check` on the example: the program must end with 0. It may also try one picture with the software renderer; that part never fails the job.
+3. A third job on a Windows runner takes that upload, unpacks it and runs `--check` on the example: the program must end with 0. A picture with the software renderer is left out: nothing needs it.
 4. `docs/viewer/viewer_on_windows.md`: one page for the owner in plain words: get it, start it, the Windows warning, keys, other records.
 5. `tests/tools/test_viewer_workflow.py` grows with it: sums checked before unpacking, every action pinned, no write permission, the Windows check after the build.
 
