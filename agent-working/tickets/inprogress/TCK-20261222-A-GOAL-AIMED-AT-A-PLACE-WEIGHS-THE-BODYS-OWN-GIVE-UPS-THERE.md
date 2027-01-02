@@ -51,7 +51,7 @@ rpg-designer's ruling, 2026-12-22:
 7. That count runs across projects; today it restarts with each project. It is probably a new durable count, so the plan needs the design-fit review.
 8. Fixed places only. Goals aimed at a creature keep their own end rules. Existing delays do not change.
 
-2027-01-02, rpg-designer (design part C): only points 1 to 5 and 8 are built. Points 6 and 7 (the 600-tick window, the count across projects) are dropped until a run shows the need; the plan's limit is more than 2 returns to one closed place in 1,000 ticks.
+2027-01-02: rpg-designer's design part C dropped points 6 and 7 until a run shows the need. It did the same day: 7 returns to the walled hall in 1,000 ticks. So they are built, on the existing count of the record (plan step 3), with no new field.
 
 ## Out of Scope
 - The utilities of the guild join and the guild visit (their own ticket).
@@ -61,7 +61,8 @@ rpg-designer's ruling, 2026-12-22:
 - Kernel scenario, the wall: a body whose guild hall is walled off gives up on it and then takes a goal it can act on (a quest visit to a reachable town hall), also when it has not moved more than 5 tiles.
 - The strict xfail "a hero whose hall cannot be reached still visits", left by the guild fix, is removed and passes. The limits line in ch07 that names it is removed.
 - The join does not hold on its stored score: with the join as the CURRENT project and its place closed, another goal can replace it.
-- A closed place is not chosen again while its record is not due; at most 2 returns in 1,000 ticks (replaces the 600-tick window, see Scope, 2027-01-02).
+- After 4 real give-ups, across projects, the place stays closed for the window (600 ticks, in data) even when the body moves away; after it the goal can win again.
+- A severe need served at the place reopens it.
 - OCCUPIED records neither close a place to goal choice nor count toward the 4.
 - A scorer with a second place turns to it. A need with no other place keeps its value and reports no open step. A plain want with no other place scores 0.
 - The same rule holds for one goal that is not a guild goal, through the same code path.

@@ -72,10 +72,15 @@ Planned later users: biomes (health lost on a way, way off bad land), a home to 
 ### Step 3. Given-up places (G), ruling points 1 to 5 and 8
 - One helper beside `destination_suppressed`: "is this place closed to a goal of this kind", purpose from `objective_walk_purpose(kind)`. OCCUPIED records do not count.
 - Asked before the early return of the scorer. Purposes: WANDER for places; PURSUE and INTERCEPT for a hunt.
-- Asked by guild_join, guild visit, harvesting, town_return, quest, strength; by hunger's forage, scavenge, settlement, remembered game, shop, work, search and inn; and by sleep and recover at an inn bed.
+- Asked by guild_join, guild visit, harvesting, town_return, quest; by hunger's forage, scavenge, settlement, remembered game, shop, work, search and inn; and by sleep and recover at an inn bed.
 - A scorer with several places takes the next one. A need with no other place keeps its value and reports no open step. A plain want with no other place bids 0.
 - The running project is compared at its live value (already so for goal kinds; prove it). Adventure, contract and career keep their stored score: out of scope, named as a limit.
-- Known limit: walking more than 5 tiles away reopens the place. Limit set now: more than 2 returns to the same closed place in 1,000 ticks in the proof means that point 6 of the ruling (the window) is built.
+- Walking more than 5 tiles away reopens the place. Measured 2027-01-02 (d8352b312): 7 returns to the walled hall in 1,000 ticks, one each time the record comes due, above the limit of 2 set here. So points 6 and 7 of rpg-designer's ruling of 2026-12-22 are built, WITHOUT a new field:
+  - `NavigationExperience.project_giveups` no longer starts again with another project. It starts again at 1 when the last give-up there is older than the long window, or when the long window has been served.
+  - At `access_giveup_limit` (4) the record is due after the long window (`closed_place_ticks: 600`, navigation_experience_settings.yaml), also for a wall. Until then a change of approach does not make it due; a severe need that the place serves still does.
+  - OCCUPIED changes nothing in the count, as today. The project still ends at the limit. This amends 2.220 (the #996 rework, its point 4).
+  - Proof: after the fourth give-up the hall is not taken up for 600 ticks, then tried again. (The limit of 2 was the trigger for building this, not the target.)
+- Goals aimed at a creature do not ask here (ruling point 8): strength's teacher is left out.
 
 ### Step 4. A hunt that cannot reach its prey (H) [point 1 waits for the owner]
 1. The quarry itself does not make its place "occupied": `_place_occupied` leaves out the body the walk closes on (`SlidingTick.quarry`). No new cause; the give-up then counts as a blocked way. Another body beside the quarry keeps it OCCUPIED (limit, stated). This narrows divergence 2.220 Amendment 4 (owner #715 7130979190: others at a spot are waiting) and is written as Amendment 5 with the owner's id.
