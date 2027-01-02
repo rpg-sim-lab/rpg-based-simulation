@@ -89,6 +89,7 @@ Revert the one commit; the field goes back to unbounded.
 ## Test Summary
 - urban_political 44, 2,400 ticks, with and without the field: the whole state compared every 50 ticks is identical but for the two unread flags above.
 - `tests/unit/engine/test_proof_digest_contract.py::test_v12_is_v11_without_the_rest_pressure`: put back at 0 it gives the v11 digest.
+- The pinned events of `test_event_extractor_characterization.py` are recorded again: 379 full records of main and of this branch compared, 42 differ, none once the two removed keys `rest_pressure` and `rest_pressure_delta` are dropped.
 
 ## Files Changed
 - src/core/state.py, src/core/update_models/body.py, src/core/builder.py, src/engine/patches.py, src/engine/checkpoint.py, src/engine/checkpoint_schema.py, src/engine/semantic_entity_index.py, src/engine/domain/core_actions.py, src/domains/combat_engagement/perception.py, src/observability/extraction/vitals.py, src/systems/world_systems/routine.py, src/systems/strategic_systems/work_queue.py, their tests and docs
