@@ -57,7 +57,7 @@ from src.engine.interaction import (
     note_unknown_item,
 )
 from src.engine.killed_this_tick import killed_this_tick
-from src.engine.meals import meal_offer
+from src.engine.meals import carries_food, meal_offer
 from src.engine.mending import (
     MEND_ACTION,
     carried_kit,
@@ -111,7 +111,7 @@ def requested_action(state: AuthoritativeState, entity: EntityState, ent_upd: Op
     for key, sorts in act.keys:
         if (number := payload.get(key)) is not None:
             target = _target_of(state, sorts, number, sort.answers_gone)
-            return None if target is None else ActionRequest(act.sort, target, what)
+            return None if target is None else ActionRequest(act.sort, sort.aim(entity, target), what)
     return None if act.keyless is None else ActionRequest(act.sort, ActionTarget(act.keyless, entity.id), what)
 
 
@@ -405,6 +405,18 @@ def _named(entity: EntityState, named: str) -> str:
     return named
 
 
+def _as_asked(entity: EntityState, target: ActionTarget) -> ActionTarget:
+    """The target as the payload names it."""
+    return target
+
+
+def _meal_source(entity: EntityState, target: ActionTarget) -> ActionTarget:
+    """A meal asked of an inn by a body with food in its bag is eaten from the bag: it pays only with nothing to eat."""
+    if target.sort is TargetSort.BUILDING and carries_food(entity):
+        return ActionTarget(TargetSort.SELF, entity.id)
+    return target
+
+
 def _wear_named(entity: EntityState, named: str) -> str:
     """The item named, else (a saved request from before the item was named) the one worth wearing now."""
     return named or (wear_choice(entity) or (None, ""))[1]
@@ -460,6 +472,7 @@ class _Sort:
     taken_up_out_of_reach: bool  # a request from too far is taken up, not left to stand
     what: Callable[..., str] = _named  # what the request is about, from the body and what its payload names
     answers_gone: bool = False  # a target that is gone still makes a request, which ``find`` answers
+    aim: Callable[..., ActionTarget] = _as_asked  # where the act is really done, from the body and the target its payload names
 
 
 _SORTS: Dict[str, _Sort] = {
@@ -467,7 +480,7 @@ _SORTS: Dict[str, _Sort] = {
     "work": _Sort(_find_work, _refuse_work, _plan_work, _end_work, True),
     "mend": _Sort(_find_mend, _refuse_mend, _plan_mend, _end_mend, True),
     "wear": _Sort(_find_wear, _refuse_wear, _plan_wear, _end_wear, True, what=_wear_named),
-    "consume": _Sort(_find_consume, _refuse_consume, _plan_consume, _end_consume, True, answers_gone=True),
+    "consume": _Sort(_find_consume, _refuse_consume, _plan_consume, _end_consume, True, answers_gone=True, aim=_meal_source),
 }
 
 

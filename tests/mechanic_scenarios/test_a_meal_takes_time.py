@@ -78,12 +78,12 @@ def test_a_meal_at_a_carcass_lowers_hunger_only_after_the_last_tick(who):
     run = _run(who, _alone(who, extra=_with_corpse))
 
     body = run.final_state.entities[_subject(who)]
-    assert len(_meals(run)) == 1, _meals(run)
-    ((since, until, sort),) = _meals(run)
+    since, until, sort = _meals(run)[0]  # a later meal, of what the world gave it since, is not this one
     assert sort is TargetSort.CORPSE
     assert until - since + 1 == content_actions.action_ticks("eat", body.attributes)
-    assert all(hunger >= HUNGRY for _, record, hunger, _ in run.trace if record is not None and record.action == "eat"), "nothing is eaten while it lasts"
-    assert body.biological.hunger < HUNGRY - 10 and _meat_left(run.final_state) == 0, (body.biological.hunger, _meat_left(run.final_state), since, until)
+    assert all(hunger >= HUNGRY for _, record, hunger, _ in run.trace if record is not None and record.action == "eat" and record.since_tick == since), "nothing is eaten while it lasts"
+    assert all(hunger >= HUNGRY for tick, _, hunger, _ in run.trace if tick <= until)
+    assert next(hunger for tick, _, hunger, _ in run.trace if tick > until) < HUNGRY - 10 and _meat_left(run.final_state) == 0
 
 
 @pytest.mark.parametrize("who", KINDS)
@@ -106,7 +106,8 @@ def test_a_hard_hit_before_the_end_of_a_meal_leaves_the_hunger_and_the_food(who)
     hit = run_scenario(mid, ticks=10, seed=SEED, stage=put, observe=lambda s: s, until=lambda s: s.entities[body_id].action is None)
 
     after = hit.observed.entities[body_id]
-    assert hit.first_tick is not None and after.combat.alive and after.combat.hp < 200
+    foe = hit.observed.entities[FOE_ID]
+    assert hit.first_tick is not None and after.combat.alive and after.combat.hp < 200, (after.combat.hp, after.action, body.navigation.position, after.navigation.position, foe.action, foe.navigation.position)
     assert after.biological.hunger >= HUNGRY and _meat_left(hit.observed) == 1
 
 

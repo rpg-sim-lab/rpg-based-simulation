@@ -48,7 +48,7 @@ def test_each_list_of_act_names_is_made_from_the_table():
     assert act_table.ASKS_ONLY == ("WORK", "REPAIR", "EQUIP", "EAT")
     assert busy._TAKEN_FROM == (TargetSort.NODE, TargetSort.GROUND_ITEM, TargetSort.CORPSE, TargetSort.CHEST)
     assert set(ACTS_NEEDING_NO_BAR) == {"EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "INTERACT", "REPAIR"}
-    assert set(actions._SURVIVAL_ACTIONS) == {"REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "REPAIR"}
+    assert set(actions._SURVIVAL_ACTIONS) == {"EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "REPAIR"}
     assert [a for a in act_table.ACT_TABLE if danger_reports._releases(a)] == ["INTERACT", "WORK", "REPAIR", "EQUIP"]  # a meal is not dropped for a report
 
 
