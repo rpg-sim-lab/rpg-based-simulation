@@ -4,7 +4,9 @@ from dataclasses import replace
 
 import pytest
 
+from src.core.action_record import ActionTarget, TargetSort
 from src.core.builder import V2EntityBuilder
+from src.engine.meals import meal_offer
 from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
@@ -254,8 +256,8 @@ def test_a_hungry_subject_carrying_food_eats_it_with_no_building():
 def test_eating_consumes_the_carried_item_and_removes_its_hunger():
     from src.core.conservation import ResourceTransactionResolver
     ent = _forager(80.0, berries=2)
-    (meal,) = CoreActions.execute_survival(ent, "EAT", 7)[ent.id].resource_transfers
     state = AuthoritativeState(tick=7, seed=1, entities={1: ent})
+    meal = meal_offer(state, ent, ActionTarget(TargetSort.SELF, ent.id)).transfer
     result = ResourceTransactionResolver.resolve(state, ent, meal, reservations={})
     assert result.accepted and result.inventory_update.items_remove[0].quantity == 1
     assert result.biological_update.hunger_delta < 0 and meal.transfer_kind == "EAT"
@@ -274,7 +276,7 @@ def test_each_carried_meal_removes_exactly_the_item_it_eats():
             reservations={})
         harvested += grant.inventory_update.items_add[0].quantity
         ent = replace(ent, inventory=replace(ent.inventory, items=[ItemStack("wild_berries", harvested - eaten)]))
-        (meal,) = CoreActions.execute_survival(ent, "EAT", 2)[ent.id].resource_transfers
+        meal = meal_offer(AuthoritativeState(tick=2, seed=1, entities={1: ent}), ent, ActionTarget(TargetSort.SELF, ent.id)).transfer
         eaten += meal.items_remove[0].quantity
         ent = replace(ent, inventory=replace(ent.inventory, items=[ItemStack("wild_berries", harvested - eaten)] if harvested > eaten else []))
     assert harvested == eaten == 3 and not ent.inventory.items

@@ -18,7 +18,8 @@ from src.core.state import AuthoritativeState, CorpseState, RegionState
 from src.engine import behavior_consumers
 from src.engine.appraisal import can_eat_item, can_use_inn_meal
 from src.engine.carcass import RAW_MEAT_ITEM, body_meat
-from src.engine.domain.core_actions import carried_meal, corpse_meal, eat_at_corpse_update
+from src.core.action_record import ActionTarget, TargetSort
+from src.engine.meals import carried_meal, corpse_meal, meal_offer
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -85,8 +86,7 @@ def test_eating_at_a_corpse_takes_one_unit_traceably_and_applies_the_hunger_reco
     wolf = _creature(1, "wolf")
     corpse = _corpse([ItemStack(RAW_MEAT_ITEM, 2)])
     state = _state(corpse, wolf)
-    update = eat_at_corpse_update(wolf, corpse.id, state, 5)
-    (intent,) = update.resource_transfers
+    intent = meal_offer(state, wolf, ActionTarget(TargetSort.CORPSE, corpse.id)).transfer
     assert intent.source_kind == "CORPSE_FOOD" and intent.source_id == corpse.id  # traceable to the body
     result = ResourceTransactionResolver.resolve(state, wolf, intent)
     assert result.accepted
@@ -103,8 +103,7 @@ def test_eating_at_a_corpse_refuses_what_the_diet_excludes_what_is_out_of_reach_
     (intent,) = corpse_meal(wolf, corpse, 5)
     locked = ResourceTransactionResolver.resolve(state, wolf, intent, reservations={("CORPSE", corpse.id): 1})
     assert not locked.accepted and locked.reason == ReasonCode.TARGET_LOCKED
-    gone = eat_at_corpse_update(wolf, 999, state, 5)
-    assert gone.navigation.failure_reason == ReasonCode.SOURCE_MISSING and not gone.resource_transfers
+    assert meal_offer(state, wolf, ActionTarget(TargetSort.CORPSE, 999)) is None  # a carcass that is gone: the action step says SOURCE_MISSING
 
 
 def test_a_death_through_the_apply_path_leaves_the_kinds_meat_on_the_corpse_whatever_the_cause():
@@ -166,7 +165,6 @@ def test_an_inn_serves_no_meal_to_a_diet_without_prepared_food_however_it_came_t
     """Decision 44, structural: the guard sits at the service itself, not only on the route to the inn. [TAG C REMOVED LAW + A FUND] (D73: there is no core free-meal relief to guard any more; the subject holds the price so only the diet decides)."""
     from src.core.state import BuildingState
     from src.engine.building_services import service_delta
-    from src.engine.domain.core_actions import eat_update
 
     inn = BuildingState(id=7, kind="inn", position=(10.0, 10.0), functional=True)
     region = RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))
@@ -176,7 +174,8 @@ def test_an_inn_serves_no_meal_to_a_diet_without_prepared_food_however_it_came_t
         state = AuthoritativeState(tick=5, seed=1, entities={1: eater}, regions={"field": region}, buildings={7: inn},
                                    building_tiles={(10, 10): "inn"})
         assert (service_delta(state, eater, "EAT", 5) is not None) is served
-        assert eat_update(eater, 5).biological is None  # [TAG C] no core relief for any diet: a served meal rides the inn's paid transfer
+        # [TAG C] no core relief for any diet: with nothing carried there is no meal; a served one rides the inn's paid transfer
+        assert meal_offer(state, eater, ActionTarget(TargetSort.SELF, eater.id)).transfer is None
 
 
 def test_a_full_meal_of_a_meat_eater_lasts_at_least_a_day_before_its_line():

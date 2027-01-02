@@ -22,7 +22,8 @@ from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine import behavior_consumers, known_places
 from src.engine.apply import ApplyPath
 from src.engine.carcass import RAW_MEAT_ITEM, lootable_corpse
-from src.engine.domain.core_actions import eat_at_corpse_update
+from src.core.action_record import ActionTarget, TargetSort
+from src.engine.meals import meal_offer
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.tactical_rest import food_at_hand
@@ -217,7 +218,7 @@ def test_eating_in_place_skips_a_persons_carcass_only_for_a_declaring_culture(fa
 def test_an_eat_action_aimed_at_a_persons_carcass_is_refused_where_the_meal_is_taken(faction_id: str, eats: bool) -> None:
     """No selection step ran: the action names the corpse itself."""
     eater, state = _hungry_at_a_person(faction_id)
-    update = eat_at_corpse_update(eater, CORPSE_ID, state, state.tick)
-    assert bool(update.resource_transfers) is eats
+    offer = meal_offer(state, eater, ActionTarget(TargetSort.CORPSE, CORPSE_ID))
+    assert (offer.transfer is not None) is eats
     if not eats:
-        assert update.navigation.failure_reason == ReasonCode.SOURCE_DEPLETED
+        assert offer.reason == ReasonCode.SOURCE_DEPLETED

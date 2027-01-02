@@ -15,7 +15,6 @@ from src.core.state import AuthoritativeState, BuildingState
 from src.engine import service_admission
 from src.engine.appraisal import can_use_inn_meal
 from src.engine.building_services import service_building, service_delta
-from src.engine.domain.core_actions import eat_update
 from src.engine.service_admission import PaymentLaw, admits
 from src.engine.service_prices import REST_PRICE_GOLD
 from tests.meal_values import EAT_PRICE_GOLD
@@ -134,12 +133,14 @@ def test_a_person_holding_nothing_is_not_admitted_to_the_meal_under_atomic(monke
 
 
 def test_the_action_side_gives_no_core_relief_to_any_diet_and_admission_keeps_the_diet_branch():
-    """[TAG C REMOVED LAW] the core EAT relief is gone for every diet under either law (D73): eat_update with nothing carried is the typed SOURCE_MISSING failure. The diet branch of admission stays, and a plant eater is still not admitted."""
+    """[TAG C REMOVED LAW] the core EAT relief is gone for every diet under either law (D73): a meal with nothing carried is the typed SOURCE_MISSING failure. The diet branch of admission stays, and a plant eater is still not admitted."""
+    from src.core.action_record import ActionTarget, TargetSort
     from src.core.enums import ReasonCode
+    from src.engine.meals import meal_offer
     for species in ("human", "small_plant_eater", "wolf"):
-        _, ent = _world(species, gold=100)
-        upd = eat_update(ent, 1)
-        assert upd.biological is None and upd.navigation.failure_reason == ReasonCode.SOURCE_MISSING
+        state, ent = _world(species, gold=100)
+        offer = meal_offer(state, ent, ActionTarget(TargetSort.SELF, ent.id))
+        assert offer.transfer is None and offer.reason == ReasonCode.SOURCE_MISSING
     assert admits(_world("human", gold=100)[1], "EAT", PaymentLaw.CLAMP) and not admits(_world("small_plant_eater", gold=100)[1], "EAT", PaymentLaw.CLAMP)
 
 
