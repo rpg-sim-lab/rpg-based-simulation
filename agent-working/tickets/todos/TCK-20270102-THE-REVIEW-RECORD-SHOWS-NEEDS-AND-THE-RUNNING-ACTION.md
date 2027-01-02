@@ -1,0 +1,71 @@
+---
+status: active
+layer: simulation
+authority: P2
+audience: agent
+ticket_id: TCK-20270102-THE-REVIEW-RECORD-SHOWS-NEEDS-AND-THE-RUNNING-ACTION
+phase: open
+date: 2027-01-02
+tags: []
+---
+
+# TCK-20270102-THE-REVIEW-RECORD-SHOWS-NEEDS-AND-THE-RUNNING-ACTION
+
+## Title
+The review record of a run shows hunger, tiredness and the action each body is in the middle of
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Request Summary
+From rpg-designer. A viewer that plays back finished runs starts after the milestone "creatures look after themselves" (rpg-private#2 8299664388) and reads the review record. The record holds no need and no running action: the first key frame of frontier_living_world, seed 42, in run 53211483095 names alive, faction, goal, gold, health, level, lodging, movement mode, breath, position, target and kind of work. With them a crowd at a door or a meal cut short can be seen in our own daily reading too.
+
+## Scope
+1. Each body's hunger and tiredness, in coarse steps (the step is a value of the recorder), written only when the step changes.
+2. The running action: its row, start, planned end and target, written when it begins, changes or ends.
+3. The reader of the record passes the new fields on; older records without them still load.
+4. The contract document of the record names the fields.
+
+## Out of Scope
+The viewer. New events, scores or weights. Swings as pictures.
+
+## Acceptance Criteria
+- Real kernel, default flags, two kinds of body: the record shows a need rising step by step and falling after a meal, and an action from its first to its last tick. Control: an action that is broken off ends in the record at that tick.
+- The state hashes of a run are equal with the recorder on and off.
+- A tick on which nothing of this changes adds nothing to the file; the growth of the file for one daily cell is measured and written in the PR.
+
+## Related Tickets
+- TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME (rides with it)
+- TCK-20270102-THE-HARVEST-AND-CRAFT-EVENTS-SAY-WHAT-AND-HOW-MANY
+
+## Related Docs
+- docs/observability/review_record.md
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+The review record, its rows and its reader in observability.
+
+## Assumptions / Open Questions
+- Rides with the delivery in which eating takes time, as a commit of its own; wanted before the milestone ends.
+
+## Durable state, lifecycle and clocks
+N/A: a recorder that only reads; nothing new is saved in the world.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
