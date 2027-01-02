@@ -55,7 +55,7 @@ def test_a_meal_at_a_corpse_is_eaten_on_the_door():
 
 
 def _hit_by(body, hostile_id):
-    return replace(body, combat=replace(body.combat, last_damaged_tick=499, last_hit_attackers=(hostile_id,)))
+    return replace(body, combat=replace(body.combat, last_hit_tick=499, last_hit_attackers=(hostile_id,)))
 
 
 def test_no_meal_is_begun_under_blows():
