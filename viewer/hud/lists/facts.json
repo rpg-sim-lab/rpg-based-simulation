@@ -1,7 +1,15 @@
 [
+	{"name": "role", "value": "role", "form": "text", "word": "role"},
+	{"name": "people", "value": "people_thing", "form": "link", "word": "people"},
+	{"name": "goal", "value": "goal_kind", "form": "text", "word": "goal", "leave_out": "null"},
+	{"name": "whom", "value": "goal_whom", "form": "link", "word": "whom", "leave_out": "null"},
+	{"name": "died_of", "value": "death_cause", "form": "text", "word": "died_of", "leave_out": "null"},
+	{"name": "killed_by", "value": "death_killer", "form": "link", "word": "killed_by", "leave_out": "null"},
+	{"name": "died_at", "value": "death_tick", "form": "when", "word": "died_at", "leave_out": "null"},
 	{"name": "health", "value": "hp", "of": "max_hp", "form": "bar", "word": "health"},
 	{"name": "level", "value": "level", "form": "number", "word": "level"},
 	{"name": "gold", "value": "gold", "form": "number", "word": "gold"},
 	{"name": "alive", "value": "alive", "form": "number", "word": "alive"},
-	{"name": "alive_change", "value": "alive_change", "form": "number", "word": "alive_change"}
+	{"name": "alive_change", "value": "alive_change", "form": "change", "word": "alive_change"},
+	{"name": "living", "value": "living", "form": "links", "word": "living"}
 ]

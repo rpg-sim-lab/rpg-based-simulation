@@ -77,6 +77,8 @@ func value(thing: Thing, name: String, tick: int) -> FactValue:
 		Thing.WORLD:
 			if name in ["alive", "alive_change"]:
 				return _numbers(name, tick, "")
+			if name == "living":
+				return _worked_out.creatures.living(_picture_of(tick))
 			return _worked_out.of_world(name, tick)
 	return FactValue.not_recorded()
 
@@ -89,7 +91,9 @@ func _of_body(id: int, name: String, tick: int) -> FactValue:
 	var at: WorldPicture = _picture_of(tick)
 	if name in ["death", "kills", "fights", "heading", "timeline"]:
 		return _worked_out.of_body(id, name, tick, at)
-	var fields: Dictionary = at.fields(id)
+	if name in CreatureValues.NAMES:
+		return _worked_out.creatures.of(id, name, at, ticks_per_day)
+	var fields: Dictionary = _worked_out.creatures.fields(id, at)
 	return _field(fields if fields.has(name) else record.body_facts(id), name)
 
 

@@ -9,11 +9,16 @@ var _words: HudWords = null
 
 func reset() -> void:
 	($Shown/Scroll as VScrollBar).set_value_no_signal(0.0)
+	_things = []
 
 
 func _show_known(values: FormValues, words: HudWords) -> void:
+	# The same list again is drawn already: its names do not change.
+	var drawn: bool = not _things.is_empty() and words == _words and is_same(values.value.data, _things)
 	_values = values
 	_words = words
+	if drawn:
+		return
 	_things = values.value.data if values.value.data is Array else []
 	var rows: VBoxContainer = $Shown/Rows
 	var seen: int = mini(_things.size(), maxi(1, get_theme_constant(&"rows_shown", &"link")))

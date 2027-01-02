@@ -70,6 +70,24 @@ func test_no_panel_covers_another_and_a_long_page_scrolls_in_its_place() -> void
 		assert_float(hud.thing_panel.size.y).is_greater(scroll.size.y)
 
 
+func test_a_short_page_takes_only_its_height_and_leaves_the_rest_to_the_map() -> void:
+	var hud: Hud = _hud(WIDE, _record(3, true))
+	var view: SubViewport = hud.get_parent()
+	var heard: Heard = Heard.new()
+	view.add_child(heard)
+	hud.shared.open(Thing.new(Thing.CREATURE, 1))
+	hud.refresh()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll: ScrollContainer = hud.thing_panel.get_parent()
+	assert_float(scroll.size.y).is_equal_approx(hud.thing_panel.get_combined_minimum_size().y, 1.0)
+	var column: Control = scroll.get_parent()
+	assert_float(scroll.size.y).is_less(column.size.y)
+	var under: Vector2 = Vector2(scroll.get_global_rect().get_center().x, column.get_global_rect().end.y - 4.0)
+	_click(view, under, MOUSE_BUTTON_WHEEL_DOWN)
+	assert_array(_buttons(heard)).has_size(2)
+
+
 func test_the_number_alive_is_shown_and_a_press_on_it_opens_the_world() -> void:
 	var hud: Hud = _hud(WIDE, _record(3, true))
 	var figure: Button = hud.number_panel.get_node("Figure")
@@ -78,7 +96,7 @@ func test_the_number_alive_is_shown_and_a_press_on_it_opens_the_world() -> void:
 	hud.refresh()
 	assert_str(hud.shared.shown().kind).is_equal(Thing.WORLD)
 	assert_str((hud.thing_panel.get_node("Body/Title") as Label).text).is_equal("World")
-	assert_array(_texts(hud)).contains(["Alive", "2", "In a day", "not recorded"])
+	assert_array(_texts(hud)).contains(["Alive", "2", "Change in a day", "not recorded", "Who is alive", "Creature 1"])
 
 
 func test_the_same_tick_of_a_closed_and_of_a_growing_file_gives_the_same_texts() -> void:

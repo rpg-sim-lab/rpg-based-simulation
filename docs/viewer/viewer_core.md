@@ -31,6 +31,13 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 | creature | any recorded field | as recorded |
 | creature | `action_shown` (shown tick only) | `{action, over}`, or null for none |
 | creature | `death` | `Death`, or null while alive |
+| creature | `name` | `ThingName`: raw kind and id |
+| creature | `role` | the occupation of the body row, or null (`work_kind` says how the engine runs it, not what it is) |
+| creature | `goal_kind`, `goal_whom` | the goal's raw `project_kind`, and the creature it is aimed at; null with no goal and when dead |
+| creature | `people_thing` | the people as a `Thing`, or null |
+| creature | `death_cause`, `death_killer`, `death_tick` | raw hazard where the mark names one, else the cause; `Thing` or null; `DayTick`. All null while alive |
+| creature, dead | any recorded field | as on its death tick |
+| world | `living` | creatures as `Thing`s, by kind and then id; the same list while nobody comes or goes |
 | creature | `kills`, `fights` | list of `Death`, list of `Fight` |
 | creature | `heading`, `timeline` | text, list of `{tick, text}`, as on the web page |
 | building | any field of the header | as recorded |

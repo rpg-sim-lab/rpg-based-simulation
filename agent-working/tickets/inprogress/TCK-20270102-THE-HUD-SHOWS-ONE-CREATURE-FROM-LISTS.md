@@ -84,8 +84,10 @@ Revert the commit. The viewer is a program of its own: no simulation code reads 
 
 ## Implementation Notes
 
-Steps 1 (lists, forms, theme, one panel) and 2 (places, time bar, number alive, wiring) of 3 are built; step 3 is open.
-- The six lists are JSON arrays in `viewer/hud/lists/`; events is empty, the others hold the least that is true without new core values (step 3 replaces them). `HudLists.read()` gives typed rows (`HudRows`) and `errors`, one sentence each with file, row and field; the program shows them with its other sentences.
+All 3 steps are built: lists, forms, theme and one panel; places, time bar, number alive and wiring; the real lists and the values they need.
+- Step 3: core values in `viewer/core/derived/` (`creature_values.gd`, `death_index.gd`). Role is `occupation`; `work_kind` only holds how the engine runs a body. A dead creature keeps the fields of its death tick. Two new forms, `change` and `when`. A people link opens a panel with the name only.
+- The opened panel is as tall as its page by Godot's `Control.custom_maximum_size`; `SCROLL_MODE_MAXIMIZE_FIRST` grew past the window.
+- The six lists are JSON arrays in `viewer/hud/lists/`; events is empty. `HudLists.read()` gives typed rows (`HudRows`) and `errors`, one sentence each with file, row and field; the program shows them with its other sentences.
 - `Hud` (`hud/hud.tscn`) is made in `RunParts`; containers lay out the parts left, right, top, bottom and the free middle. `hud.panels` maps a panel name of the places list to its node; `free_area()` and `free_area_changed` are the seam to the map.
 - Places rows: `name`, `wide`, `narrow`; a one-figure panel also `kind`, `fact`; the row `window` holds `narrow_under`. The only thing of its kind has the id null (`Thing.new(Thing.WORLD, null)`).
 - A control that takes the mouse keeps a press from the map; for the wheel Godot also needs `mouse_force_pass_scroll_events` off and, on a ScrollContainer, `MOUSE_FILTER_STOP`.
@@ -97,7 +99,13 @@ Steps 1 (lists, forms, theme, one panel) and 2 (places, time bar, number alive, 
 - `leave_out`: `missing` leaves out what is not recorded, `null` what is known to be empty, `never` (default) nothing.
 
 ## Test Summary
-Godot tests, whole viewer project: 156 of 156 pass. `viewer/test/hud/`: proofs 1, 2, 4, 7, 8, 9 and 10, the first half of 6 with invented facts, and the step 2 rows of the test plan. Pictures with an opened thing looked at in the virtual screen at 1280x720, 900x700 and 1920x1080 (`viewer/tools/save_picture.gd`, fixture record): no text cut, no panel over another. No measurements.
+Godot tests, whole viewer project: 166 of 166 pass. `viewer/test/hud/`: proofs 1, 2, 4, 7, 8, 9 and 10, the first half of 6, and the rows of the test plan.
+
+Nightly record (`frontier_living_world__s43`, too big for the repository), by hand with `viewer/tools/count_record.gd`: the first page of ten creatures at ticks n/10, n/2 and n reads as counted straight from the file, 30 pages, 0 differ; no raw name of kind, occupation, cause or goal (goals sampled every 20th tick) is without a word. The same count runs as a test on the fixture.
+
+HUD cost (`viewer/tools/measure_map.gd <record> hud`, 1280x720, zoom 3, software rendering on the seats' host, two rounds of two runs): HUD open less hidden is -0.3 to 4.1 ms a picture, median about 2 ms for a creature and for the world; hidden alone varies 9.9 to 12.7 ms, so the noise is as large as the limit. Drawing the values anew takes 0.3 to 2 ms a changed tick; the rest is drawing the panels without a graphics chip.
+
+Pictures with the nightly record looked at (`viewer/reports/s3_*.png`): living creature 1280x720, dead creature and world 900x700, world 1920x1080: no text cut, no panel over another.
 
 ## Files Changed
 - `viewer/hud/**` (new)
@@ -105,5 +113,7 @@ Godot tests, whole viewer project: 156 of 156 pass. `viewer/test/hud/`: proofs 1
 - `viewer/tools/save_panel_picture.gd` (new)
 - `viewer/main.gd`, `viewer/start/run_parts.gd`, `viewer/start/open_screen.gd`, `viewer/map/map_camera.gd`
 - `viewer/tools/save_picture.gd`, `viewer/tools/play_film.gd`, `viewer/test/map/main_test.gd`, `docs/viewer/map.md`
+- `viewer/core/derived/**`, `viewer/core/source.gd`, `viewer/tools/count_record.gd`, `viewer/tools/creature_texts.gd`, `viewer/tools/measure_map.gd`
+- `docs/viewer/hud.md` (new), `docs/viewer/viewer_core.md`, `docs/viewer/viewer_on_windows.md`
 
 ## Completion Summary

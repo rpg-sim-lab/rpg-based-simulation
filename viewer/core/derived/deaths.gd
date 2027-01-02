@@ -10,17 +10,21 @@ static func of(record: RunRecord, until: int) -> Array[Death]:
 		if tick > until:
 			break
 		for mark: Dictionary in record.marks_at(tick):
-			if str(mark.get("kind")) != "death":
-				continue
-			var death: Death = Death.new()
-			death.tick = tick
-			death.body = mark.get("body")
-			death.cause = _field(mark, "cause")
-			death.hazard = _field(mark, "hazard_kind")
-			death.killer = _field(mark, "killer")
-			death.place = BodyTrack.position_at(record, death.body, tick)
-			out.append(death)
+			if str(mark.get("kind")) == "death":
+				out.append(death_of(record, tick, mark))
 	return out
+
+
+## The death one death mark of `tick` tells of.
+static func death_of(record: RunRecord, tick: int, mark: Dictionary) -> Death:
+	var death: Death = Death.new()
+	death.tick = tick
+	death.body = mark.get("body")
+	death.cause = _field(mark, "cause")
+	death.hazard = _field(mark, "hazard_kind")
+	death.killer = _field(mark, "killer")
+	death.place = BodyTrack.position_at(record, death.body, tick)
+	return death
 
 
 static func _field(mark: Dictionary, name: String) -> FactValue:

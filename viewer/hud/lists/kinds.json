@@ -1,4 +1,5 @@
 [
-	{"name": "creature", "pages": ["creature_first"]},
+	{"name": "creature", "title_value": "name", "pages": ["creature_first"]},
+	{"name": "people", "title_value": "name", "pages": []},
 	{"name": "world", "pages": ["world_first"]}
 ]

@@ -66,6 +66,9 @@ func _name_of(named: Thing) -> String:
 	var kind: HudRows.Kind = _lists.kinds.get(named.kind)
 	if kind != null and kind.title_value != "":
 		var title: FactValue = _source.value(named, kind.title_value)
+		if title.is_known() and title.data is ThingName:
+			var made: ThingName = title.data
+			return "%s %d" % [_lists.words.text(made.kind), made.number]
 		if title.is_known() and title.data != null:
 			return _lists.words.text(str(title.data))
 	# The only thing of its kind has no id.

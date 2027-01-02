@@ -109,9 +109,10 @@ func _make_panels() -> void:
 	thing_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	thing_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	thing_panel.open_asked.connect(_open)
-	# A long page scrolls inside its place.
+	# As tall as its page; a page higher than the place scrolls inside it.
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	thing_panel.minimum_size_changed.connect(_fit_opened)
 	# A container lets the wheel through by itself; this one is the panel.
 	_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 	_scroll.add_child(thing_panel)
@@ -135,6 +136,12 @@ func _show_opened() -> void:
 	if not thing.equals(thing_panel.thing):
 		_scroll.scroll_vertical = 0
 	thing_panel.show_thing(thing, _asks, lists)
+	_fit_opened()
+
+
+## The place grows no higher than what it shows; the rest of the column is the map's again.
+func _fit_opened() -> void:
+	_scroll.custom_maximum_size.y = thing_panel.get_combined_minimum_size().y
 
 
 func _show_number() -> void:
