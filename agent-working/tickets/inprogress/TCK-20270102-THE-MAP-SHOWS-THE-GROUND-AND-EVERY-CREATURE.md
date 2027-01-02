@@ -99,12 +99,31 @@ Step 2, the bodies:
 Step 3, steering and the program:
 - `main.gd`, `map/map_camera.gd`, `map/record_tail.gd`; one ground square is painted a frame; tiles inside one terrain skip the border rules.
 - Keys added to the list: Home, PageUp, PageDown, W, A, S, D.
-- Not reached: 60 pictures a second (numbers below). At speed 16 `PictureBuilder` builds each frame's tick from its key row again; not changed here.
+- Not reached: 60 pictures a second with 100 bodies or more (numbers below).
 - A sideways step in a tick skipped at high speed does not turn the figure.
 
+Step 4, high speed and a film:
+- `PictureBuilder` steps forward from its last picture when no key row lies between; a late row for any tick from that picture's key to its tick makes it build from the key (`RunRecord.stamps`).
+- A gap always ends at a key row, which replaces all bodies, so the pictures would be equal without the key rule; the test of that rule counts the ticks stepped (`PictureBuilder.steps`).
+- `tools/play_film.gd` for the engine's movie option (not run with that option here). `tools/measure_map.gd` takes `own` to play the record's own bodies. `MapView.looks` replaces the call of its private reader.
+
 ## Test Summary
-- `tools/measure_map.gd` on this host (software rendering, shared, one run), 150 bodies at 1280x720, zoom 1 to 6: speed 1 playing 43 to 53 pictures a second (longest frame 30 to 51 ms), dragging 45 to 55 (29 to 85 ms), speed 16 19 to 22 (91 to 134 ms). Ground: 18.3 ms a whole square, longest 29.9 ms; the same saved view took 19 ms a square before the skip and 14 ms after.
-- gdUnit4: 107 test cases, 0 failures; the ground rules run on all of `visual_assets/ground/ground_test_values.json`.
+`tools/measure_map.gd` on the nightly record (frontier_living_world, seed 43) on this host (software rendering, shared), 1280x720, zoom 1 to 6, pictures a second (longest frame), before and after step 4:
+
+| Bodies, run | speed 1 | dragging | speed 16 |
+|---|---|---|---|
+| 150 made up, before | 44-59 (30-60 ms) | 45-63 (24-50 ms) | 19-23 (88-99 ms) |
+| 150 made up, after, run 1 | 39-51 (43-78 ms) | 43-49 (38-197 ms) | 35-44 (37-45 ms) |
+| 150 made up, after, run 2 | 28-36 (44-93 ms) | 33-43 (39-90 ms) | 28-39 (43-61 ms) |
+| 150 made up, after, run 3 | 20-35 (61-455 ms) | 31-44 (36-189 ms) | 19-36 (52-292 ms) |
+| 55 of the record, before | 65-74 (24-38 ms) | 72-75 (17-33 ms) | 46-50 (40-61 ms) |
+| 55 of the record, after | 52-69 (30-287 ms) | 49-69 (33-85 ms) | 51-60 (32-129 ms) |
+
+- The host was loaded in the later runs (ground painting, unchanged code, 17 to 21 ms a square; frames of 455 ms). The lower speed 1 and dragging figures after are taken to be that load; no run proves it.
+- `tools/measure_open.gd`: play all ticks 1870 ms before, 1905 and 1963 ms after; longest jump 13.3 ms before, 97.5 and 13.1 ms after.
+- Ground skip of step 3: the same saved view took 19 ms a square before and 14 ms after.
+- gdUnit4: 112 test cases, 0 failures; the ground rules run on all of `visual_assets/ground/ground_test_values.json`.
+- With the key rule of the forward step taken out, `test_it_steps_forward_only_while_no_key_and_so_no_gap_lies_between` fails (the pictures stay equal); with the late-row check taken out, the growing-record and late-row tests fail.
 - `tests/tools/test_viewer_get_art.py`: 3 passed.
 - With the 4-pixel cap of the border masks taken out, `test_a_mask_is_capped_to_the_edge_and_turned_clockwise` fails.
 
@@ -112,10 +131,10 @@ Step 3, steering and the program:
 - `viewer/art/` (release.json, art_library.gd, ground_rules.gd, stand_in.gd)
 - `viewer/map/` (ground_painter.gd, map_view.gd, object_places.gd, object_layer.gd, body_places.gd, body_looks.gd, map_camera.gd, record_tail.gd)
 - `viewer/main.gd`, `viewer/main.tscn`, `viewer/project.godot`, `viewer/README.md`
-- `viewer/core/clock.gd` (`part()`), `viewer/core/data/keys.json`
+- `viewer/core/clock.gd` (`part()`), `viewer/core/picture_builder.gd`, `viewer/core/record.gd` (`stamps()`), `viewer/core/data/keys.json`
 - `viewer/data/` (map_looks.json, key_prefixes.json, stand_ins.json, stand_in_shapes.json)
-- `viewer/tools/` (get_art.py, save_picture.gd, measure_map.gd), `viewer/.gitignore`
-- `viewer/test/art/`, `viewer/test/map/`, `viewer/test/core/clock_test.gd`, `tests/tools/test_viewer_get_art.py`
+- `viewer/tools/` (get_art.py, save_picture.gd, measure_map.gd, play_film.gd), `viewer/.gitignore`
+- `viewer/test/art/`, `viewer/test/map/`, `viewer/test/core/clock_test.gd`, `viewer/test/core/picture_forward_test.gd`, `tests/tools/test_viewer_get_art.py`
 - `docs/viewer/map.md`, `docs/viewer/viewer_core.md`
 
 ## Completion Summary

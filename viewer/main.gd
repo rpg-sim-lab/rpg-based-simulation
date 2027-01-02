@@ -59,11 +59,10 @@ func show_record(record: RunRecord) -> void:
 	view = MapView.new()
 	view.setup(source, SharedState.new(source.clock))
 	add_child(view)
-	var looks: Dictionary = MapView._json(MapView.LOOKS_PATH)
-	_move_speed = float(looks["move_pixels_per_second"])
+	_move_speed = float(view.looks["move_pixels_per_second"])
 	var tile: int = view.tile_pixels
 	var world: Vector2 = Vector2(record.static_world.width, record.static_world.height) * tile
-	camera = MapCamera.new(looks, world, get_viewport_rect().size)
+	camera = MapCamera.new(view.looks, world, get_viewport_rect().size)
 	camera.center_on(_middle_of_bodies(world, tile))
 	_apply()
 	view.paint_view(camera.area())

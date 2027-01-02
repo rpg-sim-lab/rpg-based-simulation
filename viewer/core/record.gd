@@ -79,6 +79,14 @@ func stamp(tick: int) -> int:
 	return _stamps.get(tick, 0)
 
 
+## The stamps of the ticks `from` to `to` added up: larger after any row of one of them.
+func stamps(from: int, to: int) -> int:
+	var out: int = 0
+	for tick: int in range(from, to + 1):
+		out += stamp(tick)
+	return out
+
+
 ## The footer is in: the run will record no more.
 func is_closed() -> bool:
 	return not _footer.is_empty()

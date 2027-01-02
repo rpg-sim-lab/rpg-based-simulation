@@ -1,11 +1,18 @@
 class_name PictureBuilder
 extends RefCounted
-## Builds the picture of a tick: from the last picture when it is the next tick, else from the key before it.
+## Builds the picture of a tick: forward from the last picture when that is not before the tick's key, else from
+## the key.
+
+## How many ticks the last picture that was built took; for tests.
+var steps: int = 0
 
 var _record: RunRecord = null
 var _last: WorldPicture = null
-## The record's stamp of the last picture's tick when it was built.
-var _last_stamp: int = 0
+## The key the last picture was built from, the record's stamps from there to its tick, and the record's
+## revision when they were added up.
+var _last_key: int = 0
+var _last_stamps: int = 0
+var _last_revision: int = 0
 
 
 func _init(record: RunRecord) -> void:
@@ -16,21 +23,35 @@ func picture(tick: int) -> WorldPicture:
 	# A gap is not kept: a file that grows may still record the tick.
 	if not _record.is_recorded(tick):
 		return WorldPicture.new(tick, {}, _record.marks_at(tick), _record.static_world, true)
-	var fresh: bool = _last != null and _record.stamp(_last.tick) == _last_stamp
+	var fresh: bool = _is_fresh()
 	if fresh and _last.tick == tick:
 		return _last
-	var from: int = 0
+	var key: int = _record.key_tick_for(tick)
+	var from: int = key
 	var bodies: Dictionary = {}
-	if fresh and _last.tick == tick - 1 and not _record.is_key(tick):
-		from = tick
+	# Only with no key row between the two: a gap always ends at a key, so none is stepped over.
+	if fresh and _last.tick < tick and key <= _last.tick:
+		from = _last.tick + 1
 		bodies = _last.bodies()
-	else:
-		from = _record.key_tick_for(tick)
 	for at: int in range(from, tick + 1):
 		bodies = _step(bodies, at)
+	steps = tick + 1 - from
 	_last = WorldPicture.new(tick, bodies, _record.marks_at(tick), _record.static_world)
-	_last_stamp = _record.stamp(tick)
+	_last_key = key
+	_last_stamps = _record.stamps(key, tick)
+	_last_revision = _record.revision
 	return _last
+
+
+## No row has arrived for any tick the last picture was made from.
+func _is_fresh() -> bool:
+	if _last == null:
+		return false
+	if _record.revision != _last_revision:
+		if _record.stamps(_last_key, _last.tick) != _last_stamps:
+			return false
+		_last_revision = _record.revision
+	return true
 
 
 ## The bodies of tick `at`, from those of the tick before. A key replaces them all.

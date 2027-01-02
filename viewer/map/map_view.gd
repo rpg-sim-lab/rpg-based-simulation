@@ -13,6 +13,8 @@ var shared: SharedState = null
 var objects: ObjectLayer = null
 var painter: GroundPainter = null
 var tile_pixels: int = 16
+## data/map_looks.json, read once in `setup`.
+var looks: Dictionary = {}
 ## Why there are no pictures; empty when there are.
 var art_problem: String = ""
 ## Squares still to paint, the ones in view first; one a frame.
@@ -21,7 +23,6 @@ var _area: Rect2 = Rect2()
 
 var _places: BodyPlaces = null
 var _body_looks: BodyLooks = null
-var _looks: Dictionary = {}
 ## The part of the tick the bodies were last placed with.
 var _drawn_part: float = 1.0
 var _ground: Node2D = null
@@ -33,7 +34,7 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	source = of
 	shared = state
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var looks: Dictionary = _json(LOOKS_PATH)
+	looks = _json(LOOKS_PATH)
 	var rules: GroundRules = GroundRules.read(art_folder.path_join("ground_rules.json"))
 	var library: ArtLibrary = ArtLibrary.new(art_folder, rules)
 	var stand_in: StandIn = StandIn.new()
@@ -50,7 +51,6 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	objects.entries = ObjectPlaces.new(library, stand_in, looks, prefixes, rules.tile_pixels).of(world)
 	objects.gap_at = Vector2(world.width, world.height) * rules.tile_pixels / 2.0
 	add_child(objects)
-	_looks = looks
 	_places = BodyPlaces.new(source.record, rules.tile_pixels)
 	_body_looks = BodyLooks.new(library, looks, prefixes, rules.tile_pixels)
 	source.picture_changed.connect(refresh)
@@ -69,7 +69,7 @@ func refresh(part: float = -1.0) -> void:
 	var picture: WorldPicture = source.picture()
 	var before: Callable = func(id: int, name: String) -> FactValue:
 		return source.value(Thing.new(Thing.CREATURE, id), name, picture.tick - 1)
-	var placed: Dictionary = _places.of(picture, before, _drawn_part if _looks["smoothing"] else 1.0)
+	var placed: Dictionary = _places.of(picture, before, _drawn_part if looks["smoothing"] else 1.0)
 	objects.bodies = _body_looks.entries(placed["bodies"], objects.zoom)
 	objects.inside = placed["inside"]
 	objects.gap_line = _gap_line(picture)

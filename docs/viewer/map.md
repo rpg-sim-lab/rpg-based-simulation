@@ -42,7 +42,8 @@ What the watcher sees is decided in `docs/viewer/live_map_design.md`; what the m
 
 ## Tools
 - `tools/save_picture.gd`: the map of one tick as a PNG.
-- `tools/measure_map.gd`: pictures a second with 150 bodies, longest frame, time to paint the ground.
+- `tools/measure_map.gd`: pictures a second, longest frame, time to paint the ground; with 150 made-up bodies, or with `own` the record's.
+- `tools/play_film.gd`: plays a stretch of a record in the program and quits; with the engine's movie option it is a film (`viewer/README.md`).
 
 ## Not there yet
-Selection, marks, bars, a HUD, real figures. At high speed a tick that is not the next one is built again from its key row (`PictureBuilder`), which slows the picture.
+Selection, marks, bars, a HUD, real figures.

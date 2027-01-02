@@ -1,6 +1,7 @@
 extends SceneTree
 ## Prints pictures a second and the longest frame of the program with many bodies, and how long the ground takes
-## to paint. Words: a record, whose world is used. The bodies are made up.
+## to paint. Words: a record, whose world is used, and then the bodies are made up; with `own` after it, the
+## record is played as it is.
 
 const BODIES: int = 150
 ## In a block of so many tiles across, around the middle of the world.
@@ -13,9 +14,10 @@ const SECONDS: float = 3.0
 
 func _initialize() -> void:
 	var words: PackedStringArray = OS.get_cmdline_user_args()
-	var header: Dictionary = _header(words[0]) if words.size() == 1 else {}
+	var own: bool = words.size() == 2 and words[1] == "own"
+	var header: Dictionary = _header(words[0]) if words.size() == 1 or own else {}
 	if header.is_empty():
-		print("words: <record>")
+		print("words: <record> [own]")
 		quit(1)
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -24,26 +26,27 @@ func _initialize() -> void:
 	main.words = []
 	root.add_child(main)
 	await process_frame
-	var record: RunRecord = _crowd(header)
+	var record: RunRecord = RecordReader.read_file(words[0]).record if own else _crowd(header)
 	main.show_record(record)
 	_time_ground(main.view, record.static_world)
 	print("screen %s, %d bodies" % [root.get_visible_rect().size, main.source.picture().ids().size()])
-	var steps: Array = MapView._json(MapView.LOOKS_PATH)["zoom_steps"]
+	var steps: Array = main.view.looks["zoom_steps"]
 	for step: Variant in steps:
 		for run: Array in [[1, false], [16, false], [1, true]]:
-			await _measure(main, int(step), run[0], run[1])
+			await _measure(main, int(step), run[0], run[1], own)
 	quit(0)
 
 
-func _measure(main: Node2D, zoom: int, speed: int, dragging: bool) -> void:
+func _measure(main: Node2D, zoom: int, speed: int, dragging: bool, own: bool) -> void:
 	var camera: MapCamera = main.camera
 	camera.zoom_at_middle(-99)
 	while camera.zoom < zoom:
 		camera.zoom_at_middle(1)
 	var world: StaticWorld = main.source.record.static_world
-	camera.center_on(Vector2(world.width, world.height) * main.view.tile_pixels / 2.0)
+	main.source.clock.jump(main.source.record.first_tick())
+	var size: Vector2 = Vector2(world.width, world.height) * main.view.tile_pixels
+	camera.center_on(main._middle_of_bodies(size, main.view.tile_pixels) if own else size / 2.0)
 	main._apply()
-	main.source.clock.jump(0)
 	main.source.clock.set_speed(speed)
 	main.source.clock.play()
 	await process_frame

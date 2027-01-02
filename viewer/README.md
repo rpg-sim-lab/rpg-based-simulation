@@ -25,6 +25,12 @@ Save one tick as a picture (tick, zoom, middle tile x and y):
 godot --path viewer -s res://tools/save_picture.gd -- <record> 600 3 100 50 /full/path/to/map.png
 ```
 
+Film a stretch of a record (words: record, tick, zoom, middle tile x and y, speed, seconds of film):
+
+```
+godot --path viewer --write-movie /full/path/film.avi --fixed-fps 20 -s res://tools/play_film.gd -- <words>
+```
+
 Mouse: drag with the left or middle button, wheel to zoom. Keys (`core/data/keys.json`): Space play or pause, Left and Right one tick, Minus and Equal slower and faster, Home and End first and last tick, PageUp and PageDown zoom, W A S D move.
 
 - Records are read from `.jsonl` or `.jsonl.gz`; above 60 MB plain they are refused (`RecordReader.MAX_PLAIN_BYTES`).
