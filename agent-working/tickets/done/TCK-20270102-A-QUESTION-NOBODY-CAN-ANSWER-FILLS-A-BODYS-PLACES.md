@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A body asks only someone it knows, and once at a time about one thing
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -113,6 +113,20 @@ None. The state digest lost one key and is `flat-sha256-v11`; the pinned fixture
 
 ### Not caused by this change
 - `test_bravery_quartile_combat_rate_2x` fails on main too. No body in its world ever held an open question.
+
+## Test Summary
+- Real kernel: `tests/integration/scenarios/test_a_question_with_nobody_to_ask_takes_no_place.py` (human and goblin, both executors; the control with a known informant asks once and gets its answer).
+- `tests/unit/cognition/test_asking_ends.py`: the four ends, the quiet spell, an old save with three stuck projects, one answer for duplicates.
+- Wide run over the unit, integration, scenario, architecture and static tests: 13,872 passed. Two structure checks named the new packet helper and are updated; three tests that ran out of time under load pass alone; `test_bravery_quartile_combat_rate_2x` fails on main too.
+- `test_the_sequential_and_the_concurrent_executor_give_the_same_world[frontier_living_world]` ran over its ten minutes on this host; the three other worlds are equal, and a tick costs the same as on main (110 s against 118 s processor time for 600 ticks).
+- SimQ: an asking project's start and end are recorded project events; no scorer reads them and none is worth adding before a shipped world has an informant.
+
+## Files Changed
+- src/core/creature_cards.py, self_model.py, strategic.py, worker_protocol.py; src/engine/executor.py, checkpoint.py, checkpoint_schema.py, domain/cognition.py, domain/cognition_extras.py, pipeline_phases/paid_information.py; src/perf/benchmark_record.py; src/systems/strategic_systems/intelligence.py
+- docs/mechanics/04_strategic_cognition.md, divergence 2.379, STRAT-229, the digest docs
+
+## Completion Summary
+A body asks only when it knows somebody it could ask, once at a time about one thing, and every asking ends. Before, a question nobody could answer started a new asking project every ten ticks until all project places were taken, and the body could no longer choose to eat or sleep. In three days of a town world, bodies that stood on one tile for over 1,000 ticks fell from 20 to 1 and collapses from 9 to 3, with nobody starved.
 
 ## Validation Plan
 
