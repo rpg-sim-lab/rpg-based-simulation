@@ -9,7 +9,7 @@ from typing import Any, Dict, Optional
 
 from src.content.blow_settings import blow_settings
 from src.content.progression_settings import largest_stamina
-from src.content_semantics.birth_talent import require_known_rank, with_birth_gift
+from src.content_semantics.birth_talent import require_known_gift, with_birth_gift
 from src.core.birth_gift import BirthGift
 from src.core.models.inventory import EquipSlot
 from src.core.self_model import LearnedRating
@@ -88,11 +88,11 @@ def _base_body(eid: int, cf: Any) -> EntityState:
 
 
 def _carried_gift(eid: int, cf: Any) -> Optional[BirthGift]:
-    """The survivor's own gift, never rolled anew: none for an empty rank, refused for a rank the settings have no row for."""
+    """The survivor's own gift, never rolled anew: none for an empty rank, refused for a rank or trait the settings have no row for."""
     if not cf.birth_rank:
         return None
-    gift = BirthGift(cf.birth_rank)
-    require_known_rank(gift, f"the carry-forward record of entity {eid}")
+    gift = BirthGift(cf.birth_rank, tuple(cf.birth_traits))
+    require_known_gift(gift, f"the carry-forward record of entity {eid}")
     return gift
 
 

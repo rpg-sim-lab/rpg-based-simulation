@@ -68,6 +68,7 @@ FIXTURE_DIGEST_V12 = "4ec46c9278c9779a31491804aa212bc89be886c762f4f29f0c6645ffd4
 FIXTURE_DIGEST_V13 = FIXTURE_DIGEST_V12
 # v13 `get_hash` of `_wounded_state()`: `_carried_state()` with one wound and one scar on the hero. It must never change without a new scheme version.
 FIXTURE_DIGEST_V13_WOUNDED = "c0b60f95b739c88bf952a6acac1543a6ed2cf94ee4660bf1486f6b4cebb6d9de"
+# v14 (`flat-sha256-v14`) adds `traits` to a birth gift; no fixture body holds a gift, so both values are v13's.
 # The seven per-creature social keys of v6 and the values they had for a body that knows nobody, put back by `_v6_form`.
 V7_FOLDED: dict = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
@@ -165,12 +166,12 @@ def _evolved_state(scenario: str, ticks: int = 8) -> AuthoritativeState:
 # 1. Byte-identity of the flat hash
 # ---------------------------------------------------------------------------
 
-def test_flat_hash_of_carried_fixture_is_pinned_under_v13():
-    assert PROOF_DIGEST_SCHEME == "flat-sha256-v13"
+def test_flat_hash_of_carried_fixture_is_pinned_under_v14():
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v14"
     assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V13
 
 
-def test_flat_hash_of_a_wounded_fixture_is_pinned_under_v13():
+def test_flat_hash_of_a_wounded_fixture_is_pinned_under_v14():
     assert CanonicalStateHasher.get_hash(_wounded_state()) == FIXTURE_DIGEST_V13_WOUNDED
 
 

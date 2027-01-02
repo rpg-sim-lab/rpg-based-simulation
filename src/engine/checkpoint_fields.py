@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, List, Optional
 
-from src.content_semantics.birth_talent import require_known_rank
+from src.content_semantics.birth_talent import require_known_gift
 from src.core.birth_gift import BirthGift
 from src.core.cognition import (
     PLACE_ID_PREFIX,
@@ -123,6 +123,26 @@ def _pregnancies(state: Any) -> Iterable[Any]:
 def _birth_gift_of(value: Any) -> Any:
     """A saved ``BirthGift`` as it is; anything else (the six-multiplier profile an older checkpoint holds, or None) is no gift."""
     return value if isinstance(value, BirthGift) else None
+
+
+def _birth_gifts(state: Any) -> Iterable[Any]:
+    # after the birth_gift and father_gift rows, which turn an older gift into the current record
+    for label, lifecycle in _lifecycles(state):
+        if lifecycle.birth_gift is not None:
+            yield (label, lifecycle.birth_gift)
+    for label, pregnancy in _pregnancies(state):
+        if pregnancy.father_gift is not None:
+            yield (f"{label} pregnancy, the father's gift", pregnancy.father_gift)
+
+
+def _no_traits(state: Any, owner: Any) -> tuple:
+    """No traits for a gift from before them; what holds ``owner`` drops its kept canonical form, which still names the rank alone."""
+    for body in state.entities.values():
+        pregnancy = body.lifecycle.pregnancy
+        if body.lifecycle.birth_gift is owner or (pregnancy is not None and pregnancy.father_gift is owner):
+            for record in (body.lifecycle, body):
+                object.__setattr__(record, "_canonical_cache", None)
+    return ()
 
 
 def _identities(state: Any) -> Iterable[Any]:
@@ -337,6 +357,8 @@ FIELD_RULES: List[FieldRule] = [
     # Birth talent: the six never-read multipliers give way to the rank, at the same position. After the pregnancy row, which fills the record the second one reads.
     FieldRule("birth_gift", _lifecycles, "birth_gift", fill=lambda state, owner: None, replaces="genetic_profile", upgrade=_birth_gift_of, ruling="TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND (plan v6, #1093 8138986648): a body from before birth talent has no gift, which reads as the lowest rank", record="LifecycleComponent"),
     FieldRule("father_gift", _pregnancies, "father_gift", fill=lambda state, owner: None, replaces="father_genetic_profile", upgrade=_birth_gift_of, ruling="TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND (plan v6, #1093 8138986648): a father's profile from before birth talent is no gift", record="PregnancyState"),
+    # After both rows above, which leave a current gift or None in the two places.
+    FieldRule("gift.traits", _birth_gifts, "traits", fill=_no_traits, ruling="TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR: a gift from before the traits holds none", record="BirthGift"),
 ]
 
 
@@ -348,11 +370,9 @@ def check_group_counter(state: Any) -> None:
 
 
 def check_birth_gifts(state: Any) -> None:
-    """Every saved birth gift, a body's and a pregnant mother's copy of the father's, must name a rank the settings have. Runs once at restore, after the fill."""
-    held = [(label, lifecycle.birth_gift) for label, lifecycle in _lifecycles(state)]
-    held += [(f"{label} pregnancy, the father's gift", pregnancy.father_gift) for label, pregnancy in _pregnancies(state)]
-    for label, gift in held:
-        require_known_rank(gift, f"{label}, restored from a checkpoint")
+    """Every saved birth gift, a body's and a pregnant mother's copy of the father's, must name a rank and traits the settings have. Runs once at restore, after the fill."""
+    for label, gift in _birth_gifts(state):
+        require_known_gift(gift, f"{label}, restored from a checkpoint")
 
 
 def _upgrade_present(rule: FieldRule, owners: Iterable[Any]) -> None:

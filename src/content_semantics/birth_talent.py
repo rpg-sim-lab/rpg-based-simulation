@@ -11,6 +11,11 @@ draws use the child's) and tick 0, so a rank follows from the world's seed and t
 
 A child gets the better of its own roll and what the parent handed on.
 
+Traits (TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR), the rows of ``birth_traits`` open to the body's kind: a row with draw number n has one draw for appearing (sub id
+256 x 3n) and one for each parent that has it (mother 256 x (3n+1), father 256 x (3n+2)); a draw below the row's chance is a hit. A row that hits is a candidate, and
+candidates are taken by their luckiest hit (draw divided by its chance, smallest first) while their stat is free and fewer than ``most_traits`` are taken, so neither
+the order of the rows nor the row itself decides between two on one stat.
+
 It lives beside the personality rule, in the layer every maker of a body may import, the world compiler too.
 """
 from __future__ import annotations
@@ -19,15 +24,20 @@ from bisect import bisect_right
 from dataclasses import replace
 from enum import IntEnum
 from itertools import accumulate
-from typing import TYPE_CHECKING, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, List, Optional, Tuple
 
 from src.content.progression_settings import (
     BirthTalent,
+    BirthTrait,
     ProgressionSettings,
     progression_settings,
 )
 from src.content_semantics.level_points import general_level_points, level_points
-from src.core.birth_gift import BirthGift, UnknownBirthRankError
+from src.core.birth_gift import (
+    BirthGift,
+    UnknownBirthRankError,
+    UnknownBirthTraitError,
+)
 from src.core.enums import Domain
 from src.platform.rng import DeterministicRNG
 
@@ -35,7 +45,9 @@ if TYPE_CHECKING:
     from src.content.schema import SpeciesDefinition
     from src.core.state import EntityState
 
-__all__ = ["child_gift", "extra_points", "gift_from_family", "own_gift", "potential", "rank_of_draw", "require_known_rank", "with_birth_gift"]
+__all__ = ["child_gift", "extra_points", "gift_from_family", "own_gift", "potential", "rank_of_draw", "require_known_gift", "traits_of_draws", "with_birth_gift"]
+
+_TRAIT_DRAW_STRIDE = 256  # sub id = stride x (3 x draw number + 0 appears, 1 the mother's, 2 the father's)
 
 
 class _Draw(IntEnum):
@@ -51,17 +63,24 @@ def rank_of_draw(draw: float, rules: BirthTalent) -> str:
     return rules.ranks[bisect_right(bounds, draw * bounds[-1])].name
 
 
-def require_known_rank(gift: Optional[BirthGift], where: str, rules: Optional[BirthTalent] = None) -> None:
-    """The one check of a rank: refused when the settings have no row for it, never read as the lowest. ``where`` names the holder; no gift passes."""
-    if gift is not None and gift.rank not in {row.name for row in (rules or progression_settings().birth_talent).ranks}:
+def require_known_gift(gift: Optional[BirthGift], where: str, rules: Optional[BirthTalent] = None, rows: Optional[Tuple[BirthTrait, ...]] = None) -> None:
+    """The one check of a gift: a rank or a trait the settings have no row for is refused, never read as the lowest rank or dropped. ``where`` names the holder; no gift passes."""
+    if gift is None:
+        return
+    if gift.rank not in {row.name for row in (rules or progression_settings().birth_talent).ranks}:
         raise UnknownBirthRankError(f"birth rank {gift.rank!r} on {where}, and the progression settings have no row for it: refused.")
+    if gift.traits:
+        known = {row.id for row in (progression_settings().birth_traits if rows is None else rows)}
+        for trait in gift.traits:
+            if trait not in known:
+                raise UnknownBirthTraitError(f"birth trait {trait!r} on {where}, and the progression settings have no row for it: refused.")
 
 
 def _place(gift: Optional[BirthGift], rules: BirthTalent) -> int:
     """The row number of ``gift``'s rank; no gift is the lowest."""
     if gift is None:
         return 0
-    require_known_rank(gift, "a birth gift", rules)
+    require_known_gift(BirthGift(gift.rank), "a birth gift", rules)  # the rank alone: this reads no trait
     return [row.name for row in rules.ranks].index(gift.rank)
 
 
@@ -77,18 +96,48 @@ def gift_from_family(mother: Optional[BirthGift], father: Optional[BirthGift], d
     return BirthGift(rules.ranks[max(own, handed)].name)
 
 
-def own_gift(world_seed: int, body_id: int, settings: Optional[ProgressionSettings] = None) -> BirthGift:
-    """The gift of a body without parents: its own roll."""
-    rules = (settings or progression_settings()).birth_talent
-    return BirthGift(rank_of_draw(DeterministicRNG(world_seed).get_float(Domain.PROGRESSION, 0, body_id, _Draw.OWN), rules))
+def _luckiest_hit(row: BirthTrait, parents: Tuple[Optional[BirthGift], Optional[BirthGift]], draw: Callable[[int], float]) -> Optional[float]:
+    """The smallest draw divided by its chance among ``row``'s hits (appears, the mother's, the father's); None when none hits."""
+    chances = [(0, row.appears)] + [(place, row.handed_on) for place, parent in enumerate(parents, 1) if parent is not None and row.id in parent.traits]
+    drawn = [(draw(_TRAIT_DRAW_STRIDE * (3 * row.draw + place)), chance) for place, chance in chances]
+    return min((value / chance for value, chance in drawn if value < chance), default=None)
 
 
-def child_gift(mother: Optional[BirthGift], father: Optional[BirthGift], world_seed: int, child_id: int, settings: Optional[ProgressionSettings] = None) -> BirthGift:
-    """The gift of a child, from its parents' gifts (not their bodies: the father may be dead)."""
-    rules = (settings or progression_settings()).birth_talent
+def traits_of_draws(kind: str, parents: Tuple[Optional[BirthGift], Optional[BirthGift]], draw: Callable[[int], float], settings: ProgressionSettings) -> Tuple[str, ...]:
+    """The trait rule on a body's draws (``draw(sub_id)``, from 0 up to 1): the ids taken, in the order of their draw numbers. ``parents`` is (mother's gift, father's gift)."""
+    candidates: List[Tuple[float, int, BirthTrait]] = []
+    for row in settings.birth_traits:
+        if row.kinds and kind not in row.kinds:
+            continue
+        luck = _luckiest_hit(row, parents, draw)
+        if luck is not None:
+            candidates.append((luck, row.draw, row))
+    taken: List[BirthTrait] = []
+    for _, _, row in sorted(candidates, key=lambda c: c[:2]):
+        if len(taken) < settings.most_traits and all(other.stat != row.stat for other in taken):
+            taken.append(row)
+    return tuple(row.id for row in sorted(taken, key=lambda row: row.draw))
+
+
+def _body_draws(world_seed: int, body_id: int) -> Callable[[int], float]:
     rng = DeterministicRNG(world_seed)
-    own, parent, keeps = (rng.get_float(Domain.PROGRESSION, 0, child_id, draw) for draw in (_Draw.OWN, _Draw.PARENT, _Draw.KEEPS))
-    return gift_from_family(mother, father, (own, parent, keeps), rules)
+    return lambda sub_id: rng.get_float(Domain.PROGRESSION, 0, body_id, sub_id)
+
+
+def own_gift(world_seed: int, body_id: int, kind: str, settings: Optional[ProgressionSettings] = None) -> BirthGift:
+    """The gift of a body of ``kind`` without parents: its own roll and the traits that appear by themselves."""
+    settings = settings or progression_settings()
+    draw = _body_draws(world_seed, body_id)
+    return BirthGift(rank_of_draw(draw(_Draw.OWN), settings.birth_talent), traits_of_draws(kind, (None, None), draw, settings))
+
+
+def child_gift(parents: Tuple[Optional[BirthGift], Optional[BirthGift]], world_seed: int, child_id: int, kind: str, settings: Optional[ProgressionSettings] = None) -> BirthGift:
+    """The gift of a child of ``kind``, from its parents' gifts, ``(mother's, father's)`` (not their bodies: the father may be dead)."""
+    settings = settings or progression_settings()
+    draw = _body_draws(world_seed, child_id)
+    own, parent, keeps = (draw(sub_id) for sub_id in (_Draw.OWN, _Draw.PARENT, _Draw.KEEPS))
+    ranked = gift_from_family(*parents, (own, parent, keeps), settings.birth_talent)
+    return replace(ranked, traits=traits_of_draws(kind, parents, draw, settings))
 
 
 def with_birth_gift(body: EntityState, gift: Optional[BirthGift]) -> EntityState:

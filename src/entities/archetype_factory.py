@@ -195,7 +195,7 @@ class ArchetypeEntityFactory:
 
         entity = with_home_given(builder.build(), spawn.current_tick)
 
-        return with_birth_gift(_with_spawn_state(entity, items, contract, spawn), own_gift(seed, entity_id))
+        return with_birth_gift(_with_spawn_state(entity, items, contract, spawn), own_gift(seed, entity_id, entity.kind))
 
     def build_risen(self, entity_id: int, contract: ResolvedEntityRuntimeContract, position: tuple[float, float], tick: int, seed: int) -> EntityState:
         """A risen subject (M1 risen origin, STR-02): the species' risen archetype built as an ADULT with no occupation and no parents. Nothing of the dead

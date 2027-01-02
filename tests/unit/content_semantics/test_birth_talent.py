@@ -73,7 +73,7 @@ def test_a_draw_falls_on_a_rank_by_the_odds(settings, draw, rank):
 
 
 def test_20000_bodies_fall_on_the_ranks_as_the_odds_say(settings):
-    counts = Counter(own_gift(42, body_id, settings).rank for body_id in range(1, 20001))
+    counts = Counter(own_gift(42, body_id, "human", settings).rank for body_id in range(1, 20001))
     for rank, expected, within in (("common", 12000, 3000), ("promising", 5000, 1250), ("gifted", 2200, 550), ("excellent", 700, 175), ("legendary", 100, 50)):
         assert abs(counts[rank] - expected) <= within, (rank, counts[rank])
 
@@ -108,19 +108,20 @@ def test_the_draws_are_the_bodys_own_at_tick_0_and_sub_ids_from_4096(settings, m
         return 0.0
 
     monkeypatch.setattr(DeterministicRNG, "get_float", spy)
-    own_gift(7, 12, settings)
-    child_gift(BirthGift("gifted"), None, 7, 31, settings)
-    assert asked == [(7, Domain.PROGRESSION, 0, 12, 4096), (7, Domain.PROGRESSION, 0, 31, 4096), (7, Domain.PROGRESSION, 0, 31, 4352), (7, Domain.PROGRESSION, 0, 31, 4608)]
+    own_gift(7, 12, "human", settings)
+    child_gift((BirthGift("gifted"), None), 7, 31, "human", settings)
+    appears = (7680, 8448, 9216, 9984)  # 256 x 3n for the trait rows' draw numbers 10 to 13
+    assert asked == [(7, Domain.PROGRESSION, 0, body_id, sub_id) for body_id, sub_ids in ((12, (4096, *appears)), (31, (4096, 4352, 4608, *appears))) for sub_id in sub_ids]
 
 
 def test_the_brothers_of_a_litter_differ(settings):
-    litters = [{child_gift(None, None, 42, first + n, settings).rank for n in range(3)} for first in range(100, 400, 3)]
+    litters = [{child_gift((None, None), 42, first + n, "human", settings).rank for n in range(3)} for first in range(100, 400, 3)]
     assert sum(1 for ranks in litters if len(ranks) > 1) > len(litters) / 2
 
 
 def test_a_neighbouring_seed_does_not_hand_the_same_ranks_round_in_pairs(settings):
-    first = [own_gift(42, body_id, settings).rank for body_id in range(1, 201)]
-    second = [own_gift(43, body_id, settings).rank for body_id in range(1, 201)]
+    first = [own_gift(42, body_id, "human", settings).rank for body_id in range(1, 201)]
+    second = [own_gift(43, body_id, "human", settings).rank for body_id in range(1, 201)]
     assert second != first
     for offset in (0, 1):
         swapped = list(first)
@@ -155,7 +156,7 @@ def test_a_sixth_rank_is_a_row_of_data(values):
     rows = [*values["birth_talent"]["ranks"], {"name": "mythic", "odds": 0, "extra_points": 8}]
     only_new = [{**row, "odds": 1 if row["name"] == "mythic" else 0} for row in rows]
     rolled = _changed(values, ranks=only_new)
-    assert own_gift(42, 1, rolled) == BirthGift("mythic")
+    assert own_gift(42, 1, "human", rolled).rank == "mythic"
     assert extra_points(BirthGift("mythic"), rolled) == 8
     handed = _changed(values, ranks=rows, highest_handed_on="mythic")
     assert gift_from_family(BirthGift("mythic"), None, (COMMON_DRAW, BETTER, KEEPS), handed.birth_talent) == BirthGift("mythic")

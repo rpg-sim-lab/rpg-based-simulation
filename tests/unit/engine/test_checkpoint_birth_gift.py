@@ -7,7 +7,11 @@ import pickle
 
 import pytest
 
-from src.core.birth_gift import BirthGift, UnknownBirthRankError
+from src.core.birth_gift import (
+    BirthGift,
+    UnknownBirthRankError,
+    UnknownBirthTraitError,
+)
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole
 from src.core.pregnancy import PregnancyState
@@ -16,6 +20,7 @@ from src.core.state import (
     LifecycleComponent,
     LifeStage,
 )
+from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.checkpoint_fields import check_birth_gifts
 from src.engine.scenario_checkpoint import ScenarioCheckpointer
 from src.systems.lifecycle_systems.genetics import GeneticProfile
@@ -91,6 +96,41 @@ def test_a_saved_gift_loads_unchanged(tmp_path, monkeypatch):
     loaded = _restore(tmp_path, state, current_schema(state), monkeypatch)
     assert loaded.entities[1].lifecycle.birth_gift == BirthGift("excellent")
     assert loaded.entities[1].lifecycle.pregnancy.father_gift == BirthGift("gifted")
+
+
+def test_a_checkpoint_from_before_the_traits_loads_with_none_and_the_mother_still_bears(tmp_path, monkeypatch):
+    state = _carrying(father_gift=BirthGift("gifted"), mother_gift=BirthGift("excellent"))
+    expected = CanonicalStateHasher.get_hash(_carrying(father_gift=BirthGift("gifted"), mother_gift=BirthGift("excellent")))
+    mother = state.entities[1]
+    schema = current_schema(state)
+    old_schema = {key: [name for name in names if not (key.endswith(".BirthGift") and name == "traits")] for key, names in schema.items()}
+    assert old_schema != schema
+    # What an old file holds: the slot unset, and the kept canonical forms naming the rank alone.
+    for gift in (mother.lifecycle.birth_gift, mother.lifecycle.pregnancy.father_gift):
+        object.__delattr__(gift, "traits")
+    old_lifecycle = {**dataclasses.replace(mother.lifecycle, birth_gift=None, pregnancy=None).to_canonical_dict(), "birth_gift": {"rank": "excellent"}}
+    object.__setattr__(mother.lifecycle, "_canonical_cache", old_lifecycle)
+
+    loaded = _restore(tmp_path, state, old_schema, monkeypatch)
+
+    assert loaded.entities[1].lifecycle.birth_gift == BirthGift("excellent")
+    assert loaded.entities[1].lifecycle.pregnancy.father_gift == BirthGift("gifted")
+    assert loaded.entities[1].lifecycle.to_canonical_dict()["birth_gift"] == {"rank": "excellent", "traits": ()}
+    assert CanonicalStateHasher.get_hash(loaded) == expected
+    generator = EntityGenerator(seed=loaded.seed + loaded.tick)
+    generator._last_id = loaded.next_entity_id - 1
+    (child,) = BirthService.process_births(loaded, generator).entities_add
+    assert child.lifecycle.birth_gift is not None
+
+
+@pytest.mark.parametrize("gifts, where", [
+    ({"mother_gift": BirthGift("common", ("wings",))}, "'wings' on entity 1,"),
+    ({"father_gift": BirthGift("common", ("wings",))}, "'wings' on entity 1 pregnancy, the father's gift"),
+])
+def test_a_trait_without_a_row_is_refused_and_named(tmp_path, monkeypatch, gifts, where):
+    state = _carrying(**gifts)
+    with pytest.raises(UnknownBirthTraitError, match=where):
+        _restore(tmp_path, state, current_schema(state), monkeypatch)
 
 
 @pytest.mark.parametrize("gifts, where", [

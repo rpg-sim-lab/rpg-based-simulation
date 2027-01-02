@@ -383,6 +383,16 @@ def check_species_declarations(repo: "CatalogRepository") -> None:
     check_skill_elements(repo.skills, repo.elements)
     check_kind_words(repo)
     check_points_a_level(repo)
+    check_trait_kinds(repo)
+
+
+def check_trait_kinds(repo: "CatalogRepository") -> None:
+    """A birth trait's ``kinds`` are declared species: a row for an unknown one would never appear."""
+    for settings in repo.progression_settings.values():
+        for row in settings.birth_traits:
+            unknown = sorted(set(row.kinds) - set(repo.species))
+            if unknown:
+                raise ProgressionSettingsError(f"data/content/progression/progression_settings.yaml: birth trait {row.id!r} names species {unknown}, which are not declared")
 
 
 def check_kind_words(repo: "CatalogRepository") -> None:

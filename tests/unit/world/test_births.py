@@ -225,6 +225,9 @@ _LITTER_DRAWS = {
 }
 
 
+_FATHERS_THICK_HIDE = 256 * (3 * 11 + 2)  # thick hide's draw number is 11; place 2 is the father's
+
+
 class _DrawsByChild:
     """Stands in for the rule's generator: the draws above, asked for under the world's seed, tick 0 and the child's own number."""
 
@@ -233,7 +236,9 @@ class _DrawsByChild:
 
     def get_float(self, domain, tick, entity_id, sub_id=0):
         assert (domain, tick) == (Domain.PROGRESSION, 0)
-        return _LITTER_DRAWS[entity_id][{4096: 0, 4352: 1, 4608: 2}[sub_id]]
+        if sub_id == _FATHERS_THICK_HIDE:
+            return 0.2  # below the 0.30 a parent hands on
+        return _LITTER_DRAWS[entity_id][{4096: 0, 4352: 1, 4608: 2}[sub_id]] if sub_id in (4096, 4352, 4608) else 0.99  # no trait appears by itself
 
 
 def test_a_litter_takes_its_ranks_from_the_mother_and_the_dead_fathers_copy(monkeypatch):
@@ -245,7 +250,7 @@ def test_a_litter_takes_its_ranks_from_the_mother_and_the_dead_fathers_copy(monk
         return dataclasses.replace(body, lifecycle=dataclasses.replace(body.lifecycle, pregnancy=pregnancy))
 
     state = _state(
-        carrying(1, "human", (5.0, 5.0), BirthGift("promising"), 3, BirthGift("legendary")),
+        carrying(1, "human", (5.0, 5.0), BirthGift("promising"), 3, BirthGift("legendary", ("thick_hide",))),
         carrying(2, "wolf", (40.0, 40.0), BirthGift("gifted"), 4, None),
         _body(3, alive=False),
         _body(4, kind="wolf", alive=False),
@@ -256,6 +261,8 @@ def test_a_litter_takes_its_ranks_from_the_mother_and_the_dead_fathers_copy(monk
         (5, "human", "excellent"), (6, "human", "promising"), (7, "human", "gifted"),
         (8, "wolf", "gifted"), (9, "wolf", "common"), (10, "wolf", "legendary"),
     ]
+    # The dead human father's copy hands on his trait; the wolves' fathers left no gift.
+    assert [c.lifecycle.birth_gift.traits for c in born] == [("thick_hide",)] * 3 + [()] * 3
 
 
 def test_the_region_nudge_counts_newborns_not_pairs(monkeypatch):

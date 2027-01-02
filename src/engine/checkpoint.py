@@ -35,7 +35,8 @@ if TYPE_CHECKING:
 # v11 (TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES): v10 without `seeking_project_id` in an open question (`self_model.knowledge.unknowns`); nothing else changed, so a v11 digest is not comparable with a v10 one.
 # v12 (TCK-20261213-REST-PRESSURE-ONLY-FALLS-AND-HAS-NO-FLOOR): v11 without `rest_pressure` in a body's `biological`; nothing else changed in the form, so a v12 digest is not comparable with a v11 one.
 # v13 (TCK-20270102-WOUNDS-HEAL-IN-KINDS): v12 with `healed_ticks` in place of `healed` and `scar_created` in a wound, and `max_hp_penalty` in a scar; nothing else changed, so a v13 digest is not comparable with a v12 one.
-PROOF_DIGEST_SCHEME = "flat-sha256-v13"
+# v14 (TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR): v13 plus `traits` in a birth gift (`lifecycle.birth_gift`, `pregnancy.father_gift`); nothing else changed, so a v14 digest is not comparable with a v13 one.
+PROOF_DIGEST_SCHEME = "flat-sha256-v14"
 
 # With `replay_digest_every_tick` off, an audit_mode run hashes the state at tick 0 (`RUN_START`) and at every multiple of this many ticks; a live run hashes only at the end
 # (PERF-D5 amendment 2026-11-29). Counted in tick numbers, never the wall clock. TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.

@@ -153,7 +153,7 @@ class EntityGenerator:
 
     def _gifted(self, body: EntityState) -> EntityState:
         """``body`` with the birth gift of a body without parents, keyed as its personality is."""
-        return with_birth_gift(body, own_gift(self.world_seed, body.id))
+        return with_birth_gift(body, own_gift(self.world_seed, body.id, body.kind))
 
     def get_next_id(self) -> int:
         self._last_id += 1
