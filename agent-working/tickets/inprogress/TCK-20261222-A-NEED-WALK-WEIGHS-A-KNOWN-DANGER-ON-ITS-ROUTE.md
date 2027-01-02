@@ -86,6 +86,40 @@ Revert the PR; the xfails return.
 
 ## Implementation Notes
 
+### Run 6 (2027-01-03, headless): step 1, the price of a known danger
+
+**Built:** `danger_cost` (the price), `price_land` as the one place for land and danger, the floor past a critical line, curiosity passing over a dangerous place while another is open (its own 20 tiles, both settings and `feared_places` removed). Not built, no stub: step 2 (what is remembered) and step 6.
+
+**Decided:**
+- Numbers are in `data/content/perception/danger_settings.yaml` (no world file was to be touched), with `critical_need_goals: {hunger: hunger, fatigue: sleep_debt}`. The catalog fingerprint therefore changes.
+- `straight_way.tiles` was cut out of `land_cost`; the land's result is unchanged.
+- A report whose source is perceived is dropped (the perceived source replaces it).
+- The floor is `min(bid, 20)`, only for a need past its critical line, for land and danger together.
+- `GoalScore` and the goal-choice trace carry `danger_price`; the trace's `SCHEMA_VERSION` is unchanged.
+- The reading of the ranking is reused; when none is held, curiosity and `price_land` each read it.
+
+**Proofs:** 1, 3, 9, 10 in `tests/mechanic_scenarios/test_a_known_danger_raises_the_price_of_a_way.py`; 2 and the pacing foe in `test_a_curious_body_and_a_dangerous_way.py`; 4 in `test_a_known_danger_and_the_town_defence.py`.
+- Proof 2 holds only for a foe in view and for reports about others. The half that needs the body's own report of a foe it lost sight of is step 2.
+
+**Open findings (for rpg-planner):**
+1. RED: `tests/architecture/test_faction_verdict_sites_are_pinned.py`: new site `danger_cost.py/_would_hunt/relation/call`. Not pinned, as the test asks. `huntable_prey` covers only bodies perceived and in range, and the plan also leaves out a remembered source the body would hunt. Choose: add the row, or move the per-body question somewhere and re-pin.
+2. A new RECOVER is no longer adopted by a hurt body resting beside an idle foe: the resting place is within 5 tiles and not farther (plan step 1). The body took TOWN_RETURN instead.
+3. With two raiders, a guard's fight bid against one is priced by the other (60 to 20, later 59.8 to 0). Both guards still answer and come as near; their steps differ. A recruit task is also priced to 0.
+4. Reports are written for any attack on someone else, so a report can name an ally or guard as source and price it while out of view.
+5. A fed hunter pays the 0.1 share for prey that is listed as a threat (`huntable_prey` is empty when not hungry).
+6. A report with no source, answered: every danger within 5 tiles of its place is treated as the goal's own enemy (my reading).
+
+**Tried and failed:** a first cut removed `feared_places` with item 1 and broke the curiosity import; a first version of `price_land` and `priced_dangers` was over the complexity ceiling and was split.
+
+**Left to do:** findings above; ch04, AGENCY-07 evidence, divergence and parity (planner's); bind `danger_cost.py` and `straight_way.py` to a mechanism.
+
+**Moved pins:** none seen in the sets run. Integration and slow world pins were not run, and no measurement was run.
+
+**Changed old tests, each with its rule:**
+- `test_curiosity_scorer.py`: the feared-place test now asserts "passes over a dangerous place while another is open" (plan step 1).
+- `test_retreat_ends_with_its_threat.py` (idle hostile): RECOVER is no longer adopted beside the foe ("the place counts when within 5 tiles and not farther than the body stands now"); carrying a held RECOVER on is asserted as before.
+- `test_mechanism_registry_completeness_check.py`: unbound files 300 to 302 (two new source files).
+
 ## Test Summary
 
 ## Files Changed

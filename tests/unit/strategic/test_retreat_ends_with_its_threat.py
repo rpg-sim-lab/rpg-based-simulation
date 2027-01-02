@@ -95,8 +95,9 @@ def test_the_retreat_the_selection_path_creates_is_a_combat_retreat_project_with
 
 
 def test_beside_an_idle_hostile_the_brain_keeps_away_until_recover_is_applied_then_carries_it_on():
-    """No retreat starts for a hostile that does nothing. The body as the pass finds it keeps away; with the RECOVER project applied, carrying it on (72: hp 10 of 100) outbids keeping away (50),
-    so an idle foe does not keep a hurt body from recovering. A bed is in reach and the inn serves this body (a human that can pay)."""
+    """No retreat starts for a hostile that does nothing. The body as the pass finds it keeps away; with a RECOVER project already held, carrying it on (72: hp 10 of 100) outbids keeping away (50).
+    A new RECOVER is not adopted beside the foe: a known danger prices a place that is within 5 tiles and not farther than the body stands now, so resting where it stands is dear.
+    A bed is in reach and the inn serves this body (a human that can pay)."""
     hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0), hp=10)
     hero = replace(hero, kind="human", inventory=replace(hero.inventory, gold=10))  # the species is the body's kind
     foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 11.0))
@@ -104,9 +105,12 @@ def test_beside_an_idle_hostile_the_brain_keeps_away_until_recover_is_applied_th
     hero = with_known_places(hero, [_building_place(_state(hero, foe), inn, TICK, perception_settings())], 8)   # told of the inn
     state = replace(_state(hero, foe), buildings={inn.id: inn})
     assert admits_at(hero, inn, "REST", state), "setup: the inn serves this body"
-    strategic = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hero, force=True)
+    beside = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hero, force=True)
+    assert not {p.kind for p in beside.projects_add_or_update if p.status == ProjectStatus.ACTIVE} & {GoalKind.RECOVER, GoalKind.COMBAT_RETREAT}
+    alone = replace(state, entities={hero.id: hero})
+    strategic = StrategicIntelligenceSystem.evaluate_strategic_intent(alone, hero, force=True)
     adopted = {p.kind for p in strategic.projects_add_or_update if p.status == ProjectStatus.ACTIVE}
-    assert GoalKind.RECOVER in adopted and GoalKind.COMBAT_RETREAT not in adopted
+    assert GoalKind.RECOVER in adopted, "setup: with no foe the body takes the rest up"
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero)
     assert update.task.payload_set["reason"] == "KEEP_DISTANCE"
 
