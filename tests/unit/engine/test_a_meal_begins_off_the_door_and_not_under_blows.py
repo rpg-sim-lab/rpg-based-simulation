@@ -9,7 +9,7 @@ from dataclasses import replace
 import pytest
 
 from src.core.builder import V2EntityBuilder
-from src.core.items import ItemStack
+from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, BuildingState, CorpseState
 from src.engine.tactical import TacticalDecisionSystem
 

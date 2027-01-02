@@ -9,7 +9,8 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Iterable, List, Optional
 
 from src.content.service_rows import inn_meal
-from src.core.items import ItemStack, food_hunger_recovery
+from src.core.items import food_hunger_recovery
+from src.core.models.inventory import ItemStack
 from src.core.strategic import (
     GoalKind,
     ObjectiveStatus,
