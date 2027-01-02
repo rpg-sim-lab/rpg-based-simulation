@@ -76,11 +76,49 @@ func test_a_mark_is_as_large_on_the_screen_at_every_zoom_step() -> void:
 	var layer: MarkLayer = main.view.mark_layer
 	assert_array(layer.shown()).has_size(1)
 	var sprite: Sprite2D = layer.shown()[0]
-	assert_vector(sprite.position).is_equal(Vector2(100.5, 70.5) * 16.0)
 	for step: Variant in main.view.looks["zoom_steps"]:
 		main.view.set_zoom(int(step))
 		assert_float(sprite.scale.x * main.view.scale.x).is_equal_approx(2.0, 0.001)
 	assert_int(layer.z_index).is_greater(ThingNode.COUNT_ABOVE + 1)
+
+
+func test_a_mark_is_in_its_tile_from_far_and_above_the_head_from_the_middle_step_on() -> void:
+	var main: Node2D = _main()
+	var sprite: Sprite2D = main.view.mark_layer.shown()[0]
+	main.view.set_zoom(1)
+	assert_vector(sprite.position).is_equal(Vector2(100.5, 70.5) * 16.0)
+	main.camera.center_on(Vector2(100.5, 70.5) * 16.0, main.hud.free_area().get_center())
+	main._apply()
+	for zoom: int in [2, 4]:
+		main.view.set_zoom(zoom)
+		var head: float = INF
+		for entry: Dictionary in main.view.objects.bodies:
+			if entry["tile"] == Vector2i(100, 70):
+				head = BodyLooks.top_of(entry, float(main.view.looks["label_pixels"]) / zoom)
+		var low: float = sprite.position.y + sprite.texture.get_height() * sprite.scale.y / 2.0
+		assert_float(head).is_less(71.0 * 16.0)
+		assert_float(low).is_equal_approx(head - 2.0 / zoom, 0.001)
+		assert_float(sprite.position.x).is_equal(100.5 * 16.0)
+
+
+func test_a_mark_stands_longer_at_speed_also_while_paused() -> void:
+	var main: Node2D = _main()
+	var clock: PlayClock = main.source.clock
+	assert_int(ShownMarks.least_ticks(0.6, clock.ticks_per_second, 1)).is_equal(3)
+	assert_int(ShownMarks.least_ticks(0.6, clock.ticks_per_second, 16)).is_equal(48)
+	var record: RunRecord = main.source.record
+	var marks: ShownMarks = ShownMarks.new(record, 1, 1)
+	assert_array(marks.at(2)).is_empty()
+	assert_array(marks.at(2, 2)).has_size(1)
+	# One tick at speed 1.
+	main.view.looks["mark_least_seconds"] = 0.2
+	main.view._shown_marks = marks
+	clock.jump(2)
+	assert_array(main.view.marks).is_empty()
+	clock.set_speed(16)
+	main.view._process(0.0)
+	assert_array(main.view.mark_layer.shown()).has_size(1)
+	assert_array(main.edges.shown()).has_size(1)
 
 
 func test_a_click_on_an_edge_mark_brings_the_place_to_the_middle_and_changes_nothing_else() -> void:

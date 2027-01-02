@@ -4,6 +4,9 @@ extends Node2D
 ## It is given its source and the shared state and knows no other panel. Its own pixels are the map's:
 ## tile (x, y) starts at (x, y) times the tile size.
 
+## Only the speed changed the marks: the picture stayed.
+signal marks_changed
+
 const ART_FOLDER: String = "res://art/export"
 const LOOKS_PATH: String = "res://data/map_looks.json"
 const PREFIXES_PATH: String = "res://data/key_prefixes.json"
@@ -29,6 +32,8 @@ var painting: GroundPainting = null
 var marks: Array[Dictionary] = []
 var mark_layer: MarkLayer = null
 var _shown_marks: ShownMarks = null
+## The speed the marks were asked for.
+var _mark_speed: int = 0
 var _art_folder: String = ""
 var _rules: GroundRules = null
 var _area: Rect2 = Rect2()
@@ -114,11 +119,28 @@ func refresh(part: float = -1.0) -> void:
 		_places.take(picture, before)
 		objects.inside = _places.inside
 		objects.gap_line = _gap_line(picture)
+		_take_marks()
 		_place()
-		marks = _shown_marks.at(picture.tick)
-		mark_layer.show_marks(marks, tile_pixels, int(scale.x))
 	else:
 		objects.move(_way())
+
+
+func _take_marks() -> void:
+	var clock: PlayClock = source.clock
+	_mark_speed = clock.speed
+	marks = _shown_marks.at(source.picture().tick, ShownMarks.least_ticks(float(looks["mark_least_seconds"]),
+		clock.ticks_per_second, clock.speed))
+
+
+func _show_marks() -> void:
+	var zoom: int = objects.zoom
+	var heads: Variant = null
+	if _body_looks.step_of(zoom) != "far":
+		heads = {}
+		for entry: Dictionary in objects.bodies:
+			heads[entry["tile"]] = BodyLooks.top_of(entry, float(looks["label_pixels"]) / zoom)
+	mark_layer.show_marks(marks, tile_pixels, zoom, heads, float(looks["figure_pixels"]),
+		float(looks["mark_gap_pixels"]))
 
 
 func _mark_picture(kind: String, prefixes: Dictionary, stand_in: StandIn) -> Image:
@@ -136,6 +158,7 @@ func _place() -> void:
 		source.record.static_world.width / CellTable.TILES + 3, source.record.static_world.height / CellTable.TILES + 3)
 	objects.bodies = _body_looks.entries(_places.within(near, 1.0), objects.zoom, _places.taken)
 	objects.move(_way())
+	_show_marks()
 
 
 ## How much of the way from the tick before is shown.
@@ -153,8 +176,13 @@ func _come_near(near: Rect2i) -> void:
 
 
 func _process(_delta: float) -> void:
-	if source != null and _clock_part() != _drawn_part:
-		refresh()
+	if source != null:
+		if _clock_part() != _drawn_part:
+			refresh()
+		if source.clock.speed != _mark_speed:
+			_take_marks()
+			_show_marks()
+			marks_changed.emit()
 	paint_along()
 
 

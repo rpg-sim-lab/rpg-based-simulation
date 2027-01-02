@@ -112,6 +112,7 @@ func show_record(record: RunRecord, tick: Variant = null) -> void:
 	hud.shared.go_to_asked.connect(_on_go_to_asked)
 	# After the view's own listening, so that its marks are those of the new picture.
 	source.picture_changed.connect(_mark_edges)
+	view.marks_changed.connect(_mark_edges)
 	hud.free_area_changed.connect(_on_free_area_changed)
 	parts.center_in_free_area()
 	_on_free_area_changed()

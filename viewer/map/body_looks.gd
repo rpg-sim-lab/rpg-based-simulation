@@ -66,7 +66,8 @@ func figure(species: String) -> Image:
 
 func _entry(body: Dictionary, step: String, no_mark: bool) -> Dictionary:
 	var foot: Vector2 = body["foot"]
-	var out: Dictionary = {"id": body["id"], "foot": foot, "sprites": [], "label": "", "count": body["count"],
+	var out: Dictionary = {"id": body["id"], "tile": body["tile"], "foot": foot, "sprites": [], "label": "",
+		"count": body["count"],
 		# The pictures hang from `end`; on the way there the whole entry is moved, from `from`.
 		"end": foot, "from": body.get("from", foot)}
 	if step == "far":
@@ -83,6 +84,14 @@ func _entry(body: Dictionary, step: String, no_mark: bool) -> Dictionary:
 	if step == "near" and not no_mark and not (body["job"] as String).is_empty():
 		_add_job(out, body["job"])
 	return out
+
+
+## The top of an entry in map pixels, its job mark with it; a plate of letters is `letters` high.
+static func top_of(entry: Dictionary, letters: float) -> float:
+	var out: float = entry["top"]
+	for sprite: Dictionary in entry["sprites"]:
+		out = minf(out, sprite["at"].y)
+	return out - letters if entry.has("letters") else out
 
 
 ## The job's picture above the head; without a picture, its first two letters on a small plate.

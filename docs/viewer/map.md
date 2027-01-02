@@ -26,7 +26,7 @@ What the watcher sees is decided in `docs/viewer/live_map_design.md`; what the m
 | `map/cell_table.gd` | which things lie near a square of the map, to leave out what is not near the view |
 | `map/body_looks.gd` | what a body looks like at a zoom step |
 | `map/object_layer.gd`, `map/thing_node.gd`, `map/map_text.gd` | a node from a pool for each thing near the view, its pictures and texts; Godot sorts them from back to front. Between two ticks only the places of the bodies move |
-| `core/derived/shown_marks.gd`, `map/mark_layer.gd` | which fights and deaths show at a tick; their pictures on the tiles, above everything else on the map, one size on the screen at every zoom step |
+| `core/derived/shown_marks.gd`, `map/mark_layer.gd` | which fights and deaths show at a tick; their pictures above everything else on the map, one size on the screen at every zoom step: in the far step in the middle of the tile, from the middle step on above the head of the figure there |
 | `map/edge_places.gd`, `map/edge_marks.gd` | for a fight or death out of the free area: a button at its edge, on the line from the middle to the place, with an arrow; marks that would overlap are joined and numbered. A click asks `SharedState.go_to`; `main.gd` moves the camera, zoom, selection and clock stay |
 | `art/` | the pictures of the export, the ground rules, stand-ins |
 
@@ -42,6 +42,7 @@ Names of places lie under the figures.
 | how far outside the view things are still shown; larger than any picture with its mark and name | `view_margin_pixels` |
 | painted squares of ground kept (about 1 MB each); those in and around the view are always kept | `ground_squares_kept` |
 | ticks a fight mark and a death mark stand; screen pixels for a pixel of their picture | `fight_mark_ticks`, `death_mark_ticks`, `mark_screen_scale` |
+| seconds of playing at the clock's speed a mark stands at least (more ticks at higher speed, also while paused); screen pixels between a head and its mark; how high a figure is where none stands | `mark_least_seconds`, `mark_gap_pixels`, `figure_pixels` |
 | edge marks: distance from the free area's edge, most shown | `edge_margin_pixels`, `edge_marks_most` |
 | keys | `core/data/keys.json` |
 | recorded family to picture key | `data/key_prefixes.json` |
