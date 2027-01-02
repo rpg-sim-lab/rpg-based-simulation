@@ -15,6 +15,8 @@ tags: [architecture, live-map, hud, performance]
 **Planning inputs:** [renderer architecture](../brainstorm/render-and-art/live_map_rendering_engine_architecture_proposal.md) and [surface-integration architecture](../brainstorm/render-and-art/live_map_hud_surface_integration_architecture.md).
 **Detailed planning package:** [gate-aligned work packages](render-and-art/README.md).
 
+> **Direction decided (2027-01-02, rpg-private#2 8299664388, 8300255602):** the picture of the world is a Godot program that only shows what the simulation decided, with one drawing core and one HUD for a finished run and a live game. Plan: [viewer wiring plan](../viewer/viewer_wiring_plan.md). The browser path of this plan (gates G1, G2, G5: Canvas against PixiJS, React HUD, browser validation) and the native question G6 are not continued. What stays useful: the rules for camera, selection, follow, gaps and freshness in G3 and G4, which the wiring plan took over in its section 2. No ticket is scoped from this plan any more.
+
 ## Table of contents
 
 - [1. Executive summary and decision requested](#1-executive-summary-and-decision-requested)
@@ -49,7 +51,7 @@ The repository already uses milestone roadmaps backed by scope-only epics. Live 
 | `LMSI-G5` | Integrated browser experience ready for its next adoption decision | Cross-plan integration gate |
 | `LMSI-G6` | One named native topology validated | Conditional gate, off the committed critical path |
 
-The critical path to an integrated browser decision is `G0 → stable LM/HUD ports → {G1, G2, G3, G4} → G5`. `G1` and `G2` are parallel-compatible. `G3` and `G4` may start once both endpoints for their direction are stable, without waiting for complete `G1/G2` closure; closing either directional gate does not require the other. `G5` requires all four preceding gates to close. `G6` exists only after a native product trigger.
+The critical path to an integrated browser decision is `G0 → stable LM/HUD ports → {G1, G2, G3, G4} → G5`. `G1` and `G2` are parallel-compatible. `G3` and `G4` may start once both endpoints for their direction are stable, without waiting for complete `G1/G2` closure; closing either directional gate does not require the other. `G5` requires all four preceding gates to close. `G6` exists only after a native product trigger. [This path ended on 2027-01-02, see the note at the top.]
 
 ## 2. Authority and repository planning conventions
 
@@ -102,7 +104,7 @@ Not authorized or in scope:
 | HUD foundation | HUD M1 epic and five child tickets are OPEN | Existing owner for tokens, minimal layout, durable HUD navigation, search/ranking, and baseline measurement |
 | HUD investigation | HUD M2 scope-only epic is OPEN and gated on HUD M1 | Existing owner for the notice → locate → inspect → follow → return workflow |
 | HUD extraction/polish | HUD M3 and M4 scope-only epics are OPEN and strictly follow M2 then M3 | Continue under the HUD roadmap; only workflow-relevant outputs gate `G5` |
-| Renderer technology | Canvas is current control/fallback; PixiJS is the next recommended experiment; Godot is conditional; Unity is not shortlisted | Renderer proposal owns design and evidence rules; later scoped tickets must assign delivery ownership |
+| Renderer technology | Decided 2027-01-02: Godot for the viewable game; Canvas stays in the existing web map; no PixiJS experiment; Unity is not shortlisted | Renderer proposal owns design and evidence rules; later scoped tickets must assign delivery ownership |
 | Batch/QA world rendering | Server-owned deterministic renderer program is separate and already planned/implemented through its own program | Reuse semantic fixtures/ideas where compatible; never conflate it with Live Map Core |
 | Render tiers and art | Render tiers are P2 idea-level; manual art experiments are disposable brainstorm work | Deferred/not on the critical path; experiments cannot freeze production art |
 | Architecture incorporation | Both authoritative planning inputs and this plan currently require normal worktree/repository incorporation | `G0` requires human recognition, cross-links, ownership, and generated-index handling before implementation tickets |
@@ -372,7 +374,7 @@ Manual pixel-art experiments remain under the art handoff. They may supply reada
 | `LMSI-OQ-06` | Map schema and HUD workflow owners choose `FocusLocation` identity | Blocks final `FocusLocation` schema and `G3`; not `FocusEntity` contract work |
 | `LMSI-OQ-07` | HUD evidence determines whether return context needs a map bookmark | Blocks deferred `RestoreMapView` only |
 | `LMSI-OQ-08` | HUD evidence identifies a real consumer for bounded map-context reporting | Blocks optional context port only |
-| `LMSI-OQ-09` | Product/release declares whether native is required and names one N1/N2/N3 question | Blocks `G6` only |
+| `LMSI-OQ-09` | Answered 2027-01-02: a native Godot program with its own HUD, no bridge to a web HUD (rpg-private#2 8299664388) | Nothing; `G6` is not needed |
 | `LMSI-OQ-10` | Operations/privacy approves diagnostic redaction, retention, sampling, and cardinality | Blocks production observability at `G5/G6`; development harnesses use sanitized fixtures |
 | `LMSI-OQ-11` | Deployment/protocol owner defines version rollout across cached browser/conditional native clients | Blocks production compatibility exit, not isolated contracts |
 | `LMSI-OQ-12` | Suitable browser/hardware owner reruns the existing live render-timing harness | Blocks evidence-based Canvas optimization and comparative `G1` conclusions |
@@ -386,9 +388,8 @@ No open question blocks human review of this milestone plan. `G0` owns routing a
 - Effect-density and other unapproved preferences.
 - Player-facing render tiers and automated tier choice.
 - Interest management unless measured bandwidth and a product scenario require it.
-- Godot offline authoring unless its workflow trigger is approved; live Godot unless its stronger trigger is approved.
+- (Godot was listed here; it is the decided direction since 2027-01-02.)
 - Unity unless platform, staffing, licensing, or capability evidence materially changes.
-- Any native commitment before `LMSI-OQ-09` is resolved.
 - Production renderer migration, Canvas removal, independent release topology, and process-separated availability.
 - Final art direction and content-specific visual rosters.
 
