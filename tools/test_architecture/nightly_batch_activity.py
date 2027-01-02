@@ -8,7 +8,7 @@ pair per ``n`` ticks from tick 1 up to ``last_tick``, where a blow is one ``figh
 level and full health of every body ever seen, the dead ones too (a body that never had both is left out); only when a bed price is given and
 the record has its header row, ``town`` (``nightly_batch_town``); and, only when ``is_night`` is given, ``stands`` (``nightly_batch_stand``); and,
 only when the header's map can be read, ``explore`` (``nightly_batch_explore``), with ``explorers`` (the species that hold a curiosity drive) when
-they are given.
+they are given; and, only when ``ticks_per_day`` is given and the record carries wounds, ``wounds`` (``nightly_batch_wounds``).
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from tools.test_architecture import (
     nightly_batch_growth,
     nightly_batch_stand,
     nightly_batch_town,
+    nightly_batch_wounds,
 )
 
 CONFIG = Path(__file__).with_name("nightly_batch") / "daily_report_activity.yaml"
@@ -128,8 +129,9 @@ class Activity:
     """The running sum over one record."""
 
     def __init__(self, settings: Settings, bed_price: Optional[int] = None, is_night: Optional[Callable[[int], bool]] = None,
-                 explorers: Optional[Sequence[str]] = None) -> None:
+                 explorers: Optional[Sequence[str]] = None, ticks_per_day: Optional[int] = None) -> None:
         self.settings = settings
+        self.wounds = None if ticks_per_day is None else nightly_batch_wounds.WoundSum(ticks_per_day)
         self.explorers = explorers
         self.explore: Optional[nightly_batch_explore.ExploreSum] = None
         self.bed_price = bed_price
@@ -200,6 +202,8 @@ class Activity:
             if self.town is not None:
                 self.town.tick(tick, ((self.species[eid], body.fields) for eid, body in self.followed.items()))
             self._stand(tick)
+            if self.wounds is not None:
+                self.wounds.tick(tick, ((eid, body.fields) for eid, body in self.followed.items()))
         self.last_tick = tick
 
     def _hit(self, mark: Mapping[str, Any]) -> None:
@@ -207,6 +211,9 @@ class Activity:
         if self.stands is not None:
             self.stands.hit(mark["attacker"])
             self.stands.hit(mark["victim"])
+        if self.wounds is not None:
+            self.wounds.hit(mark["t"], mark["attacker"])
+            self.wounds.hit(mark["t"], mark["victim"])
 
     def _stand(self, tick: int) -> None:
         if self.stands is None:
@@ -255,6 +262,8 @@ class Activity:
             out["town"] = self.town.summary()
         if self.stands is not None:
             out["stands"] = self.stands.summary()
+        if self.wounds is not None and (wounds := self.wounds.summary()) is not None:
+            out["wounds"] = wounds
         if self.explore is not None:
             out["explore"] = self.explore.summary()
             if self.explorers is not None:

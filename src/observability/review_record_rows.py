@@ -61,7 +61,7 @@ def body_fields(entity: EntityState) -> Dict[str, Any]:
             "gold": number(entity.inventory.gold), "hp": number(entity.combat.hp), "max_hp": number(entity.combat.max_hp), "alive": entity.combat.alive,
             "level": entity.identity.evolution_level,
             "faction_id": entity.identity.properties.get("faction_id"), "work_kind": entity.task.work_kind, "goal": goal_of(entity),
-            "out_of_breath": is_out_of_breath(entity)}
+            "out_of_breath": is_out_of_breath(entity), "wounds": sorted(wound.kind for wound in entity.combat.wounds)}
 
 
 def body_facts(entity: EntityState) -> Dict[str, Any]:

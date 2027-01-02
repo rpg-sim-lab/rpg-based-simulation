@@ -21,7 +21,12 @@ from src.core.death_cause import DeathCause, DeathRecord
 from src.core.enums import EntityRole, Faction
 from src.core.governance import RuntimeMode
 from src.core.spawn_source import SpawnKind, SpawnSource
-from src.core.state import AuthoritativeState, EntityState, StatusEffectState
+from src.core.state import (
+    AuthoritativeState,
+    EntityState,
+    StatusEffectState,
+    WoundState,
+)
 from src.core.strategic import ObjectiveKind, ObjectiveState, ProjectKind, ProjectState
 from src.core.updates import CombatUpdate, EntityUpdate, StateUpdate
 from src.engine import behavior_consumers
@@ -390,6 +395,18 @@ def test_out_of_breath_is_written_when_it_starts_and_ends_and_repeated_in_a_key(
     assert _at(rows, 1)["bodies"] == {"1": {"out_of_breath": True}} and _at(rows, 2)["bodies"] == {}
     assert _at(rows, 3)["type"] == "key" and _at(rows, 3)["bodies"]["1"]["out_of_breath"] is True
     assert _at(rows, 4)["bodies"] == {"1": {"out_of_breath": False}}
+
+
+def test_the_wound_kinds_are_written_sorted_and_not_again_while_only_the_healing_moves(tmp_path):
+    fresh = _body(1)
+    cut = WoundState(id="w1", kind="cut", severity=0.3, tick_inflicted=0)
+    bruise = WoundState(id="w2", kind="bruise", severity=0.3, tick_inflicted=0)
+    hurt = replace(fresh, combat=replace(fresh.combat, wounds=(cut, bruise)))
+    healing = replace(fresh, combat=replace(fresh.combat, wounds=(replace(cut, healed_ticks=9), bruise)))
+    rows = _Run(tmp_path).tick(_state(0, [fresh]), _state(1, [hurt])).tick(_state(1, [hurt]), _state(2, [healing])).close()
+    assert _at(rows, 0)["bodies"]["1"]["wounds"] == []
+    assert _at(rows, 1)["bodies"] == {"1": {"wounds": ["bruise", "cut"]}}
+    assert _at(rows, 2)["bodies"] == {}
 
 
 def test_the_header_names_every_faction_and_a_body_carries_its_own_written_again_only_when_it_changes(tmp_path):
