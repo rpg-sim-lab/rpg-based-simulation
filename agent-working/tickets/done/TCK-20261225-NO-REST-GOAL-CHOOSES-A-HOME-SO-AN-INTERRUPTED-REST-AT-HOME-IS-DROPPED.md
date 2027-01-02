@@ -63,13 +63,13 @@ agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT
 How a running world puts a body to bed in a home today (read, not run): the REST service covers inn and home, so a rest first executed on a tile in reach of a home takes its bed. Nothing chooses a home to walk to. Whether compiled worlds place homes near where bodies rest was not checked.
 
 ## Durable state, lifecycle and clocks
-Not decided; existing project and objective records are involved.
+No new record.
 
 ## Problem
 src/ai/goals/scorers.py:129 asks only for the nearest "inn", while src/engine/building_services.py:36 serves REST at an inn or a home.
 
 ## Approach
-Decide whether the rest goals offer any building that admits the body, or a live rest keeps a destination that is still a way.
+The rest goals take the nearest known place whose sign offers a rest, from the same service table the sign is written from; no building is named in the goal.
 
 ## Revert Path
 Revert the commit.

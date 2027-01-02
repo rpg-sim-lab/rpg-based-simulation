@@ -63,13 +63,13 @@ agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT
 Why the human resumes and the goblin does not is not established.
 
 ## Durable state, lifecycle and clocks
-Existing project records; suspension expiry is the clock involved.
+No new record. A rest set aside ends as completed once the body is up and under the start line of 20 (data); its time limit runs only while the body is up.
 
 ## Problem
 Traced 2026-12-25 on inn beds, same start and meal: the human resumes its rest (back in bed by tick 70, debt falling about 0.1 a tick, so it would complete near tick 410). For the goblin a town_return project takes over at tick 60; the rest stays SUSPENDED, ends SUSPENSION_EXPIRED at tick 220, and the body is still in town at tick 302. On a home bed the human's rest ended SUPERSEDED_BY_TARGET at tick 180, replaced by resting on the ground.
 
 ## Approach
-Decided with the scored brain.
+The pull to town counts hunger, pack and wounds, never tiredness: a town centre gives no sleep. A body that is up with a sleep debt of 20 or more goes back to bed; under 20 its set-aside rest is completed.
 
 ## Revert Path
 Revert the commit.

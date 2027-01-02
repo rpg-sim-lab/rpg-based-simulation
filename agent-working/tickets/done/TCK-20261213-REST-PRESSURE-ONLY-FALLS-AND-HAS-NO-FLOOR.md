@@ -71,16 +71,16 @@ agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT
 - Whether the gated branches ever ran on main: likely only before a body's first rests.
 
 ## Durable state, lifecycle and clocks
-`rest_pressure` is durable body state; this ticket gives it a defined range and lifecycle, or removes it.
+`rest_pressure` is durable body state; this ticket removes it. An old save still loads; the digest is `flat-sha256-v12`.
 
 ## Problem
 A 0..100 field only ever falls, without a floor, so the logic that reads it is dead.
 
 ## Approach
-Measure, get the design ruling, then clamp-and-rise, derive, or retire.
+Measured and ruled: the field and every branch that reads it are removed.
 
 ## Revert Path
-Revert the one commit; the field goes back to unbounded.
+Revert the one commit; the field comes back as it was.
 
 ## Implementation Notes
 - Removed: `BiologicalComponent.rest_pressure`, `BiologicalUpdate.rest_pressure_delta`, the builder argument and the five readers (the fatigued mark of the combat estimate, the forced-rest concern, the work queue's emergency line, the needs index, the vitals event). Every reader asked for more than 70 or 80 of a value that only fell; one body stood at -5,370 after 790 ticks.

@@ -126,6 +126,8 @@ agent-working/stored_artifacts/TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT
 - Planned and left out, agreed with rpg-designer: letting a collapsed body sleep through hunger until 95. No body collapsed twice in any of the three worlds, so the rule would answer nothing that happens.
 
 ## Test Summary
+Town world urban_political 44 over 7,200 ticks: collapses 9 on main, 3 with #1553, 0 with this batch; nobody starved.
+
 | world, seed, ticks | | main | question repair | with the rest batch |
 |---|---|---|---|---|
 | urban_political 44, 7,200 | collapses | 9 | 3 | 0 |
