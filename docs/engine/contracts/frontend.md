@@ -9,7 +9,7 @@ audience: developer
 
 The WorldLoop Frontend is a high-performance React application built with **Vite** and **TypeScript**. It utilizes the **HTML5 Canvas API** to render thousands of entities and world objects at 60 FPS.
 
-> **Known gap (2026-07-16), narrowed 2026-08-24, narrowed further 2026-08-24, closed for delta sync 2026-08-25:** the frontend's `useSimulation.ts` hook (§2 below) calls `/map`, `/static`, `/manifest`, `/stats`, `/speed`, `/clear_events`, `/control/pause`, `/control/resume`, and connects to `/api/v1/ws` for delta sync. As of `TCK-20260821-REST-MAP-STATIC-STATS`, `/map`, `/static`, and `/stats` exist as real routes in `src/api/server.py`. `/speed` and `/clear_events` remain missing (explicitly out of scope for that ticket, deferred to HUD-tied scope). As of `TCK-20260821-WS-ENTITY-DELTA-BROADCAST`, the backend half of the delta-sync gap closed: a real per-tick entity-delta broadcast (`changed`/`removed`/`tick`/`snapshot_as_of_tick`) exists on `/api/v1/ws`. As of `TCK-20260821-REWIRE-USESIMULATION-WEBSOCKET`, the frontend half is also closed: `useSimulation.ts` now connects to the real `/api/v1/ws` WebSocket (§B below) instead of the never-existent `/api/v1/stream` SSE route. Two real, disclosed blockers still prevent live end-to-end verification of this connection today, neither fixed by that ticket: (1) fail-closed API-key auth (`TCK-20260823-HTTP-API-KEY-AUTH`) gates every route this hook calls, and the frontend has zero key-wiring anywhere; (2) `frontend/vite.config.ts`'s dev proxy does not set `ws: true`, so even with a key the dev-server proxy would not forward the WS upgrade. See `docs/plans/world_rendering/idea_world_rendering_core.md` for a proposed server-owned rendering core that would either reconnect this frontend (implementing its remaining missing routes, including the two blockers above) or supersede it with a new client — not yet decided.
+> **Known gap (2026-07-16), narrowed 2026-08-24, narrowed further 2026-08-24, closed for delta sync 2026-08-25:** the frontend's `useSimulation.ts` hook (§2 below) calls `/map`, `/static`, `/manifest`, `/stats`, `/speed`, `/clear_events`, `/control/pause`, `/control/resume`, and connects to `/api/v1/ws` for delta sync. As of `TCK-20260821-REST-MAP-STATIC-STATS`, `/map`, `/static`, and `/stats` exist as real routes in `src/api/server.py`. `/speed` and `/clear_events` remain missing (explicitly out of scope for that ticket, deferred to HUD-tied scope). As of `TCK-20260821-WS-ENTITY-DELTA-BROADCAST`, the backend half of the delta-sync gap closed: a real per-tick entity-delta broadcast (`changed`/`removed`/`tick`/`snapshot_as_of_tick`) exists on `/api/v1/ws`. As of `TCK-20260821-REWIRE-USESIMULATION-WEBSOCKET`, the frontend half is also closed: `useSimulation.ts` now connects to the real `/api/v1/ws` WebSocket (§B below) instead of the never-existent `/api/v1/stream` SSE route. Two real, disclosed blockers still prevent live end-to-end verification of this connection today, neither fixed by that ticket: (1) fail-closed API-key auth (`TCK-20260823-HTTP-API-KEY-AUTH`) gates every route this hook calls, and the frontend had no key wiring (it has one for development since: `useSimulation.ts` sends the key of `frontend/.env.development`); (2) closed since: `frontend/vite.config.ts`'s dev proxy sets `ws: true` and forwards the WS upgrade. See `docs/plans/world_rendering/idea_world_rendering_core.md` for a proposed server-owned rendering core that would either reconnect this frontend (implementing its remaining missing routes, including the two blockers above) or supersede it with a new client — not yet decided.
 
 ---
 
@@ -101,15 +101,15 @@ marker, not a permanent status: the secondary `fallbackPoll` (§2.C) overwrites 
 
 > Two real, disclosed blockers prevent live verification of this connection against a running dev
 > server today, neither fixed by `TCK-20260821-REWIRE-USESIMULATION-WEBSOCKET`: fail-closed
-> API-key auth gates every route this hook calls and the frontend has no key-wiring anywhere
-> (`TCK-20260823-HTTP-API-KEY-AUTH`), and `frontend/vite.config.ts`'s dev proxy does not set
-> `ws: true`, so it would not forward the WS upgrade even with a key. Both are out of scope for
+> API-key auth gates every route this hook calls and the frontend had no key wiring (a development key is sent since)
+> (`TCK-20260823-HTTP-API-KEY-AUTH`), and, closed since, `frontend/vite.config.ts`'s dev proxy
+> did not set `ws: true` (it does now). Both were out of scope for
 > that ticket; only the mocked-`WebSocket` unit/integration test suite (`useSimulation.test.tsx`)
 > and `npm run build` verify this section's behavior today.
 
 ### C. Inspection Polling
 When a user selects an entity, a secondary slow-poll (500ms) is triggered:
-- **`/api/v1/state?selected={id}`**: Fetches the `FullSchema` for the selected entity, enabling the detailed "Cognitive Inspect" sidebar.
+- **`/api/v1/state?selected={id}`**: Fetches the `FullSchema` for the selected entity, enabling the detailed "Cognitive Inspect" sidebar. Limit: the hook sends `selected`, but the server's `/api/v1/state` does not read it, so this answer holds no selected body (TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE, closed without a change). One body's full model is `GET /api/v1/entities/{id}`.
 
 ---
 
