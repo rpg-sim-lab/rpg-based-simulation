@@ -69,6 +69,7 @@ none yet
 viewer/ (new); to follow: frontend/src/lib/reviewRecord/, frontend/src/visualAssets/
 
 ## Assumptions / Open Questions
+Numbers alive (in all and per people) over time must not read the rows again: they are counted once at opening, where every row is parsed anyway, and the number of a day before is taken from there. On a made-up 200 MB record that question alone reads up to 99 rows of 3 to 4 ms and doubles the longest jump (0.5 s). The rules for gaps and damaged rows stay the same.
 none
 
 ## Durable state, lifecycle and clocks
