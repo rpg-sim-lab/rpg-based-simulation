@@ -66,6 +66,8 @@ class GoalScore:
     land_price: float = 0.0
     # What the known danger on the way took off `utility`, beside the land.
     danger_price: float = 0.0
+    # The walk goes to a fight (`target_pos` is where the enemy is): the enemies around it belong to that fight and are no price of the way.
+    to_a_fight: bool = False
     # The goal stands after every other one: no boost or modifier touches its `utility`, and it is never left out for want of a free project place.
     last_resort: bool = False
 

@@ -50,11 +50,13 @@ def test_a_goal_is_not_priced_by_the_enemy_it_is_aimed_at():
     assert dangers_to_a_goal((named, other), "danger:a", None, (30.0, 20.0)) == (other,)
 
 
-def test_the_answer_to_a_report_that_names_nobody_is_not_priced_by_whoever_is_there():
+def test_a_walk_to_a_fight_is_not_priced_by_the_enemies_around_it_but_is_by_one_on_the_way():
     heard = _at(40, 20, source=None, targets=("danger:a",))
-    there, elsewhere = _at(42, 20, source=3), _at(28, 20, source=4)
+    there, elsewhere = _at(45, 20, source=3), _at(28, 20, source=4)
 
-    assert dangers_to_a_goal((heard, there, elsewhere), "danger:a", None, (40.0, 20.0)) == (elsewhere,)
+    assert dangers_to_a_goal((heard, there, elsewhere), "danger:a", None, (40.0, 20.0), True) == (elsewhere,)
+    assert dangers_to_a_goal((there, elsewhere), "9", 9, (40.0, 20.0), True) == (elsewhere,)
+    assert dangers_to_a_goal((there, elsewhere), "9", 9, (40.0, 20.0)) == (there, elsewhere), "a hunt is priced by what stands near its prey"
 
 
 def test_a_report_fades_evenly_to_nothing_over_its_life():

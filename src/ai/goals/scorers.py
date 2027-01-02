@@ -305,6 +305,7 @@ def _seen_engage(entity: EntityState, state: AuthoritativeState, target: Optiona
         target_pos=target.navigation.position,
         target_entity_id=target.id,
         metadata={"obj_kind": ObjectiveKind.DEFEAT_ENEMY},
+        to_a_fight=True,
     )
 
 
@@ -329,6 +330,7 @@ def _seen_or_reported(
         target_id=report_target_id(best.report),
         target_pos=best.report.place,
         metadata={"obj_kind": ObjectiveKind.REACH_LOCATION},
+        to_a_fight=True,
     )
 
 

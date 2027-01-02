@@ -12,10 +12,17 @@ if TYPE_CHECKING:
     from src.core.state import EntityState
     from src.core.strategic import ObjectiveState, ProjectState
 
+_REPORT_TARGET = "danger:"
+
 
 def report_target_id(report: "DangerReport") -> str:
     """The objective target that stands for ``report``, built only from fields that never change, so an in-place upgrade does not orphan it. Matched by comparing, never parsed."""
-    return f"danger:{report.kind.value}:{report.affected_id}:{report.first_tick}"
+    return f"{_REPORT_TARGET}{report.kind.value}:{report.affected_id}:{report.first_tick}"
+
+
+def is_report_target(target: str) -> bool:
+    """True when ``target`` stands for some report, the holder's own or one it was told of. Its fields are not read."""
+    return target.startswith(_REPORT_TARGET)
 
 
 def is_report_objective(project: "ProjectState", objective: "ObjectiveState") -> bool:

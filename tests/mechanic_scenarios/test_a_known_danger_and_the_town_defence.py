@@ -7,7 +7,10 @@ import dataclasses
 
 import pytest
 
-from src.core.state import AuthoritativeState
+from src.ai.goals import land_price
+from src.ai.goals.base import GoalScore
+from src.core.state import AuthoritativeState, EntityState
+from src.core.strategic import GoalKind
 from tests.mechanic_scenarios.test_a_known_danger_raises_the_price_of_a_way import (
     _danger_not_priced,
 )
@@ -31,6 +34,33 @@ def _two_raiders() -> AuthoritativeState:
     second = dataclasses.replace(_body(ATTACKER, "orc", "orc_clan", "orc_brute", 150, 18, 5), id=SECOND)
     second = dataclasses.replace(second, navigation=dataclasses.replace(second.navigation, position=(2.0, 0.0)))
     return dataclasses.replace(world, entities={**world.entities, SECOND: second}, town_entity_ids=set(world.town_entity_ids) | {SECOND})
+
+
+def _fight_bids(world: AuthoritativeState, priced: bool) -> list:
+    """Every fight and agreed-task bid of the run, as it leaves the price of the way: (body, goal, target, utility)."""
+    bids: list = []
+    real = land_price._taken_off
+
+    def record(entity: EntityState, score: GoalScore, land: float, danger: float) -> GoalScore:
+        out = real(entity, score, land, danger)
+        if score.kind in (GoalKind.COMBAT_ENGAGE, GoalKind.AGREED_TASK):
+            bids.append((entity.id, score.kind.value, score.target_id, out.utility))
+        return out
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(land_price, "_taken_off", record)
+        if not priced:
+            patch.setattr(land_price, "priced_dangers", lambda *_: ())
+        _run(world)
+    return bids
+
+
+def test_against_two_raiders_the_fight_and_recruit_bids_are_those_without_the_price() -> None:
+    """The other raider belongs to the same fight, so it takes nothing off either bid."""
+    priced, unpriced = _fight_bids(_two_raiders(), True), _fight_bids(_two_raiders(), False)
+
+    assert {goal for _body_id, goal, _target, utility in unpriced if utility > 0.0} == {"combat_engage", "agreed_task"}, "setup: both are bid"
+    assert sorted(set(priced)) == sorted(set(unpriced))
 
 
 @pytest.mark.parametrize("world", [_world, _two_raiders], ids=["one-raider", "two-raiders"])

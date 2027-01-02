@@ -75,6 +75,7 @@ def price_land(entity: EntityState, state: AuthoritativeState, scores: List[Goal
         if where is not None:
             if dangers is None:
                 dangers = priced_dangers(entity, state, reading)
-            danger = danger_on_way(entity, state, dangers_to_a_goal(dangers, score.target_id, score.target_entity_id, where), where)
+            to_goal = dangers_to_a_goal(dangers, score.target_id, score.target_entity_id, where, score.to_a_fight)
+            danger = danger_on_way(entity, state, to_goal, where)
         priced.append(_taken_off(entity, score, land, danger))
     return priced

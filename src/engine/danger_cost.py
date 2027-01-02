@@ -74,17 +74,18 @@ def priced_dangers(entity: "EntityState", state: "JudgementContext", reading: Op
     return (*_perceived(entity, state, reading, remembered), *(danger for danger in reported if danger is not None))
 
 
-def dangers_to_a_goal(dangers: Sequence[PricedDanger], target_id: Optional[str], target_entity_id: Optional[int], target: Position) -> Tuple[PricedDanger, ...]:
-    """``dangers`` without the enemy the goal is aimed at: its target body, or the source of the report it answers. The answer to a report that names nobody goes to
-    whoever is at that place, so there every danger near the place is the enemy it is aimed at."""
+def dangers_to_a_goal(
+    dangers: Sequence[PricedDanger], target_id: Optional[str], target_entity_id: Optional[int], target: Position, to_a_fight: bool = False,
+) -> Tuple[PricedDanger, ...]:
+    """``dangers`` without the enemy the goal is aimed at: its target body, or the source of the report it answers. For a walk to a fight (``target`` is where the
+    enemy is) every danger within ``way_danger_tiles`` of that place belongs to the same fight and is left out too; one elsewhere on the way still counts."""
     answered = {d.source_id for d in dangers if target_id in d.report_targets}
-    unnamed = None in answered
     tiles = danger_settings().way_danger_tiles
     return tuple(
         d for d in dangers
         if target_id not in d.report_targets
         and not (d.source_id is not None and (d.source_id == target_entity_id or d.source_id in answered or target_id == body_target(d.source_id)))
-        and not (unnamed and manhattan_tile_distance(d.place, target) <= tiles)
+        and not (to_a_fight and manhattan_tile_distance(d.place, target) <= tiles)
     )
 
 

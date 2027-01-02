@@ -9,6 +9,7 @@ from src.ai.goals.base import GoalScore, GoalScorer
 from src.content.ask_settings import ask_settings
 from src.core.agreed_task import agreed_target_id, current_agreed_task
 from src.core.arrival import has_arrived
+from src.core.danger_report_objective import is_report_target
 from src.core.navigation_purpose import objective_walk_purpose
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveStatus, ProjectStatus
 from src.core.trust import regard_share_in
@@ -34,8 +35,9 @@ class AgreedTaskScorer(GoalScorer):
             return none
         settings = ask_settings()
         utility = settings.help_bid_base + settings.help_bid_per_trust * regard_share_in(entity, entry.asker_id)
+        fight = entry.task.kind == ObjectiveKind.DEFEAT_ENEMY.value or is_report_target(entry.task.target)
         return GoalScore(kind=GoalKind.AGREED_TASK, utility=utility, target_id=agreed_target_id(entry.agreement_id), target_pos=place,
-                         metadata={"obj_kind": ObjectiveKind.REACH_LOCATION})
+                         metadata={"obj_kind": ObjectiveKind.REACH_LOCATION}, to_a_fight=fight)
 
 
 def agreed_task_outcome(hero: "EntityState", state: "AuthoritativeState", objective: "ObjectiveState") -> Optional[Tuple[ObjectiveStatus, ProjectStatus]]:
