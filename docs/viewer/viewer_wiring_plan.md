@@ -38,8 +38,9 @@ Working code to follow: frontend/src/lib/reviewRecord/{record,timeline,scene}.ts
 |---|---|---|
 | name of kind and people, health, level, gold, goal, out of breath, lodging | ready | - |
 | hits, kills, births, deaths, trail, day, counts | ready | - |
+| readiness bar (value and gain per tick) | same ticket as the next row, agreed | RPG (rpg-planner) |
 | hunger, sleepiness, action, a job that changes | after TCK-20270102-THE-REVIEW-RECORD-SHOWS-NEEDS-AND-THE-RUNNING-ACTION | RPG (rpg-planner) |
-| swing of a blow, skill used | skill ready; swing start missing | RPG, step 2 |
+| swing of a blow, skill used | the swing is a running action since #1557; comes with the action row below | RPG (rpg-planner) |
 | carried items | live detail route only | RPG: record field, step 2 |
 | worn gear | nowhere outside the state (checked: no reader in src/api) | RPG, step 2 |
 | XP, trades, quests, changing buildings | not in the record | RPG, when wanted |
@@ -48,7 +49,7 @@ Working code to follow: frontend/src/lib/reviewRecord/{record,timeline,scene}.ts
 - `python -m visual_assets.store export-runtime --catalog-id pilot --release-id rc-0012` gives 116 PNGs and one manifest (checked, works today, 0.5 MB). The viewer pins one release id; the export is generated, never committed or edited by hand.
 - Nightly worlds: ground, buildings, resources covered. Creatures: NO species has a figure, there are only role icons. Nine species cover the eight records read: human, goblin, wolf, spider, undead, small_plant_eater, orc, elf, spirit.
 - Names (proposal, asset-planner): a figure is `figure.<species>`, the job mark stays `icon.entity.<occupation>`; the viewer builds the key from the recorded name and keeps no table of its own. About one body in six has no job, so the species is the main picture.
-- Asset batch 1 (step 1): names and aliases as an extra file of the export; nine still figures, 16x24, one facing mirrored, first the six of `frontier_living_world`; the fight and death marks; missing job marks; a new release.
+- Asset batch 1 (step 1): names and aliases as an extra file of the export; nine still figures, 16x24, one facing mirrored, first the six of `frontier_living_world`; the fight and death marks; one picture per kind of action (today: harvest heavy and light, pick up, loot, paid shift, blow; eating and others follow); missing job marks; a new release. The pictures of events and actions are shared with the HUD.
 - Asset batch 2 (before step 2): export of several frames (TCK-20261011-VISUAL-ASSETS-BUILD-EXPORTS-FRAME-ONE-ONLY), then walk, strike, hurt, fall; then the other five species, held weapons, effects, bars and buttons. Font: none in the repo, licence needed.
 - Shared test values for both clients: the hash that picks a ground variant and the rules for borders. One decision record of the asset store covers the second client; asset-planner writes it when the final plan is ready.
 - Adoption and release stay the owner's. Aseprite runs on this host only with a strict local proof.
@@ -60,9 +61,10 @@ Working code to follow: frontend/src/lib/reviewRecord/{record,timeline,scene}.ts
 | B | correct the old plans and the held tickets (section 6) | viewer-planner | setup, done |
 | C1 | live map design with the owner | viewer-designer (meaning of an act: rpg-designer) | setup, done for the first version |
 | C2 | HUD design with the owner | hud-designer | setup |
-| C3 | final plan and build tickets for map and HUD together | viewer-planner | setup, after C2 |
+| C3 | plan and build tickets of the map on the shared core (section 9) | viewer-planner | setup, done |
+| C4 | the same for the HUD, on the same core | viewer-planner | setup, after C2 |
 | D | hunger, sleepiness, action, job change in the record | rpg-planner (u24) | before the end of milestone 1 |
-| E | figures and marks (section 4, batch 1) | asset seats | after C3 and the owner's word for real art |
+| E | figures and marks (section 4, batch 1) | asset seats | the owner's word for real art; the map is built with stand-ins until then |
 | F | reader, then map and bodies, then click a body | viewer-planner, workers | build, after milestone 1 |
 | G | export for watching on a normal computer | viewer-planner | with F |
 Setup = text and tickets only, no game or viewer code. RPG work goes first on the host.
@@ -75,11 +77,16 @@ Left to their owners: the frontend and API contracts under `docs/engine/contract
 1. The system the viewer runs on for watching. (Figure size and what is shown are settled in the map design: 16x24, everything is visible.)
 2. What becomes of the live web map and the held web panels (proposal: keep the map as a work tool, drop the panels).
 3. Before step 2: export of animation frames from the asset store, a font and its licence.
-Seat's own choice: GDScript or C#, test tool, CI time.
+Seat's own choice, made: GDScript; gdUnit4 if it runs on the pinned engine, otherwise a small script runner. Open: CI time.
 
 ## 8. Host test (checked)
 Godot 4.8 stable, official build, checksum verified, run without installation. The seats on ubuntu have no graphics card and no desktop: with Xvfb the Compatibility renderer runs on llvmpipe (OpenGL 4.5; Godot asks for 3.3). 1280x720, one 161x106 map picture, MultiMesh squares: 60 FPS with 100 and with 1000 bodies, probably a cap; the screenshot was looked at. Not tested: real tiles and figures, text and panels, sound, the editor, export, long runs. `--headless` draws nothing, so picture tests need the virtual screen.
 
 Nightly review record: two worlds, 7200 ticks, about 4.5 MB plain and 0.4 MB packed each, 62 and 69 bodies.
+
+## 9. The map's build tickets
+`agent-working/tickets/todos/the-live-map-in-godot/` (SEQUENCE.md there), in this order: (1) the core: reader, clock, world picture, shared state; (2) ground and creatures in three zoom steps, steered by hand; (3) fight and death marks, marks at the edge, selection, peoples switch; (4) running action, readiness bar, health (rpg-private#2 8302590604), waits for the record fields; (5) a build for a normal computer. Nothing waits for art or for the HUD. The HUD needs only (1).
+- The bar and the action are drawn from what the record says: start, planned end and target of the action, value and gain of the bar. The viewer never works out a missing one.
+- Measured on a nightly record (frontier_living_world, seed 45, 7200 ticks, every 50th tick): outside, no two bodies shared a tile; inside one building up to 10; 8 of 100 bodies had another directly in front; at most 2 fights hit in one tick.
 
 Sources: [system requirements](https://docs.godotengine.org/en/4.7/about/system_requirements.html), [MultiMesh](https://docs.godotengine.org/en/4.8/tutorials/performance/using_multimesh.html), [command line](https://docs.godotengine.org/en/4.8/tutorials/editor/command_line_tutorial.html), [gdUnit4 action](https://github.com/MikeSchulze/gdUnit4-action).

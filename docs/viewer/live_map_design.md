@@ -18,8 +18,11 @@ Lines marked (proposal) were chosen by the seats and not put to the owner.
 |---|---|---|
 | Far | dots | fight and death marks first; a switch colours the map by which peoples live where (8301527137) |
 | Middle | one figure per species | fight and death marks |
-| Near | figure with its job mark above | health bar only when hurt; what the body is doing |
+| Near | figure, with its running action or its job mark above | health bar only when hurt; readiness bar in a fight (8302590604) |
 
+- Near step, under the feet (details: proposal): two thin bars. Health, only when hurt; below it readiness, only from a blow until it is full again. They differ by place and thickness, not only by colour, and are drawn over the figures, so that a body standing in front does not hide them.
+- Near step, above the head (details: proposal): one place for one picture. A running action shows its picture with a small bar from its start to its planned end; otherwise the job mark stands there. A blow with a start and an end in the record is shown the same way, its picture mirrored to the side of the target; the hit shows when the record says that it lands, also if that is not the end of the bar. An action that is broken off simply disappears.
+- No running action in the record: no picture. Walking and waiting get none.
 - All steps show the same facts of the same tick; only the amount of detail changes.
 - Zoom in whole numbers, so that pixels stay even, and around the point under the mouse. Starting values: far 1x, middle 2x, near 3x and more (proposal).
 - Nothing is told by colour alone: peoples also differ by a dot shape or a label (proposal).
@@ -35,7 +38,8 @@ Lines marked (proposal) were chosen by the seats and not put to the owner.
 - Figure 16x24: one ground tile wide, foot point on the tile, head above it (picked on 8301609916 from a rough sheet, in colour and in grey). One facing, mirrored for left and right. No animation at first.
 - Species gives the figure, the job gives the mark. Both are needed: some worlds have one species only, and about one body in six has no job.
 - Each species must be recognisable in grey, without its colour. A body without art gets a visible stand-in.
-- The job mark is shown in the near step only. It covers the tile above, so in a crowd it may be limited to some bodies (proposal).
+- The job mark is shown in the near step only. It covers the tile above, so in a crowd it may be limited to some bodies (proposal). While an action runs, the job is read in the HUD after a click.
+- Bodies inside a building are not drawn on it; the building shows their number, and a click on it lists them in the HUD (proposal).
 - Fight and death: one 16x16 picture each, shared with the event list of the HUD, always drawn at the same screen size, different by shape, readable on any ground. The edge arrow is drawn by the map (proposal).
 
 ## 4. Seam to the HUD (proposal, agreed by both designers)
@@ -50,10 +54,10 @@ Lines marked (proposal) were chosen by the seats and not put to the owner.
 Focus on one entity (the camera follows it), an automatic camera, seeing through one creature's eyes, animation, more facings, silhouettes for the far step. The design only keeps room for them.
 
 ## 6. Still open
-- Several bodies on one tile: no good example found in other games; try it with a real crowded record.
-- Figure size in a real crowd: the rough sheet had few bodies.
+- Crowds: in one full nightly run (frontier_living_world, seed 45, 7200 ticks, sampled every 50 ticks; measured by viewer-planner) no two bodies shared a tile outside, and up to 10 were inside one building. Other worlds are not measured; if two bodies do share a tile outside, show one figure and a number.
+- In the same run a body stood directly behind another in 8 of 100 cases, so that the head of the front one covers its feet. Judge it in the first running version.
 - Art is missing for every species. Worlds of large plain regions look empty whatever is drawn; that is a matter of the world, not of the viewer.
-- What a body is doing, and a job that changes during a run, need the added record fields.
+- Readiness, what a body is doing, and a job that changes during a run, need the added record fields.
 
 ## 7. Sources
 [Camera+ for RimWorld](https://github.com/pardeike/CameraPlus) (far marks, labels, edge marks, zoom to the mouse); [Songs of Syx players](https://steamcommunity.com/app/1162750/discussions/2/4637114871638452043/) (middle zoom steps); [WorldBox changelog](https://superworldbox.com/changelog) (follow, battle marks); [spectator interface thesis](https://publications.lib.chalmers.se/records/fulltext/224247/224247.pdf) (show little, when it matters).
