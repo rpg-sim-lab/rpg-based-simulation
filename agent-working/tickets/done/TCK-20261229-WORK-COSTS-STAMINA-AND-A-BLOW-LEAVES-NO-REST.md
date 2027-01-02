@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-WORK-COSTS-STAMINA-AND-A-BLOW-LEAVES-NO-REST
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Work costs stamina, and no stamina comes back during a blow's recovery
 
 ## Status
-IN PROGRESS
+DONE PROGRESS
 
 ## Tier
 standard
@@ -58,7 +58,7 @@ The price of running and of a blow.
 docs/mechanics/01_entity_anatomy.md; docs/mechanics/02_combat_laws.md
 
 ## Related Stored Artifacts
-The design is the plan of TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING; this ticket gets its own short plan before it starts.
+agent-working/stored_artifacts/TCK-20261229-WORK-COSTS-STAMINA-AND-A-BLOW-LEAVES-NO-REST/
 
 ## Related Code Areas
 The stamina count of the tick; the action rows.
@@ -98,20 +98,55 @@ Steps 1 (work has a price), 2 (no return between blows) and 3 (scenes) are writt
 - Older tests whose number or expectation moved: `test_body_actions` (a running heavy harvest now stages its price each tick); `test_rpg_depth` (the two removed constants are replaced by the content values); `test_the_game_follows_a_changed_action_row` (its price-free control sets the price to 0 itself); the unbound-file pin (unchanged again, see above).
 - Review repairs: a sleeping body gets its stamina back (`stamina_comes_back` also takes `is_asleep`; SLEEP takes the whole bar at every execution). A price on a strike row and a stamina return rate of 0 are refused at load. New tests: `test_a_sleeper_gets_its_stamina_back`; in `test_stamina_return` a sleeper row and the shipped price through the aggressive compactor; in `test_action_rows` strike price, zero rates, wrong `stamina_between_blows`. Changed in `test_hard_work_costs_stamina`: exact stop price and return after it, a real fight then a shift, idle control from the full body. Texts: cost.md, ch01, ch02, attributes_and_classes.md, 2.367.
 - Watch / Wrong if: after a day of work bodies rest a little more, a long fight slows its fighters, and the daily worlds on main show how often bodies rest and what they bring in. Wrong if towns stop working, bodies starve beside paid work, or a body that never fought does not get its breath back.
-- SimQ coverage: no claim yet; an anchor sample is still to be measured, and no scorer reads stamina rest between blows as far as is known.
+- SimQ coverage: no new event; SimQ does not see stamina that did not come back.
 
 ## Test Summary
-- d3a8f4fc86, units, architecture, static: mypy passed; 4 failed, 8588 passed, 3 skipped. One red is the known missing import; three were empty-bar setups, changed in e1bebcd56d and passing in the next run.
-- e1bebcd56d, all scenes and the two unit files: 20 failed, 1229 passed, 2 xfailed, 1 xpassed. The new fight scenes passed. One known red, 3 behaviour findings, 14 one-tick counts and 2 cases of the new hard-hit scene, both edited afterwards.
-- a602437631, the edited scenes and tests/static: 335 passed, 3 failed (the 2 hard-hit cases and a temporary check file, since removed). The 14 counts passed.
-- f21da04d97, the hard-hit, swing, chase and decision scenes and tests/static: 297 passed.
-- 6c4bb47d33 (q1597), new and changed test files, mypy of the changed src files: mypy passed; 7 failed, 80 passed (test mistakes, mended).
-- 6b5cc5febf (q1598), the three files that were red: 3 failed, 39 passed. Two: the hard-hit blow lands on the first tick, so nothing was paid and nothing could come back; the body now starts at half its pool. One: the goblin still had 46 stamina after 400 ticks of fight; the fight now lasts until it has less than a shift's price. Both edits are not run.
-- A long sleep: the goblin's control without the repair also woke with a full pool (the bar is full on some ticks), so the sleeper scene compares at tick 40 of the sleep.
-- Not run: the whole trees the test plan asks for before the PR.
+On 520967bf4f (main with #1548 in), later commits change only tickets:
+- q1626, all scenes, architecture, static, mypy: mypy 0; "1895 passed, 1 xfailed, 1 xpassed, 3 warnings".
+- q1627, units and tools: "12782 passed, 4 skipped, 3 warnings".
+Before that merge: q1603 (integration, simulation quality): 2,648 passed, 1 failed, the known bravery test (TCK-20261227-THE-BRAVERY-TEST-CANNOT-TELL-ITS-LIMIT-FROM-CHANCE). q1609 (scenes): 1,213 passed, mypy 0.
+Online on b2eadb5ef3 one unit test failed: `test_apply_plan_builder_grouping` (a folder the host round had left out). Its body that should get stamina back had an empty bar; it now has a full one, like the other tests staged this way.
 
 ## Files Changed
-`data/content/actions/`, `data/content/combat/blow_settings.yaml`, `src/content/` (action_checks, action_schema, repository, settings_schema), `src/core/` (state, update_models/combat), `src/engine/` (action_apply, apply, compactor, rpg_depth), `registries/mechanisms.yaml`, `docs/mechanics/` (01, 02), `docs/guidelines/intentional_divergences.md`, tests.
+- tests/unit/domains/optimization/test_apply_plan_builder.py
+- data/content/actions/action_rows.yaml
+- data/content/actions/action_settings.yaml
+- data/content/combat/blow_settings.yaml
+- docs/core/attributes_and_classes.md
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/02_combat_laws.md
+- docs/world_rules/foundations/cost.md
+- registries/mechanisms.yaml
+- src/content/action_checks.py
+- src/content/action_schema.py
+- src/content/repository.py
+- src/content/settings_schema.py
+- src/core/state.py
+- src/core/update_models/combat.py
+- src/engine/action_apply.py
+- src/engine/apply.py
+- src/engine/compactor.py
+- src/engine/rpg_depth.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/helpers/swing.py
+- tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py
+- tests/mechanic_scenarios/test_a_fight_leaves_no_rest_between_blows.py
+- tests/mechanic_scenarios/test_a_sleeper_gets_its_stamina_back.py
+- tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py
+- tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py
+- tests/mechanic_scenarios/test_hard_work_costs_stamina.py
+- tests/mechanic_scenarios/test_the_game_follows_a_changed_action_row.py
+- tests/mechanic_scenarios/test_xp_without_a_level_does_not_refill_through_the_real_tick.py
+- tests/unit/content/test_action_rows.py
+- tests/unit/core/test_rpg_depth.py
+- tests/unit/engine/test_body_actions.py
+- tests/unit/engine/test_out_of_breath.py
+- tests/unit/engine/test_stamina_return.py
+- tests/unit/engine/test_walking_clock.py
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
+- tests/unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py
+- tools/test_architecture/slow_known_reds.yaml
 
 ## Completion Summary
-Not started.
+Heavy harvest and the paid shift cost 0.2 stamina a tick and give none back while they run; no stamina comes back while the readiness bar fills, except for a sleeper. Prices and return rates are values in data, checked at load. Divergence 2.367; Bible chapters 01 and 02. Two saved rate fields lost their reader: TCK-20270102-TWO-SAVED-STAMINA-RATES-ARE-READ-BY-NOBODY. Fresh review: a sleeper got nothing back, mended with a scene. Design check on the finished code: FIT_WITH_NOTES.
