@@ -12,7 +12,7 @@ related_chapter: 02_combat_laws.md
 
 Companion sub-contract to `02_combat_laws.md`. That chapter names the combat laws and modifier categories; this doc gives the exact multi-step formula, precise modifier application order, wound infliction threshold, durability decay values, and AoE rules needed to safely implement or modify combat resolution.
 
-> **Parity note:** Chapter 02 (`02_combat_laws.md`) states the wound infliction threshold as 40% of max HP. The authoritative source code (`src/engine/combat.py`, `_get_wound_infliction()`) uses **25%**. The source is authoritative per CLAUDE.md. This divergence is recorded in `docs/parity_ledger/combat_movement.yaml` as entry COMB-290 with `status: divergent`. Chapter 02 requires correction in a separate parity-repair ticket.
+> **Parity note:** a blow wounds from **25%** of full health, 25% included. Chapter 02 section 5 says the same.
 
 ---
 
@@ -45,7 +45,7 @@ The damage of a blow is a deterministic function of attacker stats, defender sta
 3. **Additive modifiers apply before multiplicative ones** in the execution order (within `_get_tactical_multipliers`).
 4. **Multiplicative modifiers can compound:** Shatter and Sleep Exhaustion multiply together. Stamina does not change a blow.
 5. **Wound requires survival:** wounds are only inflicted if `alive=True` after the hit (defender HP > 0).
-6. **Wound threshold is 25%:** `damage > defender.combat.max_hp * 0.25` (source-authoritative).
+6. **Wound threshold is 25%:** `min(1, damage / defender.combat.max_hp) >= 0.25`; the smallest share is a value of the wound data.
 
 ---
 
@@ -102,23 +102,22 @@ Broken equipment (`durability <= 0`) provides zero stat bonuses — enforced in 
 
 ### Step 4 — Wound Infliction
 
-`_get_wound_infliction(damage, defender, alive)`:
+Only a defender that survives the blow can be wounded.
 
 ```python
-if alive and damage > defender.combat.max_hp * 0.25:
+share = min(1.0, damage / defender.combat.max_hp)
+row = kind_for(damage_tags, share)   # None below the smallest share of the data (25%)
+if alive and row is not None:
     wound = Wound(
-        kind="SLASH" if attacker is HERO else "CRUSH",
-        severity=damage / defender.combat.max_hp,
-        atk_penalty=5.0,
-        def_penalty=5.0
+        kind=row.id,
+        severity=share,
+        atk_penalty=row.weakens.attack * share,
+        def_penalty=row.weakens.defence * share,
+        max_hp_penalty=int(row.weakens.largest_health * share),
     )
 ```
 
-**Threshold:** `damage > max_hp * 0.25` (25%) — this is the source-authoritative value.
-
-> **Divergence from chapter 02:** `02_combat_laws.md` states the wound threshold as 40% of max HP. The source `combat.py:583` uses 25%. Source is authoritative. Chapter 02 must be corrected separately. Parity ledger entry: COMB-290 (divergent).
-
-Permanent scars: 30% of original wound penalty retained permanently (stated in chapter 01; source function not traced in current investigation scope).
+The damage tags are those of an ordinary blow's normal attack (a magical one's too), or for a physical skill those of the normal attack of the weapon in hand when the blow lands; a magical skill and an area blow carry none. A blow no row fits leaves the default kind. The kinds, how long each takes to heal and the scar it leaves are chapter 01 section 6.
 
 ### Step 5 — Death Check
 
@@ -190,7 +189,7 @@ Damage resolution runs in the kernel's **Resolution** stage. `CombatResolutionSy
 | Shatter + Sleep Exhaustion both active | Both multiply: `atk_eff = base_atk * atk_mult_additive * 1.50 * 0.80` |
 | Attacker out of breath | Strikes with its full attack; it is slower and uses no skills (ch02 section 8) |
 | Defender survives with exactly 1 HP | `alive=True`; wound infliction check still runs based on damage value |
-| Damage exactly equals 25% max HP | `damage > max_hp * 0.25` is strict greater-than; exactly 25% does **not** trigger a wound |
+| Damage exactly equals 25% max HP | The share is included: exactly 25% **does** leave a wound |
 | AoE hits attacker's ally | Faction check skips ally; ally takes no AoE damage |
 | Hero killed | ordinary `KILL` (no role exemption): recorded `COMBAT` death with `is_permadeath` set |
 
@@ -212,7 +211,7 @@ dfn_eff = 15.0 * 1.0 = 15.0
 raw_damage = int(20.0 * (20.0 / (20.0 + 15.0 * 2.0 + 1.0))) = int(20.0 * (20.0/51.0)) = int(7.84) = 7
 damage = max(1, 7) = 7
 
-Wound check: 7 > 100 * 0.25 = 25.0? No → no wound
+Wound check: 7 / 100 = 0.07 >= 0.25? No → no wound
 ```
 
 ### High-ground flanking attack with Shatter
@@ -230,8 +229,8 @@ dfn_eff = 10.0 * 1.0 = 10.0
 raw_damage = int(60.75 * (60.75 / (60.75 + 20.0 + 1.0))) = int(60.75 * (60.75/81.75)) = int(45.07) = 45
 damage = max(1, 45) = 45
 
-Wound check: 45 > 80 * 0.25 = 20.0? Yes → wound inflicted
-  severity = 45/80 = 0.5625, atk_penalty=5.0, def_penalty=5.0
+Wound check: 45 / 80 = 0.5625 >= 0.25? Yes → wound inflicted, from 0.5 a deep wound
+  severity = 0.5625, atk_penalty = 3 * 0.5625 = 1.6875, def_penalty = 2 * 0.5625 = 1.125, max_hp_penalty = int(5.625) = 5
 ```
 
 ---
@@ -241,7 +240,8 @@ Wound check: 45 > 80 * 0.25 = 20.0? Yes → wound inflicted
 | Module | Role |
 |---|---|
 | `src/engine/combat.py` | `CombatResolutionSystem` — primary damage formula |
-| `src/engine/combat.py:583` | `_get_wound_infliction()` — wound threshold (25%) |
+| `src/engine/combat.py` | `_get_wound_infliction()` — the wound a blow leaves |
+| `src/engine/wound_healing.py` | `heal_wounds()` — healing and scars |
 | `src/progression/combat_xp.py` | `kill_xp()` — the kill bonus |
 | `src/progression/leveling.py` | `LevelingService.recalculate_combat_stats()` — broken equipment zero-out |
 
@@ -251,7 +251,7 @@ Wound check: 45 > 80 * 0.25 = 20.0? Yes → wound inflicted
 
 | Test / Group | Verified Law |
 |---|---|
-| COMB-071 `test_wound_infliction_massive_hit` | Wound triggers at >25% max HP (source-verified) |
+| COMB-071 `test_wound_infliction_massive_hit` | Wound triggers from 25% of max HP |
 | COMB-072 `test_wound_stat_impact` | Wound penalties apply to CombatComponent |
 | COMB-073 / COMB-104 `test_scar_permanence` | Scar persistence after wound healing |
 | COMB-021 `test_high_ground_bonus` | +0.20 ATK modifier |
@@ -261,7 +261,7 @@ Wound check: 45 > 80 * 0.25 = 20.0? Yes → wound inflicted
 | COMB-074 `test_stamina_drain_on_attack` | Stamina consumed on attack |
 | `tests/unit/engine/test_out_of_breath.py` | A tired body strikes with its full attack |
 | COMB-200 | Damage calculation math consistent with legacy rules |
-| Parity ledger `combat_movement.yaml` COMB-290 | Wound threshold divergence (chapter=40%, source=25%) |
+| Parity ledger `combat_movement.yaml` COMB-290 | Wound threshold (25%) |
 
 ---
 

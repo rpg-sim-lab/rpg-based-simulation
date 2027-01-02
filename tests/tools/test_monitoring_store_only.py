@@ -17,6 +17,7 @@ from tools.sessions import context_size, seat_notes
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(_REPO_ROOT / "tools" / "agent-monitoring"))
 
+import manifest  # noqa: E402
 import monitoring_shard_paths as shards  # noqa: E402
 import monitoring_store as store  # noqa: E402
 import monitoring_store_export as export_cmd  # noqa: E402
@@ -122,6 +123,15 @@ def test_readers_see_store_rows_once_before_and_after_an_export(clone):
     assert _read(clone) == [1, 1]
     writer.write_line(_shard(clone), _row(2))
     assert _read(clone) == [1, 1, 2]
+
+
+def test_the_manifest_reads_store_rows_like_shard_rows(clone: Path) -> None:
+    """Its line capture and its counts see the rows of a git shard and those kept only in the host store."""
+    _shard(clone).write_text(_row(1) + "\n")
+    writer.write_line(_shard(clone), _row(2))
+    assert sorted(manifest.capture_lines(clone / AGENT_MONITORING)["tools.jsonl"]) == [_row(1) + "\n", _row(2) + "\n"]
+    (tools,) = [r for r in manifest.build_manifest(clone / AGENT_MONITORING) if r["file"] == "tools.jsonl"]
+    assert tools["line_count"] == 2
 
 
 def test_a_second_export_adds_nothing_and_a_partial_line_is_left_out(clone):

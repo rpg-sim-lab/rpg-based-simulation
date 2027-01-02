@@ -141,9 +141,8 @@ def test_wound_sustained_fires_through_real_tick_once_loop():
     path (WoundPatch.apply, src/engine/patches.py:639; AuthoritativeState's freeze logic,
     src/core/state.py:846) always commits wounds/scars as tuples, so the check was always False
     and wound_sustained never fired through any real Kernel.tick_once() loop
-    (TCK-20260829-HOTFIX-WOUND-SCAR-EVENT-EXTRACTOR-TUPLE-BLIND). Reuses the exact deterministic
-    combat fixture from
-    tests/integration/combat/test_wound_healing_permanence.py::test_wound_healed_and_scar_gained_have_zero_production_producers
+    (TCK-20260829-HOTFIX-WOUND-SCAR-EVENT-EXTRACTOR-TUPLE-BLIND). Uses a deterministic
+    combat fixture
     (attacker ATK 80 vs. defender max_hp 100, hostile factions, adjacent,
     ENABLE_COMBAT_ENGAGEMENT ON, seed 42) that reliably inflicts a real wound at tick 9 through
     the full production combat-resolution path -- proving, after the isinstance(x, (list, tuple))

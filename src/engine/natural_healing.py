@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from src.content.wound_kinds import wound_kinds
 from src.core.state import BiologicalComponent, CombatComponent
 from src.engine.sleep_debt import recovery_scale as sleep_scale
 from src.engine.starvation import STARVING_LINE
@@ -21,9 +22,13 @@ from src.engine.starvation import recovery_scale as hunger_scale
 
 @dataclass(frozen=True, slots=True)
 class HealingTable:
-    """The healing periods, tuned in this one place."""
+    """The healing periods, tuned in this one place. How much faster rest heals is `rest_factor` of the wound kinds' data, for health and for wounds."""
     awake_ticks: int = 9600    # ticks for a body to regain full health awake (4 days at 1 tick = 36 s)
-    resting_ticks: int = 4800  # the same asleep or resting (2 days)
+
+    @property
+    def resting_ticks(self) -> int:
+        """The same asleep or resting (2 days)."""
+        return max(1, round(self.awake_ticks / wound_kinds().rest_factor))
 
 
 HEALING = HealingTable()

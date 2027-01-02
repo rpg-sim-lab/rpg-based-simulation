@@ -222,7 +222,7 @@ class NormalAttackDefinition(CatalogBaseDefinition):
     range: Optional[int] = Field(None, gt=0, description="Reach in tiles; not given, the weapon's")
     strength: float = Field(..., gt=0.0, description="Multiplier of the attack of the row's sort")
     pace: float = Field(..., gt=0.0, description="Multiplier of the time between two blows")
-    damage_tags: List[str] = Field(default_factory=list, description="Damage type marks; nothing reads them")
+    damage_tags: List[str] = Field(default_factory=list, description="Damage type marks; the kind of wound a blow leaves is picked by them (combat/wound_kinds.yaml)")
 
     @model_validator(mode="after")
     def check_basic_names_one_type(self) -> NormalAttackDefinition:

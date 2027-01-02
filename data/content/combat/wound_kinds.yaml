@@ -1,0 +1,53 @@
+# data/content/combat/wound_kinds.yaml
+# The kinds of wound and the numbers of the wound rule (catalog family `wound_kinds`, schema WoundKindsDefinition; owner rpg-private#2 8287635272). A one-record family, so the values are part
+# of the catalog fingerprint (the run's identity), read through the warmed catalog by src/content/wound_kinds.py. A wrong number stops the load; a missing record stops the first reader,
+# as in the other one-record families. First values, not tuned.
+# A limit for the first new kind to lift: a kind that starts at the same share as another fitting the same tag is refused, and a kind between two shares gives way to the one with
+# the higher share.
+#
+#   rest_factor   a sleeping or resting body heals this many times as fast: its wounds, and its health (src/engine/natural_healing.py)
+#   most_scars    the most scars a body holds
+#   cover_health_share    health share below which a body seeks cover from a ranged foe
+#   cover_wound_severity  summed severity (shares of full health) of a body's wounds from which it seeks cover from a ranged foe
+#   guard_wound_severity  summed severity of an ally's wounds from which a protector guards it; scars count in neither
+#   kinds         one row per kind of wound. A blow that takes a share of full health leaves one wound: of the fitting row with the highest from_share, else the default row;
+#                 none below the smallest from_share.
+#     id            the kind, as the wound keeps it
+#     made_by       the damage tags (foundation/elements.yaml) the row fits, or "any"
+#     from_share    the least share of full health the blow must take, that share included
+#     heal_ticks    ticks until the wound has healed, awake (a day is 2400)
+#     weakens       what the wound takes, each times the blow's share: attack, defence, largest health
+#     scar_share    share of the wound's numbers that stays as a scar; 0 leaves none
+#     default       the row for a blow no other row fits; exactly one, with the smallest from_share
+- id: "wound_kinds"
+  display_name: "Wound kinds"
+  description: "What a hard blow leaves, and how long it stays"
+  schema_version: "woundkinds.v1"
+  rest_factor: 2
+  most_scars: 5
+  cover_health_share: 0.4
+  cover_wound_severity: 0.6
+  guard_wound_severity: 0.4
+  kinds:
+    - id: bruise
+      display_name: "Bruise"
+      made_by: [blunt]
+      from_share: 0.25
+      heal_ticks: 2400
+      weakens: {attack: 3, defence: 2, largest_health: 10}
+      scar_share: 0.0
+    - id: cut
+      display_name: "Cut"
+      made_by: [slashing, piercing]
+      from_share: 0.25
+      heal_ticks: 7200
+      weakens: {attack: 3, defence: 2, largest_health: 10}
+      scar_share: 0.0
+      default: true
+    - id: deep_wound
+      display_name: "Deep wound"
+      made_by: [any]
+      from_share: 0.5
+      heal_ticks: 14400
+      weakens: {attack: 3, defence: 2, largest_health: 10}
+      scar_share: 0.3

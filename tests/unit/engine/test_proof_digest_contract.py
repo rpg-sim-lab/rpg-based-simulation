@@ -25,7 +25,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.models.inventory import AcquiredMethod, ItemInstance
 from src.core.models.quests import QuestOpportunity
 from src.core.models.social import CreatureCard
-from src.core.state import AuthoritativeState, ClanState, FactionState
+from src.core.state import AuthoritativeState, ClanState, FactionState, ScarState, WoundState
 from src.core.strategic import MarriageState, MarriageStatus, SourceTrustEntry
 from src.domains.information.providers import (
     InformationProviderArchetype,
@@ -64,6 +64,10 @@ FIXTURE_DIGEST_V10 = FIXTURE_DIGEST_V9
 FIXTURE_DIGEST_V11 = FIXTURE_DIGEST_V10
 # v12 (`flat-sha256-v12`) `get_hash` of `_carried_state()`: v11 without `rest_pressure` in a body's needs. It must never change without a new scheme version.
 FIXTURE_DIGEST_V12 = "4ec46c9278c9779a31491804aa212bc89be886c762f4f29f0c6645ffd4f3990a"
+# v13 (`flat-sha256-v13`) changes the keys of a wound and a scar; the fixture holds neither, so its value is v12's.
+FIXTURE_DIGEST_V13 = FIXTURE_DIGEST_V12
+# v13 `get_hash` of `_wounded_state()`: `_carried_state()` with one wound and one scar on the hero. It must never change without a new scheme version.
+FIXTURE_DIGEST_V13_WOUNDED = "c0b60f95b739c88bf952a6acac1543a6ed2cf94ee4660bf1486f6b4cebb6d9de"
 # The seven per-creature social keys of v6 and the values they had for a body that knows nobody, put back by `_v6_form`.
 V7_FOLDED: dict = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
@@ -126,6 +130,16 @@ def _carried_state() -> AuthoritativeState:
     )
 
 
+def _wounded_state() -> AuthoritativeState:
+    """`_carried_state()` with a wound and a scar of literal numbers (not from the data, so a tuned row does not move the pin)."""
+    base = _carried_state()
+    hero = base.entities[1]
+    wound = WoundState(id="w1", kind="cut", severity=0.3, tick_inflicted=2, atk_penalty=0.9, def_penalty=0.6, max_hp_penalty=3.0, healed_ticks=5)
+    scar = ScarState(id="s_w0", wound_kind="deep_wound", tick_created=1, atk_penalty=0.54, def_penalty=0.36, max_hp_penalty=1.8)
+    combat = dataclasses.replace(hero.combat, wounds=(wound,), scars=(scar,))
+    return dataclasses.replace(base, entities={**base.entities, 1: dataclasses.replace(hero, combat=combat)})
+
+
 def _profile() -> RuntimeProfile:
     return RuntimeProfile(
         name="proof_digest_test", hardware_class=HardwareClass.CLASS_B, max_ram_mb=512, max_cpu_percent=80.0,
@@ -151,9 +165,13 @@ def _evolved_state(scenario: str, ticks: int = 8) -> AuthoritativeState:
 # 1. Byte-identity of the flat hash
 # ---------------------------------------------------------------------------
 
-def test_flat_hash_of_carried_fixture_is_pinned_under_v12():
-    assert PROOF_DIGEST_SCHEME == "flat-sha256-v12"
-    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V12
+def test_flat_hash_of_carried_fixture_is_pinned_under_v13():
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v13"
+    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V13
+
+
+def test_flat_hash_of_a_wounded_fixture_is_pinned_under_v13():
+    assert CanonicalStateHasher.get_hash(_wounded_state()) == FIXTURE_DIGEST_V13_WOUNDED
 
 
 def test_v12_is_v11_without_the_rest_pressure():

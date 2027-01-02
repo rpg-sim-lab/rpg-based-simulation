@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-MONITORING-STORE-CHECKS-AFTER-THE-SWITCH
-phase: open
+phase: done
 date: 2026-12-24
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 After the store switch, each host shows real rows in the store and a week close that exports them
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -91,10 +91,17 @@ The revert steps in the switch ticket; this ticket changes no code.
 - WAITING FOR THE UBUNTU HOST, 2026-12-29: that host has been off since 12-27 with no return date. Criteria 1, 2 and 4 need its answers: the store's counts per kind for W52, one session id with its time, and any git rows written after a tree got the switch. The questions are with lead-planner-u24. The ubuntu export in 058eb8ffa holds `tools` 12,956, `precompact` 195, `governing_edits` 30, `role_boundary` 17, `context_over` 15, `manual_actions` 9, `reset_boundary` 7, to compare with. The ticket and the epic stay open until then.
 - Ubuntu, reported by its lead through lead-planner-u24 on 2027-01-01 (not read by me), question (a): `only/2026-W52/` holds tools 12,981, precompact 195, governing_edits 30, role_boundary 17, context_over 15, manual_actions 9, reset_boundary 7. Equal to the ubuntu export in 058eb8ffa except tools: 25 rows more, by its account written after the export of 2026-12-27 23:02 +07 and not in git.
 - Decision: the 25 rows ride with the ubuntu W53 close as a re-close of W52; no export of their own. The store folder stays until then.
-- Open: (b) one session id with its time, (c) git rows written after a tree got the switch.
+- Ubuntu, (b), read by lead-planner on 2027-01-02: session f06a3fef-c507-4a4c-b501-441b721cff7c, store week 2026-W53, first row 2027-01-02T06:01:57Z; tools 195, precompact 4, role_boundary 1, context_over 1, still growing. The W53 store held 36 sessions and no unreadable line.
+- Ubuntu, (c), read by lead-planner on 2027-01-02: no row of the seven kinds from a tree that had the switch. W53: none in the data folders of 29 worktrees. W52: 86 rows of ubuntu sessions after the switch commit, all from trees without it at that time: rpg-ubuntu 33, codebase-planner 11, rpg-ubuntu-3 11, agent-working-planner 10, rpg-ubuntu-2 7, platform-planner 7, codebase 4, main checkout 3.
+- Not judged there: 3,105 rows of sessions without a transcript on ubuntu, probably from u24, where the reading of 2026-12-29 named the two trees without the switch; and 15 `governing_edits` rows that carry no session id.
+- Limit: a tree set back to a commit before the switch writes the old way again (seen once, rpg-ubuntu-3 on 2026-12-25, during a measurement). Eight ubuntu worktrees still lack the switch: agent-working, agent-working-designer, architecture, perf, perf-planner, testing, testing-planner, rpg-ubuntu-wolf-starve-read. A seat that starts there updates its tree first; a week close still folds such rows.
+- Criterion 4 names agent-working-planner for the ubuntu results. That seat is closed; lead-planner read them in its place.
 
 ## Test Summary
+Readings on both hosts, in the notes above; no code.
 
 ## Files Changed
+this ticket
 
 ## Completion Summary
+On both hosts real sessions write the seven moved kinds only to the host store once their tree has the switch, and the W52 close exported them (058eb8ffa). 25 ubuntu `tools` rows written after that export come with the ubuntu W53 close.
