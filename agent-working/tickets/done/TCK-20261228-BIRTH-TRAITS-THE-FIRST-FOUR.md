@@ -107,6 +107,8 @@ Run 2 (plan steps 3 to 5). The tuning-literal row of run 1 is added (ruled `not_
 ## Test Summary
 Last check of the finished code: q1748 (b5a1318c55), own and related scenes, unit tests of progression, content, core, world, entities, combat, observability, worldbuilding, domains, perf and tools: 9,931 passed, 4 failed, mypy no new error; the job then ran out of memory inside tests/architecture. q1758 repeated that folder with tests/static and two tool tests: 693 passed. q1761 named the four, all in the tests: the strong-armed twin also differs in the damage its fight record holds (2 cases), and the recorded output of the birth event lacked the new field `traits` (one recorded test, read by 2 tests; the new value is the one q1761 computed at two hash seeds). Mended; q1763 (80fcbd7d87) ran both files: 35 passed. Health check and the 18 import contracts are clean. The frontend tests of the review page run in CI only.
 
+The online round of #1573 showed seven more red cases in four files (deep land, badly hurt quarry, near-death emotion, archetype bridge): each stages a compiled body against fixed numbers, and that body now carries a trait. They build their bodies with nobody born with a trait; no expected number moved.
+
 Earlier runs:
 
 Run 1, queued jobs on 195018a573: q1715 5,560 passed, mypy 0. q1716 7,114 passed, 4 skipped, 4 failed, mypy 0. Three of the four are the checkpoint rule lists, fixed after it in 16191495e6 (re-run in the run report). The fourth, `test_no_new_tuning_literals_in_decision_paths`, is open: `_TRAIT_DRAW_STRIDE = 256` needs a ruling from rpg-planner and a row in `tests/architecture/tuning_literal_allowlist.yaml`.

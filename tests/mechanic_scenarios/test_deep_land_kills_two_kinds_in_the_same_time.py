@@ -15,6 +15,7 @@ from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState
 from src.engine.natural_healing import HEALING
 from src.world.environment import hazard_full_health_ticks
+from tests.helpers.no_born_traits import no_born_traits
 from tests.helpers.scenario import Arm, ControlledRun, compile_world, run_with_control
 
 pytestmark = [pytest.mark.domain("environment"), pytest.mark.level("scenario")]
@@ -27,7 +28,8 @@ PROFILE = PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9})  # a loaded 
 
 
 def _alone_in_the_land(kind: str) -> AuthoritativeState:
-    state = compile_world(WORLD)
+    with no_born_traits():  # the kinds' own health is the subject
+        state = compile_world(WORLD)
     faction, max_hp = KINDS[kind]
     body = next(e for e in state.entities.values() if species_of(e) == kind and (e.identity.properties or {}).get("faction_id") == faction)
     assert body.combat.max_hp == max_hp
