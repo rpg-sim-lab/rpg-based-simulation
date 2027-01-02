@@ -56,6 +56,8 @@ Lines marked (proposal) were chosen by the seats and not put to the owner.
 ## 5. Later, not in the first version
 Focus on one entity (the camera follows it), an automatic camera, seeing through one creature's eyes, animation, more facings, silhouettes for the far step. The design only keeps room for them.
 
+The look (modern or not) is open and comes later: rpg-private#2 8311329370, 8311363281.
+
 ## 6. Still open
 - Crowds: in one full nightly run (frontier_living_world, seed 45, 7200 ticks, sampled every 50 ticks; measured by viewer-planner) no two bodies shared a tile outside, and up to 10 were inside one building. Other worlds are not measured; if two bodies do share a tile outside, show one figure and a number.
 - In the same run a body stood directly behind another in 8 of 100 cases, so that the head of the front one covers its feet. Judge it in the first running version.
