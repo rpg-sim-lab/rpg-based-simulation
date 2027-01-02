@@ -1,15 +1,15 @@
 {
-  "manifest_id": "prov_a38893b398326fd3",
+  "manifest_id": "prov_24eb2ebd13b2efad",
   "world_id": "mechanic_scenario_combat_judgement_withdrawal",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "c3acfd1769233e737fe78808d449a585a12d5c8755921302ef6e6bd6b8b75335",
+  "catalog_fingerprint": "d0a17b54fba7d3ff7d94e9ef48e4b5f8d5b384c580f434c0e5cd2c23a9f2c36f",
   "module_fingerprints": {
     "combat_judgement_arena": "0d4f5ef54b7930467913f05203c87f544fbb24067edbf4e54580bb8074c0d8d3"
   },
   "composition_fingerprint": "5734e14e7dcf27c601c1bc085d49acd7a8fc0cb3eff14053d167382041d69e09",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "a38893b398326fd3a8c1bf6968dc685c834d0a2010802290a3eec43c4ce345fd",
-  "created_at": "2027-01-01T11:16:32.583774Z",
+  "content_fingerprint": "24eb2ebd13b2efadc95652ae1c7ce7c34d4f531907ade349447de455a780cdef",
+  "created_at": "2027-01-02T04:24:44.432627Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",

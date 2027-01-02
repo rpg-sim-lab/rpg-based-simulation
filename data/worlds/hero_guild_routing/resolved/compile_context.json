@@ -123,7 +123,7 @@
         "frontier"
       ],
       "stat_profile_id": "frontier_guard_base",
-      "special_attack_id": null,
+      "special_attack_id": "slash",
       "cognition_profile_id": "disciplined_guard",
       "drive_profile_id": "disciplined_protector",
       "need_profile_id": "humanoid_survival",
@@ -656,7 +656,8 @@
       "role_id": "sentinel",
       "faction_id": "undead_remnants",
       "traits": [
-        "undead"
+        "undead",
+        "heavy_arms"
       ],
       "themes": [
         "undead",

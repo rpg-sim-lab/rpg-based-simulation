@@ -48,7 +48,8 @@
       "role_id": "sentinel",
       "faction_id": "undead_remnants",
       "traits": [
-        "undead"
+        "undead",
+        "heavy_arms"
       ],
       "themes": [
         "undead",

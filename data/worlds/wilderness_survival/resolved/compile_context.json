@@ -48,7 +48,8 @@
       "role_id": "sentinel",
       "faction_id": "undead_remnants",
       "traits": [
-        "undead"
+        "undead",
+        "heavy_arms"
       ],
       "themes": [
         "undead",
@@ -106,7 +107,8 @@
         "pack_hunter",
         "territorial",
         "carnivore",
-        "quadruped"
+        "quadruped",
+        "strong_jaws"
       ],
       "themes": [
         "forest",
@@ -153,7 +155,8 @@
         "territorial",
         "carnivore",
         "leader",
-        "quadruped"
+        "quadruped",
+        "strong_jaws"
       ],
       "themes": [
         "forest",

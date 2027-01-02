@@ -123,7 +123,7 @@
         "frontier"
       ],
       "stat_profile_id": "frontier_guard_base",
-      "special_attack_id": null,
+      "special_attack_id": "slash",
       "cognition_profile_id": "disciplined_guard",
       "drive_profile_id": "disciplined_protector",
       "need_profile_id": "humanoid_survival",
@@ -410,7 +410,7 @@
         "frontier"
       ],
       "stat_profile_id": "frontier_guard_base",
-      "special_attack_id": null,
+      "special_attack_id": "slash",
       "cognition_profile_id": "disciplined_guard",
       "drive_profile_id": "disciplined_protector",
       "need_profile_id": "humanoid_survival",
@@ -834,6 +834,7 @@
         "humanoid",
         "tool_user",
         "large_body",
+        "heavy_arms",
         "keeps_coin_and_trades",
         "person"
       ],

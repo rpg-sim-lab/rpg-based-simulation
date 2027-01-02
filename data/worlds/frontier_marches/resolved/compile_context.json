@@ -123,7 +123,7 @@
         "frontier"
       ],
       "stat_profile_id": "frontier_guard_base",
-      "special_attack_id": null,
+      "special_attack_id": "slash",
       "cognition_profile_id": "disciplined_guard",
       "drive_profile_id": "disciplined_protector",
       "need_profile_id": "humanoid_survival",
@@ -410,7 +410,7 @@
         "frontier"
       ],
       "stat_profile_id": "frontier_guard_base",
-      "special_attack_id": null,
+      "special_attack_id": "slash",
       "cognition_profile_id": "disciplined_guard",
       "drive_profile_id": "disciplined_protector",
       "need_profile_id": "humanoid_survival",
@@ -832,7 +832,8 @@
       "faction_id": "wild_beast_pack",
       "traits": [
         "venomous",
-        "territorial"
+        "territorial",
+        "strong_jaws"
       ],
       "themes": [
         "mine",
@@ -894,6 +895,7 @@
         "humanoid",
         "tool_user",
         "large_body",
+        "heavy_arms",
         "keeps_coin_and_trades",
         "person"
       ],
@@ -954,6 +956,7 @@
         "territorial",
         "humanoid",
         "tool_user",
+        "strong_jaws",
         "keeps_coin_and_trades",
         "person"
       ],
@@ -1002,14 +1005,15 @@
         "leader",
         "humanoid",
         "tool_user",
+        "strong_jaws",
         "keeps_coin_and_trades",
         "person"
       ],
       "themes": [
         "swamp"
       ],
-      "stat_profile_id": "apprentice_mage_base",
-      "special_attack_id": "arcane_bolt",
+      "stat_profile_id": "full_mage_base",
+      "special_attack_id": "water_jet",
       "cognition_profile_id": "practical_humanoid",
       "drive_profile_id": "ritual_fixated",
       "need_profile_id": "humanoid_survival",
@@ -1066,6 +1070,7 @@
         "territorial",
         "humanoid",
         "tool_user",
+        "strong_jaws",
         "keeps_coin_and_trades",
         "person"
       ],
@@ -1129,7 +1134,8 @@
       "role_id": "sentinel",
       "faction_id": "undead_remnants",
       "traits": [
-        "undead"
+        "undead",
+        "heavy_arms"
       ],
       "themes": [
         "undead",
@@ -1187,7 +1193,8 @@
         "pack_hunter",
         "territorial",
         "carnivore",
-        "quadruped"
+        "quadruped",
+        "strong_jaws"
       ],
       "themes": [
         "forest",
@@ -1234,7 +1241,8 @@
         "territorial",
         "carnivore",
         "leader",
-        "quadruped"
+        "quadruped",
+        "strong_jaws"
       ],
       "themes": [
         "forest",
