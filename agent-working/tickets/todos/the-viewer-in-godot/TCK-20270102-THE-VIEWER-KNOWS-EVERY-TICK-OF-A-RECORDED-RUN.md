@@ -40,8 +40,10 @@ The core that map and HUD share: it reads a review record and can say, for any t
 2. Reader: all row types, unknown ones ignored, a cut last line and a missing footer accepted, a record with another `schema` refused with a clear message.
 3. World picture of one tick: bodies, marks, static world; gaps shown as gaps. Jumping to any tick starts at the key before it, so a jump does not replay the run.
 4. Clock: play, pause, step, speed, jump; end of file is `now` for a file that still grows.
-5. Shared state: selection (a body or a place) and filters, owned by neither map nor HUD.
-6. One key list (a data file) for both sides.
+5. Shared state, owned by neither map nor HUD: the clock, the LIST of opened things (today always one), the back list, the filters. A thing is a pair (kind, id), unique within one run: creature, event, people, world, building. The map's selection is worked out from it: the opened creature or building, else nothing. Map and HUD ask for a change and are told when it changed.
+6. Named values for what must be worked out (who killed whom, a fight from many blows, change in a day), each with its status: known or not recorded; later also believed.
+7. One rule for a finished action: while the clock plays it stays visible for a short real time (a setting, start value half a second), marked as over; a new action or the body's death replaces it; paused or stepping gives exactly the tick.
+8. One key list (a data file) for both sides.
 
 ## Out of Scope
 Drawing, panels, reading from the server.
@@ -50,14 +52,16 @@ Drawing, panels, reading from the server.
 - The timelines of `tests/fixtures/review_record/timelines_expected.json` come out the same as on the web page and in the text reader.
 - Every tick read in order equals the same tick reached by a jump.
 - The same tick from a closed file and from a growing one gives the same picture.
+- Two sources (two records) can be open beside each other; nothing in the core assumes that there is only one.
 - The records with a hole, a size cap, no footer and a wrong schema behave as the record's document says.
 - A nightly record (7200 ticks) opens in under 5 seconds on the seats' host; the memory used is written in the ticket.
 
 ## Related Tickets
-- TCK-20270102-EPIC-THE-LIVE-MAP-IN-GODOT
+- TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT
 
 ## Related Docs
-- docs/viewer/live_map_design.md
+- docs/viewer/live_map_design.md (section 4)
+- docs/viewer/hud_design.md (section 5: F1 to F3)
 - docs/viewer/viewer_wiring_plan.md
 - docs/observability/review_record.md
 
@@ -71,7 +75,7 @@ viewer/ (new); to follow: frontend/src/lib/reviewRecord/, frontend/src/visualAss
 Language GDScript. Tests with gdUnit4 if it runs on the pinned engine, tried first; otherwise a small script runner. The record is parsed in GDScript; if opening is too slow, the picture of a tick is built on demand from the keys.
 
 ## Durable state, lifecycle and clocks
-none saved. The selection and the filters live as long as the program runs.
+none saved. The opened things, the back list and the filters live as long as the program runs.
 
 ## Problem
 Map and HUD would each read the file in their own way and disagree.

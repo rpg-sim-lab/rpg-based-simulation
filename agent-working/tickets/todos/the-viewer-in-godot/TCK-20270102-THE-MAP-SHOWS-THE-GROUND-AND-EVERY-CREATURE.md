@@ -37,7 +37,7 @@ The map of one tick, in three zoom steps, steered by hand.
 
 ## Scope
 1. Art: one command makes the export of the pinned release into an ignored folder; the key of a picture is built from the recorded name; an unknown name gets a visible stand-in.
-2. Ground with its variants and borders, buildings, resources, places.
+2. Ground with its variants and borders, buildings, resources, places. The pictures of camp and lair are not loaded until they are redrawn (they show the signs for fight and death): the empty location plate and the name stand there, by a row in a list.
 3. Bodies: far a dot, middle a figure, near the figure with its job mark. Until figures exist, a plain 16x24 stand-in per species, different in shape and readable in grey.
 4. A building with bodies inside shows their number. Outside no two bodies share a tile (measured on a nightly run), so nothing is stacked; if a record does have two on one tile, one figure and a number.
 5. Drag, wheel zoom in whole steps around the mouse, keys from the shared list; the camera never moves by itself.
@@ -54,7 +54,7 @@ Marks, selection, bars, the HUD's time bar, real figures.
 - 60 pictures a second with 100 bodies on the seats' host, or the measured number in the ticket.
 
 ## Related Tickets
-- TCK-20270102-EPIC-THE-LIVE-MAP-IN-GODOT
+- TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT
 - TCK-20270102-THE-VIEWER-KNOWS-EVERY-TICK-OF-A-RECORDED-RUN (before this one)
 
 ## Related Docs

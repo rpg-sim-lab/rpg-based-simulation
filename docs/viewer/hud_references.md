@@ -39,6 +39,12 @@ Good references for the viewer's HUD, kept for reading and for later design work
 - [Priority guides](https://alistapart.com/article/priority-guides-a-content-first-alternative-to-wireframes/): rank real content by the user's goal before any layout. Read.
 - [NN/g: tree testing](https://www.nngroup.com/articles/tree-testing/): test whether people find the way, with tasks that do not name the button. Read.
 
+## Building it so that it can change (Godot manual)
+- [Scene organization](https://docs.godotengine.org/en/stable/tutorials/best_practices/scene_organization.html): parts without dependencies, siblings do not know each other. Read.
+- [Resources](https://docs.godotengine.org/en/stable/tutorials/scripting/resources.html): keep data apart from the nodes that show it. Read.
+- [Theme](https://docs.godotengine.org/en/stable/tutorials/ui/gui_skinning.html): the whole look in one place. Read.
+- [Containers](https://docs.godotengine.org/en/stable/tutorials/ui/gui_containers.html): nested boxes instead of fixed positions. Read.
+
 ## Watching a world
 - [WorldBox changelog](https://superworldbox.com/changelog): back through what you looked at, favourites, world history. Read (top part).
 - [Dota 2 watching guide](https://teamsmurf.com/how-to-spectate-ti-games-dota-2-client/): time bar with "live" and "where I am", one click back. Third-party blog. Read.

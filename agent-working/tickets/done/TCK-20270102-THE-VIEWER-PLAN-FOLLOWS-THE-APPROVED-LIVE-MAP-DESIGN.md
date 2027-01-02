@@ -52,7 +52,7 @@ The HUD design and its tickets; viewer code; art.
 ## Related Tickets
 - TCK-20270102-THE-OLDER-RENDER-PLANS-SAY-THAT-GODOT-SHOWS-THE-GAME
 - TCK-20270102-THE-REVIEW-RECORD-SHOWS-NEEDS-AND-THE-RUNNING-ACTION (owned by rpg-planner)
-- TCK-20270102-EPIC-THE-LIVE-MAP-IN-GODOT and its five children (filed here)
+- TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT and its first children (filed here)
 - TCK-20261011-VISUAL-ASSETS-BUILD-EXPORTS-FRAME-ONE-ONLY
 
 ## Related Docs
@@ -87,7 +87,7 @@ A new ticket layer `viewer` is registered; the two tests that list the layers na
 - `pytest tests/docs tests/tools/test_session_viewer_domain.py tests/tools/test_layer_registry.py tests/tools/test_validate_frontmatter.py -m "not slow"`: 222 passed, 2 skipped, 1 expected failure. Text and a register entry only.
 
 ## Files Changed
-docs/viewer/live_map_design.md, docs/viewer/hud_references.md, docs/viewer/viewer_wiring_plan.md, registries/layer_registry.jsonl, two tests of the layer list, seven files in todos/the-live-map-in-godot/
+docs/viewer/live_map_design.md, docs/viewer/hud_references.md, docs/viewer/viewer_wiring_plan.md, registries/layer_registry.jsonl, two tests of the layer list, seven files in todos/the-viewer-in-godot/
 
 ## Completion Summary
-The design page, the HUD reading list, the corrected plan and six filed tickets are in place. Building waits for the owner's word; the HUD gets its own tickets after its design.
+The design page, the HUD reading list, the corrected plan and the first build tickets are in place. Building waits for the owner's word.

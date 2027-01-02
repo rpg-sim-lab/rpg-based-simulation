@@ -37,7 +37,7 @@ The owner wants the readiness bar and the running action on the live map (rpg-pr
 
 ## Scope
 1. The running action: one picture above the head with a small bar from its start to its planned end; without an action the job mark stands there.
-2. The swing of a blow is such an action: its picture is mirrored to the side of the target, not turned. The hit shows on the tick of the record's `fight` row, not because the bar ends; a swing that is broken off or lands on nobody just disappears.
+2. The swing of a blow is such an action: its picture is mirrored to the side of the target, not turned. The hit shows on the tick of the record's `fight` row, not because the bar ends; a swing that is broken off or lands on nobody just disappears. A finished action stays visible for a moment by the core's rule.
 3. The readiness bar under the feet, from a blow until the bar is full again; it stands still when the simulation's bar stands still.
 4. The health bar above it, only when the body is hurt. The two differ by place and thickness, not by colour alone, and are drawn over all figures.
 5. Near step only; the middle step keeps the fight and death marks.
@@ -53,7 +53,7 @@ Hunger and tiredness (HUD panel), gear, animation, why a goal was chosen.
 - Every value drawn between two rows follows the record's own rule; a test compares it with the written values.
 
 ## Related Tickets
-- TCK-20270102-EPIC-THE-LIVE-MAP-IN-GODOT
+- TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT
 - TCK-20270102-THE-MAP-MARKS-FIGHTS-AND-DEATHS-AND-SELECTS-BY-CLICK (before this one)
 - TCK-20270102-THE-REVIEW-RECORD-SHOWS-NEEDS-AND-THE-RUNNING-ACTION (rpg-planner: running action and readiness)
 

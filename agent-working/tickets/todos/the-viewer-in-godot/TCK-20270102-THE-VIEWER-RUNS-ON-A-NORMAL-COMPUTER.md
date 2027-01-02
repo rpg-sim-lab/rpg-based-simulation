@@ -48,7 +48,7 @@ Installers, signing, updates, a store, a live connection.
 - The built program is not in the repository; the command makes it again.
 
 ## Related Tickets
-- TCK-20270102-EPIC-THE-LIVE-MAP-IN-GODOT
+- TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT
 - TCK-20270102-THE-MAP-SHOWS-THE-GROUND-AND-EVERY-CREATURE (before this one)
 
 ## Related Docs
