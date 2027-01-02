@@ -91,6 +91,7 @@ class ErrandAct(str, Enum):
     ASK = "ask"
     BUY = "buy"
     LESSON = "lesson"
+    MEND = "mend"
 
 
 #: An ``ask`` errand's ``target``: the body asked. Not ``target_entity_id``, which runs the combat and contract lifecycles.

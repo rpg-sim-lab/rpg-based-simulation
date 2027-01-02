@@ -157,9 +157,9 @@ def _rest_target_id(entity: EntityState, spot: Tuple[float, float]) -> str:
 class SleepScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         bio = entity.biological
-        # Early exit: a new sleep starts from 20; one already chosen is proposed until the body is rested
+        # Early exit: a sleep starts from the start line, new or taken up again; one already chosen is proposed until the body is rested
         chosen = is_asleep(entity) or _has_sleep_project(entity)
-        if bio.sleep_debt < (SLEEP_DEBT.wake_line if chosen else 20.0):
+        if bio.sleep_debt < (SLEEP_DEBT.wake_line if chosen else SLEEP_DEBT.start_line):
             return GoalScore(kind=GoalKind.FATIGUE, utility=bio.sleep_debt)
 
         utility = bio.sleep_debt
@@ -241,8 +241,8 @@ class TownScorer(GoalScorer):
         inv = entity.inventory
         
         # 1. Biological Needs
-        utility = (bio.sleep_debt + bio.hunger) / 2.0
-        
+        utility = bio.hunger / 2.0   # a town centre gives no sleep: sleep debt has one goal, the bed
+
         # 2. Inventory Fullness
         inv_ratio = len(inv.items) / inv.max_slots if inv.max_slots > 0 else 1.0
         utility += inv_ratio * 40.0

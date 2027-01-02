@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "52d967c209f0b0b8c43330f19c9efec0d5e45d1f",
+  "close_ts": "2027-01-02T07:39:54Z",
+  "closure_id": "TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH",
+    "claude-TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH-1798875592828"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81899860-f69c-4da0-a486-bce16580e8ee": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "81899860-f69c-4da0-a486-bce16580e8ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH",
+  "tier": "standard",
+  "writer": "hand"
+}

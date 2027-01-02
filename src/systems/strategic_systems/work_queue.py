@@ -130,7 +130,7 @@ class StrategicWorkQueue:
                 bio = entity.biological
                 stam = getattr(entity, "stamina", None)
                 stam_curr = stam.current if stam else 100.0
-                if bio.hunger > 80.0 or bio.sleep_debt > 80.0 or bio.rest_pressure > 80.0 or stam_curr < 20.0:
+                if bio.hunger > 80.0 or bio.sleep_debt > 80.0 or stam_curr < 20.0:
                     tier4.append(e_id)
                     added = True
 

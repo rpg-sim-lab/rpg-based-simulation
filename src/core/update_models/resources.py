@@ -45,10 +45,14 @@ class XpCredit:
 
 @dataclass(frozen=True, slots=True)
 class PurchaseNote:
-    """What one accepted shop purchase of this tick moved. Carried on the tick's ``StateUpdate`` for observability only: apply never reads it, so it is in no saved record and no hash."""
+    """What one accepted shop purchase or repair of this tick moved. Carried on the tick's ``StateUpdate`` for observability only: apply never reads it, so it is in no saved record and no hash.
+
+    A repair has ``mended``, ``(slot, points)`` per piece, and no ``item_ids``; ``with_kit`` says a kit paid and no coin moved."""
     buyer_id: int
     item_ids: tuple
     coin_paid: int
+    mended: tuple = ()
+    with_kit: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -73,7 +73,7 @@ DEATH_CAUSES: Tuple[str, ...] = tuple(cause.value for cause in DeathCause)  # th
 # The key domain of O4.accepted: every ``ResourceTransferIntent.source_kind`` the engine emits (no enum exists; tests/unit/observability keeps this tuple equal to the
 # ``source_kind`` literals under src/, so a new source is declared here or the unit test fails).
 TRANSFER_SOURCES: Tuple[str, ...] = (
-    "CARRIED_FOOD", "CHEST", "COMBAT", "CORPSE", "CORPSE_FOOD", "CRAFTING", "GROUND_ITEM", "HOME_STORAGE", "INFORMATION_PURCHASE", "INHERIT", "LESSON", "NODE",
+    "CARRIED_FOOD", "CARRIED_KIT", "CHEST", "COMBAT", "CORPSE", "CORPSE_FOOD", "CRAFTING", "GROUND_ITEM", "HOME_STORAGE", "INFORMATION_PURCHASE", "INHERIT", "LESSON", "NODE",
     "QUEST", "RECRUIT", "SHOP_BUY", "SHOP_SELL", "TAX", "TOWN_SERVICE", "WAGE",
 )
 

@@ -237,7 +237,7 @@ SIBLING_TICKET = "TCK-20261119-RECRUIT-CHEST-AND-CRAFTING-COSTS-DEBIT-THE-PAYER-
 # Kinds that still debit the payer with no payee (the sibling ticket fixes them). The test ASSERTS each is still unbalanced: when the sibling fixes one, this assertion fails and forces the set edit.
 KNOWN_UNBALANCED = {"RECRUIT": {"gold_cost": 5}, "CHEST": {"gold_cost": 5}, "CRAFTING": {"gold_cost": 5}}
 BALANCED_KINDS = set(SERVICE_KINDS) | {"INHERIT", "CORPSE", "GROUND_ITEM", "SHOP_BUY", "SHOP_SELL", "WAGE", "LESSON"}
-NO_COIN_KINDS = {"NODE", "CARRIED_FOOD", "CORPSE_FOOD", "HOME_STORAGE"}   # no gold branch in the resolver
+NO_COIN_KINDS = {"NODE", "CARRIED_FOOD", "CORPSE_FOOD", "CARRIED_KIT", "HOME_STORAGE"}   # no gold branch in the resolver
 REWARD_KINDS = {"COMBAT", "QUEST"}   # a reward's coin is funded by a treasury or minted by decision (divergence 2.98): not asserted here
 
 

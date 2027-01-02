@@ -22,6 +22,7 @@ from src.core.strategic import (
     ProjectEnd,
     ProjectState,
     ProjectStatus,
+    body_target,
     body_target_id,
     end_record,
     lesson_transaction_id,
@@ -42,6 +43,8 @@ CanAsk = Callable[["AuthoritativeState", "EntityState", int], bool]
 NothingToTell = Callable[["AuthoritativeState", "EntityState", int, "ErrandBrief"], bool]
 #: ``(state, student, teacher_id)``: whether the student stands by that teacher and could be taught by someone.
 StandsByTeacher = Callable[["AuthoritativeState", "EntityState", int], bool]
+#: ``(body)``: a yes-or-no read of the body's own gear or bag.
+BodyRead = Callable[["EntityState"], bool]
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,8 @@ class ErrandWorld:
     nothing_to_tell: NothingToTell
     offer: Optional[Offer] = None
     stands_by_teacher: Optional[StandsByTeacher] = None
+    needs_mending: Optional[BodyRead] = None
+    carries_kit: Optional[BodyRead] = None
 
 
 ActFn = Callable[["AuthoritativeState", "EntityState", ProjectState, ObjectiveState, Optional[ErrandWorld]], Optional[ProjectEnd]]
@@ -177,6 +182,22 @@ def _taught_here(state: "AuthoritativeState", body: "EntityState", project: Proj
     return ProjectEnd.REFUSED if world.stands_by_teacher(state, body, body_target_id(objective.target)) else None
 
 
+def _smith_or_kit(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> bool:
+    """A repair's place: a known smith, or the body itself while it carries a kit."""
+    if objective.target != body_target(body.id):
+        return _place_known(state, body, project, objective, world)
+    if world is None or world.carries_kit is None:
+        raise ValueError(f"project {project.id}: a repair with a kit needs the engine's read of the bag")
+    return world.carries_kit(body)
+
+
+def _mended(state: "AuthoritativeState", body: "EntityState", project: ProjectState, objective: ObjectiveState, world: Optional[ErrandWorld]) -> Optional[ProjectEnd]:
+    """Done once no worn piece is at the mending line or under it."""
+    if world is None or world.needs_mending is None:
+        raise ValueError(f"project {project.id}: a repair needs the engine's read of the worn gear")
+    return None if world.needs_mending(body) else ProjectEnd.ARRIVED
+
+
 #: Act id -> its spec. A new act is a new ``ErrandAct`` value and its row here.
 ERRAND_ACTS: Mapping[str, ErrandActSpec] = MappingProxyType({
     ErrandAct.LOOK.value: ErrandActSpec(present=_place_known, at_place=_look, on_the_way=_not_yet),
@@ -185,6 +206,7 @@ ERRAND_ACTS: Mapping[str, ErrandActSpec] = MappingProxyType({
     ErrandAct.BUY.value: ErrandActSpec(present=_place_known, at_place=_offered, on_the_way=_bought),
     ErrandAct.LESSON.value: ErrandActSpec(present=_teller_here, at_place=_taught_here, on_the_way=_taught, moving=True,
                                           rests_the_act=frozenset({ProjectEnd.REFUSED, ProjectEnd.ARRIVED})),
+    ErrandAct.MEND.value: ErrandActSpec(present=_smith_or_kit, at_place=_offered, on_the_way=_mended),
 })
 
 
