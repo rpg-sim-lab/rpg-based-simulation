@@ -67,13 +67,14 @@ f. Living prey is one more thing to search for: a prey class for bodies whose di
 
 ## Seams (functions called from outside their module)
 - `huntable_prey(entity, state) -> tuple of bodies` (src/engine/huntable_prey.py): who this body would hunt now, nearest first. Callers: the HUNT step, the sighting writer, the wake.
+- `hungry_enough_to_hunt(entity) -> bool` (huntable_prey.py): the one hunger line for hunting, reading and dropping a sighting. `PerceptionGate.sight_bound(entity)`: the farthest this body's senses can reach.
 - `uncapped_perceived(subject, state, radius=DEFAULT_RADIUS)` (perceived_neighbours.py): existing function, the reach is now an argument.
 - `strong_enough_to_start(entity, other, state, perceived=None, band_gap=None) -> bool` (appraisal.py): may a body go after another unprovoked. Callers: `appraise`, `may_start_on`.
 - `first_meal(eater, stacks)` (appraisal.py): the first stack a body can eat, one copy for the carcass sign and the feeding step.
 - `body_presence_signals(activity, alive)` (perception_signals.py): what a body gives off, one copy for carcass, sleeper and prey.
 - `search_probe(..., living_prey=False)` and `carcass_sign(settings, corpse, body)` (known_places.py): existing functions, one argument more.
 - `repoint_hunt_to_nearer(entity, existing, best_candidate)` (live_record_route.py): a running hunt takes the chosen prey.
-- Known place `sighting:prey` (`PREY_SIGHTING_ID`): one per body, newest overwrites; written by the known-places phase, read by the food search only. Used by one need today; its class and id name no hunter.
+- Known place `sighting:prey` (`PREY_SIGHTING_ID`): one per body, newest overwrites; written by the known-places phase, read by the food search only. Used by one need today; its class and id name no hunter. The named next user is TCK-20261226-A-WOLF-HUNTS-LARGER-PREY-WITH-ITS-PACK-OR-LEAVES-FOR-NEW-LAND (ruling of 2027-01-02).
 
 ## 6. After the finished-diff review (2027-01-02)
 - A sighting is read and dropped on one condition: the body is hungry enough to hunt. Below that line a search passes it by.

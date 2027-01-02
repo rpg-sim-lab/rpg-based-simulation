@@ -44,9 +44,10 @@ Owner #1093 7692078798 (2026-12-14, with the #1127 merge yes): file a ticket so 
 4. Bible ch02/ch04 and parity updates, a divergence entry, and a paired run plus a SimQ anchor re-measure, since a behaviour change moves the pillars.
 
 ## Out of Scope
-- Changing HUNT_RADIUS itself as a quick fix. The owner asked for strategy, not a larger fixed reach (owner #1045 7505730069: never case-specific quick fixes).
-- The REJECTED-engage pairs (TCK-20261214-TOWN-AND-BEAST-PACK-...-REJECTED) and the bound on town-service reach (TCK-20261029-HUNGER-SIDE-WAYS-HAVE-NO-DISTANCE-BOUND).
-- Balance tuning (balance never blocks).
+
+- Prey that is easier to catch, hunting in a pack and leaving for new land (TCK-20261226-A-WOLF-HUNTS-LARGER-PREY-WITH-ITS-PACK-OR-LEAVES-FOR-NEW-LAND).
+- Weighing harmful land on a search or a walk: the next batch (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE).
+- Balance.
 
 ## Acceptance Criteria
 - A hungry meat-eater with prey only beyond 10 tiles chooses a search and either finds prey or drops the search for a better option. A deterministic test covers both outcomes.
@@ -78,16 +79,20 @@ Owner #1093 7692078798 (2026-12-14, with the #1127 merge yes): file a ticket so 
 - Whether the search reads the subject's knowledge (where prey was seen) or explores outward is a design question.
 
 ## Durable state, lifecycle and clocks
-To be decided by the design. Any search memory needs a typed model, a lifecycle (when it ends) and inspection visibility.
+
+No new record and no new hash version. One more row in the existing memory of known places: `sighting:prey`, one per body, the newest overwrites. It ends after `prey_sighting_ticks` (a day, data), or when a body hungry enough to hunt has come within `search_mark_tiles` and perceives nothing it would hunt. It is saved and loaded with the other known places and is not passed on as news.
 
 ## Problem
-A hungry hunter hunts only prey that is already within 10 tiles, so in sparse worlds it never hunts and combat vanishes.
+
+A hungry hunter only hunted prey within ten tiles, and only when it was among the five bodies that stood out most. It stood still beside prey it could see, walked past game it had seen a moment before, and a search never looked for living prey.
 
 ## Approach
-A brain-chosen search goal that takes the hunter toward prey beyond the fixed reach. It is designed with the cognition work.
+
+The senses are the reach: prey is picked from everything the hunter perceives inside its home range, in one function that the hunt, the wake and the memory share. The newest place where it saw game is one known place, and a search by a body hungry enough to hunt goes there first. Living game is one of the foods a meat eater searches for.
 
 ## Revert Path
-One feature commit (or a flag), reverted on its own.
+
+Revert the PR. An old save with a sighting still loads: it is an ordinary known place that ages out.
 
 ## Implementation Notes
 
@@ -179,6 +184,10 @@ Test results: `tests/unit/ai`, `strategic`, `engine`, `content` and 16 hunt, hun
 
 ## Files Changed
 
-See the two commits.
+- src/engine/huntable_prey.py (new), known_places.py, perceived_neighbours.py, perception_signals.py, appraisal.py
+- src/ai/goals/opening_steps.py, live_record_route.py, present_threat.py; src/systems/strategic_systems/entity_target_objective.py
+- docs: ch04 "Hunting", ch02 "The reach of a hunt", divergence 2.383, STRAT-394, STRAT-395
 
 ## Completion Summary
+
+A hungry hunter goes after any prey its senses show inside its home range, is woken by prey coming into reach, returns to where it last saw game, and searches for living prey. Acceptance: both outcomes of a search and the stronger need are tested in real kernel scenes with a control; no kind is named. The paired run of three worlds is in the PR; the SimQ anchor sample is replaced by the daily batch (#1093 8024911069).

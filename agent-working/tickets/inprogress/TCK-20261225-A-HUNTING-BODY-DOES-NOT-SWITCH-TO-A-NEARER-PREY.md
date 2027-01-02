@@ -39,7 +39,8 @@ With the scored brain the swing follows the chosen target, so a hunter with a hu
 - A hunting body with a nearer prey in view can re-point its hunt, decided by the strategic pass (not by tactical scoring).
 
 ## Out of Scope
-Letting the swing hit a body that is not the chosen target.
+
+Letting a swing hit a body that is not the chosen target.
 
 ## Acceptance Criteria
 1. Through the kernel: a hunter with a hunt on x and a clearly nearer prey y comes to hunt y, or the ruling that it keeps x is recorded.
@@ -61,13 +62,16 @@ src/systems/strategic_systems/; tests/unit/tactical/test_surv07_hunt_project_gri
 Inferred from the code: a hunger-to-hunger switch needs the lock to expire and a score above the current one plus the retention margin, the live score replaces the current one for the same kind, and an entity target is never re-pointed.
 
 ## Durable state, lifecycle and clocks
-None new expected: the hunt project already holds its target.
+
+None new: the hunt project holds its target. The step for the quarry left behind ends FAILED in the same project.
 
 ## Problem
-A hunter walks past food at its side toward the prey it named earlier.
+
+A hunter walked past prey at its side toward the one it had named earlier, however far that had run.
 
 ## Approach
-Confirm with a kernel trace first, then decide where the pass re-reads which prey is nearest.
+
+The hunt changes to another prey only when the walk to it is less than half the walk to the quarry (`hunt_switch_travel_share`, data), and never while the hunter swings, has the quarry in reach or has already hurt it.
 
 ## Revert Path
 Revert the PR.
@@ -99,3 +103,5 @@ Engine, ai and hunter scenario file: 4457 passed, 3 skipped. Strategic, percepti
 - tests/mechanic_scenarios/test_a_hungry_hunter_goes_after_the_prey_it_senses.py, tests/unit/content/test_pursuit_settings.py
 
 ## Completion Summary
+
+A hunt moves over to clearly nearer prey and does not swing between two at about the same distance. Both are kernel scenes with a control.

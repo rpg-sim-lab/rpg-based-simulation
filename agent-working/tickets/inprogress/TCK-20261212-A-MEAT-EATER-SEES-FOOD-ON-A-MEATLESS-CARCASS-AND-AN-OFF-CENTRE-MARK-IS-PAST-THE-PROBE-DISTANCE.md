@@ -58,7 +58,20 @@ The perception gate itself; engine optimisation.
 Whether the sign should record the food class, or the reader should judge it, is a design choice for planning.
 
 ## Durable state, lifecycle and clocks
-To be settled in the plan (a per-class food sign would be durable).
+
+None new.
+
+## Problem
+
+A meat eater walked to a carcass that held nothing it eats, because any food on it counted. A search mark off the centre of a cell could call ground searched that the body had not seen.
+
+## Approach
+
+A carcass shows food by what the seeing body eats, the same choice the eating step makes. A cell counts as searched only when its corners are within the distance the senses were asked about.
+
+## Revert Path
+
+Revert the PR.
 
 ## Implementation Notes
 
@@ -76,6 +89,9 @@ Scene 6 (two tests) in `test_a_hungry_hunter_goes_after_the_prey_it_senses.py`; 
 
 ## Files Changed
 
-See the commit.
+- src/engine/appraisal.py (`first_meal`), src/engine/known_places.py (`carcass_sign`), src/engine/search_cells.py
+- docs: ch04, divergence 2.383, TOWN-205
 
 ## Completion Summary
+
+A meat eater passes by a carcass without meat for it, and a cell is marked searched only when it was. The two limit lines in ch04 are gone.

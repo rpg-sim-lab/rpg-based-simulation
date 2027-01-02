@@ -93,3 +93,41 @@ DESIGN-CHECK TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-
 Follows: no, the sighting's end carries a hunger line that the plan does not name (src/engine/known_places.py:905)
 Not in the plan: none
 VERDICT: DEVIATES
+
+## Second reading, at aa5e4d23d (2027-01-02)
+
+**Verdict: NEEDS_CHANGES, one law sentence only (S1). The code is approved.** With the sentence below in place the verdict is APPROVED; no third reading is needed.
+
+Same scenes, same limits. The three test files and the search-in-the-dark file pass (49).
+
+- **F1 mended.** Nine herd scenes, longest stand while searching: 17, 16, 14 (hunger 55), 17, 16, 13 (65), 18, 16, 15 (80). Main: 13 to 18. Three more herds started at hunger 38: 17, 13, 13.
+- **F2 mended.** Tile taken, at a cell corner, at a centre, and with the cell marked before: the sighting is dropped and the longest stand is 13 to 15. Sighting walled in (1, 2, 3 and 5 tiles thick): 14 to 17, the search goes on.
+- **F3 mended.** The dragonkin's search ends at nightfall.
+- **F4 mended.** STRAT-394 and STRAT-395 match the code.
+- **No swinging.** In the twelve herd scenes a sighting appeared at most 2 times and was dropped at most 2 times in 900 ticks; a target went back to the one before at most 2 times.
+
+### Open findings
+**S1. LOW, to correct before the merge: the new law sentence is not what the code does (ran).** `docs/mechanics/04_strategic_cognition.md:298`: "A quarry it no longer believes it can take, because company joined it, is let go at any time." Scene: a quarry at 8 tiles gains three companions. With no other prey about, the hunt was held all 200 ticks and the hunter stood still. With another prey in sight it changed within 10 ticks. It also contradicts line 295 ("is kept while the quarry is perceived"). Main holds it the same way, so the text is at fault, not this diff. My F5 asked for this sentence and was not exact enough. Use: "A quarry it no longer believes it can take, because company joined it, is left for any other prey it would hunt; with none in sight the hunt is held while the quarry is perceived."
+
+**S2. MEDIUM, not blocking, wants its own ticket: a hunt on prey the hunter can see and never reach has no end (ran).** Small game closed in by walls at 14 tiles: the wolf stood before it for about 1,490 of 1,500 ticks, to hunger 100. Main does the same at 8 tiles; at 14 it searches on. So the fault is old and its reach grows from 10 tiles to about 16. Line 303 ("A chase ends when it stops gaining") does not hold here. Whether real worlds have such places was not checked.
+
+F6 (cost): not measured again; plan section 6 reports that whole-world runs show no slower tick. I did not check those runs.
+
+### Design fit
+The seam list exists. Two small additions: `hungry_enough_to_hunt(entity)` and `PerceptionGate.sight_bound(entity)` are called from outside their modules too.
+
+DESIGN-FIT TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH
+Identity: body and the constant place id `sighting:prey`
+Lifecycle: written by the known-places phase at each perceived prey; ends by age, or near it with no prey perceived; that phase clears it
+Consumers: none found in the milestone's Scope
+Coupling: none
+Accepted coupling: none
+Seams: none
+Principles: P3, P5, P6, P7 met
+Verdict: FIT
+Reason: the class is neutral, the prey rule sits in the writer's own policy, and the memory's shared lifecycle does not read it.
+
+DESIGN-CHECK TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH
+Follows: yes
+Not in the plan: none
+VERDICT: FOLLOWS
