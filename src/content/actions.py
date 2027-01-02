@@ -11,9 +11,11 @@ from src.content.action_schema import (
     ACTION_SETTINGS_FILE,
     FROM_BAR,
     FROM_TARGET,
+    MEND_SETTINGS_FILE,
     ActionContentError,
     ActionRowDefinition,
     ActionSettingsDefinition,
+    MendSettingsDefinition,
 )
 from src.content.common_knowledge_seed import warmed_catalog
 from src.core.busy import action_length, share_of
@@ -23,6 +25,7 @@ if TYPE_CHECKING:
     from src.core.state import AttributeComponent
 
 ACTION_SETTINGS_ID = "action_settings"
+MEND_SETTINGS_ID = "mend_settings"
 
 
 def known_action(action_id: str, catalog: Optional[Any] = None) -> Optional[ActionRowDefinition]:
@@ -46,6 +49,15 @@ def action_settings(catalog: Optional[Any] = None) -> ActionSettingsDefinition:
     record = getattr(cat, "action_settings", {}).get(ACTION_SETTINGS_ID)
     if not isinstance(record, ActionSettingsDefinition):
         raise ActionContentError(f"{ACTION_SETTINGS_FILE}: no record with id {ACTION_SETTINGS_ID!r}")
+    return record
+
+
+def mend_settings(catalog: Optional[Any] = None) -> MendSettingsDefinition:
+    """The values of mending."""
+    cat = warmed_catalog() if catalog is None else catalog
+    record = getattr(cat, "mend_settings", {}).get(MEND_SETTINGS_ID)
+    if not isinstance(record, MendSettingsDefinition):
+        raise ActionContentError(f"{MEND_SETTINGS_FILE}: no record with id {MEND_SETTINGS_ID!r}")
     return record
 
 

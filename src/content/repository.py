@@ -6,7 +6,7 @@ import threading
 import yaml
 import hashlib
 from dataclasses import dataclass
-from typing import Dict, Iterator, List, Optional, Any, Type, TypeVar, Union
+from typing import Dict, Iterator, List, Mapping, Optional, Any, Type, TypeVar, Union
 from pydantic import BaseModel, ValidationError
 from src.core.calendar import TICKS_PER_DAY
 from src.core.life_span import LifeStagesError
@@ -49,11 +49,11 @@ class ContentHotPathViolation(RuntimeError):
 _tick_context_active: threading.local = threading.local()
 
 from src.content.action_schema import (
-    ACTION_ROWS_FILE,
-    ACTION_SETTINGS_FILE,
+    ACTION_FAMILY_FILES,
     ActionContentError,
     ActionRowDefinition,
     ActionSettingsDefinition,
+    MendSettingsDefinition,
     action_error_text,
 )
 from src.content.interruption_schema import (
@@ -250,6 +250,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("progression.skills", "progression/skills.yaml", SkillDefinition, "skills", required=False),  # one row per skill; in the catalog fingerprint
     ContentFamilySpec("actions.action_rows", "actions/action_rows.yaml", ActionRowDefinition, "action_rows", required=False),  # one row per action; in the catalog fingerprint
     ContentFamilySpec("actions.action_settings", "actions/action_settings.yaml", ActionSettingsDefinition, "action_settings", required=False),  # what the rows share, one record; in the catalog fingerprint
+    ContentFamilySpec("actions.mend_settings", "actions/mend_settings.yaml", MendSettingsDefinition, "mend_settings", required=False),  # the values of mending, one record; in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("spawn_tables", "spawn_tables.yaml", SpawnTableDefinition, "spawn_tables", required=False,
                       schema_version_map={"spawntabledefinition.v1": SpawnTableDefinition, "classtable.v1": ClassTableDefinition}),
@@ -263,13 +264,23 @@ from src.content.paths import ContentPathConfig
 from src.core.species import SenseProfileError
 
 
+def _fingerprint_of(raw_data: Mapping[str, List[Any]]) -> str:
+    """A deterministic hash of the loaded catalog's records, file by file."""
+    sha = hashlib.sha256()
+    for filename in sorted(raw_data):
+        sha.update(filename.encode("utf-8"))
+        # Convert dict keys deterministically to string representations
+        serialized = str(sorted(str(sorted(d.items())) for d in raw_data[filename] if isinstance(d, dict)))
+        sha.update(serialized.encode("utf-8"))
+    return sha.hexdigest()
+
+
 def _schema_error_text(family: str, item: dict, err: Exception) -> str:
     """The schema error to record for a rejected record. Three omissions raise a typed error naming the record instead, because recording one would silently drop it: a species declaring ``sense_profile: null``
     (``SenseProfileError``, PERC-02a; a later lookup would die with a bare ``KeyError``), a species with no usable ``walk_ticks`` (``WalkTicksError``; missing, null, zero or below, or no number) and an entity archetype with no ``defend_weight``
     (``DefendWeightError``). A wrong name or number of the attribute table stops every load (``AttributeUsesError``, naming the file and the row)."""
     if family.startswith("actions."):
-        path = ACTION_ROWS_FILE if family == "actions.action_rows" else ACTION_SETTINGS_FILE
-        raise ActionContentError(action_error_text(path, item, err)) from err
+        raise ActionContentError(action_error_text(ACTION_FAMILY_FILES[family], item, err)) from err
     if family == "strategy.interruption_settings":
         raise InterruptionSettingsError(f"data/content/strategy/interruption_settings.yaml: {err}") from err
     if family == "progression.attribute_uses":
@@ -547,6 +558,7 @@ class CatalogRepository(ProfileLookups):
         self.blow_settings: Dict[str, BlowSettingsDefinition] = {}
         self.action_rows: Dict[str, ActionRowDefinition] = {}
         self.action_settings: Dict[str, ActionSettingsDefinition] = {}
+        self.mend_settings: Dict[str, MendSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
         self.walking_settings: Dict[str, WalkingSettingsDefinition] = {}
@@ -716,7 +728,7 @@ class CatalogRepository(ProfileLookups):
         ignored_files = self._find_ignored_files()
 
         check_action_rows(self)  # before the content fingerprint
-        self._compute_fingerprint()
+        self._fingerprint = _fingerprint_of(self.raw_data)
 
         empty_required_families = []
         for spec in CANONICAL_FAMILIES:
@@ -746,17 +758,6 @@ class CatalogRepository(ProfileLookups):
                 raise ValueError(f"Empty required active families found: {empty_required_families}")
 
         return report
-
-    def _compute_fingerprint(self) -> None:
-        """Deterministically generates a hash signature of the active catalog repository data."""
-        sha = hashlib.sha256()
-        for filename in sorted(self.raw_data.keys()):
-            sha.update(filename.encode("utf-8"))
-            items = self.raw_data[filename]
-            # Convert dict keys deterministically to string representations
-            serialized = str(sorted(str(sorted(d.items())) for d in items if isinstance(d, dict)))
-            sha.update(serialized.encode("utf-8"))
-        self._fingerprint = sha.hexdigest()
 
     # Read-only Lookup API
     def get_material(self, def_id: str) -> Optional[MaterialDefinition]:
@@ -902,7 +903,7 @@ class CatalogRepository(ProfileLookups):
             "progression_settings": self.progression_settings,
             "attribute_uses": self.attribute_uses,
             "blow_settings": self.blow_settings,
-            "action_rows": self.action_rows, "action_settings": self.action_settings,
+            "action_rows": self.action_rows, "action_settings": self.action_settings, "mend_settings": self.mend_settings,
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
             "body_states": self.body_states,

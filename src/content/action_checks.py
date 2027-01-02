@@ -24,6 +24,14 @@ def check_action_rows(repo: CatalogRepository) -> None:
     _check_harvest_actions(repo)
     _check_rows_the_code_names(repo)
     _check_stamina_prices(repo)
+    _check_item_actions(repo)
+
+
+def _check_item_actions(repo: CatalogRepository) -> None:
+    """An item that names the action using it names a row that exists."""
+    for item_id, item in sorted(repo.items.items()):
+        if item.used_by_action is not None and item.used_by_action not in repo.action_rows:
+            raise ActionContentError(f"data/content/world/items.yaml: row {item_id!r}: used_by_action {item.used_by_action!r} is no row of {ACTION_ROWS_FILE}")
 
 
 def _check_harvest_actions(repo: CatalogRepository) -> None:

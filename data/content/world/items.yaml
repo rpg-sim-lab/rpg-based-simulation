@@ -116,6 +116,7 @@
   rarity: "COMMON"
   base_value: 20
   materials: ["wood", "iron_ore"]
+  used_by_action: "repair"
 
 # STATE: LEGACY-EXPORT
 - id: "wood"

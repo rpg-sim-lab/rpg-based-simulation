@@ -158,3 +158,12 @@ No crafting row, no smith skill, no thing left behind, no change to wear, to `bu
 7. The row's comment says that `places` and `serves` bind the smith only.
 8. Blacksmiths also start with kits (two), not only merchants.
 The kit's goal way stays in: the design wants it.
+
+## Left for run 2
+Steps 1 and 2 are built. Written but read by nobody yet:
+- The row's `not_begun: [under_blows]`: step 3 asks it in `_start` (review ruling 2).
+- The item's `used_by_action: repair`: step 3 finds the kit by it. No `kit_item` in the mending settings (review ruling 5, over "Values" and step 2 above).
+- `engine/mending.py` (`mend_sum`) and `mend_settings.mend_at_or_below`: steps 3 and 4 call them (review ruling 4).
+- Review ruling 7 (the comment that `places` and `serves` bind the smith only) belongs on the gear goal's `mend` row, which step 4 adds.
+- Review ruling 8 (blacksmiths start with two kits) is not built.
+- A row of sort `mend` has no entry in `_SORTS` until step 3; nothing asks for it before then.

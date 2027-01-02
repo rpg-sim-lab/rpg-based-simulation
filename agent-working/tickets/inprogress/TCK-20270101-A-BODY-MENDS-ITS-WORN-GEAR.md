@@ -62,4 +62,16 @@ the action record; repair; the gear goal
 None for the owner.
 
 ## Implementation Notes
-Not started.
+Steps 1 and 2 of the plan are built; nothing changes in play.
+- Step 1: `ActionRequest` (sort, target, `what`) in `body_actions.py` replaces `requested_target` and `_sort_at`; `find`, `refuse` and `plan` get the whole request. `TargetSort.SELF` added. The action record already saved `what`, so no saved field is new.
+- Step 2: sort `mend` and row `repair`, the row value `not_begun`, the one-record family `mend_settings`, the item field `used_by_action` (`use_kind` says a kind of use, not an action row), the worn-piece list and the sum (`engine/mending.py`).
+- `engine/mending.py` is bound to no mechanism: none holds `engine/repair.py`.
+- `CatalogRepository` was at the code health class-length limit; the fingerprint is now a module-level function, same hash.
+
+## Files Changed
+- `src/core/action_record.py`, `src/core/equipment.py`
+- `src/engine/pipeline_phases/body_actions.py`, `src/engine/mending.py`
+- `src/content/action_schema.py`, `action_checks.py`, `actions.py`, `repository.py`, `schema.py`, `matrix_settings.py`
+- `data/content/actions/action_rows.yaml`, `mend_settings.yaml`, `data/content/world/items.yaml`
+- `docs/mechanics/content_usage_matrix.md`
+- `tests/unit/engine/test_body_actions.py`, `test_mending.py`, `test_true_map_place_lookups_have_an_allowlist.py`, `tests/unit/content/test_mend_settings.py`

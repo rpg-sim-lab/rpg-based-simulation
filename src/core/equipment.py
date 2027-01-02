@@ -311,6 +311,12 @@ class EquipmentService:
         return slot, item_id
 
     @staticmethod
+    def worn_pieces(entity: EntityState) -> List[Tuple[EquipSlot, str, float]]:
+        """``(slot, item_id, durability)`` for each filled slot below 100. An empty slot has no piece, whatever wear it holds."""
+        return [(slot, item_id, worn) for slot, item_id in entity.equipment.slots.items()
+                if item_id and (worn := entity.equipment.durability.get(slot, 100.0)) < 100.0]
+
+    @staticmethod
     def repair_equipment(
         entity: EntityState,
         slot: EquipSlot,
