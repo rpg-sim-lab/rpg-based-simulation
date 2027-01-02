@@ -103,11 +103,13 @@ def test_a_hard_hit_before_the_end_of_a_meal_leaves_the_hunger_and_the_food(who)
         hardy = replace(struck, combat=replace(struck.combat, hp=200, max_hp=200))  # so that the blow ends the meal and not the body
         return replace(state, entities={**state.entities, body_id: hardy, FOE_ID: swinging})
 
-    hit = run_scenario(mid, ticks=10, seed=SEED, stage=put, observe=lambda s: s, until=lambda s: s.entities[body_id].action is None)
+    def not_eating(s):  # it may strike back at once, which is another action
+        return s.entities[body_id].action is None or s.entities[body_id].action.action != "eat"
+
+    hit = run_scenario(mid, ticks=10, seed=SEED, stage=put, observe=lambda s: s, until=not_eating)
 
     after = hit.observed.entities[body_id]
-    foe = hit.observed.entities[FOE_ID]
-    assert hit.first_tick is not None and after.combat.alive and after.combat.hp < 200, (after.combat.hp, after.action, body.navigation.position, after.navigation.position, foe.action, foe.navigation.position)
+    assert hit.first_tick is not None and after.combat.alive and after.combat.hp < 200
     assert after.biological.hunger >= HUNGRY and _meat_left(hit.observed) == 1
 
 
