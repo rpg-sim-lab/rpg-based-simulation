@@ -6,7 +6,7 @@ from src.ai.goals.base import GoalScore, GoalScorer
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import LEAVE_SPOT_TARGET_ID, GoalKind, ObjectiveKind
-from src.engine.rest_tile import harmless_tile_near, land_harms
+from src.engine.rest_tile import land_harms, tile_off_bad_land
 
 
 def off_harmful_land(state: AuthoritativeState, entity: EntityState) -> bool:
@@ -15,11 +15,11 @@ def off_harmful_land(state: AuthoritativeState, entity: EntityState) -> bool:
 
 
 class LeaveLandScorer(GoalScorer):
-    """Offered only to a body whose land harms it and that has a harmless tile or place to walk to; 0 otherwise."""
+    """Offered to every body whose land harms it while some tile is open to walk for; 0 otherwise."""
 
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
-        """The walk to the tile ``harmless_tile_near`` names."""
-        tile = harmless_tile_near(state, entity)
+        """The walk to the tile ``tile_off_bad_land`` names."""
+        tile = tile_off_bad_land(state, entity)
         if tile is None:
             return GoalScore(kind=GoalKind.LEAVE_LAND, utility=0.0)
         return GoalScore(kind=GoalKind.LEAVE_LAND, utility=TIER5_WINNER_UTILITY_FLOOR, target_id=LEAVE_SPOT_TARGET_ID, target_pos=tile,

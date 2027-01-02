@@ -98,10 +98,12 @@ def test_on_harmless_land_it_is_not_offered() -> None:
     assert (score.utility, score.target_pos) == (0.0, None)
 
 
-def test_with_no_harmless_tile_or_known_place_it_is_not_offered() -> None:
+def test_with_no_harmless_tile_or_known_place_it_walks_straight_to_the_end_of_the_world() -> None:
+    """Both lands harm alike, so one seeded draw names the direction: the far tile of it."""
     score = _bid(_body(), north=2.0)
 
-    assert (score.utility, score.target_pos) == (0.0, None)
+    assert score.utility == TIER5_WINNER_UTILITY_FLOOR
+    assert score.target_pos in {(40.0, 25.0), (5.0, 40.0), (0.0, 25.0), (5.0, 0.0)}
 
 
 def test_a_body_with_no_project_place_free_still_takes_it() -> None:

@@ -11,6 +11,8 @@ from src.content.perception_settings import PerceptionSettings, perception_setti
 from src.core.cognition import CLASS_SIGHTING, PLACE_ID_PREFIX, known_places_of
 from src.core.navigation_purpose import TargetPurpose
 from src.engine.known_places import PROBE_NIGHT, PROBE_OK, walk_probe
+from src.engine.land_cost import health_lost_on_way
+from src.engine.rest_tile import ground_harms, harmless_tile_near, land_harms
 from src.engine.search_cells import (
     Cell,
     cell_centre,
@@ -18,6 +20,7 @@ from src.engine.search_cells import (
     is_swept,
     next_search_target,
 )
+from src.engine.starvation import STARVING_LINE
 from src.strategy.destination_suppression import propose_target
 
 Position = Tuple[float, float]
@@ -47,11 +50,42 @@ def least_known_order(state: Any, body: Any, settings: PerceptionSettings) -> Ca
     return order
 
 
+def _bearable_ground(state: Any, body: Any) -> Callable[[Position], bool]:
+    """The test of a walk onto harmful ground: true when the body is past the starving line, or the way there and back to harmless ground takes less health than it has. A body already on harmful ground counts its way
+    to the harmless ground near it too, and with none known it bears no such walk."""
+    if body.biological.hunger >= STARVING_LINE:
+        return lambda tile: True
+    first = 0.0
+    if land_harms(state, body):
+        home = harmless_tile_near(state, body)
+        if home is None:
+            return lambda tile: False
+        first = health_lost_on_way(body, state, home, 0, None)
+    return lambda tile: first + 2.0 * health_lost_on_way(body, state, tile, 0, None) < body.combat.hp   # there, and back the way it came
+
+
+def harmless_first_target(state: Any, body: Any, settings: PerceptionSettings, usable: Callable[[Position], bool],
+                          rank: Optional[Callable[[Cell], Any]] = None) -> Optional[Tuple[Optional[Position], bool]]:
+    """``next_search_target`` taking ground that does not harm the body first, in any tier; only with none left the harmful ground it can still bear (``_bearable_ground``). On harmless land it is that function."""
+    found = next_search_target(state, body, settings, rank=rank, usable=lambda t: not ground_harms(body, state, t) and usable(t))
+    if found is None or not found[1]:
+        return found
+    bearable = _bearable_ground(state, body)
+    return next_search_target(state, body, settings, rank=rank, usable=lambda t: ground_harms(body, state, t) and usable(t) and bearable(t))
+
+
+def searched_game(state: Any, body: Any, game: Position, found: Optional[Tuple[Optional[Position], bool]]) -> bool:
+    """True when the remembered game at ``game`` is walked to before the cell ``found``: harmless ground, or harmful ground the body can bear while no harmless cell is left."""
+    if not ground_harms(body, state, game):
+        return True
+    return _bearable_ground(state, body)(game) and (found is None or found[0] is None or ground_harms(body, state, found[0]))
+
+
 def next_leg(state: Any, body: Any, purpose: TargetPurpose) -> Optional[Position]:
     """The target of the next cell to walk to, in the nearest tier with an unswept cell whose way ``purpose`` is not refused; None when there is none."""
     settings = perception_settings()
     tick = int(state.tick)
-    found = next_search_target(state, body, settings, rank=least_known_order(state, body, settings), usable=lambda t: propose_target(body, t, tick, purpose) is not None)
+    found = harmless_first_target(state, body, settings, lambda t: propose_target(body, t, tick, purpose) is not None, rank=least_known_order(state, body, settings))
     return None if found is None else found[0]
 
 

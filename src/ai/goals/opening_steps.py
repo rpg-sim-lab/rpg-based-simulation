@@ -34,6 +34,7 @@ from src.core.strategic import SEARCH_TARGET_ID, GoalKind, same_kind
 from src.engine import work_shift
 from src.engine.appraisal import carries_food
 from src.engine.decision.strike_candidates import chosen_target
+from src.engine.ground_walk import harmless_first_target, searched_game
 from src.engine.huntable_prey import hungry_enough_to_hunt, huntable_prey
 from src.engine.known_places import (
     CLASS_BUILDING,
@@ -56,7 +57,6 @@ from src.engine.search_cells import (
     cell_of,
     is_swept,
     look_open,
-    next_search_target,
 )
 from src.engine.serves import keeps_coin
 from src.engine.service_admission import admits
@@ -363,7 +363,8 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     night = probe == PROBE_NIGHT   # starving in the dark: it searches at a reduced reach, and the brain weighs that against rest
     # Game it saw and lost comes before any other ground: it goes there first, then outward by the cells.
     game = _remembered_game(entity, state)
-    if game is not None:
+    found = harmless_first_target(state, entity, perception_settings(), lambda t: not closed_to_hunger(entity, state, t))   # ground that does not harm the body comes first
+    if game is not None and searched_game(state, entity, game, found):
         return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=game, purpose=purpose, night=night)
     # RULE 0: a body that KNOWS a place in a settlement region (the places S1's settlement_region_types declares) but no food building there walks first to the nearest such known place, where food ways are found.
     settlement = _nearest_known_settlement_place(state, entity, (px, py))
@@ -372,7 +373,6 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     home, leash = entity.navigation.home_position, float(entity.navigation.leash_radius or 0.0)
     if home is not None and leash > 0 and not LeashService.way_in_range(entity, (px, py)):
         return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])), purpose=purpose, night=night)
-    found = next_search_target(state, entity, perception_settings(), usable=lambda t: not closed_to_hunger(entity, state, t))
     if found is None:
         return OpeningStep(OpeningStepKind.SEARCH, False, "no region to search in")
     target, searched_out = found

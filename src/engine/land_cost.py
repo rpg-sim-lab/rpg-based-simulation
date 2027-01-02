@@ -37,15 +37,15 @@ def goal_land_rows(catalog: Optional[Any] = None) -> Mapping[str, GoalLand]:
     return MappingProxyType({kind: GoalLand(row.priced, row.stay_ticks) for kind, row in record.goals.items()})
 
 
-def _seen_steps(here: Tile, there: Tile) -> Iterator[Tile]:
-    """The tiles stepped onto along the straight way from ``here`` to ``there``, one of the four neighbours at a time, as far as the body sees."""
+def _straight_steps(here: Tile, there: Tile, limit: Optional[float]) -> Iterator[Tile]:
+    """The tiles stepped onto along the straight way from ``here`` to ``there``, one of the four neighbours at a time, as far as ``limit`` tiles along either axis (None: the whole way)."""
     dx, dy = there[0] - here[0], there[1] - here[1]
     steps = abs(dx) + abs(dy)
     for i in range(1, steps + 1):
         across = (abs(dx) * i + steps // 2) // steps
         x = here[0] + (across if dx >= 0 else -across)
         y = here[1] + (i - across if dy >= 0 else across - i)
-        if abs(x - here[0]) > DEFAULT_RADIUS or abs(y - here[1]) > DEFAULT_RADIUS:
+        if limit is not None and (abs(x - here[0]) > limit or abs(y - here[1]) > limit):
             return
         yield (x, y)
 
@@ -55,6 +55,14 @@ def land_cost(entity: Any, state: Any, target_pos: Optional[Position], stay_tick
     that the land would take, at most the whole weight. 0.0 for a goal without a place, and where no land on the way or at the target takes anything."""
     if target_pos is None:
         return 0.0
+    lost = health_lost_on_way(entity, state, target_pos, stay_ticks, DEFAULT_RADIUS)
+    if lost <= 0.0:
+        return 0.0
+    return recover_settings().health_weight * min(1.0, lost / max(1, entity.combat.hp))
+
+
+def health_lost_on_way(entity: Any, state: Any, target_pos: Position, stay_ticks: int, limit: Optional[float]) -> float:
+    """The health the land takes from ``entity`` on the straight way to ``target_pos`` (the first ``limit`` tiles of it; None: all of it) and in ``stay_ticks`` at the target."""
     rates: Dict[str, float] = {}
 
     def rate_at(tile: Tile) -> float:
@@ -67,8 +75,5 @@ def land_cost(entity: Any, state: Any, target_pos: Optional[Position], stay_tick
 
     here = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
     there = (int(target_pos[0]), int(target_pos[1]))
-    walked = sum(rate_at(tile) for tile in _seen_steps(here, there))
-    lost = (walked * own_pace(entity) if walked else 0.0) + rate_at(there) * stay_ticks
-    if lost <= 0.0:
-        return 0.0
-    return recover_settings().health_weight * min(1.0, lost / max(1, entity.combat.hp))
+    walked = sum(rate_at(tile) for tile in _straight_steps(here, there, limit))
+    return (walked * own_pace(entity) if walked else 0.0) + rate_at(there) * stay_ticks

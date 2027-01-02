@@ -7,10 +7,12 @@ which use the same tile search, and `harms_more_than_here` before it takes up a 
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from itertools import takewhile
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Set, Tuple
 
 from src.content_semantics.land_hazard import hazard_rate
 from src.core.cognition import CLASS_BUILDING, known_places_of
+from src.core.enums import Domain
 from src.core.lodging_rules import is_lodged
 from src.core.navigation_purpose import (
     TargetPurpose,
@@ -22,19 +24,24 @@ from src.core.strategic import (
     REST_SPOT_TARGET_ID,
     GoalKind,
     ObjectiveStatus,
+    ProjectStatus,
 )
 from src.engine.building_services import no_bed_in_reach
 from src.engine.legality import static_obstruction
 from src.engine.lodging import nearest_tile
-from src.engine.perceived_neighbours import uncapped_perceived
+from src.engine.perceived_neighbours import DEFAULT_RADIUS, uncapped_perceived
 from src.engine.serves import sign_held_against
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.way_in_range import way_in_range
+from src.platform.rng import DeterministicRNG
 from src.strategy.destination_suppression import destination_open
 
 Tile = Tuple[int, int]
 Position = Tuple[float, float]
+
+_WAYS: Tuple[Tile, ...] = ((1, 0), (0, 1), (-1, 0), (0, -1))  # east, south, west, north
+LEAVE_LAND_DRAW_SALT = 3  # Domain.TACTICAL draws of one entity and tick: 0 and 1 are the wander destination's, 2 the press-on draw's
 
 HARD_CLEARANCE = 1  # "not a door tile": the part of the rule that is never given up
 
@@ -168,6 +175,102 @@ def harms_more_than_here(state: Any, entity: Any, place: Position) -> bool:
     return hazard_rate(there, entity) > (0.0 if here is None else hazard_rate(here, entity))
 
 
+def ground_harms(entity: Any, state: Any, tile: Position) -> bool:
+    """True when the land of ``tile`` takes health from ``entity``."""
+    return not _harmless(state, entity, (int(tile[0]), int(tile[1])), {})
+
+
+def _heading(entity: Any) -> Optional[Tile]:
+    """The tile the subject's live walk off harmful land holds, current or paused, or None."""
+    for _, project in sorted(entity.strategic.projects.items()):
+        if project.kind != GoalKind.LEAVE_LAND or project.status not in (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED):
+            continue
+        for objective in project.objectives:
+            if objective.id == project.active_objective_id and objective.target == LEAVE_SPOT_TARGET_ID and objective.target_position:
+                return (int(objective.target_position[0]), int(objective.target_position[1]))
+    return None
+
+
+class _WayOut:
+    """The straight ways a body may set out on when it knows no harmless ground: in the four directions, as far as the regions of the world reach."""
+
+    def __init__(self, entity: Any, state: Any) -> None:
+        self.entity, self.state = entity, state
+        self.here: Tile = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
+        self.purpose = objective_walk_purpose(GoalKind.LEAVE_LAND)
+        self.ranged = way_in_range(entity, self.here)
+        bounds = [region.bounds for _, region in sorted(state.regions.items())]
+        self.box = (min(b[0] for b in bounds), min(b[1] for b in bounds), max(b[2] for b in bounds), max(b[3] for b in bounds))
+
+    def open(self, tile: Tile) -> bool:
+        """True when ``tile`` may be the far end of the walk: it can be stood on, is not given up on and is inside the range of a body that is inside it."""
+        return (static_obstruction(tile, self.state) is None and destination_open(self.entity, tile, self.state.tick, self.purpose)
+                and (not self.ranged or way_in_range(self.entity, tile)))
+
+    def end(self, way: Tile) -> Optional[Tile]:
+        """The farthest open tile of the world in the direction ``way``, or None."""
+        x0, y0, x1, y1 = self.box
+        reach = (x1 - self.here[0]) if way[0] > 0 else (self.here[0] - x0) if way[0] < 0 else (y1 - self.here[1]) if way[1] > 0 else (self.here[1] - y0)
+        for step in range(int(reach), 0, -1):
+            tile = (self.here[0] + way[0] * step, self.here[1] + way[1] * step)
+            if self.open(tile):
+                return tile
+        return None
+
+    def seen(self, way: Tile) -> Iterator[Tile]:
+        """The tiles in the direction ``way`` the body can see."""
+        return ((self.here[0] + way[0] * step, self.here[1] + way[1] * step) for step in range(1, int(DEFAULT_RADIUS) + 1))
+
+    def free_run(self, way: Tile) -> int:
+        """How many tiles in the direction ``way`` can be walked before something stands in it, as far as the body sees."""
+        return sum(1 for _ in takewhile(lambda t: static_obstruction(t, self.state) is None, self.seen(way)))
+
+    def less_harmful(self, ways: List[Tile]) -> Optional[Tile]:
+        """The direction in which the body sees ground that takes less than the ground it stands on, the least first, or None."""
+
+        def rate(tile: Tile) -> float:
+            region = SpatialQueryService.get_region_at(self.state, tile)
+            return 0.0 if region is None else hazard_rate(region, self.entity)
+
+        x0, y0, x1, y1 = self.box
+        least = {way: min((rate(t) for t in self.seen(way) if x0 <= t[0] <= x1 and y0 <= t[1] <= y1), default=rate(self.here)) for way in ways}
+        best = min(ways, key=lambda way: (least[way], ways.index(way)))
+        return best if least[best] < rate(self.here) else None
+
+
+def _first_way(way_out: _WayOut, ways: List[Tile]) -> Tile:
+    """The direction a walk sets out in: toward ground that takes less, else one seeded draw."""
+    better = way_out.less_harmful(ways)
+    if better is not None:
+        return better
+    draw = DeterministicRNG(way_out.state.seed).get_float(Domain.TACTICAL, way_out.state.tick, way_out.entity.id, LEAVE_LAND_DRAW_SALT)
+    return ways[int(draw * len(ways))]
+
+
+def _freer_side(way_out: _WayOut, ways: List[Tile], held: Tile) -> Tile:
+    """The direction across the way to ``held`` with the longer free run; with neither open, the first open direction."""
+    dx, dy = held[0] - way_out.here[0], held[1] - way_out.here[1]
+    sides = [way for way in ways if (way[0] == 0) == (abs(dx) >= abs(dy))]
+    return max(sides, key=lambda way: (way_out.free_run(way), -ways.index(way))) if sides else ways[0]
+
+
+def way_off_bad_land(entity: Any, state: Any) -> Optional[Position]:
+    """The far tile a body walks for when it sees and knows no harmless ground: the one its walk already holds while that is open; else toward ground that takes less; else straight on, in a direction from
+    one seeded draw. A walk whose tile is given up turns to the freer side, and the given-up tile stays refused, so it does not swing back. None when no direction has an open tile."""
+    if not state.regions:
+        return None
+    way_out = _WayOut(entity, state)
+    held = _heading(entity)
+    if held is not None and held != way_out.here and way_out.open(held):
+        return (float(held[0]), float(held[1]))
+    ends = {way: end for way in _WAYS if (end := way_out.end(way)) is not None}
+    if not ends:
+        return None
+    ways = list(ends)
+    end = ends[_first_way(way_out, ways) if held is None or held == way_out.here else _freer_side(way_out, ways, held)]
+    return (float(end[0]), float(end[1]))
+
+
 def harmless_tile_near(state: Any, entity: Any) -> Optional[Position]:
     """The tile a body walks to off land that harms it: the one it already walks to for that, else the nearest of the rest tile search (never a door tile), else the nearest harmless place it
     knows of. None on harmless land, and when there is nothing."""
@@ -181,6 +284,13 @@ def harmless_tile_near(state: Any, entity: Any) -> Optional[Position]:
         if found is not None:
             return (float(found[0]), float(found[1]))
     return _known_harmless_place(search, here)
+
+
+def tile_off_bad_land(state: Any, entity: Any) -> Optional[Position]:
+    """Where the goal to leave harmful land sends the body: the harmless tile or place (``harmless_tile_near``), else the way out (``way_off_bad_land``). None on harmless land."""
+    if not land_harms(state, entity):
+        return None
+    return harmless_tile_near(state, entity) or way_off_bad_land(entity, state)
 
 
 def rest_tile_for(state: Any, entity: Any, kind: Any) -> Optional[Position]:
