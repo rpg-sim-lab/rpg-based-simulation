@@ -58,6 +58,10 @@ def _knows(state, hunter_id, prey_id):
     return f"carcass:{CORPSE_ID_BASE + prey_id}" in state.entities[hunter_id].cognition.memory.spatial.known_places
 
 
+def _swings(body):
+    return body.action is not None and body.action.action == "blow"
+
+
 def _until_the_kill(state, hunter_id, prey_id):
     run = run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: s, until=lambda s: not s.entities[prey_id].combat.alive)
     after = run.observed
@@ -70,30 +74,35 @@ def _forgetting():
     return mock.patch.object(known_places, "with_own_kill", lambda striker, victim, update, tick: update)
 
 
-@pytest.mark.parametrize("reach", REACHES)
-@pytest.mark.parametrize("kind", KINDS)
-def test_a_hunter_knows_where_its_blow_killed_and_eats_there(kind, reach):
+@pytest.mark.parametrize("kind, reach", [(kind, reach) for kind in KINDS for reach in REACHES])
+def test_a_hunter_knows_where_its_blow_killed(kind, reach):
+    state, hunter_id, prey_id = _hunt(kind, reach)
+    assert _knows(_until_the_kill(state, hunter_id, prey_id), hunter_id, prey_id)
+    with _forgetting():
+        assert not _knows(_until_the_kill(state, hunter_id, prey_id), hunter_id, prey_id)  # the control: nothing else told it that early
+
+
+@pytest.mark.parametrize("kind, reach", [(kind, reach) for kind in KINDS for reach in REACHES])
+def test_a_hunter_eats_where_its_blow_killed(kind, reach):
     state, hunter_id, prey_id = _hunt(kind, reach)
     killed = _until_the_kill(state, hunter_id, prey_id)
-    assert _knows(killed, hunter_id, prey_id)
-
     hunger = killed.entities[hunter_id].biological.hunger
     meal = run_scenario(killed, ticks=MEAL_AFTER, seed=SEED, observe=lambda s: s.entities[hunter_id],
                         until=lambda s: s.entities[hunter_id].biological.hunger < hunger - 5.0)
     assert meal.observed.biological.hunger < hunger - 5.0, "it goes to its kill and eats"
 
-    with _forgetting():
-        assert not _knows(_until_the_kill(state, hunter_id, prey_id), hunter_id, prey_id)  # the control: nothing else told it that early
-
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_fed_hunter_does_not_go_to_what_it_killed(kind):
     state, hunter_id, prey_id = _hunt(kind, 4)
-    killed = _until_the_kill(state, hunter_id, prey_id)
-    hunter = killed.entities[hunter_id]
-    fed = replace(killed, entities={**killed.entities, hunter_id: replace(hunter, biological=replace(hunter.biological, hunger=0.0))})
+    swinging = run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: s, until=lambda s: _swings(s.entities[hunter_id])).observed
+    hunter = swinging.entities[hunter_id]
+    assert _swings(hunter), "setup: the hunter begins its blow"
+    fed = replace(swinging, entities={**swinging.entities, hunter_id: replace(hunter, biological=replace(hunter.biological, hunger=0.0))})  # fed before the blow lands: it chooses at the kill
+    killed = _until_the_kill(fed, hunter_id, prey_id)
+    assert _knows(killed, hunter_id, prey_id)
     body = CORPSE_ID_BASE + prey_id
-    fallen = run_scenario(fed, ticks=MEAL_AFTER, seed=SEED, observe=lambda s: s, until=lambda s: body in s.corpses).observed
+    fallen = run_scenario(killed, ticks=MEAL_AFTER, seed=SEED, observe=lambda s: s, until=lambda s: body in s.corpses).observed
     meat = fallen.corpses[body].items
     later = run_scenario(fallen, ticks=MEAL_AFTER, seed=SEED, observe=lambda s: s).observed
     assert meat and later.corpses[body].items == meat, "its meat is untouched"

@@ -130,7 +130,7 @@ from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, interrupted_by_a_done_detour, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
-from src.systems.strategic_systems.goal_end import behind_suspension, choose_after_end, goal_pass_view, without_repeat
+from src.systems.strategic_systems.goal_end import behind_suspension, choose_after_end, goal_pass_view, with_what_it_learned, without_repeat
 from src.systems.strategic_systems.work_and_plan import ended_this_tick, stop_work_for_a_new_plan
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
@@ -506,7 +506,7 @@ class StrategicIntelligenceSystem:
 
             # --- 3. Strategic Intents ---
             if eval_intents:
-                temp_entity = goal_pass_view(entity, strat_up)
+                temp_entity = goal_pass_view(with_what_it_learned(entity, ent_upd), strat_up)
                 
                 # Call original intent evaluation but with force=True to bypass its own cadence check
                 # (since we already checked cadence here)
