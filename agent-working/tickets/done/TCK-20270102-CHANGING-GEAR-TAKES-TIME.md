@@ -101,7 +101,7 @@ Steps A1 (the act table and the head start), A2 and A3 are built.
 - After the second reading: the step a body is on and the step that answers a report are looked up in one place (`core/danger_report_objective`), the staged project too (`staged_project`), and why a node gives nothing is asked of the function that already knew it.
 
 ## Test Summary
-- On the finished code with main #1560 in (863c95c36b), job q1673: units of engine, strategic, combat, resource and content, the registry tests, 14 scene files (the slow ones of the touched domains among them): 2 failed, 7455 passed, 3 skipped, 1 xfailed, 3 warnings; mypy clean on every changed source file.
+- On the finished code with main #1560 in (863c95c36b), job q1673: units of engine, strategic, combat, resource and content, the registry tests, 14 scene files (the slow ones of the touched domains among them): 7455 passed, 3 skipped, 1 expected failure, 2 failed; mypy clean on every changed source file. Both failures were one scene for its two kinds (an ordinary new plan does not start the armour again): its stage gave the creature a need already past its line, and a busy creature weighs its plan only in the tick a need crosses the line, so the new plan never came. The stage now lets the hunger cross the line during the act; job q1675 on f5f7108344: the whole scene file, 16 passed.
 - Before the last small repairs (15f0c285d1), job q1668: units of economy, systems, strategic, combat, observability and tools, architecture and static tests: 6383 passed, 5 failed, all five one stale name in the mechanism registry; repaired.
 - This PR's CI is the full round.
 
