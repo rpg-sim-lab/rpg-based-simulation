@@ -105,6 +105,9 @@ Steps 1 (work has a price), 2 (no return between blows) and 3 (scenes) are writt
 - e1bebcd56d, all scenes and the two unit files: 20 failed, 1229 passed, 2 xfailed, 1 xpassed. The new fight scenes passed. One known red, 3 behaviour findings, 14 one-tick counts and 2 cases of the new hard-hit scene, both edited afterwards.
 - a602437631, the edited scenes and tests/static: 335 passed, 3 failed (the 2 hard-hit cases and a temporary check file, since removed). The 14 counts passed.
 - f21da04d97, the hard-hit, swing, chase and decision scenes and tests/static: 297 passed.
+- 6c4bb47d33 (q1597), new and changed test files, mypy of the changed src files: mypy passed; 7 failed, 80 passed (test mistakes, mended).
+- 6b5cc5febf (q1598), the three files that were red: 3 failed, 39 passed. Two: the hard-hit blow lands on the first tick, so nothing was paid and nothing could come back; the body now starts at half its pool. One: the goblin still had 46 stamina after 400 ticks of fight; the fight now lasts until it has less than a shift's price. Both edits are not run.
+- A long sleep: the goblin's control without the repair also woke with a full pool (the bar is full on some ticks), so the sleeper scene compares at tick 40 of the sleep.
 - Not run: the whole trees the test plan asks for before the PR.
 
 ## Files Changed

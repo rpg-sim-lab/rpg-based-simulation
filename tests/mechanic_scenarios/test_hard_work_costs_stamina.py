@@ -116,17 +116,17 @@ def test_the_price_of_the_changed_row_is_the_price_paid(monkeypatch, tmp_path, s
 @pytest.mark.parametrize("kind", gather.KINDS)
 def test_a_hard_hit_stops_the_work_and_only_the_ticks_done_are_paid(kind):
     def end(foe_atk: int) -> tuple:
-        kernel = _kernel(gather._scene(kind, foe_atk=foe_atk, working=True))
+        kernel = _kernel(_tired(gather._scene(kind, foe_atk=foe_atk, working=True), 50.0))  # a short pool, so a return shows
         try:
             for ticks in (1, 2, 3):  # read on the tick the blow lands, as the gathering scene of the same staging does: a tick later the hit body has chosen again
                 kernel.tick_once()
                 body = kernel.state.entities[1]
                 if body.combat.hp < 100:
-                    hit = body.action, 100.0 - body.stamina.current, ticks
+                    hit = body.action, 50.0 - body.stamina.current, ticks
                     kernel._state = replace(kernel.state, entities={1: replace(body, task=TaskComponent())}, resource_nodes={})  # the foe and the wood are gone
                     for _ in range(40):
                         kernel.tick_once()
-                    return (*hit, 100.0 - kernel.state.entities[1].stamina.current)
+                    return (*hit, 50.0 - kernel.state.entities[1].stamina.current)
             raise AssertionError("no blow landed")
         finally:
             kernel.shutdown()
@@ -172,8 +172,10 @@ def test_a_body_tired_by_a_real_fight_works_when_it_has_its_breath_back(species)
     kernel = shift._kernel(replace(state, entities={1: worker, 2: foe}, next_entity_id=3))
     price = action_row("paid_shift").stamina_per_tick * action_row("paid_shift").ticks
     try:
-        for _ in range(400):
+        for _ in range(1500):  # until the fight has left it less than a shift's price; how soon differs between kinds
             kernel.tick_once()
+            if kernel.state.entities[1].stamina.current < price:
+                break
         tired = kernel.state.entities[1]
         assert tired.stamina.current < price, ("the fight took its breath", tired.stamina.current, tired.combat.readiness, kernel.state.entities[2].combat.hp)
         kernel._state = replace(kernel.state, entities={1: replace(tired, action=None, navigation=state.entities[1].navigation)})  # the foe is gone, the body at the inn
