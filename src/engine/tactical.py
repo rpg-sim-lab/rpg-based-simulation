@@ -41,7 +41,7 @@ from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical_reflex import note_comparison, note_reflex
-from src.core.busy import ENDED_ACTION_KEY, foe_of, gathering
+from src.core.busy import ENDED_ACTION_KEY, ask_stop, foe_of, gathering
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
@@ -151,10 +151,12 @@ def _leave(entity: "EntityState", update: EntityUpdate, tick: int, action: Optio
 
 
 def _out_of_the_door(state: "AuthoritativeState", entity: "EntityState") -> Optional[EntityUpdate]:
-    """What a body on a door tile does before it takes up food or gear of its bag: the step to a free tile, or None when it may begin where it is."""
+    """What a body on a door tile does before it takes up food or gear of its bag: the step to a free tile, or None when it may begin where it is.
+    A busy body does not walk, so the step ends the act in hand, or the request for one."""
     aside = walk_off_the_door(state, entity)
     if aside is None:
         return None
+    aside = ask_stop(entity, aside)
     return _leave(entity, note_reflex(state, entity, ReflexId.STEP_ASIDE, (ReflexInput("tile_found", True, None, None),), aside), state.tick)
 
 

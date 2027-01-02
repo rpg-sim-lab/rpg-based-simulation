@@ -95,8 +95,15 @@ Steps B1 and B2 of delivery B are built; B3 to B5 are not. Meals still take one 
   relief are the row `inn_meal` (`data/content/world/service_rows.yaml`). The meal's payment also completes the hunger visit.
 - Where this differs from the plan, and the old hunger lines that start no meal: `plan_build_notes.md` in the stored artifacts.
 
+- **The walk off the door ends the act in hand** (`tactical._out_of_the_door`, `ask_stop`): a busy body does not walk, so a gatherer
+  whose wood stands on a door tile gathered in place and never ate.
+
 ## Test Summary
-Not started.
+Expectations changed, because no meal begins while an enemy that can strike the body from where it stands acts against it (the rule of
+SURV-07 stays):
+- `test_low_hp_retreat_gate`: the cornered body beside a closing hostile waits, and eats once the hostile stands still.
+- `test_surv07_precedence_grid`: the two presence-skip rows "hostile closing, no way out" (pressing and calm) wait, then eat;
+  `starving_equal_closer` keeps its two bids with the enemy closing from outside its own reach, and there the body still eats.
 
 ## Files Changed
 None yet.

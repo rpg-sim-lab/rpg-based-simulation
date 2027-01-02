@@ -25,9 +25,10 @@ HP = 8  # of 85 in the decide rows: under 15%
 OPEN_GROUND = {"open": RegionState(id="open", name="open", bounds=(0, 0, 80, 80))}
 
 
-def _hurt_beside_an_acting_hostile(regions, struck=False, foe_kind="MONSTER"):
-    """A badly hurt, hungry hero at the inn with a far stronger hostile adjacent that has just stepped closer, or, ``struck``, has just hit it."""
-    state, me = _hungry_hero(PRESSING_HUNGER, hostile_at=(39.0, 30.0), hostile_task=ATTACKS_THE_HERO)
+def _hurt_beside_an_acting_hostile(regions, struck=False, foe_kind="MONSTER", foe_task=ATTACKS_THE_HERO):
+    """A badly hurt, hungry hero at the inn with a far stronger hostile adjacent that has just stepped closer (``foe_task`` None: only stands there), or,
+    ``struck``, has just hit it."""
+    state, me = _hungry_hero(PRESSING_HUNGER, hostile_at=(39.0, 30.0), hostile_task=foe_task)
     me = replace(me, combat=replace(me.combat, hp=HP))
     state = replace(state, entities={**state.entities, me.id: me, 2: replace(state.entities[2], kind=foe_kind)}, regions=regions)
     if struck:
@@ -39,11 +40,13 @@ def _hurt_beside_an_acting_hostile(regions, struck=False, foe_kind="MONSTER"):
     return payload, decide(me, state, reading).answers
 
 
-def test_a_hungry_badly_hurt_body_with_no_way_out_eats_beside_a_hostile_that_only_closes():
-    """A cornered body gives a closing foe no strike (ruling F3), so the meal is all that is left."""
+def test_a_hungry_badly_hurt_body_with_no_way_out_begins_no_meal_beside_a_closing_hostile_and_eats_once_it_stands_still():
+    """A cornered body gives a closing foe no strike (ruling F3), and no meal begins while an enemy that can strike it acts: it waits, then eats."""
     payload, answers = _hurt_beside_an_acting_hostile(regions={})
     assert answers.chance_to_get_away == 0.0, "the row must have no way out"
-    assert payload.get("action") == "EAT" and payload.get("target_id") == INN_ID, f"got {payload}"
+    assert payload == {}, f"got {payload}"
+    after, _ = _hurt_beside_an_acting_hostile(regions={}, foe_task=None)
+    assert after.get("action") == "EAT" and after.get("target_id") == INN_ID, f"got {after}"
 
 
 def test_a_hungry_badly_hurt_body_with_no_way_out_strikes_a_hostile_engaged_with_it():

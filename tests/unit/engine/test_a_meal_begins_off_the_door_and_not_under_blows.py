@@ -9,8 +9,9 @@ from dataclasses import replace
 import pytest
 
 from src.core.builder import V2EntityBuilder
+from src.core.busy import STOP_ACTION_KEY
 from src.core.models.inventory import ItemStack
-from src.core.state import AuthoritativeState, BuildingState, CorpseState
+from src.core.state import AuthoritativeState, BuildingState, CorpseState, TaskComponent
 from src.engine.tactical import TacticalDecisionSystem
 
 INN = 10
@@ -44,6 +45,18 @@ def test_food_and_gear_of_the_bag_are_taken_up_off_the_door(item, action):
 
     assert _walk(on_door) == ASIDE and _action(on_door) is None
     assert _action(clear) == action and _walk(clear) is None
+
+
+@pytest.mark.parametrize("item", ["wild_berries", "iron_sword"])
+def test_the_walk_off_the_door_ends_a_held_request_to_gather(item):
+    """A busy body does not walk: the step off the door must replace the request, or the body gathers in place and never eats."""
+    body = _body(DOOR, item)
+    held = replace(body, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "INTERACT", "target_id": 60}))
+
+    update = _decide(held)
+
+    assert _walk(update) == ASIDE
+    assert update.task.payload_set == {STOP_ACTION_KEY: True}
 
 
 def test_a_meal_at_a_corpse_is_eaten_on_the_door():

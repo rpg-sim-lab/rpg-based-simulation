@@ -97,11 +97,11 @@ ROWS_266 = [
     (PRESSING_HUNGER, None, None, "pressing, no hostile", "need"),
     (PRESSING_HUNGER, (39.0, 26.0), None, "pressing, hostile perceived only", "need"),
     (PRESSING_HUNGER, (39.0, 30.0), None, "pressing, hostile adjacent but not acting", "need"),
-    (PRESSING_HUNGER, (39.0, 30.0), ATTACKS_THE_HERO, "pressing, hostile closing, no way out", "need"),
+    (PRESSING_HUNGER, (39.0, 30.0), ATTACKS_THE_HERO, "pressing, hostile closing, no way out", "wait"),
     (CALM_HUNGER, None, None, "calm, no hostile", "need"),
     (CALM_HUNGER, (39.0, 26.0), None, "calm, hostile perceived only", "need"),
     (CALM_HUNGER, (39.0, 30.0), None, "calm, hostile adjacent but not acting, no way out", "need"),
-    (CALM_HUNGER, (39.0, 30.0), ATTACKS_THE_HERO, "calm, hostile closing, no way out", "need"),
+    (CALM_HUNGER, (39.0, 30.0), ATTACKS_THE_HERO, "calm, hostile closing, no way out", "wait"),
     (PRESSING_HUNGER, (39.0, 30.0), NAMES_THE_HERO, "pressing, hostile adjacent and targeting but not closing or striking", "need"),
 ]
 
@@ -121,7 +121,10 @@ def test_the_presence_skip_row(monkeypatch, hunger, hostile_at, hostile_task, la
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero)
     payload = (update.task.payload_set if update.task is not None else None) or {}
 
-    assert winner == "need"
+    if winner == "wait":  # no meal begins while an enemy that can strike the body acts against it; it eats once the enemy is no longer acting
+        assert payload == {}, (label, payload)
+        still, hero = _hungry_hero(hunger, hostile_at)
+        payload = _payload(still, hero)
     assert payload.get("action") == "EAT" and payload.get("target_id") == INN_ID, label
 
 
@@ -133,13 +136,14 @@ def test_a_closing_hostile_with_a_way_out_is_fled_and_the_meal_is_left():
 
 
 @pytest.mark.parametrize(
-    "hunger, one_band_stronger, gap, flight_bid, fled",
-    [(PRESSING_HUNGER, False, 0, 150.0, True), (100.0, False, 0, 150.0, False), (100.0, True, -1, 180.0, True)],
+    "hunger, one_band_stronger, gap, flight_bid, fled, foe_y",
+    [(PRESSING_HUNGER, False, 0, 150.0, True, 30.0), (100.0, False, 0, 150.0, False, 29.0), (100.0, True, -1, 180.0, True, 30.0)],
     ids=["pressing_equal_closer", "starving_equal_closer", "starving_stronger_closer"],
 )
-def test_a_meal_against_a_closing_hostile_with_a_way_out_goes_by_the_two_bids(hunger, one_band_stronger, gap, flight_bid, fled):
-    """An equal foe that only closes bids a flight of 150, under a starving body's meal of 160; one band stronger bids 180 and is fled."""
-    state, hero = _hungry_hero(hunger, hostile_at=(39.0, 30.0), hostile_task=ATTACKS_THE_HERO)
+def test_a_meal_against_a_closing_hostile_with_a_way_out_goes_by_the_two_bids(hunger, one_band_stronger, gap, flight_bid, fled, foe_y):
+    """An equal foe that only closes bids a flight of 150, under a starving body's meal of 160; one band stronger bids 180 and is fled. The eating row's foe
+    is still out of its own reach: from inside it no meal would begin at all."""
+    state, hero = _hungry_hero(hunger, hostile_at=(39.0, foe_y), hostile_task=ATTACKS_THE_HERO)
     if one_band_stronger:
         hero = replace(hero, identity=replace(hero.identity, properties={**(hero.identity.properties or {}), "species_id": "human"}))
         key = opponent_subject_key(2)
