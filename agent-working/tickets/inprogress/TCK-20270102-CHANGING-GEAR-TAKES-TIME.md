@@ -91,10 +91,10 @@ Step A1 (the act table and the head start) is built; A2 and A3 are not started.
 - Also changed for other acts of bodies without a project, and for the scheduler (WORK and REPAIR pass with a short bar). State this in the PR body.
 
 ## Test Summary
-Not started.
+Step A1. Queued check q1653 at e24fb35ec4 (all folders of the run's list): 9535 passed, 3 skipped, 2 failed, both in the true-map allowlist test, and one mypy error; both fixed in 2cfa8a478e. Queued check q1655 at 2cfa8a478e (unit/engine, architecture, six scene files; mypy on body_actions.py): 4578 passed, 3 skipped, mypy clean.
 
 ## Files Changed
-None yet.
+Step A1: `src/core/{act_table,action_record,busy,decision_bids}.py`, `src/content/actions.py`, `src/engine/{scheduler,tactical,danger_reports}.py`, `src/engine/decision/decide.py`, `src/engine/domain/action_router.py`, `src/engine/pipeline_phases/{actions,body_actions}.py`, `tests/unit/engine/test_act_table.py`, `docs/mechanics/04_strategic_cognition.md`, `registries/mechanisms.yaml`.
 
 ## Completion Summary
 Not started.
