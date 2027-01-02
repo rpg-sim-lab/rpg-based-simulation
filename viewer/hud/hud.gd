@@ -171,7 +171,8 @@ func _make_panels() -> void:
 	thing_panel.go_to_asked.connect(shared.go_to)
 	thing_panel.filter_of = shared.filter
 	thing_panel.filter_asked.connect(shared.set_filter)
-	# As tall as its page; a page higher than the place scrolls inside it.
+	# As tall as its page with all of its long list; in less room the list gets shorter, and only a page that is
+	# still higher scrolls inside the place.
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	thing_panel.minimum_size_changed.connect(_fit_opened)
@@ -205,7 +206,7 @@ func _show_opened() -> void:
 
 ## The place grows no higher than what it shows; the rest of the column is the map's again.
 func _fit_opened() -> void:
-	_scroll.custom_maximum_size.y = thing_panel.get_combined_minimum_size().y
+	_scroll.custom_maximum_size.y = thing_panel.get_combined_minimum_size().y + thing_panel.missing_height()
 
 
 func _show_number() -> void:

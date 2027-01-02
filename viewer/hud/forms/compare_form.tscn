@@ -12,3 +12,7 @@ theme_type_variation = &"quiet"
 theme_type_variation = &"missing"
 
 [node name="Shown" type="VBoxContainer" parent="."]
+
+[node name="More" type="Label" parent="."]
+visible = false
+theme_type_variation = &"quiet"

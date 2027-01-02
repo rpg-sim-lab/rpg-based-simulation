@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hud/forms/part_form.gd" id="1"]
+
+[node name="PartForm" type="HBoxContainer"]
+script = ExtResource("1")
+
+[node name="Word" type="Label" parent="."]
+theme_type_variation = &"part"
+
+[node name="Status" type="Label" parent="."]
+theme_type_variation = &"missing"
+
+[node name="Shown" type="HSeparator" parent="."]
+size_flags_horizontal = 3
+theme_type_variation = &"part_line"

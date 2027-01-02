@@ -9,14 +9,14 @@ func test_an_opened_building_says_its_kind_and_who_is_inside() -> void:
 	var hud: Hud = await _hud(_record(true))
 	hud.source.clock.jump(2)
 	hud.open(Thing.new(Thing.BUILDING, 100))
-	hud.refresh()
+	await _drawn(hud)
 	assert_str((hud.thing_panel.get_node("Body/Title") as Label).text).is_equal("Inn")
 	# The living who lodge there, each a link; the one of them who dies at 3 is not inside from then on.
 	assert_array(_rows(hud)).is_equal(["Human 1", "Human 2", "Human 3"])
 	hud.source.clock.jump(3)
-	hud.refresh()
+	await _drawn(hud)
 	assert_array(_rows(hud)).is_equal(["Human 1", "Human 2"])
-	var first: Button = _form(hud).get_node("Shown/Rows").get_child(0)
+	var first: Button = (_form(hud).call(&"shown_rows") as Array)[0].get_node("Top/Name")
 	first.pressed.emit()
 	assert_str(hud.shared.shown().kind).is_equal(Thing.CREATURE)
 	hud.shared.back()
@@ -41,8 +41,7 @@ func test_a_finished_and_a_growing_file_give_the_same_panels_at_the_same_watched
 		hud.source.clock.jump(3)
 		hud.source.clock.jump(2)
 		hud.open(Thing.new(Thing.BUILDING, 100))
-		hud.refresh()
-		await get_tree().process_frame
+		await _drawn(hud)
 		var news: Array = hud.news.shown_rows().map(func(row: Button) -> String: return row.tooltip_text)
 		var marks: Array = hud.time_bar.event_marks().map(
 			func(mark: Dictionary) -> String: return "%d %s" % [mark["tick"], mark["weight"]])
@@ -57,14 +56,16 @@ func _form(hud: Hud) -> HudForm:
 
 
 func _rows(hud: Hud) -> Array:
-	var shown: Control = _form(hud).get_node("Shown")
-	if not shown.visible:
+	if not (_form(hud).get_node("Shown") as Control).visible:
 		return []
-	var out: Array = []
-	for row: Button in shown.get_node("Rows").get_children():
-		if row.visible:
-			out.append(row.text.replace(HudTelling.JOIN, " "))
-	return out
+	return (_form(hud).call(&"shown_rows") as Array).map(func(row: Control) -> String:
+		return (row.get_node("Top/Name") as Button).text.replace(HudTelling.JOIN, " "))
+
+
+func _drawn(hud: Hud) -> void:
+	hud.refresh()
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 ## Bodies 1, 2 and 3 lodge in the inn; 3 dies at 3 while there, 1 and 2 leave at 4. Ticks 0 to 6.

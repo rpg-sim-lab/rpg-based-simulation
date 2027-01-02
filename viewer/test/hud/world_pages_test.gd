@@ -61,11 +61,37 @@ func test_a_people_is_reached_from_its_row_and_says_who_died_and_who_is_alive() 
 	assert_str(hud.shared.shown().kind).is_equal(Thing.PEOPLE)
 	assert_str(str(hud.shared.shown().id)).is_equal("a")
 	var texts: Array[String] = _texts(hud)
-	assert_array(texts).contains(["Born since tick 0", "Joined since tick 0", "Died since tick 0",
-		"Who died since tick 0", "What killed them since tick 0", "Who is alive", "Creature 2"])
+	assert_array(texts).contains(["Since tick 0", "Born", "Joined", "Died", "Who died", "What killed them",
+		"Who is alive", "Creature 2"])
 	# None born is said, not left out.
-	assert_str((_form(hud, 3).get_node("Shown") as Label).text).is_equal("0")
+	assert_str((_form(hud, 4).get_node("Shown") as Label).text).is_equal("0")
 	assert_array(texts).not_contains(["Creature 1"])
+	# When nobody of the people died, who and of what are not asked.
+	hud.open(Thing.new(Thing.PEOPLE, "b"))
+	await _drawn(hud)
+	assert_array(_texts(hud)).contains(["Died"]).not_contains(["Who died", "What killed them"])
+
+
+func test_a_long_list_at_the_end_of_a_page_takes_the_height_that_is_left() -> void:
+	var members: Array = []
+	for id: int in range(1, 41):
+		members.append([id, "a"])
+	var hud: Hud = _hud_of(members)
+	var view: SubViewport = hud.get_parent()
+	hud.open(Thing.new(Thing.PEOPLE, "a"))
+	var place: ScrollContainer = hud.thing_panel.get_parent()
+	var least: int = hud.thing_panel.get_theme_constant(&"rows_least", &"name_rows")
+	var shown: Array[int] = []
+	for height: int in [1400, 1000, 400]:
+		view.size = Vector2i(1280, height)
+		await _drawn(hud)
+		await _drawn(hud)
+		shown.append((_form(hud, 9).call(&"shown_rows") as Array).size())
+		# Only a page too high for the place scrolls as a whole.
+		assert_bool(place.get_v_scroll_bar().visible).is_equal(height == 400)
+	assert_int(shown[0]).is_greater(shown[1])
+	assert_int(shown[1]).is_greater(least)
+	assert_int(shown[2]).is_equal(least)
 
 
 ## The rows of a page have parts named as the screen's own.
@@ -81,8 +107,13 @@ func test_the_panels_keep_their_places_when_rows_are_on_the_page() -> void:
 
 ## People a loses body 1 to body 3 of people b at tick 2.
 func _hud() -> Hud:
+	return _hud_of([[1, "a"], [2, "a"], [3, "b"]])
+
+
+## `members`: [id, people] of each body.
+func _hud_of(members: Array) -> Hud:
 	var bodies: Dictionary = {}
-	for entry: Array in [[1, "a"], [2, "a"], [3, "b"]]:
+	for entry: Array in members:
 		bodies[str(entry[0])] = {"alive": true, "faction_id": entry[1], "level": 1, "hp": 10, "max_hp": 10,
 			"position": [1, 1]}
 	var record: RunRecord = Rows.record([Rows.key(0, bodies), Rows.change(1, {}),

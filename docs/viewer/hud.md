@@ -36,8 +36,9 @@ A `{name}` in an event's sentence is a value of the event (`who`, `whom`, `cause
 ## The world and its peoples
 - The number alive opens the world on the page Peoples: the number, its change in a day, its line over time, the switch "Which peoples live where" (the state the key P turns) and one row a people with its dot, name, number, change, bar and line, in the order of the core. A people long without a member is faint. While the switch is on, a sign stands beside the number alive and opens the same page.
 - The page Deaths compares the causes of death, then who killed whom.
-- A people's page: number, change, line, born, joined and died in a day, who died, what killed them, and who is alive, each a link. While it is open the map lines its members.
-- A line ends at the shown tick; its length is the time bar's and its height the largest number up to that tick, so it tells nothing later. Only the rows in view of a list of things are made. A comparison makes every entry it is given.
+- A people's page: number, change and line; below a line that says once "In the last day" (form `part`; "Since tick {tick}" in a shorter record) born, joined, died, who died and what killed them, the last two only when somebody died; then who is alive (form `names`), each a link. While it is open the map lines its members.
+- A line ends at the shown tick; its length is the time bar's and its height the largest number up to that tick, so it tells nothing later. Only the rows in view of a list of things are made. A comparison shows at most `words_line/entries` entries, largest first, and then says how many more there are.
+- The last fact of a page, when it is a list of rows or names, takes the height that is left in its panel (`HudForm.grow`). The panel scrolls as a whole only when fewer than `rows_least` rows would fit.
 
 ## An opened building
 Its title is the word of its `kind` (without a word, the plain name). Its one page lists who is inside at the shown tick, the living bodies whose `lodged_in` is the building, each a link; nobody is a quiet "none".

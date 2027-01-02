@@ -11,7 +11,7 @@ theme_type_variation = &"words_line"
 size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 1
-theme_type_variation = &"bar_good"
+theme_type_variation = &"bar_calm"
 step = 0.0
 show_percentage = false
 
