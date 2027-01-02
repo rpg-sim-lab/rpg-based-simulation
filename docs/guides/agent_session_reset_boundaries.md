@@ -41,7 +41,7 @@ For this rule, a local-only commit whose branch and sha are in the seat's handov
 There is one 250k threshold for every seat, and an implementer also resets at a ticket boundary, below the threshold,
 when the next full cycle will not fit under 250k (#1093 7804351652).
 
-Compaction window, twenty-one seats only: `testing-planner` and `testing-implementer` (owner exception, #1093 7944111649, kept
+Compaction window, for the seats named here; every newly opened seat joins together with its role (rpg-private#2 8301552095), first `viewer-planner`, `viewer-designer`, `hud-designer` and `asset-planner`. The others: `testing-planner` and `testing-implementer` (owner exception, #1093 7944111649, kept
 after the pilot by #1093 7982978801), and `rpg-implementer-ubuntu`, `rpg-implementer-ubuntu-2` and
 `rpg-implementer-ubuntu-3` (#1093 7999264225), and `rpg-implementer`, `rpg-implementer-2`, `rpg-implementer-3`
 and `testing-implementer-2` (#1093 8025884441), and `rpg-planner` (#1093 8027212283), and `rpg-planner-ubuntu` (#1093 8027965051), and `rpg-designer` (#1093 8028960831),

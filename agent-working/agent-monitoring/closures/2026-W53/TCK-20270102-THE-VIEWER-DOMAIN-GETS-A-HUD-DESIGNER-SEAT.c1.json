@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "52d967c209f0b0b8c43330f19c9efec0d5e45d1f",
+  "close_ts": "2027-01-02T07:10:29Z",
+  "closure_id": "TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-HUD-DESIGNER-SEAT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-HUD-DESIGNER-SEAT",
+    "claude-TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-HUD-DESIGNER-SEAT-1798873827401"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "059eb5b1-8229-4ff5-b291-75cc2c356f99": "lead-planner"
+  },
+  "session_ids": [
+    "059eb5b1-8229-4ff5-b291-75cc2c356f99"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-HUD-DESIGNER-SEAT",
+  "tier": "hotfix",
+  "writer": "hand"
+}
