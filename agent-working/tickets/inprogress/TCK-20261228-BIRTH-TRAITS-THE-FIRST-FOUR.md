@@ -4,7 +4,7 @@ layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261228-BIRTH-TRAITS-THE-FIRST-FOUR
-phase: open
+phase: inprogress
 date: 2026-12-28
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body is born with none to three traits
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
