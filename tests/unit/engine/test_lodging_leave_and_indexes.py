@@ -132,10 +132,10 @@ def test_an_inn_lodger_is_served_a_meal_from_the_building_tile():
     eater = replace(eater, biological=replace(eater.biological, hunger=80.0))
     k = _state([eater])
     try:
-        run(k, 2)
+        run(k, 24)  # a meal takes the ticks of the eat row
         e = k._state.entities[1]
         assert e.biological.hunger < 80.0 and e.inventory.gold < 50       # the meal was served and paid for from the building tile (the subject started lodged there)
-        assert e.navigation.lodged_in is None and (int(e.navigation.position[0]), int(e.navigation.position[1])) in LEAVE_ORDER   # the meal is one tick; its task ended, so it stepped out
+        assert e.navigation.lodged_in is None and (int(e.navigation.position[0]), int(e.navigation.position[1])) in LEAVE_ORDER   # the meal ended; at the next decision it stepped out
     finally:
         k.shutdown()
 
