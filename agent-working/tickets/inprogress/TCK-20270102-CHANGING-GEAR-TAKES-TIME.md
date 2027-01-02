@@ -91,6 +91,11 @@ Steps A1 (the act table and the head start), A2 and A3 are built. Open: the dail
 - `ActionRequest` is in `core/action_record.py`; `content/actions.request_of` builds it from a record, for the action step and the decision.
 - `Proposal.request`: one proposal gets the head start, the one asking for the running act, else carry-on. A body with a running action (a swing too) and no project offers carry-on at the floor. No production proposal sets `request` yet.
 - Also changed for other acts of bodies without a project, and for the scheduler (WORK and REPAIR pass with a short bar). State this in the PR body.
+- Repairs after the two readings: `stopped_by` has `new_plan` (left out = all three); the two gear rows leave it out, so an ordinary new plan neither stops nor restarts them and going on is bid at the floor. A strike is left as it was (`content/actions.outlives_a_new_plan` excludes it). `not_begun` has `harmful_land`; `tactical_rest.may_not_begin` answers both words for the brain and the action step, and `gear_at_hand` begins nothing while the step answers a danger report. New reasons: `ITEM_NOT_WORTH_WEARING`; a node the body may not gather says `CANNOT_GATHER`.
+- What a cry for help does today: every running action is let go. Mending, gathering and putting on are lost (nothing mended, taken or worn); a shift pays the part done.
+- A caster's blow is magical, so no staff is worth more to it than another; the scene that expected an apprentice staff to replace a wooden one was wrong.
+- `docs/core/state.md` needs no line (no new state field). `content_usage_matrix.md` needs none by hand: it is generated and checked in `tests/unit/content`.
+- Open, not built: the daily report line for long stands of bodies without needs, and the count of one act begun and stopped three times in a row.
 
 ## Test Summary
 Step A1. Queued check q1653 at e24fb35ec4 (all folders of the run's list): 9535 passed, 3 skipped, 2 failed, both in the true-map allowlist test, and one mypy error; both fixed in 2cfa8a478e. Queued check q1655 at 2cfa8a478e (unit/engine, architecture, six scene files; mypy on body_actions.py): 4578 passed, 3 skipped, mypy clean.

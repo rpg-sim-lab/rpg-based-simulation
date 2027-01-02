@@ -89,7 +89,9 @@ compare (no danger, no chosen fight in view) and no meal at hand puts on the one
 there, one item per act (reflex `EQUIP_CARRIED`; no goal bids on it). It takes time (divergence 2.369): the row its item names
 (`put_on_weapon` 5 ticks, `put_on_armour` 20, quicker with agility, `data/content/actions/action_rows.yaml`), the piece is worn after the last
 tick, a hit of 10 points or over 5% of health stops it with nothing lost, it does not begin under blows (a skill's longer range and a wall
-between are not looked at), and it neither needs nor empties the readiness bar. Stamina comes back meanwhile. Who can is the body model's `equipment_slots`;
+between are not looked at), and it neither needs nor empties the readiness bar. By the words of its row a new plan does not stop it
+(`stopped_by` leaves out `new_plan`), a call for help does, and it is not begun on land that takes health (`not_begun: harmful_land`); the
+body also begins nothing while it answers a danger report. Stamina comes back meanwhile. Who can is the body model's `equipment_slots`;
 the gain must exceed its `wear_min_gain` (`data/content/living/body_models.yaml`). An empty slot scores 0, so equal items never trade places.
 A broken slot takes nothing, because durability belongs to the slot. The change is applied only if the item is in the bag at apply, and a slot
 is cleared when the last unit of its item leaves the bag.

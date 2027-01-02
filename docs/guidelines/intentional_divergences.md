@@ -4840,7 +4840,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.369 Putting On A Weapon Or Armour Takes Time (ch01 "Putting on carried gear"; TCK-20270102-CHANGING-GEAR-TAKES-TIME; owner #1093 8171370268, 8171585807)
 - **Legacy Behavior**: a carried weapon or armour went on in one tick, also in the middle of a fight, and emptied the readiness bar.
-- **New Behavior**: a weapon takes 5 ticks, armour 20, quicker with agility; worn after the last tick; a hard hit stops it and nothing is lost; it does not begin under blows; the bar is neither needed nor emptied. Of two that take from one thing in a tick, the second gets what the first left.
+- **New Behavior**: a weapon takes 5 ticks, armour 20, quicker with agility; worn after the last tick; a hard hit stops it and nothing is lost; it does not begin under blows; the bar is neither needed nor emptied. By the words of its row a new plan does not stop it, a call for help does, and it is not begun on harmful land. Of two that take from one thing in a tick, the second gets what the first left.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: `under_blows` does not look at a skill's longer range or a wall between.
 - **Verification**: `tests/mechanic_scenarios/test_changing_gear_takes_time.py`, `tests/unit/engine/test_wear.py`, `tests/unit/content/test_gear_action_rows.py`.
