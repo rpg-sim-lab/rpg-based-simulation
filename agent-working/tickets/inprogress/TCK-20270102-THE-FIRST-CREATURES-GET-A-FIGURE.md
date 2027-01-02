@@ -4,7 +4,7 @@ layer: architecture
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE
-phase: open
+phase: inprogress
 date: 2027-01-02
 tags: [architecture, rendering]
 ---
@@ -15,7 +15,7 @@ tags: [architecture, rendering]
 The first creatures get a figure
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -61,14 +61,14 @@ Animation, more facings, held weapons, the other five species, the small heads f
 - docs/assets/icon_style_guide.md
 
 ## Related Stored Artifacts
-none yet
+agent-working/stored_artifacts/TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE/
 
 ## Related Code Areas
 visual_assets/catalog/definitions/visual_keys.yaml, visual_assets/drafts/
 
 ## Assumptions / Open Questions
 Ordering real art is the owner's word; asset-planner asks. He adopts and releases.
-Parked: waits on decision rpg-private#2 8301476395 since 2027-01-02
+Opened by the owner: rpg-private#2 8305883974 (drafts), 8306357419 (look approved).
 
 ## Durable state, lifecycle and clocks
 sources, adoptions and one release record, written once by the store's own commands; no clock

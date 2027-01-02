@@ -58,6 +58,17 @@ Plate and glyph are **separate keys**, both on 16x16 canvases, composited by the
 (planner ruling, 2026-10-06). The plate fills the full 16x16, so `touches_edge` is allowed for plates and frames only. The
 key names are in `visual_assets/catalog/definitions/visual_keys.yaml` (`icon.plate.location`, `icon.marker.enemy_camp`, ...).
 
+### Figures (`figure.<species>`)
+
+A figure is the body of one species on the map, 16x24 pixels: one ground tile wide, the head above the tile. Key = `figure.` + the species id of the run record.
+
+- Still, one facing; the client mirrors it. The dark outline may touch the canvas edge. A low body leaves the top empty.
+- The feet stand on pixel row 22, the outline below them on row 23. The slice `figure` covers the canvas; its pivot (8, 23) is the foot point.
+- The figure shows the species only. The job is a separate mark (`icon.entity.<role>`), never a tool in the hand.
+- Recognisable without colour: two fresh readers name it from a grey picture without a label.
+- Colours come from `icons-v1`, plus one skin colour `#dba67c` for the human.
+- First set `figures-v1`: human, goblin, wolf, spider, undead (a skeleton), small_plant_eater (a hare). Spider and wolf are hard to tell at real size; they read well when enlarged.
+
 ## One set of conventions
 
 - **Light** comes from the top-left, always (`craft §2`, "one light direction").
