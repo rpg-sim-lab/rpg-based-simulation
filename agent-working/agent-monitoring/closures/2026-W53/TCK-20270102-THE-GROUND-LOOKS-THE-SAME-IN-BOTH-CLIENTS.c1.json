@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b2b56670a8c4578b0ddb921a6feaa31aa15a6df8",
+  "close_ts": "2027-01-02T10:52:04Z",
+  "closure_id": "TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS",
+    "claude-TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS-1798887121717"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "0acf9671-392f-4550-b9ed-7cdb8c537ac4": "asset-planner"
+  },
+  "session_ids": [
+    "0acf9671-392f-4550-b9ed-7cdb8c537ac4"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS",
+  "tier": "standard",
+  "writer": "hand"
+}

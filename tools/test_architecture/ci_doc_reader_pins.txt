@@ -15,6 +15,7 @@ tests/unit/strategic/test_scenario_runner.py
 tests/visual_assets/store/unit/test_docs_commands.py
 tests/visual_assets/test_budgets_parity.py
 tests/visual_assets/test_bundle_capture_evidence.py
+tests/visual_assets/test_ground_rules.py
 tests/visual_assets/test_icon_specs.py
 tests/visual_assets/test_review_sheets.py
 tests/visual_assets/test_stored_evidence_tracked.py

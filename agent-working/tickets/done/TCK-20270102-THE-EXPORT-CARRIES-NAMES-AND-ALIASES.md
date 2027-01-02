@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES
-phase: open
+phase: done
 date: 2027-01-02
 tags: [architecture, rendering]
 ---
@@ -15,7 +15,7 @@ tags: [architecture, rendering]
 The export carries names and aliases
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -60,14 +60,13 @@ A new release; new keys, names or aliases (23 terrains have no English name: the
 - docs/assets/budgets.md
 
 ## Related Stored Artifacts
-none yet
+agent-working/stored_artifacts/TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES/
 
 ## Related Code Areas
 visual_assets/store/runtime_export.py, visual_assets/store/cli.py, visual_assets/store/contracts/; to follow: the switches `--animation` and `--slices`
 
 ## Assumptions / Open Questions
-Building is open for the viewer's core and map (rpg-private#2 8303924550); whether that covers this ticket is asked by asset-planner.
-Parked: waits on decision rpg-private#2 8303924550 since 2027-01-02
+The owner opened the build of this ticket (rpg-private#2 8304576590).
 
 ## Durable state, lifecycle and clocks
 one generated file per export, written once with the export, never changed; no clock
@@ -82,9 +81,20 @@ One more optional file beside `animation.json` and `slices.json`, from the regis
 Revert the commit; nothing depends on the file before the viewer reads it.
 
 ## Implementation Notes
+`export-runtime --names` writes `names.json` (record `runtime_names`) from the registry already checked equal to the candidate's: every key, sorted, with its aliases and, when present, label, safety class and fallback (the registry's own record type). `store/names.py` is pure; the record refuses doubled keys or aliases, an alias equal to a key and unsorted lists. Bound: `MAX_REGISTRY_BYTES`. The real file of rc-0012 is 17,831 B. Checked by asset-planner: every other file of the rc-0012 export is byte-identical to an export from main. No registry or catalog file changed.
 
 ## Test Summary
+New `test_runtime_names.py` (rc-0012 exports and the seven names lead to their pictures; every key and alias once with the registry's values; no switch, no file, other files byte-identical; repeatable; alias to an unpictured target; record refusals; CLI switch). Run: `tests/visual_assets/store/unit`, `test_boundaries.py`, `test_budgets_parity.py`, `test_aseprite_local_proof.py`, `tests/docs`: 1592 passed, 2 skipped, 1 xfailed, and the stale Aseprite proof. Run by asset-planner on the finished branch: the strict Aseprite run (215 passed, none skipped; new proof record) and `tests/visual_assets` without the slow and Aseprite tests (2378 passed, 1 skipped).
 
 ## Files Changed
+- visual_assets/store/contracts/names.py (new)
+- visual_assets/store/names.py (new)
+- visual_assets/store/runtime_export.py
+- visual_assets/store/cli.py
+- tests/visual_assets/store/unit/test_runtime_names.py (new)
+- tests/visual_assets/test_boundaries.py
+- docs/assets/store_contract.md
+- docs/assets/budgets.md
 
 ## Completion Summary
+`export-runtime --names` writes `names.json`: every key with its aliases, English name, safety class and fallback. All seven names of the acceptance criteria reach their picture in rc-0012; without the switch the export is unchanged.

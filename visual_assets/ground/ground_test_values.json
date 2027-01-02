@@ -1,0 +1,140 @@
+{
+ "format_version": 1,
+ "seed": 1,
+ "aliases": {"plain": "grassland"},
+ "picks": [
+  {"shows": "origin", "name": "forest", "key": "terrain.forest", "x": 0, "y": 0, "values": ["plain", "bush", "tree"], "result": "tree"},
+  {"shows": "inland cell", "name": "forest", "key": "terrain.forest", "x": 5, "y": 7, "values": ["plain", "bush", "tree"], "result": "bush"},
+  {"shows": "negative cell", "name": "forest", "key": "terrain.forest", "x": -3, "y": -9, "values": ["plain", "bush", "tree"], "result": "plain"},
+  {"shows": "large cell", "name": "forest", "key": "terrain.forest", "x": 100000, "y": 2000000, "values": ["plain", "bush", "tree"], "result": "tree"},
+  {"shows": "alias hashes the target key", "name": "plain", "key": "terrain.grassland", "x": 0, "y": 0, "values": ["base", "tufts", "flowers", "clover", "bare"], "result": "tufts"},
+  {"shows": "alias hashes the target key", "name": "plain", "key": "terrain.grassland", "x": 3, "y": 2, "values": ["base", "tufts", "flowers", "clover", "bare"], "result": "base"},
+  {"shows": "alias hashes the target key", "name": "plain", "key": "terrain.grassland", "x": 9, "y": 4, "values": ["base", "tufts", "flowers", "clover", "bare"], "result": "flowers"}
+ ],
+ "fringe_tiles": [
+  {"key": "terrain.forest", "x": 1, "y": 1, "values": ["plain", "bush", "tree"], "result": "plain"},
+  {"key": "terrain.grassland", "x": 0, "y": 0, "values": ["base", "tufts", "flowers", "clover", "bare"], "result": "tufts"}
+ ],
+ "maps": [
+  {"map": "one edge", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["water", "desert"]], "cells": [
+   {"x": 0, "y": 0, "pieces": [{"neighbour": "desert", "kind": "edge", "turn": 90, "variant": "v1"}]},
+   {"x": 1, "y": 0, "pieces": []}
+  ]},
+  {"map": "inner corner", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["water", "forest", "water"], ["water", "water", "forest"], ["water", "water", "water"]], "cells": [
+   {"x": 0, "y": 0, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v3"}]},
+   {"x": 1, "y": 0, "pieces": []},
+   {"x": 2, "y": 0, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 180, "variant": "v3"}]},
+   {"x": 0, "y": 1, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 0, "variant": "v2"}]},
+   {"x": 1, "y": 1, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 0, "variant": "v2"}]},
+   {"x": 2, "y": 1, "pieces": []},
+   {"x": 0, "y": 2, "pieces": []},
+   {"x": 1, "y": 2, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 0, "variant": "v2"}]},
+   {"x": 2, "y": 2, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 0, "variant": "v1"}]}
+  ]},
+  {"map": "outer corners at all four turns", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["forest", "water", "forest"], ["water", "water", "water"], ["forest", "water", "forest"]], "cells": [
+   {"x": 0, "y": 0, "pieces": []},
+   {"x": 1, "y": 0, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v1"}, {"neighbour": "forest", "kind": "edge", "turn": 270, "variant": "v3"}]},
+   {"x": 2, "y": 0, "pieces": []},
+   {"x": 0, "y": 1, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 0, "variant": "v3"}, {"neighbour": "forest", "kind": "edge", "turn": 180, "variant": "v3"}]},
+   {"x": 1, "y": 1, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 0, "variant": "v3"}, {"neighbour": "forest", "kind": "outer_corner", "turn": 90, "variant": "v3"}, {"neighbour": "forest", "kind": "outer_corner", "turn": 180, "variant": "v3"}, {"neighbour": "forest", "kind": "outer_corner", "turn": 270, "variant": "v3"}]},
+   {"x": 2, "y": 1, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 0, "variant": "v3"}, {"neighbour": "forest", "kind": "edge", "turn": 180, "variant": "v2"}]},
+   {"x": 0, "y": 2, "pieces": []},
+   {"x": 1, "y": 2, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v3"}, {"neighbour": "forest", "kind": "edge", "turn": 270, "variant": "v3"}]},
+   {"x": 2, "y": 2, "pieces": []}
+  ]},
+  {"map": "four sides give two inner corners", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["water", "forest", "water"], ["forest", "water", "forest"], ["water", "forest", "water"]], "cells": [
+   {"x": 0, "y": 0, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 90, "variant": "v2"}]},
+   {"x": 1, "y": 0, "pieces": []},
+   {"x": 2, "y": 0, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 180, "variant": "v3"}]},
+   {"x": 0, "y": 1, "pieces": []},
+   {"x": 1, "y": 1, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 0, "variant": "v2"}, {"neighbour": "forest", "kind": "inner_corner", "turn": 180, "variant": "v3"}]},
+   {"x": 2, "y": 1, "pieces": []},
+   {"x": 0, "y": 2, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 0, "variant": "v1"}]},
+   {"x": 1, "y": 2, "pieces": []},
+   {"x": 2, "y": 2, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 270, "variant": "v1"}]}
+  ]},
+  {"map": "three sides give an edge and an inner corner", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["water", "forest", "water"], ["water", "water", "forest"], ["water", "forest", "water"]], "cells": [
+   {"x": 0, "y": 0, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v3"}]},
+   {"x": 1, "y": 0, "pieces": []},
+   {"x": 2, "y": 0, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 180, "variant": "v3"}]},
+   {"x": 0, "y": 1, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 0, "variant": "v2"}, {"neighbour": "forest", "kind": "outer_corner", "turn": 90, "variant": "v3"}]},
+   {"x": 1, "y": 1, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 180, "variant": "v1"}, {"neighbour": "forest", "kind": "inner_corner", "turn": 0, "variant": "v2"}]},
+   {"x": 2, "y": 1, "pieces": []},
+   {"x": 0, "y": 2, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v2"}]},
+   {"x": 1, "y": 2, "pieces": []},
+   {"x": 2, "y": 2, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 270, "variant": "v1"}]}
+  ]},
+  {"map": "three terrains at one cell", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["water", "forest", "water"], ["desert", "water", "grassland"], ["water", "water", "water"]], "cells": [
+   {"x": 0, "y": 0, "pieces": [{"neighbour": "desert", "kind": "edge", "turn": 180, "variant": "v2"}, {"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v3"}]},
+   {"x": 1, "y": 0, "pieces": []},
+   {"x": 2, "y": 0, "pieces": [{"neighbour": "grassland", "kind": "edge", "turn": 180, "variant": "v2"}, {"neighbour": "forest", "kind": "edge", "turn": 270, "variant": "v3"}]},
+   {"x": 0, "y": 1, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 0, "variant": "v2"}]},
+   {"x": 1, "y": 1, "pieces": [{"neighbour": "desert", "kind": "edge", "turn": 270, "variant": "v3"}, {"neighbour": "grassland", "kind": "edge", "turn": 90, "variant": "v1"}, {"neighbour": "forest", "kind": "edge", "turn": 0, "variant": "v3"}]},
+   {"x": 2, "y": 1, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 270, "variant": "v1"}]},
+   {"x": 0, "y": 2, "pieces": [{"neighbour": "desert", "kind": "edge", "turn": 0, "variant": "v2"}]},
+   {"x": 1, "y": 2, "pieces": [{"neighbour": "desert", "kind": "outer_corner", "turn": 270, "variant": "v2"}, {"neighbour": "grassland", "kind": "outer_corner", "turn": 0, "variant": "v3"}]},
+   {"x": 2, "y": 2, "pieces": [{"neighbour": "grassland", "kind": "edge", "turn": 0, "variant": "v2"}]}
+  ]},
+  {"map": "hard edged terrains", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["wall", "water", "forest"], ["water", "town", "desert"]], "cells": [
+   {"x": 0, "y": 0, "pieces": []},
+   {"x": 1, "y": 0, "pieces": [{"neighbour": "desert", "kind": "outer_corner", "turn": 90, "variant": "v3"}, {"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v1"}]},
+   {"x": 2, "y": 0, "pieces": []},
+   {"x": 0, "y": 1, "pieces": []},
+   {"x": 1, "y": 1, "pieces": []},
+   {"x": 2, "y": 1, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 0, "variant": "v3"}]}
+  ]},
+  {"map": "map edge", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["water", "water"], ["water", "forest"]], "cells": [
+   {"x": 0, "y": 0, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 90, "variant": "v3"}]},
+   {"x": 1, "y": 0, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 180, "variant": "v1"}]},
+   {"x": 0, "y": 1, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v3"}]},
+   {"x": 1, "y": 1, "pieces": []}
+  ]},
+  {"map": "unknown terrain name", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["water", "obsidian_flats", "forest"], ["water", "water", "water"]], "cells": [
+   {"x": 0, "y": 0, "pieces": []},
+   {"x": 1, "y": 0, "pieces": []},
+   {"x": 2, "y": 0, "pieces": []},
+   {"x": 0, "y": 1, "pieces": []},
+   {"x": 1, "y": 1, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 0, "variant": "v3"}]},
+   {"x": 2, "y": 1, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 0, "variant": "v3"}]}
+  ]},
+  {"map": "alias plain is grassland", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["water", "plain"], ["water", "water"]], "cells": [
+   {"x": 0, "y": 0, "pieces": [{"neighbour": "grassland", "kind": "edge", "turn": 90, "variant": "v1"}]},
+   {"x": 1, "y": 0, "pieces": []},
+   {"x": 0, "y": 1, "pieces": [{"neighbour": "grassland", "kind": "outer_corner", "turn": 0, "variant": "v3"}]},
+   {"x": 1, "y": 1, "pieces": [{"neighbour": "grassland", "kind": "edge", "turn": 0, "variant": "v3"}]}
+  ]},
+  {"map": "no inner corner picture", "masks": {"border.edge": ["v1", "v2", "v3"], "border.outer_corner": ["v1", "v2", "v3"]}, "rows": [["water", "forest", "water"], ["water", "water", "forest"], ["water", "water", "water"]], "cells": [
+   {"x": 0, "y": 0, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v3"}]},
+   {"x": 1, "y": 0, "pieces": []},
+   {"x": 2, "y": 0, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 180, "variant": "v1"}, {"neighbour": "forest", "kind": "edge", "turn": 270, "variant": "v3"}]},
+   {"x": 0, "y": 1, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 0, "variant": "v2"}]},
+   {"x": 1, "y": 1, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 0, "variant": "v3"}, {"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v2"}]},
+   {"x": 2, "y": 1, "pieces": []},
+   {"x": 0, "y": 2, "pieces": []},
+   {"x": 1, "y": 2, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 0, "variant": "v2"}]},
+   {"x": 2, "y": 2, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 0, "variant": "v1"}]}
+  ]},
+  {"map": "no edge picture", "masks": {"border.outer_corner": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["water", "forest", "water"], ["water", "water", "forest"], ["forest", "water", "water"]], "cells": [
+   {"x": 0, "y": 0, "pieces": []},
+   {"x": 1, "y": 0, "pieces": []},
+   {"x": 2, "y": 0, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 180, "variant": "v3"}]},
+   {"x": 0, "y": 1, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 0, "variant": "v2"}]},
+   {"x": 1, "y": 1, "pieces": [{"neighbour": "forest", "kind": "inner_corner", "turn": 0, "variant": "v2"}, {"neighbour": "forest", "kind": "outer_corner", "turn": 180, "variant": "v3"}]},
+   {"x": 2, "y": 1, "pieces": []},
+   {"x": 0, "y": 2, "pieces": []},
+   {"x": 1, "y": 2, "pieces": [{"neighbour": "forest", "kind": "outer_corner", "turn": 0, "variant": "v2"}]},
+   {"x": 2, "y": 2, "pieces": []}
+  ]},
+  {"map": "no outer corner picture", "masks": {"border.edge": ["v1", "v2", "v3"], "border.inner_corner": ["v1", "v2", "v3"]}, "rows": [["forest", "water", "forest"], ["water", "water", "water"], ["forest", "forest", "water"]], "cells": [
+   {"x": 0, "y": 0, "pieces": []},
+   {"x": 1, "y": 0, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 90, "variant": "v1"}, {"neighbour": "forest", "kind": "edge", "turn": 270, "variant": "v3"}]},
+   {"x": 2, "y": 0, "pieces": []},
+   {"x": 0, "y": 1, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 0, "variant": "v3"}, {"neighbour": "forest", "kind": "edge", "turn": 180, "variant": "v3"}]},
+   {"x": 1, "y": 1, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 180, "variant": "v1"}]},
+   {"x": 2, "y": 1, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 0, "variant": "v3"}]},
+   {"x": 0, "y": 2, "pieces": []},
+   {"x": 1, "y": 2, "pieces": []},
+   {"x": 2, "y": 2, "pieces": [{"neighbour": "forest", "kind": "edge", "turn": 270, "variant": "v2"}]}
+  ]}
+ ]
+}
