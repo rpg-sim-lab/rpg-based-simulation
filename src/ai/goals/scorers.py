@@ -37,6 +37,7 @@ from src.core.cognition import KnownPlace
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.danger_report_objective import report_target_id
 from src.core.lodging_rules import active_recover_project
+from src.core.navigation_purpose import OBJECTIVE_WALK_MODES
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
@@ -73,9 +74,10 @@ from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
 from src.engine.starvation import STARVING_LINE
 from src.engine.walking_clock import own_pace, travel_ticks
+from src.strategy.destination_suppression import given_up
 
 
-def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
+def _held_harvest_score(entity: EntityState, state: AuthoritativeState) -> Optional[GoalScore]:
     """The score of the harvest project the subject already holds (a continuation: still worth it by its OWN record of the node), or None when there is no such project or the node is no longer worth it."""
     curr_proj_id = entity.strategic.current_project_id
     if curr_proj_id:
@@ -88,7 +90,7 @@ def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
             # M1 item 4 S2a (designer: scorers.py:35 continuation): "still worth it" is the subject's own record of the node, never the world's live charges and cooldown. The node's id and position are kept
             # (nodes do not move); `seen_state.open` (harvestable when last seen; the writer refreshes it on perception and on arrival) is the test. A node the subject no longer knows ends the continuation.
             known_node = known_place(entity, f"node:{nid}")
-            if known_node is not None and known_node.seen_state.open:
+            if known_node is not None and known_node.seen_state.open and not given_up(entity, known_node.position, state.tick, GoalKind.HARVESTING, OBJECTIVE_WALK_MODES):
                 px, py = entity.navigation.position
                 dist = max(1.0, abs(known_node.position[0] - px) + abs(known_node.position[1] - py))
                 return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position, stay_ticks=known_gather_ticks(known_node.place_kind, entity.attributes))
@@ -101,13 +103,14 @@ class HarvestScorer(GoalScorer):
         if len(entity.inventory.items) >= entity.inventory.max_slots:
             return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)
 
-        held = _held_harvest_score(entity)
+        held = _held_harvest_score(entity, state)
         if held is not None:
             return held
 
         # M1 item 4 S2a: the harvest target is CHOSEN among the nodes THIS subject knows (never the whole-map scan): nearest by its own position, the one gate what the body may gather.
         known = known_place_of(state, entity, CLASS_NODE, food_only=False, accept=lambda p: (
-            (node := state.resource_nodes.get(int(p.place_id.split(":", 1)[1]))) is None or can_gather_item(entity, node.yields_item)))
+            (node := state.resource_nodes.get(int(p.place_id.split(":", 1)[1]))) is None or can_gather_item(entity, node.yields_item))
+            and not given_up(entity, p.position, state.tick, GoalKind.HARVESTING, OBJECTIVE_WALK_MODES))
         best_node = state.resource_nodes.get(int(known.place_id.split(":", 1)[1])) if known is not None else None
         if best_node:
             dist = max(1.0, abs(best_node.position[0] - entity.navigation.position[0]) + abs(best_node.position[1] - entity.navigation.position[1]))
@@ -164,7 +167,7 @@ class SleepScorer(GoalScorer):
 
         utility = bio.sleep_debt
 
-        bed = known_bed(entity, state)   # with none the body rests on a tile where its rest is not refused (`rest_tile_for`)
+        bed = known_bed(entity, state, GoalKind.FATIGUE)   # with none the body rests on a tile where its rest is not refused (`rest_tile_for`)
         # SURV-07: the pull grows with the sleep debt the subject will have on arrival at the inn (no inn: no walk).
         rate = need_rates(entity)[1]
         if bed:
@@ -254,7 +257,7 @@ class TownScorer(GoalScorer):
             
         if state.town_center is None:
             return GoalScore(kind=GoalKind.TOWN_RETURN, utility=0.0)
-        if not _uses_town(entity, state, state.town_center):
+        if not _uses_town(entity, state, state.town_center) or given_up(entity, state.town_center, state.tick, GoalKind.TOWN_RETURN, OBJECTIVE_WALK_MODES):
             return GoalScore(kind=GoalKind.TOWN_RETURN, utility=0.0)
         # Target is town center
         return GoalScore(kind=GoalKind.TOWN_RETURN, utility=utility, target_id="town_center", target_pos=state.town_center)
@@ -365,7 +368,7 @@ def _recover_bid(entity: EntityState, chosen: bool) -> float:
 def _recover_bed(entity: EntityState, state: AuthoritativeState, project: Optional[ProjectState]) -> Optional[KnownPlace]:
     """The known bed, when health is the cause (below the start line) or the recover project the body is on already goes to it or lodges in it. Stamina alone never leads to a bed, and an
     interrupted project goes back to its bed only while health is below the end line."""
-    bed = known_bed(entity, state)
+    bed = known_bed(entity, state, GoalKind.RECOVER)
     if bed is None or health_share(entity) < wounded_health_share():
         return bed
     bed_id = bed.place_id.split(":", 1)[1]
@@ -474,7 +477,8 @@ class GuildNeedScorer(GoalScorer):
 
         from src.engine.spatial_query import SpatialQueryService
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "town_hall",
-                                                        accept=lambda hall: hall.functional and serves(state, entity, hall))
+                                                        accept=lambda hall: hall.functional and serves(state, entity, hall)
+                                                        and not given_up(entity, hall.position, state.tick, GoalKind.GUILD, OBJECTIVE_WALK_MODES))
         from src.town.guild import GuildAction
         from src.town.quest_offer import quest_offer_bid
         offer = quest_offer_bid(state, entity, best_bldg.id) if best_bldg else 0.0

@@ -7,18 +7,20 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, replace
-from typing import Dict, FrozenSet, Iterable, Optional, Tuple
+from typing import Callable, Dict, FrozenSet, Iterable, Optional, Tuple
 
 from src.content.navigation_experience_settings import navigation_experience_settings
 from src.core.giveup_records import GiveUpRecord, near_anchor
+from src.core.movement_modes import MovementMode
 from src.core.navigation_experience import (
+    NavCause,
     NavExperienceStatus,
     NavigationExperience,
     NavigationExperienceUpdate,
 )
 from src.core.navigation_purpose import TargetPurpose, stored_purpose
 from src.core.state import EntityState
-from src.core.strategic import BlockerState
+from src.core.strategic import BlockerState, GoalKind
 from src.core.updates import (
     EntityUpdate,
     NavigationUpdate,
@@ -75,15 +77,15 @@ def _latched(entity: EntityState, record: NavigationExperience) -> bool:
     return target is not None and entity.navigation.target_gated and near_anchor(target, record.anchor) and stored_purpose(entity) == record.purpose
 
 
-def _experience_hit(entity: EntityState, tile: Tuple[int, int], tick: int, purpose: Optional[TargetPurpose], reviewed: FrozenSet[Tuple[str, int]]) -> Optional[SuppressionHit]:
+def _experience_hit(entity: EntityState, tile: Tuple[int, int], tick: int, purpose: Optional[TargetPurpose], passed_over: Callable[[NavigationExperience], bool]) -> Optional[SuppressionHit]:
     """The lowest-id ACTIVE experience of the subject with this ``purpose`` whose anchor is within Chebyshev 1 of ``tile``, that is not due at ``tick`` (`due_reason`, a pure read of the subject's own state), not
-    latched, and not reviewed by the staged update (``reviewed``: ids and cycles), or None. A REVIEWED record never refuses; a call with no purpose (an old checkpoint's target) is refused by no experience."""
+    latched, and not ``passed_over`` by the caller, or None. A REVIEWED record never refuses; a call with no purpose (an old checkpoint's target) is refused by no experience."""
     records = entity.cognition.memory.navigation.records
     if purpose is None or not records:
         return None
     settings = navigation_experience_settings()
     for record in sorted(records, key=lambda r: r.experience_id):
-        if record.status != NavExperienceStatus.ACTIVE or record.purpose != purpose or (record.experience_id, record.cycle) in reviewed or not near_anchor(tile, record.anchor):
+        if record.status != NavExperienceStatus.ACTIVE or record.purpose != purpose or passed_over(record) or not near_anchor(tile, record.anchor):
             continue
         if due_reason(record, entity, tick, settings) is None and not _latched(entity, record):
             return SuppressionHit(record.experience_id, (int(record.anchor[0]), int(record.anchor[1])), record.next_review_tick, False)
@@ -104,7 +106,16 @@ def destination_suppressed(entity: EntityState, pos: Tuple[float, float], tick: 
             records = (*records, staged.navigation.giveup_record_add)
         if staged.navigation_experience is not None:
             reviewed = frozenset((r.experience_id, r.cycle) for r in staged.navigation_experience.reviews)
-    return _record_hit(records, tx, ty) or _experience_hit(entity, (tx, ty), tick, purpose, reviewed)
+    return _record_hit(records, tx, ty) or _experience_hit(entity, (tx, ty), tick, purpose, lambda r: (r.experience_id, r.cycle) in reviewed)
+
+
+def given_up(entity: EntityState, pos: Tuple[float, float], tick: int, kind: GoalKind, modes: Tuple[MovementMode, ...]) -> bool:
+    """True when ``pos`` is closed to a goal of ``kind`` before its project exists: `destination_suppressed` for the walks the goal would take there (``modes``), with OCCUPIED records left out, because a wait
+    is not a failure. The goal asks it when it chooses a place; it closes the place, never the want. Pure: reads, never writes."""
+    tx, ty = int(pos[0]), int(pos[1])
+    if _record_hit((r for r in entity.navigation.giveup_records if r.cause != NavCause.OCCUPIED), tx, ty) is not None:
+        return True
+    return any(_experience_hit(entity, (tx, ty), tick, TargetPurpose(kind.value, mode.value), lambda r: r.cause == NavCause.OCCUPIED) is not None for mode in modes)
 
 
 @dataclass(frozen=True, slots=True)

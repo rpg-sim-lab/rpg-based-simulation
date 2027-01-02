@@ -16,6 +16,7 @@ from src.ai.goals.opening_steps import SEARCHED_OUT, food_search_probe, opening_
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 from src.core.agreed_task import is_agreed_task_objective
 from src.core.danger_report_objective import is_report_objective
+from src.core.navigation_purpose import OBJECTIVE_WALK_MODES
 from src.core.state import EntityState
 from src.core.strategic import (
     LEAVE_SPOT_TARGET_ID,
@@ -53,6 +54,7 @@ from src.engine.lesson import stands_by_teacher
 from src.engine.mending import carried_kit, needs_mending
 from src.engine.news import can_ask, nothing_to_tell
 from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held
+from src.strategy.destination_suppression import given_up
 from src.strategy.errand import ERRAND_ACTS, ErrandWorld, errand_closed
 
 _ERRAND_WORLD = ErrandWorld(ground_remains=ground_remains, can_ask=can_ask, nothing_to_tell=nothing_to_tell, offer=way_has_offer, stands_by_teacher=stands_by_teacher,
@@ -177,6 +179,22 @@ def repoint_hunt_to_nearer(entity: EntityState, existing: ProjectState, best_can
     update = repoint_to_consume(existing, kind_str, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
     [repointed] = update.projects_add_or_update
     objectives = [replace(o, status=ObjectiveStatus.FAILED) if o.id == active.id else o for o in repointed.objectives]   # the one re-point ends a step as met
+    return replace(update, projects_add_or_update=[replace(repointed, objectives=objectives)])
+
+
+def repoint_off_given_up_place(entity: EntityState, state: Any, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
+    """A current project whose place the body has given up on (`given_up`), when its goal now names another one: the SAME project goes there, and the step for the place left behind ends FAILED. Without
+    this the switch check compares the goal with itself and the body stands before the closed place. A step on a creature or an errand is left alone (they end by their own rules). Otherwise None."""
+    if existing.id != entity.strategic.current_project_id or not isinstance(existing.kind, GoalKind) or existing.kind == GoalKind.COMBAT_ENGAGE:
+        return None
+    active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
+    if active is None or active.target_entity_id is not None or active.errand_act is not None or active.target_position is None:
+        return None
+    if best_candidate.target_id is None or not given_up(entity, active.target_position, state.tick, existing.kind, OBJECTIVE_WALK_MODES):
+        return None
+    update = repoint_to_consume(existing, existing.kind.value, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
+    [repointed] = update.projects_add_or_update
+    objectives = [replace(o, status=ObjectiveStatus.FAILED) if o.id == active.id else o for o in repointed.objectives]
     return replace(update, projects_add_or_update=[replace(repointed, objectives=objectives)])
 
 
@@ -350,7 +368,7 @@ def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntitySta
     if existing is not None and not matches:
         update = (repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate)
                   or repoint_resting_step(entity, existing, best_candidate) or repoint_report_to_seen(entity, existing, best_candidate)
-                  or repoint_hunt_to_nearer(entity, existing, best_candidate))
+                  or repoint_hunt_to_nearer(entity, existing, best_candidate) or repoint_off_given_up_place(entity, state, existing, best_candidate))
         return LiveRecordRoute(existing, matches, update)
     if existing is None or not matches:
         return LiveRecordRoute(existing, matches)

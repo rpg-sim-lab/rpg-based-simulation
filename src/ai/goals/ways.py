@@ -23,7 +23,9 @@ from src.ai.goals.opening_steps import (
 )
 from src.core.cognition import KnownPlace, known_place
 from src.core.items import food_hunger_recovery
+from src.core.navigation_purpose import OBJECTIVE_WALK_MODES
 from src.core.state import AuthoritativeState, BuildingState, EntityState
+from src.core.strategic import GoalKind
 from src.engine.appraisal import can_eat_item
 from src.engine.known_places import (
     every_standing_place,
@@ -34,6 +36,7 @@ from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.way_in_range import way_in_range
 from src.engine.work_shift import inn_in_reach as _inn_in_reach
+from src.strategy.destination_suppression import given_up
 
 
 class WayKind(str, Enum):
@@ -53,10 +56,11 @@ def inn_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[Bui
     return _inn_in_reach(state, entity)
 
 
-def known_bed(entity: EntityState, state: AuthoritativeState) -> Optional[KnownPlace]:
+def known_bed(entity: EntityState, state: AuthoritativeState, goal: Optional[GoalKind] = None) -> Optional[KnownPlace]:
     """The one bed selection of the sleep and recover goals and the adventure recover route: the nearest place the subject remembers whose sign shows a rest (an inn or a home), open, not bed-refused, within bed reach and
     inside its home range, for a subject that would be served by its own state (the coin trait and the payment law). Whether a bed is free is found at the door, never read from afar.
-    A body that lodges in a building has it as its bed, whatever coin it has left (one stay, one price)."""
+    A body that lodges in a building has it as its bed, whatever coin it has left (one stay, one price).
+    With a ``goal``, a bed the body has given up on for that goal is passed over for the next one."""
     own_bed_id = entity.navigation.lodged_in
     if own_bed_id is not None:
         own = known_place(entity, f"building:{own_bed_id}")
@@ -65,7 +69,8 @@ def known_bed(entity: EntityState, state: AuthoritativeState) -> Optional[KnownP
     if not admits(entity, "REST"):
         return None
     x, y = entity.navigation.position
-    return known_rest_place(state, entity, lambda p: abs(p.position[0] - x) + abs(p.position[1] - y) <= SLEEP_DEBT.bed_reach and way_in_range(entity, p.position))
+    return known_rest_place(state, entity, lambda p: abs(p.position[0] - x) + abs(p.position[1] - y) <= SLEEP_DEBT.bed_reach and way_in_range(entity, p.position)
+                            and (goal is None or not given_up(entity, p.position, state.tick, goal, OBJECTIVE_WALK_MODES)))
 
 
 def ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKind, ...]:

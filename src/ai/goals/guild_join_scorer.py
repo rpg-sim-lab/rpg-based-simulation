@@ -4,10 +4,12 @@ from __future__ import annotations
 from src.ai.goals.base import GoalScore, GoalScorer
 from src.content.guild_affinity import guild_affinity_of, guild_settings
 from src.core.cognition import RefusalPurpose
+from src.core.navigation_purpose import OBJECTIVE_WALK_MODES
 from src.core.state import AuthoritativeState, EntityState, guild_memberships_of
 from src.core.strategic import GoalKind
 from src.engine.known_places import known_building_of_kind
 from src.engine.serves import sign_serves
+from src.strategy.destination_suppression import given_up
 
 
 class GuildJoinScorer(GoalScorer):
@@ -29,7 +31,8 @@ class GuildJoinScorer(GoalScorer):
             return none
         if any(gid == guild_id for gid, _ in guild_memberships_of(state.guilds, entity.id)):
             return none
-        hall = known_building_of_kind(state, entity, guild_id, RefusalPurpose.MEMBERSHIP, reachable=lambda place: sign_serves(entity, place.seen_state))
+        hall = known_building_of_kind(state, entity, guild_id, RefusalPurpose.MEMBERSHIP, reachable=lambda place: sign_serves(entity, place.seen_state)
+                                      and not given_up(entity, place.position, state.tick, GoalKind.GUILD_JOIN, OBJECTIVE_WALK_MODES))
         if hall is None:
             return none
         return GoalScore(kind=GoalKind.GUILD_JOIN, utility=guild_settings().join_utility, target_id=hall.place_id.partition(":")[2], target_pos=hall.position)

@@ -107,8 +107,25 @@ Revert the fix commit; no data migration is expected.
 
 ## Implementation Notes
 
+**STOPPED 2027-01-02: the return limit is not met.** In the walled-hall kernel scene the hero takes the join up 7 more times in 1,000 ticks (ticks 10, 110, 210, 310, 410, 510, 610, 710; limit 2). The even 100-tick spacing matches the oscillation review delay: the record comes due and the place is open again, which points 1 to 5 allow (an inference from the spacing; the records were not dumped). Per the rulings, no window was built. The planner or rpg-designer decides on point 6.
+
+Decided:
+- `destination_suppression.given_up(entity, pos, tick, kind, modes)`; OCCUPIED left out of pending records and experiences.
+- Asked by guild_join, guild visit, harvesting (held and new), town_return, quest, strength (held and new), and sleep and recover at an inn bed (`known_bed(..., goal)`).
+- `repoint_off_given_up_place` (not in the plan): a current project whose place is closed goes to the other place its goal names; without it the switch check compares the goal with itself. Combat engage, creature steps and errands are left out.
+- `strength` asks about a teacher's position, as plan step 3 lists it, although ruling point 8 says fixed places only.
+
+Tried and failed: points 1 to 5 alone do not meet the return limit.
+
+Left to do: commit 2 (hunger's steps, the inn, and the SEARCH blocker for a need project on a closed place); unit tests for `given_up` and the re-point (neither the re-point nor any non-guild goal has a test yet); walled thicket scene (second half of proof 7); control for proof 7; proof 8 belongs to step 5, not started; state-hash comparison on frontier_living_world and ms per tick (not run).
+
+Moved pins: none seen (no world-pin run). Changed old tests: the strict xfail `test_a_hero_whose_hall_cannot_be_reached_still_visits` passes unchanged and lost its marker (ruling point 2, the place is closed).
+
 ## Test Summary
+tests/unit/ai, tests/unit/strategic, tests/architecture and the guild join scenarios: 2,074 passed, 1 failed (`test_a_hall_given_up_on_is_seldom_gone_back_to`, 7 returns, limit 2). Not run: tests/unit/engine, tests/unit/content, other mechanic scenarios.
 
 ## Files Changed
+src/strategy/destination_suppression.py, src/core/navigation_purpose.py, src/ai/goals/ (scorers, guild_join_scorer, quest_scorer, strength_scorer, ways, live_record_route), tests/mechanic_scenarios/test_guild_join_through_kernel.py.
 
 ## Completion Summary
+Not complete.

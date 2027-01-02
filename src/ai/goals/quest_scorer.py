@@ -6,9 +6,11 @@ from typing import TYPE_CHECKING, Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
+from src.core.navigation_purpose import OBJECTIVE_WALK_MODES
 from src.core.quests import QuestKind, QuestState, QuestStatus
 from src.core.strategic import GoalKind, ObjectiveKind, is_live_project
 from src.engine.perceived_neighbours import perceived_neighbours
+from src.strategy.destination_suppression import given_up
 from src.town.quest_offer import body_quest_bid, quest_gated
 
 if TYPE_CHECKING:
@@ -39,7 +41,7 @@ def _bid_for(entity: "EntityState", state: "AuthoritativeState", quest: QuestSta
     else:
         target = quest.metadata.get("target_pos")
         place = None if target is None else (float(target[0]), float(target[1]))
-    if place is None:
+    if place is None or given_up(entity, place, state.tick, GoalKind.QUEST, OBJECTIVE_WALK_MODES):
         return None
     utility = body_quest_bid(entity, quest.reward.xp, quest.reward.gold, species, _distance(entity.navigation.position, place))
     return GoalScore(kind=GoalKind.QUEST, utility=utility, target_id=quest.id, target_pos=place, metadata={"obj_kind": ObjectiveKind.REACH_LOCATION},

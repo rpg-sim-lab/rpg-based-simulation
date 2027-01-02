@@ -201,7 +201,6 @@ def _walled_hall(state, body_id):
 
 
 @pytest.mark.slow
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE: giving up on a place does not lower the goal that wants it enough, or for long enough, so the join is chosen again and the visit never starts")
 def test_a_hero_whose_hall_cannot_be_reached_still_visits():
     try:
         state, body_id = _setup("ON", coin=coin_reserve())
@@ -213,6 +212,36 @@ def test_a_hero_whose_hall_cannot_be_reached_still_visits():
     if not _projects(state, body_id, GoalKind.GUILD_JOIN):
         raise SetupError("the hero never took the join project")
     assert visited, "the hero never turned from the hall it cannot reach to the quest visit"
+
+
+RETURN_TICKS = 1000
+MOST_RETURNS = 2
+
+
+def _returns_to_the_hall(state, body_id, ticks):
+    """(how often the join became the current project again after its first time, the ticks it did) over ``ticks`` kernel ticks."""
+    kernel = _kernel(state)
+    held_before, times = False, []
+    try:
+        for _ in range(ticks):
+            kernel.tick_once()
+            project = _current(kernel._state, body_id)
+            holds = project is not None and project.kind == GoalKind.GUILD_JOIN
+            if holds and not held_before:
+                times.append(kernel._state.tick)
+            held_before = holds
+    finally:
+        kernel.shutdown()
+    return max(len(times) - 1, 0), times
+
+
+@pytest.mark.slow
+def test_a_hall_given_up_on_is_seldom_gone_back_to():
+    state, body_id = _setup("ON", coin=coin_reserve())
+    returns, times = _returns_to_the_hall(_walled_hall(state, body_id), body_id, RETURN_TICKS)
+    print(f"returns to the walled hall in {RETURN_TICKS} ticks: {returns}, join taken up at {times}")
+    assert times, "setup: the hero never took the join project"
+    assert returns <= MOST_RETURNS, f"the hero went back to the hall it cannot reach {returns} times: {times}"
 
 
 def _record(project_id, kind, target, position, status):
