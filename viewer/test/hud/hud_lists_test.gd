@@ -29,7 +29,7 @@ func test_each_fault_is_named_with_file_row_and_field() -> void:
 		["facts", Invented.fact("glim", "bar", {"name": "f"}),
 			"facts.json, row 7 \"f\": field \"of\": is not there, the form \"bar\" needs it"],
 		["facts", Invented.fact("glim", "text", {"name": "f", "leave_out": "sometimes"}),
-			"facts.json, row 7 \"f\": field \"leave_out\": not one of missing, null, never"],
+			"facts.json, row 7 \"f\": field \"leave_out\": not one of missing, null, both, never"],
 		["facts", {"name": "f", "form": "text"}, "facts.json, row 7 \"f\": field \"value\": is not there"],
 		["facts", Invented.fact("glim", "text"),
 			"facts.json, row 7 \"glim\": field \"name\": there is a row of this name already"],

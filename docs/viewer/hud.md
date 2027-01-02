@@ -22,7 +22,7 @@ Lists say **what** is shown, forms say **how**, the core works the values out. T
 | `places` | where a panel sits | `wide`, `narrow`; a panel of one figure also `kind`, `fact` |
 | `events` | empty so far | |
 
-`leave_out`: `missing` hides the line when the value is not recorded, `null` when it is known to be empty, `never` (default) shows it always.
+`leave_out`: `missing` hides the line when the value is not recorded, `null` when it is known to be empty, `both` in either case, `never` (default) shows it always.
 
 ## How to add
 | What | Do | Cost |

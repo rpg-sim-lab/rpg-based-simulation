@@ -4,7 +4,7 @@ extends RefCounted
 
 const FOLDER: String = "res://hud/lists"
 const FILES: Array[String] = ["words", "facts", "pages", "kinds", "events", "places"]
-const LEAVE_OUT: Array[String] = ["missing", "null", "never"]
+const LEAVE_OUT: Array[String] = ["missing", "null", "both", "never"]
 ## The panels a row of places can put somewhere, and the parts of the screen it can name.
 const PANELS: Array[String] = ["opened", "number", "time", "news"]
 const PARTS: Array[String] = ["left", "right", "top", "bottom"]

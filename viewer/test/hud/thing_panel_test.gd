@@ -37,6 +37,15 @@ func test_every_form_is_left_out_as_its_row_says() -> void:
 		assert_int(_texts(_panel(data, Invented.source(), case[2])).size()).is_equal(5)
 
 
+func test_a_row_left_out_for_both_shows_only_a_known_value() -> void:
+	var data: Dictionary = Invented.rows()
+	for fact: Dictionary in data["facts"]:
+		fact["leave_out"] = "both"
+	assert_array(_texts(_panel(data, Invented.source(), 2))).is_empty()
+	assert_array(_texts(_panel(data, Invented.source(), 3))).is_empty()
+	assert_int(_texts(_panel(data, Invented.source(), 1)).size()).is_equal(5)
+
+
 func test_a_fact_is_added_and_taken_away_by_the_lists_alone() -> void:
 	var data: Dictionary = Invented.rows()
 	(data["facts"] as Array).append({"name": "zest", "value": "quon_v", "form": "number"})

@@ -133,9 +133,12 @@ func _values(fact: HudRows.Fact) -> FormValues:
 
 
 static func _left_out(fact: HudRows.Fact, state: HudForm.State) -> bool:
-	if fact.leave_out == "missing":
-		return state == HudForm.State.NOT_RECORDED
-	return fact.leave_out == "null" and state == HudForm.State.EMPTY
+	match state:
+		HudForm.State.NOT_RECORDED:
+			return fact.leave_out in ["missing", "both"]
+		HudForm.State.EMPTY:
+			return fact.leave_out in ["null", "both"]
+	return false
 
 
 static func _drop_children(from: Node) -> void:
