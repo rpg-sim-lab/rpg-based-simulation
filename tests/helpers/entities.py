@@ -79,7 +79,6 @@ def make_entity(
     active: bool | None = None,
     sleep_debt: float | None = None,
     hunger: float | None = None,
-    rest_pressure: float | None = None,
     personality: PersonalityComponent | None = None,
     life_stage: LifeStage | None = None,
     known_recipes: set[str] | None = None,
@@ -233,11 +232,10 @@ def make_entity(
     if active is not None:
         builder.lifecycle(active=active)
 
-    if any(value is not None for value in [sleep_debt, hunger, rest_pressure]):
+    if any(value is not None for value in [sleep_debt, hunger]):
         builder.biological(
             sleep_debt=sleep_debt,
             hunger=hunger,
-            rest_pressure=rest_pressure,
         )
 
     if any(

@@ -58,7 +58,7 @@ def test_EAT_at_an_inn_is_charged_once(route, monkeypatch):
 
 @pytest.mark.parametrize("dx", (1.0, 0.0), ids=("beside_the_inn", "on_the_inns_tile"))
 def test_REST_at_an_inn_is_charged_once(route, monkeypatch, dx):
-    st, bid, eid = S.service_scene("inn", "REST", dx=dx, bio={"rest_pressure": 80.0})
+    st, bid, eid = S.service_scene("inn", "REST", dx=dx, bio={"sleep_debt": 80.0})
     rec, after = _run(st, route, monkeypatch)
     _one_delivery(rec, eid, "REST")
     assert 200 - after.entities[eid].inventory.gold == 10, "main charged 20 for two copies"

@@ -46,8 +46,8 @@ family to establish. Passes the admission test: a genuine taxonomy claim specifi
 family, not a restatement of RES-01/COST-01/BODY-04 (those are cited only as contrast
 categories, not as the source of this rule's own claim).
 
-**Repository evidence: SUPPORTED, by contrast.** `BiologicalComponent.hunger`/`sleep_debt`/
-`rest_pressure` are needs (accumulating internal state) — distinct from a resource (gold, item
+**Repository evidence: SUPPORTED, by contrast.** `BiologicalComponent.hunger` and
+`sleep_debt` are needs (accumulating internal state) — distinct from a resource (gold, item
 stacks — RES-01's own category), a cost (`StaminaService`'s drain functions — COST-01's own
 category), and a body condition (`WoundState`/`ScarState` — BODY-04/06's own category). The
 *pressure* a need exerts once thresholds are crossed (SURV-02) is itself a further, derived
@@ -167,9 +167,8 @@ Catalog has found.
   `tests/mechanic_scenarios/test_sleep_debt_collapse.py` (LB-S19) and
   `tests/mechanic_scenarios/test_sleep_pull_nearest_open_way.py`. Re-run on `rpg-designer-next`
   after merging that main, together with the need-wake tests: 50 passed.
-  - **Disclosed by the ticket, still open:** the pull of the return-to-town goal (`TownScorer`)
-    also grows with sleep debt and walks a subject toward town far from any inn. It is a
-    separate pull, unchanged.
+  - **Disclosed by the ticket, closed by divergence 2.380:** the pull of the return-to-town goal
+    (`TownScorer`) also grew with sleep debt; it counts hunger only.
   - **The cause label is right by construction since #505:** hunger is now the only passive
     drain, so `apply.py` records a passive death as STARVATION only when hunger took the last
     health. `PassiveDeathCause.SLEEP_DEPRIVATION` stays in the enum for old records and is never
@@ -221,8 +220,9 @@ governs a different category (needs) and states its own standard for this family
 catalog — a domain-refined instantiation, not a reconfirmation of COST-04 itself.
 
 **Repository evidence: SUPPORTED, by the absence of a wider need catalog than this repository
-actually consumes.** Only `hunger`, `sleep_debt`, and `rest_pressure` are modeled as
-biological pressures, and (per SURV-02) all three have real, confirmed consequences — the
+actually consumes.** Only `hunger` and `sleep_debt` are modeled as
+biological pressures, and (per SURV-02) both have real, confirmed consequences (a third,
+`rest_pressure`, had none and is removed, divergence 2.380) — the
 repository has not added a need field it doesn't also consume, which is exactly this rule's
 own standard held up correctly.
 

@@ -21,13 +21,13 @@ from src.ai.goals.opening_steps import (
     shop_sale_in_reach,
     work_in_reach,
 )
-from src.core.cognition import KnownPlace, RefusalPurpose, known_place
+from src.core.cognition import KnownPlace, known_place
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, BuildingState, EntityState
 from src.engine.appraisal import can_eat_item
 from src.engine.known_places import (
     every_standing_place,
-    known_building_of_kind,
+    known_rest_place,
     with_known_places,
 )
 from src.engine.service_admission import admits
@@ -54,19 +54,18 @@ def inn_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[Bui
 
 
 def known_bed(entity: EntityState, state: AuthoritativeState) -> Optional[KnownPlace]:
-    """The one bed selection of the sleep and recover goals and the adventure recover route: the nearest inn the subject remembers, open, not bed-refused, within bed reach and inside its home range, for a subject the
-    inn would serve by its own state (the coin trait and the payment law). Whether a bed is free is found at the door, never read from afar.
-    A body that lodges in an inn has that inn as its bed, whatever coin it has left (one stay, one price)."""
-    own_inn_id = entity.navigation.lodged_in
-    if own_inn_id is not None:
-        own = known_place(entity, f"building:{own_inn_id}")
-        if own is not None and own.place_kind == "inn":
+    """The one bed selection of the sleep and recover goals and the adventure recover route: the nearest place the subject remembers whose sign shows a rest (an inn or a home), open, not bed-refused, within bed reach and
+    inside its home range, for a subject that would be served by its own state (the coin trait and the payment law). Whether a bed is free is found at the door, never read from afar.
+    A body that lodges in a building has it as its bed, whatever coin it has left (one stay, one price)."""
+    own_bed_id = entity.navigation.lodged_in
+    if own_bed_id is not None:
+        own = known_place(entity, f"building:{own_bed_id}")
+        if own is not None and "REST" in own.seen_state.serves:
             return own
     if not admits(entity, "REST"):
         return None
     x, y = entity.navigation.position
-    return known_building_of_kind(state, entity, "inn", RefusalPurpose.BED,
-                                  reachable=lambda p: abs(p.position[0] - x) + abs(p.position[1] - y) <= SLEEP_DEBT.bed_reach and way_in_range(entity, p.position))
+    return known_rest_place(state, entity, lambda p: abs(p.position[0] - x) + abs(p.position[1] - y) <= SLEEP_DEBT.bed_reach and way_in_range(entity, p.position))
 
 
 def ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKind, ...]:

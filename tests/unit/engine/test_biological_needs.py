@@ -142,11 +142,11 @@ def test_a_home_serves_no_meal_but_the_same_paid_bed_as_an_inn() -> None:
     assert served("inn", "REST") == [bed]
 
 
-def test_rough_rest_needs_no_building_and_relieves_rest_pressure_while_the_debt_falls_per_tick_asleep():
+def test_rough_rest_needs_no_building_and_the_debt_falls_per_tick_asleep():
     """Decision 41 (ruled): a rest puts the subject to sleep; the debt falls per tick while asleep (apply.py), no longer by a lump per execution."""
     ent = _entity()
     upd = CoreActions.execute_survival(ent, "REST", 10)[ent.id]
-    assert upd.biological.sleep_debt_delta == 0.0 and upd.biological.rest_pressure_delta < 0
+    assert upd.biological is None and upd.navigation is None
 
 
 def test_inn_meal_is_served_to_a_subject_beside_the_inn():

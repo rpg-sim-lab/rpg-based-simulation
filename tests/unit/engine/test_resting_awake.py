@@ -66,7 +66,7 @@ def test_the_act_is_a_bed_action_that_keeps_a_lodging_and_is_no_sleep_action() -
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_the_router_runs_the_act_and_lowers_no_rest_pressure(kind: str) -> None:
+def test_the_router_runs_the_act_and_changes_no_need(kind: str) -> None:
     body = _rester(kind=kind)
     update = ActionRouter.execute_action(body, payload=dict(body.task.payload), current_tick=5)[body.id]
     assert update.biological is None and update.navigation is None and not update.resource_transfers
