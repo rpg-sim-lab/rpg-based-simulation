@@ -589,3 +589,62 @@ def test_a_hungry_body_with_no_searchable_food_looking_in_a_told_region_writes_n
     assert area_sight, "the vein probe passes for this body, so the case is reached"
     assert probe == kp.PROBE_NONE_SEARCHABLE
     assert sc.marks_for(state, body, spatial, (), S, (), perceived_now=probe in (kp.PROBE_OK, kp.PROBE_NIGHT), area_sight=area_sight) == {}
+
+
+# ---- a town is last for a body it cannot feed (rpg-designer, 2027-01-01 and 2027-01-02) ---------------------------------------
+
+def _town_on_wild_land():
+    """A town with two wild regions lying over parts of it; (28, 28) is in all three, and the town wins the tile."""
+    regions = (_region("a_town", (0, 0, 39, 39), "TOWN"), _region("forest", (24, 0, 63, 39)), _region("den", (16, 24, 55, 63)))
+    return _state(regions={r.id: r for r in regions})
+
+
+def _in_the_town(cell):
+    cx, cy = sc.cell_centre(cell, SIDE)
+    return cx <= 39 and cy <= 39
+
+
+def _walked(state, body, steps):
+    """The cells the search hands out one after the other, each marked as swept before the next is asked."""
+    swept, out = {}, []
+    for _ in range(steps):
+        now = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=replace(body.cognition.memory.spatial, swept_cells=dict(swept)))))
+        target, searched_out = sc.next_search_target(state, now, S)
+        if searched_out:
+            break
+        out.append(sc.cell_of(target, SIDE))
+        swept[out[-1]] = 999
+    return out
+
+
+def test_a_body_no_town_can_feed_starts_from_every_wild_region_on_its_tile_and_takes_the_town_cells_of_a_ring_last():
+    state = _town_on_wild_land()
+    forest = {(cx, cy) for cx in range(3, 8) for cy in range(0, 5)}
+    den = {(cx, cy) for cx in range(2, 7) for cy in range(3, 8)}
+    walked = _walked(state, _body((28.0, 28.0)), len(forest | den))
+    assert set(walked) == forest | den                                                    # the first ring: both wild regions, not one of them
+    flags = [_in_the_town(c) for c in walked]
+    assert flags == sorted(flags) and any(flags) and not all(flags), "last, not never"
+
+
+def test_a_body_a_town_can_feed_looks_in_the_town_first_by_distance():
+    state = _town_on_wild_land()
+    walked = _walked(state, _body((28.0, 28.0), kind="human"), 25)
+    assert walked[:5] == [(3, 3), (3, 2), (2, 3), (4, 3), (3, 4)]
+    assert all(_in_the_town(c) for c in walked)
+
+
+def test_a_body_no_town_can_feed_in_a_region_that_is_only_town_still_gets_a_cell():
+    state = _state(regions={"a_town": _region("a_town", (0, 0, 39, 39), "TOWN")})
+    assert sc.next_search_target(state, _body((20.0, 20.0)), S) == ((20.0, 20.0), False)
+
+
+def test_a_homed_body_no_town_can_feed_takes_the_town_cells_of_its_range_last():
+    state = _town_on_wild_land()
+    body = _body((28.0, 28.0))
+    body = replace(body, navigation=replace(body.navigation, home_position=(28.0, 28.0), leash_radius=20.0))
+    in_range = sc.area_tiers(state, body, S)[0][0]
+    walked = _walked(state, body, len(in_range))
+    assert walked[:2] == [(5, 3), (3, 5)]                                                 # the two nearest cells the town does not hold
+    flags = [_in_the_town(c) for c in walked]
+    assert flags == sorted(flags) and any(flags)

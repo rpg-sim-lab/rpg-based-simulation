@@ -1,7 +1,9 @@
-"""TOWN_RETURN is scored only for a body the town has a use for: one that keeps coin or is homed in a settlement, where the town is not held against it."""
+"""TOWN_RETURN is scored only for a body the town has a use for: one that keeps coin, where the town is not held against it. Where its home lies says nothing."""
 from __future__ import annotations
 
 from dataclasses import replace
+
+import pytest
 
 from src.ai.goals.scorers import TownScorer
 from src.core.enums import Faction
@@ -23,16 +25,21 @@ def _coin_keeper(faction=Faction.TOWN_COUNCIL):
     return make_entity(1, kind="human", pos=(40.0, 10.0), faction=faction)
 
 
-def _no_coin():
-    return make_entity(1, kind="wolf", pos=(40.0, 10.0), faction=Faction.NEUTRAL)
+def _no_coin(kind="wolf"):
+    return make_entity(1, kind=kind, pos=(40.0, 10.0), faction=Faction.NEUTRAL)
 
 
 def test_a_body_that_keeps_coin_is_scored():
     assert _score(_coin_keeper()) > 0.0
 
 
-def test_a_body_homed_in_a_settlement_is_scored_without_coin():
-    assert _score(_no_coin(), home=TOWN) > 0.0
+@pytest.mark.parametrize("kind", ["wolf", "small_plant_eater"])
+def test_a_wild_body_placed_on_town_ground_is_not_scored(kind):
+    assert _score(_no_coin(kind), home=TOWN) == 0.0
+
+
+def test_a_resident_with_coin_is_scored():
+    assert _score(_coin_keeper(), home=TOWN) > 0.0
 
 
 def test_a_body_with_no_coin_and_no_settlement_home_is_not_scored():

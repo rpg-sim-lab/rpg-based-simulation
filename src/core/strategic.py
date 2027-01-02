@@ -682,8 +682,14 @@ def suspend_record(project: ProjectState, tick: int) -> ProjectState:
     return dataclasses.replace(project, status=ProjectStatus.SUSPENDED, suspended_since=tick)
 
 
+def _brief_spent(project: ProjectState, tick: int) -> bool:
+    """True when the project's active objective is an errand whose brief has reached its ``until_tick``: the comparison its act's own rule ends it by."""
+    brief = next((o.errand_search for o in project.objectives if o.id == project.active_objective_id), None)
+    return brief is not None and tick >= brief.until_tick
+
+
 def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[ProjectState]:
-    """The records the expiry pass writes for ``projects`` at ``tick``: every live record of a retired kind ends ABANDONED / `GOAL_RETIRED`; and, for the SUSPENDED ones (N10), a SUSPENDED record with no clock (an old checkpoint) is stamped ``tick``; one suspended for at least
+    """The records the expiry pass writes for ``projects`` at ``tick``: every live record of a retired kind ends ABANDONED / `GOAL_RETIRED`; and, for the SUSPENDED ones (N10), one whose errand's time is over ends ABANDONED / `TIME_SPENT`, so it never takes the running goal's place only to end; a SUSPENDED record with no clock (an old checkpoint) is stamped ``tick``; one suspended for at least
     `SUSPENSION_TTL_TICKS` ends ABANDONED / `SUSPENSION_EXPIRED` through `end_record`. Any other record, and a younger SUSPENDED one, yields nothing. Reads only; the caller writes."""
     out: List[ProjectState] = []
     for project in projects.values():
@@ -692,7 +698,9 @@ def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[Pr
             continue
         if project.status != ProjectStatus.SUSPENDED or project.runs_own_clock:
             continue
-        if project.suspended_since is None:
+        if _brief_spent(project, tick):
+            out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.TIME_SPENT, tick))
+        elif project.suspended_since is None:
             out.append(dataclasses.replace(project, suspended_since=tick))
         elif tick - project.suspended_since >= SUSPENSION_TTL_TICKS:
             out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.SUSPENSION_EXPIRED, tick))

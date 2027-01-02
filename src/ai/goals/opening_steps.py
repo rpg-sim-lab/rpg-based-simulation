@@ -215,18 +215,17 @@ _FOOD_SERVICES = (RefusalPurpose.SELL, RefusalPurpose.WORK, RefusalPurpose.MEAL)
 
 
 def _can_help_now(state: AuthoritativeState, entity: EntityState, place: KnownPlace) -> bool:
-    """True unless the known place refused the body a sale, a shift or a meal inside the recheck time, or shows services of which none can help the body as it is now: a sale of goods it can spare,
-    a meal it would be served, a shift it could finish. A sign that shows no service stays."""
+    """True when a look at the known place can help the body. Never when it refused the body a sale, a shift or a meal inside the recheck time, and never for a body that keeps no coin: no building feeds it. A body that
+    can already pay for a meal and knows no place that serves one takes a look at a town through any place it knows there, whatever its sign shows (the meal may be beside it). Another is helped by a sale of goods it
+    can spare or a shift it could finish; a sign that shows no service stays."""
     tick, settings = int(state.tick), perception_settings()
     if any(refused_for(place, purpose, tick, settings) for purpose in _FOOD_SERVICES):
         return False
-    sign = place.seen_state
-    if not sign.serves:
-        return True
-    if "EAT" in sign.serves and _can_already_pay(entity):
-        return True
     if not keeps_coin(entity):
         return False
+    sign = place.seen_state
+    if not sign.serves or _can_already_pay(entity):
+        return True
     if "SELL" in sign.serves and any(spare_quantity(entity, item) > 0 for item in entity.inventory.items):
         return True
     return sign.work_offered and shift_takeable(entity, state, _xy(place))
@@ -286,6 +285,11 @@ def _search_purpose(entity: EntityState, earlier: List[OpeningStep]) -> str:
     return SEARCH_PURPOSE_EARN if (keeps_coin(entity) and earn_closed and not _can_already_pay(entity)) else SEARCH_PURPOSE_FOOD
 
 
+def food_search_probe(entity: EntityState, state: AuthoritativeState) -> str:
+    """``search_probe`` as the food search asks it: a body that keeps coin looks for a building either way, a place to hire or buy, or an inn. Read by the SEARCH step and by the end of a search under way, so they cannot disagree."""
+    return search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if keeps_coin(entity) else ())
+
+
 def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[OpeningStep]) -> OpeningStep:
     """SEARCH (M1 item 4 S2a, rpg-designer Q5): the very LAST step. A subject that knows no way to meet its need, with every earlier step closed, walks a deterministic leg, never holds: homed and OUTSIDE its range, it heads
     home; otherwise it walks to the nearest UNSWEPT world-anchored cell of its area (``src.engine.search_cells``: side ``search_cell_tiles``, marks written by the known-places phase, forgotten after
@@ -298,9 +302,9 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     if blocked is not None:
         return OpeningStep(OpeningStepKind.SEARCH, False, blocked)
     purpose = _search_purpose(entity, earlier)
-    probe = search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if keeps_coin(entity) else ())  # a body that keeps coin looks for a building either way: a place to hire or buy, or an inn
+    probe = food_search_probe(entity, state)
     if probe == PROBE_TOO_DARK:
-        return OpeningStep(OpeningStepKind.SEARCH, False, TOO_DARK)   # searching needs sight: the body holds, other goals take the time, and SEARCH reopens when the probe passes
+        return OpeningStep(OpeningStepKind.SEARCH, False, TOO_DARK)   # searching needs sight: a search under way ends, other goals take the time, and SEARCH reopens when the probe passes
     if probe == PROBE_NONE_SEARCHABLE:
         return OpeningStep(OpeningStepKind.SEARCH, False, NO_SEARCHABLE_FOOD)   # nothing in its diet can be searched for: the body holds (a named observer row for a body with no kind or sense profile)
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])

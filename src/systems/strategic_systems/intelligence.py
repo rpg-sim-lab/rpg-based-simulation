@@ -123,6 +123,7 @@ from src.ai.goals.live_record_route import (
     current_goal_goes_on,
     current_project_serves,
     errand_record_closed,
+    hunger_way_closed,
     needs_a_new_place,
     orphan_switch_candidate,
     route_live_record,
@@ -1141,8 +1142,8 @@ class StrategicIntelligenceSystem:
                     except ValueError:
                         pass
                 
-                # An errand that ends (`strategy.errand`), else a purpose read as met: a fed or rested body, a job taken, a point of the rounds reached
-                ended = errand_record_closed(state, entity, project) or (_completed(project, current_tick) if _purpose_is_met(entity, project, state) else None)
+                # An errand that ends (`strategy.errand`), else a purpose read as met: a fed or rested body, a job taken, a point of the rounds reached; else a hunger whose own way closed
+                ended = errand_record_closed(state, entity, project) or (_completed(project, current_tick) if _purpose_is_met(entity, project, state) else hunger_way_closed(state, entity, project, current_tick))
                 if ended is not None:
                     return StrategicUpdate(
                         projects_add_or_update=[ended],
