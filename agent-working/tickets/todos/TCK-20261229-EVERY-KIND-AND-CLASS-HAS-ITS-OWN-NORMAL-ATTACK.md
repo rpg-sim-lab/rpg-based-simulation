@@ -87,3 +87,13 @@ Revert the pull request; the bodies go back to the basic attacks.
 ## Files Changed
 
 ## Completion Summary
+
+## A better staff strengthens magic (rpg-designer, 2027-01-02)
+Found while gear changes were built: the staffs differ only in physical Attack, so a body whose blow with a staff is magical gains nothing from a better one and never puts it on.
+
+- Builds on: the one attack question by sort and the one gear choice. Adds: magic attack gets what the held weapon gives, as physical attack has it. Its own: nothing.
+- A staff's item row gets a magic attack value. It acts where the attack of a magical blow is worked out, so the magic normal attack and every magic skill gain from it. It replaces the factor 1.2 for staffs in the older design.
+- The gear choice counts only the value the body's own blow with that weapon uses: magic attack when that blow is magical, physical Attack when it is not. The sort of the blow decides, never the class, and the two are never added.
+- Reach does not come from the staff; it stays in the attack's own row.
+- First values: wooden staff 2, apprentice staff 5; physical Attack of both as today. If 5 is a larger share than a comparable sword gives a swordsman, take the sword's share and tell rpg-designer.
+- Scene: a mage with a wooden staff that gets an apprentice staff puts it on and hits harder with its normal attack and with one spell; a warrior with an iron sword keeps the sword.
