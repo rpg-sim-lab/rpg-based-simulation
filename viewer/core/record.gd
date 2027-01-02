@@ -4,8 +4,15 @@ extends RefCounted
 ## trusted. The loss rule is the record document's: after a missing `seq` or tick, changes are dropped until
 ## the next key, and those ticks are a gap.
 
+## More of a growing file has been taken.
+signal grew
+
 const LOSS_COUNTS: PackedStringArray = ["dropped", "errors", "write_failures", "flush_failures"]
 
+## Counts the rows taken, so that what was worked out from the record is known to be old.
+var revision: int = 0
+## The header's length of a day in ticks; 0 when it has none.
+var ticks_per_day: int = 0
 var run_id: String = ""
 ## The seed as a whole number, or null when the header has none.
 var run_seed: Variant = null
@@ -21,6 +28,9 @@ var _changes: Dictionary = {}
 var _key_ticks: PackedInt32Array = []
 var _footer: Dictionary = {}
 var _stamps: Dictionary = {}
+var _gaps: Array[Vector2i] = []
+var _gaps_revision: int = -1
+var _mark_ticks: Array = []
 var _seq: int = 0
 var _stale: bool = true
 var _has_ticks: bool = false
@@ -37,10 +47,13 @@ func _init(header: Dictionary) -> void:
 	static_world = StaticWorld.new(world if world is Dictionary else {})
 	var seq: Variant = header.get("seq")
 	_seq = seq if seq is int else 0
+	var day: Variant = header.get("ticks_per_day")
+	ticks_per_day = day if day is int and day > 0 else 0
 
 
 ## Takes one usable row, in file order. Unknown row types count only for `seq`.
 func add_row(row: Dictionary) -> void:
+	revision += 1
 	var seq: Variant = row.get("seq")
 	if not (seq is int and seq == _seq + 1):
 		_stale = true
@@ -51,6 +64,8 @@ func add_row(row: Dictionary) -> void:
 		"body":
 			_body_facts[row["id"]] = row
 		"mark":
+			if not _marks.has(row["t"]):
+				_mark_ticks.insert(_mark_ticks.bsearch(row["t"]), row["t"])
 			_marks.get_or_add(row["t"], []).append(row)
 			_touch(row["t"])
 		"key":
@@ -106,7 +121,20 @@ func body_facts(id: int) -> Dictionary:
 	return _body_facts.get(id, {})
 
 
+## The ticks that hold a mark, in order.
+func mark_ticks() -> Array:
+	return _mark_ticks
+
+
+## The stretches of ticks that cannot be trusted, in order. Not to be changed by the caller.
 func gaps() -> Array[Vector2i]:
+	if _gaps_revision != revision:
+		_gaps = _find_gaps()
+		_gaps_revision = revision
+	return _gaps
+
+
+func _find_gaps() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	if _keys.is_empty():
 		return out

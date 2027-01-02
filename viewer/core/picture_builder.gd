@@ -42,7 +42,7 @@ func _step(before: Dictionary, at: int) -> Dictionary:
 	else:
 		for id: int in before:
 			# A body is not followed after its death tick.
-			if not _is_dead(before[id]):
+			if not is_dead(before[id]):
 				out[id] = before[id]
 		for id: int in rows:
 			var fields: Dictionary = (out.get(id, {}) as Dictionary).duplicate()
@@ -57,6 +57,7 @@ func _step(before: Dictionary, at: int) -> Dictionary:
 	return out
 
 
-static func _is_dead(fields: Dictionary) -> bool:
+## The record says the body is not alive. A body without the field is not dead.
+static func is_dead(fields: Dictionary) -> bool:
 	var alive: Variant = fields.get("alive")
 	return alive is bool and not alive

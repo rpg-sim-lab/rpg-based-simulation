@@ -99,15 +99,28 @@ Step 2 of 3 (clock, shared state, sources): RecordFeed, PlayClock, Thing, Shared
 - `SharedState` is made per source, on its clock. `close()` puts the thing on the back list too.
 - `PlayClock.ticks_per_second` starts at 5 (no design names a value).
 - Building ids come from the static world; a people's id is a name, so `Thing.id` is a whole number or a String. An event and the world have no values yet.
-- Nothing signals that a growing record got more rows for the shown tick; the map or HUD ticket has to.
+- Nothing signals that a growing record got more rows for the shown tick; the map or HUD ticket has to. (Done in step 3.)
+
+Step 3 of 3 (what must be worked out): `viewer/core/derived` (fights, moments, timeline, deaths, changes, action shown), reached through `Source.value`; promises in `docs/viewer/viewer_core.md`.
+- `Source.picture_changed` tells: the shown tick changed, rows or marks of it arrived, or a finished action stopped being shown.
+- Map and HUD call `Source.advance`, not `PlayClock.advance`; only then are finished actions carried.
+- The running action is read as one body field `action` holding `{action, target, since_tick, until_tick, what}`. No record has it yet, so the field name is a guess kept in `ActionShown.FIELD`.
+- A list (deaths, kills, fights) holds what was recorded; an empty one across a gap is not recorded.
+- No record header holds the ticks of a day; the setting is 2400.
+- The key names in `core/data/keys.json` are a first proposal.
 
 ## Test Summary
 Step 1: 21 gdUnit tests pass (12 reading, 8 picture, 1 every script loads). With the death-tick drop taken out of `PictureBuilder`, `test_a_body_is_there_on_its_death_tick_and_not_after` and `test_the_picture_holds_what_the_record_says` fail.
 
 Step 2: 43 gdUnit tests pass (22 new: 7 clock, 4 growing record, 11 state and sources). With the stamp check taken out of `PictureBuilder`, `test_a_picture_already_given_is_right_again_when_more_rows_arrive` fails.
 
+Step 3: 60 gdUnit tests pass (17 new: 9 worked-out values, 8 action shown and the signal). The five shared timelines and headings are equal line for line. With the gap rule taken out of `Fights`, `test_a_gap_cuts_a_fight` fails.
+
+Measured with `tools/measure_open.gd` on `/data/vboxuser/review-sample/review_record.jsonl` (2400 ticks, 39 bodies, 0 gaps; seats' host): open 214 ms, record 29 MB, program peak 84 MB, play all ticks 520 ms (0.22 ms a tick), longest jump 11.6 ms, timeline of one body 33 ms, all 8 deaths 1 ms. A 7200-tick nightly record was NOT measured, so that acceptance criterion is not yet shown.
+
 ## Files Changed
 Step 1: `viewer/project.godot`, `viewer/README.md`, `viewer/core/*`, `viewer/test/core/*`, the `.uid` files beside these scripts.
 Step 2, new in `viewer/core/`: `record_feed.gd`, `clock.gd`, `thing.gd`, `shared_state.gd`, `source.gd`, `fact_value.gd`; changed: `record.gd`, `record_reader.gd`, `picture_builder.gd`, `world_picture.gd`. New tests: `clock_test.gd`, `growing_record_test.gd`, `shared_state_test.gd`.
+Step 3, new: `viewer/core/derived/*`, `viewer/core/key_list.gd`, `viewer/core/data/keys.json`, `viewer/tools/measure_open.gd`, `docs/viewer/viewer_core.md`, `worked_out_test.gd`, `action_shown_test.gd`; changed: `source.gd`, `record.gd`, `record_feed.gd`, `picture_builder.gd`, `viewer/README.md`.
 
 ## Completion Summary

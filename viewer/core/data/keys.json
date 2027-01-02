@@ -1,0 +1,11 @@
+{
+	"play_pause": "Space",
+	"step_back": "Left",
+	"step_forward": "Right",
+	"slower": "Minus",
+	"faster": "Equal",
+	"jump_to_now": "End",
+	"back": "Backspace",
+	"close": "Escape",
+	"hide_hud": "H"
+}

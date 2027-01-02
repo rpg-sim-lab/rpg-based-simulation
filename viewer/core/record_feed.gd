@@ -28,6 +28,7 @@ func append(data: PackedByteArray) -> void:
 	var searched: int = _tail.size()
 	_tail.append_array(data)
 	var start: int = 0
+	var taken: int = 0 if record == null else record.revision
 	var end: int = _tail.find(10, searched)
 	while end >= 0 and refusal.is_empty():
 		_take(_tail.slice(start, end))
@@ -35,6 +36,8 @@ func append(data: PackedByteArray) -> void:
 		end = _tail.find(10, start)
 	if start > 0:
 		_tail = _tail.slice(start)
+	if record != null and record.revision != taken:
+		record.grew.emit()
 
 
 ## For a file that will not grow: the last line is read as it stands, and no header is a refusal.
