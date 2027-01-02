@@ -131,7 +131,7 @@ The **Mechanics Bible** (`docs/mechanics/`) and the **Engine Contracts** (`docs/
 ### Needs the user (never on your own)
 
 - **The `Workflow` tool** (`implement-ticket`, `investigate-simulation-result`, etc.): it spawns many agents and costs real tokens, so the user must ask for that scale. Offering is not invoking: when a plan becomes several tickets or a `agent-working/tickets/todos/<folder>/` is ready, briefly offer `/create-tickets` or `/implement-epic` with its rough cost and let the user choose.
-- **Merging a PR, any push to `main`, deleting a remote branch, `git checkout`/merge to land a batch:** irreversible or visible to others, so the user decides. A seat's push of its own feature branch and its PR need its planner's check of the exact commit, not the user (`docs/guides/delivery_process.md`, "Who may push"); the lead merges PRs that change no game code (#1093 7836193209 item 6; same guide, "Who merges").
+- **Merging a PR, any push to `main`, deleting a remote branch, `git checkout`/merge to land a batch:** irreversible or visible to others, so the user decides. A seat's push of its own feature branch and its PR need its planner's check of the exact commit, not the user (`docs/guides/delivery_process.md`, "Who may push"); the lead merges nothing itself (rpg-private#2 8304666996; same guide, "Who merges").
 
 Single read or query tools are free to use. Multi-agent orchestration and anything that changes shared or remote state needs the user, except a planner-checked push of a seat's own feature branch and opening its PR.
 

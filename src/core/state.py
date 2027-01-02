@@ -96,15 +96,14 @@ class StaminaComponent:
 class WoundState:
     """A persistent wound from a massive hit."""
     id: str
-    kind: str  # SLASH, CRUSH, PIERCE, BURN
+    kind: str  # the id of a row of data/content/combat/wound_kinds.yaml
     severity: float  # 0.0 to 1.0
     tick_inflicted: int
     atk_penalty: float = 0.0
     def_penalty: float = 0.0
     speed_penalty: float = 0.0
     max_hp_penalty: float = 0.0
-    healed: bool = False
-    scar_created: bool = False
+    healed_ticks: int = 0  # how far the wound has healed, in ticks of the row's heal_ticks
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +115,7 @@ class ScarState:
     atk_penalty: float = 0.0
     def_penalty: float = 0.0
     speed_penalty: float = 0.0
+    max_hp_penalty: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)

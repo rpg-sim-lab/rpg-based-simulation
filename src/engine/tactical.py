@@ -19,6 +19,7 @@ from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.decision_bids import Proposal, ThreatStanding
 from src.content.blow_settings import full_readiness
 from src.content.decision_settings import decision_settings
+from src.content.wound_kinds import wound_kinds
 from src.engine.blow_choice import choose_blow
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.rpg_depth import WoundService
@@ -46,47 +47,6 @@ from src.core.busy import ENDED_ACTION_KEY, foe_of, gathering
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
     from src.core.strategic import ObjectiveState
-
-# See TCK-20260824-TACTICAL-WOUND-SCAR-WIRING plan.md "Resolved Design Decisions" for full derivation.
-# WOUND_DISTRESS_COVER_THRESHOLD = summed WoundService.get_wound_stat_penalties() output for a
-# single active wound at severity == 0.6 -- the exact boundary WoundService.create_wound()
-# (rpg_depth.py:120-123) already uses to select "SLASH" as the wound kind:
-# atk_penalty=int(0.6*3)=1, def_penalty=int(0.6*2)=1, speed_penalty=int(0.6*2)=1,
-# max_hp_penalty=int(0.6*10)=6, sum = 9.0.
-WOUND_DISTRESS_COVER_THRESHOLD = 9.0
-# PROTECTOR_GUARD_DISTRESS_THRESHOLD = the same style of boundary at severity == 0.4 (a softer
-# threshold than WOUND_DISTRESS_COVER_THRESHOLD since guarding a teammate is a softer response
-# than fleeing): atk_penalty=int(0.4*3)=1, def_penalty=int(0.4*2)=0, speed_penalty=int(0.4*2)=0,
-# max_hp_penalty=int(0.4*10)=4, sum = 5.0.
-PROTECTOR_GUARD_DISTRESS_THRESHOLD = 5.0
-# SCAR_DISTRESS_HP_THRESHOLD_BUMP_PER_POINT / _CAP: a capped, per-scar-point bump to the
-# cover-seeking gate's hp_percent threshold (ScarState has no `severity` field, src/core/state.py,
-# so this proxies "scar severity" via the same aggregator-summed distress scalar as wounds).
-SCAR_DISTRESS_HP_THRESHOLD_BUMP_PER_POINT = 0.01
-SCAR_DISTRESS_HP_THRESHOLD_BUMP_CAP = 0.10
-
-
-def _wound_distress(wounds) -> float:
-    """Single distress scalar from active wound penalties.
-    Reuses WoundService.get_wound_stat_penalties (rpg_depth.py:139-157) -- sums its
-    returned dict, never re-derives w.atk_penalty/etc. inline."""
-    return sum(WoundService.get_wound_stat_penalties(wounds).values())
-
-
-def _scar_distress(scars) -> float:
-    """Single distress scalar from scar penalties.
-    Reuses WoundService.get_scar_stat_penalties (rpg_depth.py:159-173) -- sums its
-    returned dict. Note the dict has no 'max_hp_penalty' key (ScarState has no such
-    field, src/core/state.py:104-112); summing .values() never indexes by key name,
-    so that asymmetry cannot KeyError here."""
-    return sum(WoundService.get_scar_stat_penalties(scars).values())
-
-
-def _combined_wound_scar_distress(wounds, scars) -> float:
-    """Combined wound + scar distress signal, used only by the PROTECTOR guard
-    branch (AC #2's 'ally wound/scar severity as an additional signal')."""
-    return _wound_distress(wounds) + _scar_distress(scars)
-
 
 def _open_or_none(entity: "EntityState", destination: Optional[Tuple[float, float]], tick: int, purpose: TargetPurpose) -> Optional[Tuple[float, float]]:
     """A destination through `propose_target` (F2 v2.2a, class W): None when absent or suppressed, so the existing hold applies."""
@@ -414,16 +374,13 @@ class TacticalDecisionSystem:
         # Ranged threats trigger cover seeking for Skirmishers or wounded entities
         # Logic ID: COMB-268 (Low HP affects tactical choice)
         hp_percent = entity.combat.hp / max(1, entity.combat.max_hp)
-        wound_distress = _wound_distress(entity.combat.wounds)
-        scar_distress = _scar_distress(entity.combat.scars)
-        scar_hp_bump = min(
-            SCAR_DISTRESS_HP_THRESHOLD_BUMP_CAP,
-            scar_distress * SCAR_DISTRESS_HP_THRESHOLD_BUMP_PER_POINT,
-        )
+        wound_distress = WoundService.get_wound_severity(entity.combat.wounds)  # scars count in neither wound line: they never go
+        lines = wound_kinds()
+        health_line, cover_line = lines.cover_health_share, lines.cover_wound_severity
         if (
             role == "SKIRMISHER"
-            or hp_percent < (0.4 + scar_hp_bump)
-            or wound_distress >= WOUND_DISTRESS_COVER_THRESHOLD
+            or hp_percent < health_line
+            or wound_distress >= cover_line
         ):
              # Logic ID: COMB-269 (Threat level affects tactical choice)
              ranged_threats = [h for h in hostiles if h.combat.range > 2]
@@ -431,7 +388,7 @@ class TacticalDecisionSystem:
                  cover_pos = PositioningService.find_nearest_cover(entity, ranged_threats[0], state, allows=lambda tile: not harms_more_than_here(state, entity, tile))
                  purpose = purpose_of(entity, None, MovementMode.REPOSITION)
                  if cover_pos and cover_pos != entity.navigation.position and propose_target(entity, cover_pos, state.tick, purpose) is not None:
-                     return strike(note_reflex(state, entity, ReflexId.SEEK_COVER, (ReflexInput("hp_percent", hp_percent, 0.4 + scar_hp_bump, "<"), ReflexInput("wound_distress", wound_distress, WOUND_DISTRESS_COVER_THRESHOLD, ">=")), EntityUpdate(
+                     return strike(note_reflex(state, entity, ReflexId.SEEK_COVER, (ReflexInput("hp_percent", hp_percent, health_line, "<"), ReflexInput("wound_distress", wound_distress, cover_line, ">=")), EntityUpdate(
                          entity_id=entity.id,
                          navigation=NavigationUpdate(target_set=cover_pos, movement_mode_set=MovementMode.REPOSITION, target_purpose_set=purpose, target_gated_set=True),
                          task=TaskUpdate(
@@ -467,26 +424,26 @@ class TacticalDecisionSystem:
              ally_ids = [eid for eid in group.member_ids if eid != entity.id]
              allies = [state.entities[eid] for eid in ally_ids if eid in state.entities]
              
-             # Priority 1: Guard Leader if they are interacting, low HP, or wound/scar-distressed
+             # Priority 1: Guard Leader if they are interacting, low HP, or badly wounded
              leader = state.entities.get(group.leader_id)
              wounded_ally = None
+             guard_line = wound_kinds().guard_wound_severity
              if leader and leader.id != entity.id:
                   hp_ratio = leader.combat.hp / max(1, leader.combat.max_hp)
-                  leader_distress = _combined_wound_scar_distress(leader.combat.wounds, leader.combat.scars)
                   if (
                       leader.action is not None  # the leader stands and works
                       or hp_ratio < 0.8
-                      or leader_distress >= PROTECTOR_GUARD_DISTRESS_THRESHOLD
+                      or WoundService.get_wound_severity(leader.combat.wounds) >= guard_line
                   ):
                        wounded_ally = leader
 
-             # Priority 2: Guard any other wounded or wound/scar-distressed ally
+             # Priority 2: Guard any other wounded ally
              if not wounded_ally:
                   wounded_ally = next(
                       (
                           a for a in allies
                           if a.combat.hp / max(1, a.combat.max_hp) < 0.7
-                          or _combined_wound_scar_distress(a.combat.wounds, a.combat.scars) >= PROTECTOR_GUARD_DISTRESS_THRESHOLD
+                          or WoundService.get_wound_severity(a.combat.wounds) >= guard_line
                       ),
                       None,
                   )

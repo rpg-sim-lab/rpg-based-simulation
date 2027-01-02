@@ -14,6 +14,7 @@ from tools.test_architecture import (
     daily_report_power,
     daily_report_stand,
     daily_report_town,
+    daily_report_wounds,
     nightly_batch_activity,
 )
 from tools.test_architecture import daily_report_danger as danger
@@ -386,6 +387,7 @@ def glance_section(f: Facts, ref_day: str = "", growth_days: Optional[Sequence[d
     lines += daily_report_stand.lines(picker.cells(f.summary), lambda species: _kind_of(species, f.settings).replace("_", " "),
                                       f.activity.stands.rows_shown)
     lines += daily_report_mending.lines(picker.cells(f.summary), lambda species: _kind_of(species, f.settings).replace("_", " "))
+    lines += daily_report_wounds.lines(picker.cells(f.summary))
     return lines + ["### Not measured yet", "", "| Number | When |", "|---|---|",
                     "| Where experience came from | Recorded since #1359, not in this report yet |",
                     "| Share of attacks that miss | Not recorded; only hits are |", "", "</details>"]

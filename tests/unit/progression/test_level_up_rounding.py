@@ -115,7 +115,7 @@ def test_a_point_only_the_rounding_gave_is_not_put_down_to_a_reason():
     """Wounds push vitality a little, but bravery pushes strength so much more that the weights ask for less than vitality's share of 3.
     A body that gets a fourth point there got it from the rounding, so the wounds are not named for it."""
     settings = _pushed(temperament={"strength": 0.9}, wounds={"vitality": 0.28})
-    wounded = tuple(WoundState(id=f"w{i}", kind="SLASH", severity=0.5, tick_inflicted=1, healed=False) for i in range(3))
+    wounded = tuple(WoundState(id=f"w{i}", kind="SLASH", severity=0.5, tick_inflicted=1) for i in range(3))
     rounded_up = []
     for entity_id in BODIES:
         body = _body(entity_id, bravery=1.0)

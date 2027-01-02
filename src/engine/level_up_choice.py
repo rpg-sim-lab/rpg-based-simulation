@@ -86,7 +86,7 @@ def _lasting_pushes(entity: "EntityState", rules: "LevelUpChoice", wits: Mapping
         LevelUpReason.TEMPERAMENT: 2 * entity.identity.personality.bravery - 1,
         LevelUpReason.FIGHTS: _fights_signal(outcomes, rules.fights_full_at),
         LevelUpReason.FLIGHTS: _flights_signal(outcomes, rules.fights_full_at),
-        LevelUpReason.WOUNDS: min(1.0, sum(1 for wound in entity.combat.wounds if not wound.healed) / rules.wounds_full_at),
+        LevelUpReason.WOUNDS: min(1.0, len(entity.combat.wounds) / rules.wounds_full_at),
     }
     pushes: Dict[LevelUpReason, Dict[str, float]] = {reason: {} for reason in LevelUpReason if reason is not LevelUpReason.CHANCE}
     for attribute in rules.open_attributes:
