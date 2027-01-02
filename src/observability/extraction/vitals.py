@@ -236,7 +236,7 @@ def _durability_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: An
             event_type="equipment_durability_changed", event_category="lifecycle",
             tick=tick, entity_id=eid, severity=severity,
             source_system="event_extractor", message="",
-            payload={"slot": slot.value, "durability": new_dur, "delta": new_dur - old_dur},
+            payload={"slot": slot.value, "durability": new_dur, "delta": new_dur - old_dur, "item_id": eq.slots.get(slot)},
         ))
     return events
 

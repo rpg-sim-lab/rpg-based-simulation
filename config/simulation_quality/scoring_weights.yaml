@@ -222,6 +222,7 @@ unscored_events:
   fact_taken: a hearer newly remembers a told place; no pillar scores it until the one SimQ update (TCK-20261226-A-BODY-TELLS-ANOTHER-OF-A-PLACE-IT-KNOWS)
   gear_errand_started: a body sets out to buy better gear; no pillar scores it until the one SimQ update (TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR)
   gear_errand_ended: the errand ends (arrived, died or given up); no pillar scores it until the one SimQ update (TCK-20261226-SHOPS-CARRY-GEAR-AND-BODIES-BUY-BETTER-GEAR)
+  gear_mended: a repair is finished; no pillar scores it until the one SimQ update (TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR)
   strength_errand_started: a body sets out to get stronger (now a lesson); no pillar scores it until the one SimQ update (TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE)
   strength_errand_ended: the errand ends (arrived, died or given up); no pillar scores it until the one SimQ update (TCK-20261226-A-BODY-TAKES-A-LESSON-FROM-A-STRONGER-ONE)
   visit_ended_unserved: a visit ends because the place could not serve the body; no pillar scores it until the one SimQ update (TCK-20261230-A-REFUSED-VISIT-ENDS-AND-THE-BODY-LOOKS-ELSEWHERE)
