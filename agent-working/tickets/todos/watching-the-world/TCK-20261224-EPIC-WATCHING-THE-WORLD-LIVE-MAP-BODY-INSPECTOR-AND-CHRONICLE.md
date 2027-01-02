@@ -27,7 +27,9 @@ feature
 P1
 
 ## Request Summary
-Hold (#1093 8028516695): frontend work slows until rendering is decided. Children 2 and 3 go on server side only; their panels wait in TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION; child 4 is on hold.
+Update 2027-01-02: the rendering direction is decided: a Godot viewer (rpg-private#2 8299664388, docs/viewer/viewer_wiring_plan.md). Children 4 and 5 are not built on the web page; what they ask for moves into the viewer, and whether the two tickets then close is an open question to the owner (wiring plan, section 7). The server side of child 2 goes on as it is.
+
+Hold until then (#1093 8028516695): frontend work slows until rendering is decided. Children 2 and 3 go on server side only; their panels wait in TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION; child 4 is on hold.
 
 Roadmap section 12.6, piece P0. The scene: a reviewer follows one body for a day. The map shows it move, the inspector shows why it acts, and the chronicle lists the day's deaths, kills, births and trades with causes. No logs are read.
 
@@ -38,7 +40,7 @@ P0 was to start after the milestone 1 record. The owner let it start now (#1093 
 2. TCK-20261224-THE-BODY-INSPECTOR-SHOWS-WHY-A-BODY-ACTS-AND-WHAT-IT-BELIEVES (server side)
 3. TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES
 4. TCK-20261224-THE-MAP-FOLLOWS-ONE-BODY-THROUGH-A-DAY (on hold, #1093 8028516695)
-5. TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION (held, #1093 8028516695; closes TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE). The hold ends when the owner decides the rendering direction or lifts it; this epic cannot close before child 5 is done.
+5. TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION (held, #1093 8028516695; closes TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE). The direction is decided (2027-01-02, Godot), so the web panels are not built; this epic cannot close before child 5 is done or closed by the owner.
 
 Order: 1 first. Then 2 and 3, which may run side by side. 4 last.
 
@@ -84,7 +86,7 @@ frontend/src/, src/api/, src/observability/live/
 
 ## Assumptions / Open Questions
 - Observer-only: no player character and no controls that change a body (roadmap section 12.6).
-- Stay on the existing Canvas map with no new renderer dependency.
+- The web map stays on Canvas with no new renderer dependency; the viewable game is the Godot viewer.
 
 ## Durable state, lifecycle and clocks
 None. The chronicle's day store is a bounded observability buffer, not simulation state.

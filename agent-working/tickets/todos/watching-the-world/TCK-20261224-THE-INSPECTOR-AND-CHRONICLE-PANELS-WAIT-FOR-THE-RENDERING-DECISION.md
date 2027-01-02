@@ -35,6 +35,8 @@ files 4; src 1-150; layers 1
 ## Request Summary
 Hold (#1093 8028516695): frontend work slows until rendering is decided. The owner slowed frontend work until rendering is decided; this ticket holds the panel parts of TCK-20261224-THE-BODY-INSPECTOR-SHOWS-WHY-A-BODY-ACTS-AND-WHAT-IT-BELIEVES and TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES, so each of those can close on its server side. Child 5 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRONICLE. Closes TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE (same panel and hook) when it lands.
 
+Update 2027-01-02: the rendering direction is decided: a Godot viewer (rpg-private#2 8299664388, docs/viewer/viewer_wiring_plan.md). The panels become part of the viewer's HUD. Do not build them on the web page; the hold stays until the owner says what becomes of the web panels (wiring plan, section 7).
+
 ## Scope
 From TCK-20261224-THE-BODY-INSPECTOR-SHOWS-WHY-A-BODY-ACTS-AND-WHAT-IT-BELIEVES:
 1. The panel reads `GET /api/v1/entities/{id}` instead of `/state?selected=`, which the server never answers (`frontend/src/hooks/useSimulation.ts:281-286`).
@@ -48,7 +50,7 @@ Checked (death count): the page already shows `stats.total_deaths` from `GET /ap
 ## Out of Scope
 - Any change to goal scoring, strategy, cognition, tactical or self-model code, or to the simulation. This is read models and frontend only.
 - The server side of the inspector and the chronicle (their own tickets).
-- A new renderer, a new page layout or the HUD design system: the rendering decision comes first.
+- The Godot viewer, a new page layout or the HUD design system.
 
 ## Acceptance Criteria
 From TCK-20261224-THE-BODY-INSPECTOR-SHOWS-WHY-A-BODY-ACTS-AND-WHAT-IT-BELIEVES:
@@ -76,8 +78,7 @@ None.
 - frontend/src/components/
 
 ## Assumptions / Open Questions
-- The hold ends when the owner decides the rendering direction or lifts it.
-- Waits for the rendering decision (#1093 8028516695); the panels may change shape with it.
+- The rendering decision (#1093 8028516695) is taken; still open is whether these web panels are dropped (proposal) or built.
 
 ## Durable state, lifecycle and clocks
 None: read models and frontend only.
@@ -86,7 +87,7 @@ None: read models and frontend only.
 The inspector panel reads a shape the server never sends, and there is no chronicle panel.
 
 ## Approach
-After the rendering decision: wire the panels to the server routes of the two source tickets.
+Only if the owner wants them on the web page: wire the panels to the server routes of the two source tickets.
 
 ## Revert Path
 Revert the PR.
