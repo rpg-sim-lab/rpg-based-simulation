@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "50b32cd39306dde3f4911e52afcdede773cbf14a",
+  "close_ts": "2027-01-02T13:27:55Z",
+  "closure_id": "TCK-20270102-THE-VIEWER-RUNS-ON-A-NORMAL-COMPUTER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-VIEWER-RUNS-ON-A-NORMAL-COMPUTER",
+    "claude-TCK-20270102-THE-VIEWER-RUNS-ON-A-NORMAL-COMPUTER-1798896472711"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "f06a3fef-c507-4a4c-b501-441b721cff7c": "viewer-planner"
+  },
+  "session_ids": [
+    "f06a3fef-c507-4a4c-b501-441b721cff7c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-VIEWER-RUNS-ON-A-NORMAL-COMPUTER",
+  "tier": "standard",
+  "writer": "hand"
+}
