@@ -611,7 +611,7 @@ flowchart LR
     NX([Non-existent])
     AL[Spawned / Alive]
     WD[Wounded]
-    SC["Scarred — NOT BUILT, heal_wound() deleted; wounds decided permanent, DEV-005"]
+    SC["Scarred — a healed deep wound leaves a scar"]
     EV[Evolved]
     RB[Rebirthed]
     PD[Permadeath-flagged]
@@ -624,7 +624,8 @@ flowchart LR
     BR -.->|"T18 PROPOSED idea 32"| AL
     NX -.->|"T18 not built"| BR
     AL -->|"T6 wound if dmg ≥25% max HP"| WD
-    WD -.->|"T7 PROPOSED — scar formation not yet built (TCK-20260824-TACTICAL-WOUND-SCAR-WIRING); heal_wound() deleted, wounds decided permanent (DEV-005)"| SC
+    WD -->|"T7 wound healed with time, scar if its kind says so"| SC
+    SC -->|"scar stays"| AL
     AL -->|"T9 XP crosses 10 / 25 / 50"| EV
     EV -->|"T9 next stage"| EV
     AL -->|"T11 age_ticks ≥ max_age"| DD
@@ -637,8 +638,8 @@ flowchart LR
     AL -.->|"T17 PROPOSED idea 20"| LS
     AL -.->|"T19 PROPOSED idea 33"| MR
 
-    class NX,AL,WD,EV,RB,DD live
-    class BR,MR,SC proposed
+    class NX,AL,WD,SC,EV,RB,DD live
+    class BR,MR proposed
     class PD,LS bug
 </pre>
   </div>

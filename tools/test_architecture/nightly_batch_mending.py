@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Sequence, Tuple
 
+from tools.test_architecture.report_common import day_of
+
 COUNTS = ("smith", "kit", "at_zero", "refused", "second")
 EVENT_TYPES = ("gear_mended", "gear_errand_ended", "equipment_durability_changed")
 
@@ -23,19 +25,16 @@ class _Count:
         self.mended: Dict[Piece, int] = {}  # the tick of its last mend by a smith
 
     def add(self, tick: int, eid: int, what: str) -> None:
-        self._add_on(self._day(tick), eid, what)
+        self._add_on(day_of(tick, self.ticks_per_day), eid, what)
 
     def _add_on(self, day: int, eid: int, what: str) -> None:
         kinds = self.days.setdefault(day, {})
         kinds.setdefault(self.species[eid], dict.fromkeys(COUNTS, 0))[what] += 1
 
-    def _day(self, tick: int) -> int:
-        return (max(tick, 1) - 1) // self.ticks_per_day + 1
-
     def end_zero(self, piece: Piece, tick: int) -> None:
         since = self.zero.pop(piece, None)
         if since is not None:
-            for day in range(self._day(since), self._day(tick) + 1):
+            for day in range(day_of(since, self.ticks_per_day), day_of(tick, self.ticks_per_day) + 1):
                 self._add_on(day, piece[0], "at_zero")
 
     def mend(self, tick: int, eid: int, payload: Mapping[str, Any]) -> None:

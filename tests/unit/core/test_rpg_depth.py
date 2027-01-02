@@ -25,7 +25,7 @@ import pytest
 
 from src.content.actions import action_row
 from src.content.blow_settings import blow_settings
-from src.content.wound_kinds import kind_for
+from src.content.wound_kinds import kind_for, row_of
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.movement_modes import Gait, MovementMode
@@ -68,6 +68,7 @@ from src.engine.rpg_depth import (
     WoundService,
     enforce_attribute_caps,
 )
+from src.engine.wound_healing import heal_wounds
 
 
 def make_entity(eid=1, pos=(5.0, 5.0), hp=100, max_hp=100, atk=10, def_stat=5,
@@ -228,27 +229,26 @@ class TestScarPermanence:
     # Logic ID: COMB-104
 
     def test_scar_permanence(self):
-        """test_scar_permanence: a scar keeps the kind of the wound it came from."""
+        """test_scar_permanence: a healed deep wound leaves a scar, and the scar stays over many further healings."""
         # VERIFIED v2: scar_permanence_logic
         wound = _wound_of(80, 5, "w1")
-        scar = ScarState(
-            id=f"scar_{wound.id}", wound_kind=wound.kind, tick_created=wound.tick_inflicted,
-            atk_penalty=wound.atk_penalty * 0.3, def_penalty=wound.def_penalty * 0.3,
-            speed_penalty=wound.speed_penalty * 0.3,
-        )
-        assert scar.id == "scar_w1"
-        assert scar.wound_kind == wound.kind
+        wounds, scars, left = heal_wounds([wound], (), 10**6, 7)
+        assert left and wounds == () and [(s.id, s.wound_kind) for s in scars] == [("s_w1", "deep_wound")]
+
+        kept = scars
+        for tick in range(8, 108):
+            kept = heal_wounds((), kept, 10**6, tick)[1]
+        assert list(kept) == list(scars)
 
     def test_scar_lesser_penalty(self):
-        """Scar penalties are 30% of original wound penalties."""
+        """A scar keeps its row's share of the wound's numbers."""
         wound = _wound_of(80, 5, "w1")
-        scar = ScarState(
-            id=f"scar_{wound.id}", wound_kind=wound.kind, tick_created=wound.tick_inflicted,
-            atk_penalty=wound.atk_penalty * 0.3, def_penalty=wound.def_penalty * 0.3,
-            speed_penalty=wound.speed_penalty * 0.3,
-        )
-        assert abs(scar.atk_penalty - wound.atk_penalty * 0.3) < 0.01
-        assert abs(scar.def_penalty - wound.def_penalty * 0.3) < 0.01
+        scar = heal_wounds([wound], (), 10**6, 7)[1][0]
+        share = row_of(wound.kind).scar_share
+        assert 0 < share < 1
+        assert scar.atk_penalty == pytest.approx(wound.atk_penalty * share)
+        assert scar.def_penalty == pytest.approx(wound.def_penalty * share)
+        assert scar.max_hp_penalty == pytest.approx(wound.max_hp_penalty * share)
 
     def test_scar_cumulative_penalties(self):
         """Multiple scars stack their lesser penalties."""

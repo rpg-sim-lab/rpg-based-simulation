@@ -272,7 +272,7 @@ class WoundKindsDefinition(CatalogBaseDefinition):
     rest_factor: int = Field(..., ge=1, strict=True, description="How many times as fast a wound heals asleep or resting")
     most_scars: int = Field(..., ge=0, strict=True, description="The most scars a body holds")
     cover_health_share: float = Field(..., ge=0.0, le=1.0, strict=True, allow_inf_nan=False, description="Health share below which a body seeks cover from a ranged foe")
-    cover_wound_severity: float =Field(..., gt=0.0, strict=True, allow_inf_nan=False, description="Summed severity of wounds from which a body seeks cover from a ranged foe")
+    cover_wound_severity: float = Field(..., gt=0.0, strict=True, allow_inf_nan=False, description="Summed severity of wounds from which a body seeks cover from a ranged foe")
     guard_wound_severity: float = Field(..., gt=0.0, strict=True, allow_inf_nan=False, description="Summed severity of wounds from which a protector guards an ally")
     kinds: Tuple[WoundKindRow, ...] = Field(..., min_length=1)
 

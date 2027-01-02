@@ -4544,7 +4544,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: a body of medium wits or more split 10 strength and vitality points by its bravery alone; every other body grew 5/5.
 - **New Behavior**: every body places those points itself, by weight: its kind's tendency, its temperament, an inborn taste, remembered fights, recorded wounds and a small seeded chance, scaled by its wits, and slowed for an attribute over three times the other. Endurance stays at 2. The points of several levels are summed before aptitude, so for a few aptitudes the result differs from the old one by 1 (5 levels at 1.16: 28, not 29). The `level_up` event carries the totals and at most two reasons; `chose` is gone.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: more bodies become one-sided, so the front fighter or protector role settles earlier; fights may end differently, not measured. A recorded wound never heals, so it pushes for life. Points placed in an attribute at its cap are lost there. The taste is drawn from the world's seed, and a campaign gives each episode its own seed, so a survivor's taste is redrawn each episode. Numbers: `level_up_choice` in `data/content/progression/progression_settings.yaml`.
+- **Limits**: more bodies become one-sided, so the front fighter or protector role settles earlier; fights may end differently, not measured. A recorded wound pushes until it has healed (2.382), and a scar for as long as the body holds it. Points placed in an attribute at its cap are lost there. The taste is drawn from the world's seed, and a campaign gives each episode its own seed, so a survivor's taste is redrawn each episode. Numbers: `level_up_choice` in `data/content/progression/progression_settings.yaml`.
 - **Verification**: `tests/mechanic_scenarios/test_a_body_places_its_level_up_points_by_its_life.py`, `tests/unit/progression/test_level_up_growth.py`.
 
 ### 2.329 A Skill Blow Counts For Everything A Plain Blow Counts For (ch02, Skill Blows; TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT)
@@ -4918,7 +4918,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**:
   - A blow of 25% of full health or more, 25% included, leaves one wound. Its kind is a data row chosen by the blow's damage tags and its share of full health: bruise, cut or deep wound.
   - Attack and defence lost to a wound keep fractions; largest health stays a whole number.
-  - A physical skill takes the tags of the normal attack the body would strike with when the blow begins; a magical skill or attack and an area blow take the default kind, a cut.
+  - A physical skill takes the tags of the normal attack of the weapon in hand when the blow lands; a magical normal attack uses its own row's tags; a magical skill and an area blow carry none. A blow no row fits leaves the default kind, a cut.
   - Claws and teeth strike by the fists row, so beasts bruise until their own rows come.
   - A wound does not slow a step.
   - A wound heals with time, twice as fast in a body that sleeps or rests, also while the body starves and while it fights. A healed wound leaves the body; current health does not change.

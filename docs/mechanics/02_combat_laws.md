@@ -129,9 +129,10 @@ is_wound = share >= 0.25 and defender.alive
 - Wound severity is that share.
 - Wound kind: chosen by the blow's damage tags and its share, not by the attacker's role — **bruise** (blunt),
   **cut** (slashing or piercing, and any blow no other kind fits), **deep wound** (any blow from half of full
-  health). An ordinary blow carries the tags of its normal attack. A physical skill takes the tags of the normal
-  attack the body would strike with when the blow begins; a magical skill or attack and an area blow take the
-  default kind, a cut. Beasts without a row of their own strike by the fists row and so bruise.
+  health). An ordinary blow carries the tags of its normal attack, a magical normal attack those of its own row.
+  A physical skill takes the tags of the normal attack of the weapon in hand when the blow lands; a magical skill
+  and an area blow carry none. A blow no row fits leaves the default kind, a cut. Beasts without a row of their
+  own strike by the fists row and so bruise.
 - Wound penalty: what the kind's row weakens, times the share. Attack and defence hold fractions, largest
   health is cut to a whole number. A wound does not slow a step.
 - A wound heals with time and leaves the body; only a deep wound leaves a scar (chapter 01, section 6).

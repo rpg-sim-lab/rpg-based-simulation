@@ -117,7 +117,7 @@ if alive and row is not None:
     )
 ```
 
-The damage tags are those of the normal attack of an ordinary blow, or of the normal attack a body strikes with when it begins a physical skill; a magical skill or attack and an area blow take the default kind. The kinds, how long each takes to heal and the scar it leaves are chapter 01 section 6.
+The damage tags are those of an ordinary blow's normal attack (a magical one's too), or for a physical skill those of the normal attack of the weapon in hand when the blow lands; a magical skill and an area blow carry none. A blow no row fits leaves the default kind. The kinds, how long each takes to heal and the scar it leaves are chapter 01 section 6.
 
 ### Step 5 — Death Check
 

@@ -12,6 +12,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
+from tools.test_architecture.report_common import day_of
+
 ANY = "any"
 GUARD_MODE = "GUARD"  # the record's name of the guard movement mode
 
@@ -62,7 +64,7 @@ class WoundSum:
                 body.add(kind, held, guarding)
 
     def _move_to(self, tick: int) -> None:
-        day = (tick - 1) // self.ticks_per_day + 1
+        day = day_of(tick, self.ticks_per_day)
         if day > self.day:
             self._close_day()
             self.day = day

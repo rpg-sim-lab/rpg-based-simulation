@@ -427,7 +427,7 @@ There is not enough architectural stability for a final status taxonomy.
 
 | Area | Current requirement | Likely future requirement | Capacity to reserve | Decision status |
 |---|---|---|---|---|
-| Wounds | Generated permanent `WoundState`; live creation yields CRUSH, SLASH, PIERCE with severity-scaled penalties | Diagnosis, tactical consequence, perhaps type distinction | One wound-family marker, severity channel, room for several type motifs | Type icon roster is premature; BURN appears only in a state comment. |
+| Wounds | `WoundState` that heals with time; kinds bruise, cut, deep wound, with severity-scaled penalties | Diagnosis, tactical consequence, perhaps type distinction | One wound-family marker, severity channel, room for several type motifs | Type icon roster is premature; BURN appears only in a state comment. |
 | Scars | `ScarState` schema and entity list exist; formation is not a stable common player-facing loop | Persistent history/body evidence if wiring lands | Persistent-history/scar slot in detail UI; optional subtle sprite cue | Do not assume one sprite alteration per generated scar. |
 | Passive effects | `swift_reflexes` is a passive skill; traits/breakthroughs also alter capability | More passives and learned capabilities | Passive badge state in skill/build UI | Usually absent from map overlays unless tactically urgent. |
 | Temporary effects | Timed `well_rested_until`; legacy API shape exposes `active_effects` with duration/multipliers | General buffs/debuffs with duration/stacks/source | Small status row, polarity, duration, source tooltip | No unified authoritative registry exists. |
@@ -676,7 +676,7 @@ exists, the result is exploratory and cannot freeze a production rule.
 | Area | Current State | Why Visual Decision Should Wait | Safe Work That Can Be Done Now |
 |---|---|---|---|
 | Unified statuses/effects | Fragmented wounds, free-form frozen/stunned, timed rest marker, passive skill, legacy frontend effect records | No approved type roster, stacking, priority, polarity, or source model | Test generic condition rows, urgency overlays, severity/duration channels, and overflow. |
-| Wound/scar lifecycle | Wounds are permanent; scar schema exists but formation/player loop is not stable | It is unclear which distinctions drive treatment or tactical choice | Test generic wound severity and optional type motifs; keep scars in detail/history. |
+| Wound/scar lifecycle | Wounds heal with time; a healed deep wound leaves a scar | It is unclear which distinctions drive treatment or tactical choice | Test generic wound severity and optional type motifs; keep scars in detail/history. |
 | Skill roster | 4 executable definitions versus 16 profile labels | Identity, naming, effects, and exact future count are unresolved | Use all labels as stress-test semantics; produce grammar prototypes only. |
 | Equipment expansion | 5 slots, but catalog mappings populate three and only two armor items exist | Paper-doll and visible gear layers could encode a false roster | Test weapon/shield cues and flexible slot icons; leave head/leg layout provisional. |
 | Item instances/significance | Base definitions exist; significant-item layer is brainstorm-only | Unknown which generated items gain persistent visual identity | Reserve history/name/unique marker without unique instance art. |

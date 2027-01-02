@@ -75,13 +75,11 @@ def _blow(victim: EntityState, tick: int, weapon: str, share: float) -> Authorit
 
 
 def _struck(victim: EntityState, tick: int, weapon: str, share: float) -> tuple[EntityState, int]:
-    before = len(victim.combat.wounds)
     staged = _blow(victim, tick, weapon, share)
     full = staged.entities[victim.id].combat.hp
     run = run_scenario(staged, ticks=5, observe=lambda s: s, until=lambda s: s.entities[victim.id].combat.hp < full)
     struck = run.observed.entities[victim.id]
     assert struck.combat.hp < full and struck.combat.alive, "setup: the blow did not land, or killed"
-    assert len(struck.combat.wounds) >= before
     return struck, run.observed.tick
 
 

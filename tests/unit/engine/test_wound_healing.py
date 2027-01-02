@@ -5,9 +5,11 @@ settings' number of scars. What comes back raises the largest health only."""
 from __future__ import annotations
 
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
+import src.content.wound_kinds as wound_reader
 from src.content.wound_kinds import row_of, wound_kinds
 from src.core.builder import V2EntityBuilder
 from src.core.models.inventory import EquipSlot, ItemStack
@@ -15,6 +17,7 @@ from src.core.state import AuthoritativeState, EntityState, ScarState, WoundStat
 from src.core.updates import CombatUpdate, EntityUpdate, IdentityUpdate, InventoryUpdate, StateUpdate, WoundUpdate
 from src.engine.apply import ApplyPath, _recompute_derived_stats
 from src.engine.cadence import SystemCadence
+from src.engine.natural_healing import heal_period
 from src.engine.rpg_depth import WoundService
 from src.engine.starvation import STARVING_LINE
 from src.engine.wound_healing import heal_wounds
@@ -72,6 +75,24 @@ def test_a_wound_heals_one_tick_a_tick_whatever_the_cadence_of_the_pass(cadence:
 def test_a_sleeping_body_needs_half_the_ticks() -> None:
     assert wound_kinds().rest_factor == 2
     assert _ticks_until_healed(_asleep(_body(_wound(left=20)))) == 10
+
+
+def test_one_rest_factor_in_the_data_holds_for_wounds_and_for_health(monkeypatch: pytest.MonkeyPatch) -> None:
+    body = _asleep(_body(_wound()))
+    period = heal_period(100, True, 1.0)
+    quick = wound_kinds().model_copy(update={"rest_factor": 4})
+    monkeypatch.setattr(wound_reader, "warmed_catalog", lambda: SimpleNamespace(wound_kinds={quick.id: quick}))
+
+    assert _tick(body).combat.wounds[0].healed_ticks == 4
+    assert heal_period(100, True, 1.0) * 2 == period
+
+
+def test_two_wounds_that_end_on_one_tick_leave_together() -> None:
+    after = _tick(_body(_wound(wound_id="a", left=1), _wound("deep_wound", 0.6, "b", left=1)))
+
+    assert after.combat.wounds == () and [s.id for s in after.combat.scars] == ["s_b"]
+    assert after.combat.max_hp == _body().combat.max_hp - int(after.combat.scars[0].max_hp_penalty)
+    assert after.combat.atk == pytest.approx(_body().combat.atk - after.combat.scars[0].atk_penalty)
 
 
 def test_the_stats_return_and_current_health_does_not_change() -> None:

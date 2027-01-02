@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Tuple
 
+from tools.test_architecture.report_common import left_out_line
+
 # ``Any`` below: cells of summary.json, a serialization boundary
 Cells = Mapping[Tuple[str, int], Mapping[str, Any]]
 Days = Dict[int, Dict[str, Dict[str, Any]]]
@@ -52,5 +54,5 @@ def lines(cells: Cells) -> List[str]:
     if not blocks:
         return head + [HEAD, RULE, "|" + f" {NONE} |" * 7, ""]
     if len(blocks) < len(cells):
-        head += [f"Left out, because these numbers could not be read: {len(cells) - len(blocks)} of {len(cells)} runs.", ""]
+        head += [left_out_line(len(cells) - len(blocks), len(cells)), ""]
     return head + [HEAD, RULE, *_rows(_added(blocks)), "", FOOT, ""]

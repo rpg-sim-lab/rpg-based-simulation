@@ -132,7 +132,7 @@ Step 4 (healing):
 - The recompute of derived stats is one module function, `apply.py::_recompute_derived_stats`, run after an update and for a healed wound with no update. A healed wound's returned largest health is taken out of a level-up's rise.
 - `WoundService.largest_health_lost` is the one rounded sum of wounds and scars; the stats derivation and the healing step both read it.
 - "A deep wound's scar costs at least 1" follows from the data (0.3 of a wound of at least 5); there is no clamp in code.
-- The registry's `trauma` summary still says nothing produces permanent scars; it is rpg-planner's text and is not changed.
+- The registry's `trauma` note now says that wounds heal and scars are made (repairs after review).
 
 Step 5 (the scene, `tests/mechanic_scenarios/test_wounds_heal_in_kinds.py`):
 - Small `heal_ticks` are given to the reader `src.content.wound_kinds.wound_kinds`: a kernel warms its own catalog, so a patched catalog is not reached.
@@ -150,6 +150,13 @@ Step 6b (the documents):
 - `docs/compliance/checklist.md` is left as it is: it is historical and states no permanent wound. `docs/core/state.md` and `entities.md` only name the fields. `survival-needs.md` speaks of health healing, not wound records.
 - Also brought into line: `registries/world_glossary.jsonl` (two entries said a wound does not heal) and one paragraph of `character_building_design.md`.
 - The parity and event ledger validators were not run by hand (a read-only command was refused); the tests under `tests/tools` cover them in the queued check.
+
+Repairs after review:
+- `rest_factor` is the one number for "rest heals faster": `HealingTable.resting_ticks` is now the awake period divided by it (still 4800). ch01's wording is unchanged, its values hold.
+- The damage tags are read when the blow lands, not when it begins; rpg-planner accepts this departure from designer ruling 3 (same result in play).
+- COMB-105 (scar decay) is `unsupported`: no scar decays. COMB-073 cites the test that runs the healing code.
+- The digest pin has a second fixture with a wound and a scar; the version stays v13.
+- The two scar tests in `test_rpg_depth.py` run `heal_wounds`; the scene lost an assertion that could not fail.
 
 Tests whose expectation changed (step 3):
 - `test_rpg_depth.py`: the healed-wound test and the two apply tests for `scars_add` and `wounds_heal` are gone (no such fields); one test added for wounds and scars rounded once.
