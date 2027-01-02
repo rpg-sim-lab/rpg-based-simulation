@@ -19,7 +19,7 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 - `PlayClock`: play, pause, step, speed (1, 2, 4, 8, 16), jump, jump to now. It stays inside the recorded ticks. `watched_until` is the newest tick ever shown. `part()` is how much of the way from the tick before is done, for smoothing.
 - `Tally` (`record.tally`): noted from each row as it is taken, so the record is never read whole again: the number alive (`alive(record, tick, people)`, not recorded in a gap), `level_changes` and `peoples_gone`. A change across a gap is no change.
 - `Events` (`source.events`): what happened, worked out from the marks and the tally. `WorldEvent` kinds: `birth`, `risen` (rose from the dead: `who` the new body, `whom` the one it was), `arrived` (any other or unknown way of coming), `fight`, `level_up`, `death`, `people_gone`. A fight that ends in a death is, from the death's tick on, that death. Its id is `kind/tick/bodies`, the same for a finished and a growing file.
-- `SharedState`: opened things (a list, today one), back list, filters. The map's selection is the opened creature or building. The filter `peoples` (`SharedState.PEOPLES`, off when unset) colours the map by which peoples live where.
+- `SharedState`: opened things (a list, today one), back list, filters. `open_event(event, began, place)` opens an event: it remembers what was left (also "nothing open") with the tick and the map's middle (`map_middle`, set by the program), pauses, jumps and asks for the place. `back()` returns those; the middle comes back by the signal `return_asked`, only when that step moved the map. The list holds at most `STEPS_KEPT` steps. The map's selection is the opened creature or building. The filter `peoples` (`SharedState.PEOPLES`, off when unset) colours the map by which peoples live where.
 - `Source`: ONE run. It owns the record, the clock and the values. `SharedState` is made per source, on its clock.
 - `FactValue`: known (also known null) or not recorded. Numbers come through `number()`.
 
@@ -49,14 +49,16 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 | people, world | `alive`, `alive_change` (over one day) | whole number |
 | world | `deaths`, `fights` | lists up to the tick |
 | world, creature | `events` | events up to the tick as `Thing`s, in order; of a creature those it takes part in |
-| event | `event_kind`, `tick`, `place`, `bodies` | text, `DayTick`, tile, creatures it is about |
+| event | `event_kind`, `began`, `place`, `bodies` | text, `DayTick` it began, tile, creatures it is about |
 | event | `who`, `whom` | `Thing` or null (`who` of `people_gone` is the people); `who` is not recorded where a death's mark names no killer field |
 | event | `cause` (death), `level` (level up) | raw text, whole number |
 | event | `blows`, `damage` (with blows) | whole number, attacker id to damage |
 | event | `led_to` | at most three events of the day before: of the same two, then of the one it happened to, then of the one who did it; in order of time |
 | event | `weight` | `big`, `normal` or `small`, by `source.event_rules` (kind to `{weight, normal_kinds}`); without them `normal` |
 
-`source.event_beside(event, by, body, tick)` gives the event `by` places on, of `body` when that one takes part, else of the world.
+`source.event_beside(event, by, body, tick)` gives the event `by` places on, of `body` when that one takes part, else of the world. `source.event_moment(thing, tick)` gives `[began, place]` of an event and `source.place_of(thing, tick)` the tile of a thing, or null.
+
+`Events` keeps the last four cuts it made (the HUD asks as of `watched_until`, others as of the shown tick) and finds an event by id without walking the list.
 
 Lists hold what was recorded. A death or blow lost in a gap is not in them, so show `record.gaps()` with them. An empty list across a gap is not recorded.
 

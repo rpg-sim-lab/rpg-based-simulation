@@ -2,9 +2,10 @@ extends SceneTree
 ## Draws the map of one tick and saves it.
 ## Words: record, tick, zoom, tile x, tile y (the middle of the picture), png path, and if wanted, in any order:
 ## the part of the tick (0 to 1: how far the bodies are on their way from the tick before; without it they are
-## there), the size of the window as <width>x<height>, a thing to open in the HUD (`creature:9`, `world`),
-## `peoples` to turn the peoples switch on and `grey` to save the picture without colour.
-## The HUD is drawn when a size or a thing is given.
+## there), the size of the window as <width>x<height>, things to open in the HUD one after the other
+## (`creature:9`, `world`, `event:death/2/4`), `back=<tick>` to go to an earlier tick afterwards, `peoples` to turn
+## the peoples switch on and `grey` to save the picture without colour.
+## The HUD is drawn when a size or a thing is given. An opened event takes the map to its place.
 
 ## Ticks from the asked one on that are placed to time what one tick costs.
 const TIMED_TICKS: int = 100
@@ -12,13 +13,14 @@ const TIMED_TICKS: int = 100
 
 func _initialize() -> void:
 	var words: PackedStringArray = OS.get_cmdline_user_args()
-	if words.size() < 6 or words.size() > 11:
-		_stop("words: <record> <tick> <zoom> <tile x> <tile y> <png path> [<part>] [<width>x<height>] [<thing>] "
-			+ "[peoples] [grey]")
+	if words.size() < 6 or words.size() > 14:
+		_stop("words: <record> <tick> <zoom> <tile x> <tile y> <png path> [<part>] [<width>x<height>] [<thing>...] "
+			+ "[back=<tick>] [peoples] [grey]")
 		return
 	var part: float = 1.0
 	var window: Vector2i = Vector2i.ZERO
-	var opened: String = ""
+	var opened: PackedStringArray = []
+	var back: int = -1
 	var peoples: bool = false
 	var grey: bool = false
 	for word: String in words.slice(6):
@@ -30,8 +32,10 @@ func _initialize() -> void:
 			part = word.to_float()
 		elif word.split("x").size() == 2 and word.split("x")[0].is_valid_int():
 			window = Vector2i(word.split("x")[0].to_int(), word.split("x")[1].to_int())
+		elif word.begins_with("back="):
+			back = word.trim_prefix("back=").to_int()
 		else:
-			opened = word
+			opened.append(word)
 	var result: RecordReader.Result = RecordReader.read_file(words[0])
 	if result.record == null:
 		_stop("not opened: %s" % result.refusal)
@@ -59,16 +63,27 @@ func _initialize() -> void:
 	var edges: EdgeMarks = EdgeMarks.new()
 	edges.setup(view)
 	root.add_child(edges)
+	var tile: Array = [Vector2i(words[3].to_int(), words[4].to_int())]
 	if window != Vector2i.ZERO or not opened.is_empty():
 		var hud: Hud = Hud.make(source, view.shared)
+		hud.set_pictures(view.event_picture)
+		view.shared.go_to_asked.connect(func(asked: Vector2i) -> void: tile[0] = asked)
 		root.add_child(hud)
-		if not opened.is_empty():
-			view.shared.open(Hud.thing_of(opened))
+		for thing: String in opened:
+			hud.open(Hud.thing_of(thing))
+		if back >= 0:
+			source.clock.jump(back)
+		view.refresh(part)
+		# The rows of the news are placed once the containers have their sizes.
+		for frame: int in 3:
 			hud.refresh()
-		hud.sort_now()
+			await process_frame
 		free_area = hud.free_area()
 		free = free_area.get_center()
-	var middle: Vector2 = (Vector2(words[3].to_int(), words[4].to_int()) + Vector2(0.5, 0.5)) * 16.0
+		for event: WorldEvent in source.events.at(source.clock.watched_until):
+			if Events.weight(source.record, event, source.event_rules) == Events.WEIGHT_BIG:
+				print("large in the news: %s" % event.id)
+	var middle: Vector2 = (Vector2(tile[0]) + Vector2(0.5, 0.5)) * 16.0
 	view.position = (free - middle * zoom).round()
 	edges.show_marks(free_area)
 	print("%d marks at this tick, %d at the edge" % [view.marks.size(), edges.shown().size()])

@@ -11,5 +11,12 @@
 	{"name": "gold", "value": "gold", "form": "number", "word": "gold"},
 	{"name": "alive", "value": "alive", "form": "number", "word": "alive"},
 	{"name": "alive_change", "value": "alive_change", "form": "change", "word": "alive_change"},
-	{"name": "living", "value": "living", "form": "links", "word": "living"}
+	{"name": "living", "value": "living", "form": "links", "word": "living"},
+	{"name": "ev_who", "value": "who", "form": "link", "word": "ev_who", "leave_out": "both"},
+	{"name": "ev_whom", "value": "whom", "form": "link", "word": "ev_whom", "leave_out": "both"},
+	{"name": "ev_cause", "value": "cause", "form": "text", "word": "ev_cause", "leave_out": "both"},
+	{"name": "ev_when", "value": "began", "form": "when", "word": "ev_when", "leave_out": "both"},
+	{"name": "ev_blows", "value": "blows", "form": "number", "word": "ev_blows", "leave_out": "both"},
+	{"name": "ev_level", "value": "level", "form": "number", "word": "level", "leave_out": "both"},
+	{"name": "ev_led_to", "value": "led_to", "form": "links", "word": "ev_led_to", "leave_out": "both"}
 ]

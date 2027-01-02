@@ -46,6 +46,41 @@ func test_back_on_an_empty_list_does_nothing() -> void:
 	assert_int(_told).is_equal(0)
 
 
+func test_an_opened_event_is_left_for_nothing_open_with_the_tick_and_the_map() -> void:
+	var source: Source = _source()
+	var state: SharedState = _state(source)
+	var asked: Array = []
+	state.map_middle = func() -> Vector2: return Vector2(7.5, 8.5)
+	state.go_to_asked.connect(func(tile: Vector2i) -> void: asked.append(tile))
+	state.return_asked.connect(func(middle: Vector2) -> void: asked.append(middle))
+	source.clock.jump(5)
+	source.clock.play()
+	state.open_event(Thing.new(Thing.EVENT, "a"), 2, Vector2i(3, 4))
+	assert_bool(source.clock.playing).is_false()
+	assert_int(source.clock.tick).is_equal(2)
+	state.back()
+	assert_object(state.shown()).is_null()
+	assert_int(source.clock.tick).is_equal(5)
+	assert_array(asked).is_equal([Vector2i(3, 4), Vector2(7.5, 8.5)])
+	# Without a known place the map stays, on the way there and back.
+	asked.clear()
+	state.open_event(Thing.new(Thing.EVENT, "b"), 1)
+	state.back()
+	assert_array(asked).is_empty()
+
+
+func test_the_way_back_keeps_at_most_100_steps() -> void:
+	var state: SharedState = _state(_source())
+	for id: int in 150:
+		state.open(Thing.new(Thing.CREATURE, id))
+	var steps: int = 0
+	while state.can_go_back():
+		state.back()
+		steps += 1
+	assert_int(steps).is_equal(SharedState.STEPS_KEPT)
+	assert_int(state.shown().id).is_equal(49)
+
+
 func test_opening_the_same_thing_twice_tells_once() -> void:
 	var state: SharedState = _state(_source())
 	state.open(Thing.new(Thing.CREATURE, 1))

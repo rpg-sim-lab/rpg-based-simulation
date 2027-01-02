@@ -75,7 +75,7 @@ Names of places lie under the figures.
 - **A zoom step**: a whole number in `zoom_steps`, in order.
 
 ## Tools
-- `tools/save_picture.gd`: the map of one tick as a PNG; with a window size or a thing to open, with the HUD; `peoples` turns the switch on, `grey` saves without colour.
+- `tools/save_picture.gd`: the map of one tick as a PNG; with a window size or things to open (`docs/viewer/hud.md`), with the HUD; `peoples` turns the switch on, `grey` saves without colour.
 - `tools/measure_map.gd`: pictures a second, longest frame, time to paint the ground; with 150 made-up bodies, or with `own` the record's; with `big <width> <height> <bodies> <ticks>` a made-up world of that size, its longest jump, memory and nodes; with `open` after those, frames with nothing and with a people of about 200 members open.
 - `tools/measure_ground.gd`: the ground alone: where the time of a square goes, frames while dragging, memory; `big` or a record.
 - `tools/list_marks.gd`: the ticks of a record with fight or death marks and their tiles.

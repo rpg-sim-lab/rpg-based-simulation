@@ -37,6 +37,8 @@ func _new_row(slot: int) -> Button:
 	var button: Button = Button.new()
 	button.theme_type_variation = &"link"
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	# A name can be a whole sentence.
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.pressed.connect(_on_row_pressed.bind(slot))
 	button.gui_input.connect(_on_row_input)
 	return button

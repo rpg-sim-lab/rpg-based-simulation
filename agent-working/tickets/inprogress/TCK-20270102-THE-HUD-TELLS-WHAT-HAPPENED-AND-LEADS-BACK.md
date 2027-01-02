@@ -90,15 +90,24 @@ Revert the commit. The viewer is a program of its own: no simulation code reads 
 - Arrivals go by the mark's `how.kind`: `birth`, `risen` (`who` the new body, `whom` its `original_body`), else `arrived`.
 - Ids are `kind/tick/bodies`. Weight rules are handed to `Source.event_rules` as data and only raise small to normal.
 - The lists say how an event is told: `events.json` (sentence, sentence alone, weight, normal kinds, picture), its words, a word per raw cause. `HudTelling` makes the sentence as text and link parts; `Hud` hands the weight rules to the source. No panel yet.
+- Step 2, news, opened event, way back. `NewsPanel` lists the events known at `watched_until` and makes only the rows in view; a big row is two row heights.
+- `SharedState.open_event` remembers what was left (also nothing) with tick and map middle, pauses, jumps and asks for the place; `back()` returns them, at most 100 steps.
+- An opened event is a kind with ordinary pages and facts; the head's buttons come from the kinds field `moves`.
+- The event value "tick" is now "began" (a fact value named "tick" tripped the code test). `Events` keeps four cuts and finds by id; `weight` no longer errors on a body with no kind.
 
 ## Test Summary
 - `test/core/events_test.gd` 14 of 14, `test/map` 82 of 82, `test/hud` 48 of 48, every script loads 1 of 1.
 - Nightly record: 198 events; 41 deaths (25 ended a fight), 116 fights, 13 births, 1 risen, 0 arrived, 25 level ups, 2 peoples gone.
+- Step 2: `test/core` 98 of 98, `test/hud` 56 of 56, `test/map` 87 of 87. `test/art` not run. No speed or memory measurement.
+- Pictures looked at (`viewer/reports/news`, nightly record, not in git): `busy_wide`, `busy_narrow`, `opened_death`, `opened_killer`, `went_back` (dimmed rows); the died-out people is the big row. Placing the bodies took 2.1 to 5.4 ms a tick over these runs.
 
 ## Files Changed
 - `viewer/core/derived/{events,world_event,tally}.gd` (new), `fight.gd`, `fights.gd`; `viewer/core/{clock,record,source}.gd`.
 - `viewer/map/{map_view,opened_places}.gd`; `viewer/test/core/events_test.gd` (new), `viewer/test/map/opened_test.gd`.
 - `viewer/hud/hud_telling.gd` (new), `hud.gd`, `hud_lists.gd`, `list_rows.gd`, `thing_panel.gd`, `lists/{events,words}.json`; `viewer/test/hud/{telling_test,hud_lists_test}.gd`.
 - `docs/viewer/{viewer_core,hud}.md`; this ticket's `test_plan.md` and `investigation.md`.
+- Step 2: `viewer/core/{shared_state,source}.gd`, `core/derived/events.gd`; `viewer/hud/news_panel.{gd,tscn}`, `news_row.tscn` (new), `panel_source.gd`, `hud.gd`, `hud_telling.gd`, `thing_panel.{gd,tscn}`, `hud_theme.tres`, `hud_lists.gd`, `list_rows.gd`, `forms/{links,when}_form.gd`, `lists/{kinds,pages,facts,words}.json`.
+- `viewer/{main.gd,start/run_parts.gd,map/map_view.gd,tools/save_picture.gd}`; tests `test/hud/news_test.gd`, `heard_for_tests.gd`, `test/map/event_open_test.gd` (new), `test/hud/hud_test.gd`, `test/core/{shared_state,events}_test.gd`.
+- `docs/viewer/{viewer_core,hud,map}.md`.
 
 ## Completion Summary

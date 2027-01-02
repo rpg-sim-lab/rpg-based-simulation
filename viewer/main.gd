@@ -115,6 +115,8 @@ func show_record(record: RunRecord, tick: Variant = null) -> void:
 	add_child(hud)
 	edges.go_to_asked.connect(hud.shared.go_to)
 	hud.shared.go_to_asked.connect(_on_go_to_asked)
+	hud.shared.return_asked.connect(_on_return_asked)
+	hud.shared.map_middle = _map_middle
 	# After the view's own listening, so that its marks are those of the new picture.
 	source.picture_changed.connect(_mark_edges)
 	view.marks_changed.connect(_mark_edges)
@@ -374,8 +376,23 @@ func _mark_edges() -> void:
 
 ## The place comes to the middle of what no panel covers; zoom, selection and clock stay.
 func _on_go_to_asked(tile: Vector2i) -> void:
-	camera.center_on((Vector2(tile) + Vector2(0.5, 0.5)) * view.tile_pixels, hud.free_area().get_center())
+	_show_middle(Vector2(tile) + Vector2(0.5, 0.5))
+
+
+func _on_return_asked(middle: Vector2) -> void:
+	_show_middle(middle)
+
+
+func _show_middle(tiles: Vector2) -> void:
+	# What was just opened changes what the panels cover.
+	hud.settle()
+	camera.center_on(tiles * view.tile_pixels, hud.free_area().get_center())
 	_apply()
+
+
+## The point of the map, in tiles, in the middle of what no panel covers.
+func _map_middle() -> Vector2:
+	return camera.map_point(hud.free_area().get_center()) / view.tile_pixels
 
 
 func _on_size_changed() -> void:

@@ -1,4 +1,5 @@
 [
 	{"name": "creature_first", "title": "t_creature", "facts": ["role", "people", "goal", "whom", "died_of", "killed_by", "died_at", "health", "level", "gold"]},
-	{"name": "world_first", "title": "t_world", "facts": ["alive", "alive_change", "living"]}
+	{"name": "event_first", "title": "t_event", "facts": ["ev_who", "ev_whom", "ev_cause", "ev_when", "ev_blows", "ev_level", "ev_led_to"]},
+	{"name": "world_first","title": "t_world", "facts": ["alive", "alive_change", "living"]}
 ]
