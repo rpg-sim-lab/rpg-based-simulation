@@ -66,7 +66,7 @@ A figure is the body of one species on the map, 16x24 pixels: one ground tile wi
 - The feet stand on pixel row 22, the outline below them on row 23. The slice `figure` covers the canvas; its pivot (8, 23) is the foot point.
 - The figure shows the species only. The job is a separate mark (`icon.entity.<role>`), never a tool in the hand.
 - Recognisable without colour: two fresh readers name it from a grey picture without a label.
-- Colours come from `icons-v1`, plus one skin colour `#dba67c` for the human.
+- Colours come from `icons-v1`, plus one skin colour `#dba67c` for the human and the elf.
 - First set `figures-v1`: human, goblin, wolf, spider, undead (a skeleton), small_plant_eater (a hare). Spider and wolf are hard to tell at real size; they read well when enlarged.
 
 ## One set of conventions
