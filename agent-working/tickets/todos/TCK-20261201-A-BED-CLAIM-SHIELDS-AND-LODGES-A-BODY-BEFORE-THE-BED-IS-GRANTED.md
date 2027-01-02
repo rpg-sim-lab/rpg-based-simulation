@@ -67,3 +67,6 @@ Data: executed by lane A under #715 7297632036, script 586ed9f6, /mnt/data2/rpg-
 
 ## Durable state, lifecycle and clocks
 - None new.
+
+## Implementation Notes
+- 2027-01-02 (rpg-planner-ubuntu, area check): kept. Nothing since changes when a claim becomes an effect (`src/engine/lodging.py`, `legality.py`); it still waits for the designer's ruling in Scope 1.
