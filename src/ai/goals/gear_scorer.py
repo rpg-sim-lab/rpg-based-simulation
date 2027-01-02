@@ -1,4 +1,4 @@
-"""Scorer for the gear goal ("better_gear"): an errand to a known place where one of its ways can get the body a better piece. The ways are data
+"""Scorer for the gear goal ("better_gear"): an errand to a known place where one of its ways can get the body a better piece or mend a worn one. The ways are data
 (``gear_settings.options``) and each reads its own offer (``engine.errand_ways``); no way, kind or role is named here."""
 from __future__ import annotations
 
@@ -16,11 +16,11 @@ from src.strategy.destination_suppression import propose_target
 from src.strategy.errand import errand_objective, resting
 
 
-def _bid(option: GearOptionRow, gain: float, place_id: str, position: tuple[float, float]) -> GoalScore:
+def _bid(option: GearOptionRow, gain: float, place_id: str, position: tuple[float, float], body: Optional[EntityState] = None) -> GoalScore:
     utility = min(option.bid_cap, option.bid_base + option.bid_per_gain * gain)
     way = way_of(GoalKind.GEAR, option.act.value)
     return GoalScore(kind=GoalKind.GEAR, utility=utility, target_id=place_id, target_pos=position, errand_act=option.act.value,
-                     metadata={"obj_kind": ObjectiveKind.REACH_LOCATION}, stay_ticks=None if way is None else way.stay_ticks)
+                     metadata={"obj_kind": ObjectiveKind.REACH_LOCATION}, stay_ticks=None if way is None else way.stay_for(body))
 
 
 def _prospect(entity: EntityState, state: AuthoritativeState, option: GearOptionRow, accept: Callable[[KnownPlace], bool]) -> Optional[tuple[float, KnownPlace]]:
@@ -37,7 +37,7 @@ def _new_bid(entity: EntityState, state: AuthoritativeState, option: GearOptionR
                 and propose_target(entity, place.position, state.tick, purpose) is not None)
 
     found = _prospect(entity, state, option, open_now)
-    return None if found is None else _bid(option, found[0], found[1].place_id, found[1].position)
+    return None if found is None else _bid(option, found[0], found[1].place_id, found[1].position, entity)
 
 
 def _held_bid(entity: EntityState, state: AuthoritativeState) -> Optional[GoalScore]:
@@ -51,7 +51,7 @@ def _held_bid(entity: EntityState, state: AuthoritativeState) -> Optional[GoalSc
         return None
     target = objective.target
     found = _prospect(entity, state, option, lambda place: place.place_id == target)
-    return _bid(option, 0.0 if found is None else found[0], target, objective.target_position)
+    return _bid(option, 0.0 if found is None else found[0], target, objective.target_position, entity)
 
 
 class GearScorer(GoalScorer):

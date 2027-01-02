@@ -44,12 +44,9 @@ def _biological_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: An
     events: list[SimulationEvent] = []
     bio, prior_bio = entity.biological, prior_ent.biological
     if _is_real_number(
-        bio.hunger, bio.sleep_debt, bio.rest_pressure,
-        prior_bio.hunger, prior_bio.sleep_debt, prior_bio.rest_pressure,
-    ) and (bio.hunger, bio.sleep_debt, bio.rest_pressure) != (
-        prior_bio.hunger, prior_bio.sleep_debt, prior_bio.rest_pressure
-    ):
-        worst = max(bio.hunger, bio.sleep_debt, bio.rest_pressure)
+        bio.hunger, bio.sleep_debt, prior_bio.hunger, prior_bio.sleep_debt,
+    ) and (bio.hunger, bio.sleep_debt) != (prior_bio.hunger, prior_bio.sleep_debt):
+        worst = max(bio.hunger, bio.sleep_debt)
         severity: EventSeverity = "CRITICAL" if worst >= 95 else "WARNING" if worst >= 80 else "INFO"
         events.append(SimulationEvent(
             event_type="biological_state_changed", event_category="lifecycle",
@@ -57,10 +54,8 @@ def _biological_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: An
             source_system="event_extractor", message="",
             payload={
                 "hunger": bio.hunger, "sleep_debt": bio.sleep_debt,
-                "rest_pressure": bio.rest_pressure,
                 "hunger_delta": bio.hunger - prior_bio.hunger,
                 "sleep_debt_delta": bio.sleep_debt - prior_bio.sleep_debt,
-                "rest_pressure_delta": bio.rest_pressure - prior_bio.rest_pressure,
             },
         ))
     return events
@@ -206,6 +201,11 @@ def _equipment_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any
     return events
 
 
+def eq_slots_of(equipment: Any) -> dict[Any, Any]:
+    """The equipment's slot map, or an empty one for a fixture that holds none."""
+    return equipment.slots if isinstance(equipment.slots, dict) else {}
+
+
 def _durability_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) -> list[SimulationEvent]:
     """equipment_durability_changed, one per changed slot in slot order."""
     tick = ctx.tick
@@ -232,11 +232,14 @@ def _durability_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: An
             severity = "WARNING"
         else:
             severity = "INFO"
+        payload = {"slot": slot.value, "durability": new_dur, "delta": new_dur - old_dur}
+        if new_dur <= 0.0 and eq_slots_of(eq).get(slot):
+            payload["item_id"] = eq_slots_of(eq)[slot]  # named only when a filled slot breaks: an empty slot at 0 is no broken piece
         events.append(SimulationEvent(
             event_type="equipment_durability_changed", event_category="lifecycle",
             tick=tick, entity_id=eid, severity=severity,
             source_system="event_extractor", message="",
-            payload={"slot": slot.value, "durability": new_dur, "delta": new_dur - old_dur},
+            payload=payload,
         ))
     return events
 

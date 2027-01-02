@@ -62,8 +62,10 @@ FIXTURE_DIGEST_V9 = "6b01a5d47f14cacfbc830effaf8af141bd088a82b5c911dad044b421f3e
 FIXTURE_DIGEST_V10 = FIXTURE_DIGEST_V9
 # v11 (`flat-sha256-v11`) drops `seeking_project_id` from an open question; the fixture holds no open question, so its value is v10's.
 FIXTURE_DIGEST_V11 = FIXTURE_DIGEST_V10
-# v12 (`flat-sha256-v12`) changes the keys of a wound and a scar; the fixture holds neither, so its value is v11's.
-FIXTURE_DIGEST_V12 = FIXTURE_DIGEST_V11
+# v12 (`flat-sha256-v12`) `get_hash` of `_carried_state()`: v11 without `rest_pressure` in a body's needs. It must never change without a new scheme version.
+FIXTURE_DIGEST_V12 = "4ec46c9278c9779a31491804aa212bc89be886c762f4f29f0c6645ffd4f3990a"
+# v13 (`flat-sha256-v13`) changes the keys of a wound and a scar; the fixture holds neither, so its value is v12's.
+FIXTURE_DIGEST_V13 = FIXTURE_DIGEST_V12
 # The seven per-creature social keys of v6 and the values they had for a body that knows nobody, put back by `_v6_form`.
 V7_FOLDED: dict = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.
@@ -151,9 +153,15 @@ def _evolved_state(scenario: str, ticks: int = 8) -> AuthoritativeState:
 # 1. Byte-identity of the flat hash
 # ---------------------------------------------------------------------------
 
-def test_flat_hash_of_carried_fixture_is_pinned_under_v12():
-    assert PROOF_DIGEST_SCHEME == "flat-sha256-v12"
-    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V12
+def test_flat_hash_of_carried_fixture_is_pinned_under_v13():
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v13"
+    assert CanonicalStateHasher.get_hash(_carried_state()) == FIXTURE_DIGEST_V13
+
+
+def test_v12_is_v11_without_the_rest_pressure():
+    """Migration proof: put the key back at the zero it always held here and the v11 digest is reproduced exactly, so nothing else moved."""
+    assert _digest_of(_v11_form(_carried_state())) == FIXTURE_DIGEST_V11
+    assert CanonicalStateHasher.get_hash(_carried_state()) != FIXTURE_DIGEST_V11
 
 
 def test_v9_is_v8_with_the_birth_gift_under_its_old_key():
@@ -211,9 +219,18 @@ def test_v6_hashes_a_marriage_and_a_trusted_source_without_their_removed_field()
     assert hashed["source_trust"]["2"] == {"entity_id": 2, "trust": 0.7, "interactions": 3}
 
 
-def _v8_form(state: AuthoritativeState) -> Dict[str, Any]:
-    """The v8 canonical data of a state with no gift and no pregnancy: v9 data with `genetic_profile` in the place of `birth_gift`."""
+def _v11_form(state: AuthoritativeState) -> Dict[str, Any]:
+    """The v11 canonical data of a state whose bodies never rested: v12 data with `rest_pressure` at 0."""
     data = json.loads(json.dumps(CanonicalStateHasher.to_canonical_data(state)))  # a copy: never edit the entities' cached dicts
+    for entity in data["entities"].values():
+        assert "rest_pressure" not in entity["biological"]
+        entity["biological"]["rest_pressure"] = 0.0
+    return data
+
+
+def _v8_form(state: AuthoritativeState) -> Dict[str, Any]:
+    """The v8 canonical data of a state with no gift and no pregnancy: v11 data (v9's on this fixture) with `genetic_profile` in the place of `birth_gift`."""
+    data = _v11_form(state)
     for entity in data["entities"].values():
         lifecycle = entity["lifecycle"]
         assert lifecycle.pop("birth_gift") is None and "genetic_profile" not in lifecycle and "pregnancy" not in lifecycle

@@ -124,7 +124,7 @@ Step 3 (the record, the save, the digest):
 - `wound_healed` and `scar_gained` now read the id lists (`wound_healed`: the id was there, is not now, the body lives). Nothing heals until step 4, so neither fires in a run yet.
 - Old saves: the two fields of `WoundState` and of `WoundUpdate` are named as removed; an old wound's kind comes from the data by its severity and it has healed 0; its saved penalties stay. An old `healed=True` wound would count again; nothing ever wrote one.
 - `wound_kinds.row_of` reads a kind the data no longer has as the default row; step 4 is its first caller.
-- Proof digest `flat-sha256-v12`. The pinned fixture holds no wound or scar, so its value is v11's.
+- Proof digest `flat-sha256-v13`. The pinned fixture holds no wound or scar, so its value is v12's.
 - `test_wound_healing_permanence.py` is deleted here, not in step 5: it read both removed things. The parity ledger, event ledger and DEV-005 still name it; step 6 rewrites them.
 
 Tests whose expectation changed (step 3):
@@ -132,7 +132,7 @@ Tests whose expectation changed (step 3):
 - `test_level_up_growth.py`: a wound in the list counts; there is no healed one to leave out.
 - `test_event_extractor_vitals.py`: a healed wound is one that left the list. The dead-body case is in `test_wound_healed_needs_a_living_body.py`, outside the modules the pinned extractor corpus records.
 - `test_checkpoint_group_fields.py` and `test_checkpoint_schema.py`: the list of fill rules and the map of record classes take the two wound rows.
-- The digest scheme pins say v12.
+- The digest scheme pins say v13.
 
 Tests whose expectation changed:
 - `test_tactical_wound_scar_wiring.py`: a scar no longer moves the cover line (ruling on the design-fit notes, note 1); the read is the summed severity, not the penalty aggregators.

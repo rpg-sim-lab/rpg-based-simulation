@@ -147,7 +147,7 @@ equivalent of. This remains an intentionally deferred, not fixed, limitation.
 lookups over live entity state: `by_role_class` (`(role, class_id)` -> entity IDs),
 `by_region` (`NavigationComponent.region_id` -> entity IDs), `by_faction`
 (`IdentityComponent.faction` -> entity IDs), `by_need` (`BiologicalComponent` threshold crossings
--- `hunger`/`sleep_debt`/`rest_pressure`, thresholds per §4 of `docs/mechanics/01_entity_anatomy.md`
+-- `hunger`/`sleep_debt`, thresholds per §4 of `docs/mechanics/01_entity_anatomy.md`
 where documented), and `by_knowledge_domain` (`AuthoritativeState.information_providers` keyed by
 `InformationProviderState.knowledge_domains`). Introduced by `TCK-20260822-SEMANTIC-ENTITY-INDEX`
 to give strategic/governance layers O(1)/O(k) entity lookups instead of O(N) scans. The live

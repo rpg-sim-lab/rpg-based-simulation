@@ -129,7 +129,7 @@ def _act_at_hand(state: "AuthoritativeState", entity: "EntityState", meal: Optio
 
 def _holds_act_task(entity: "EntityState") -> bool:
     """A running action (gathering, a shift), or a request for one: carry on leaves it as it is."""
-    return entity.action is not None or (entity.task.work_kind == "ENTITY_ACT" and entity.task.payload.get("action") in ("INTERACT", "WORK"))
+    return entity.action is not None or (entity.task.work_kind == "ENTITY_ACT" and entity.task.payload.get("action") in ("INTERACT", "WORK", "REPAIR"))
 
 
 def _carried_on(entity: "EntityState", update: EntityUpdate, under_danger: bool, tick: int) -> EntityUpdate:

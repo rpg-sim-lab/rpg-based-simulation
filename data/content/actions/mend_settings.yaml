@@ -1,0 +1,11 @@
+# data/content/actions/mend_settings.yaml
+# The values of mending worn gear (catalog family `mend_settings`, schema MendSettingsDefinition): a one-record family, in the catalog fingerprint.
+# A price below the base value of the thing is an intended divergence (TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR).
+#   full_price_share  the price of a full mend, as a share of the piece's base value; a part of it costs that share of it
+#   least_price       the least coins one repair costs
+#   mend_at_or_below  a piece this worn or worse (durability of 100) is worth a visit
+- id: mend_settings
+  display_name: Mend settings
+  full_price_share: 0.5
+  least_price: 1
+  mend_at_or_below: 50.0

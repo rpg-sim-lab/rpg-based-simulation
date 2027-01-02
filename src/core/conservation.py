@@ -215,13 +215,16 @@ def _corpse_food_result(
         corpse_update=replace(corpse, items=remaining))
 
 
-def _food_result(
+def _used_up_result(
     state: AuthoritativeState, intent: ResourceTransferIntent, inventory: InventoryComponent, reservations: Optional[Dict[Any, int]]
 ) -> TransactionResult:
-    """Eating food the subject carries, or food at a corpse (decision 44)."""
+    """Something used up for what it gives: food the subject carries, food at a corpse (decision 44), or a carried repair kit, which mends only as it is used up."""
     if intent.source_kind == "CORPSE_FOOD":
         return _corpse_food_result(state, intent, reservations)
-    return _carried_food_result(intent, inventory)
+    used = _carried_food_result(intent, inventory)
+    if intent.source_kind == "CARRIED_KIT" and used.accepted:
+        return replace(used, equipment_update=intent.equipment_upd)
+    return used
 
 
 def _corpse_result(state: Any, intent: ResourceTransferIntent, bag: InventoryComponent, reservations: Optional[Dict[Any, int]],
@@ -557,8 +560,8 @@ class ResourceTransactionResolver:
         if intent.source_kind in ("TOWN_SERVICE", "TAX", "REPAIR_FEE", "SERVICE_FEE", "INFORMATION_PURCHASE"):
              return _service_result(state, intent, target_inventory)
         
-        elif intent.source_kind in ("CARRIED_FOOD", "CORPSE_FOOD"):
-             return _food_result(state, intent, target_inventory, reservations)
+        elif intent.source_kind in ("CARRIED_FOOD", "CORPSE_FOOD", "CARRIED_KIT"):
+             return _used_up_result(state, intent, target_inventory, reservations)
 
         elif intent.source_kind in ("RECRUIT", "CHEST"):
              # P0.1 Refinement: Source-level locks for world sources

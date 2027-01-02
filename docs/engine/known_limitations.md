@@ -175,7 +175,7 @@ Source: D09 Finding 5 (Risk 11/15). Ticket: TCK-20260627-P1G-STABILITY-GUARD.
 
 `_phase_persistence()` in `src/engine/kernel.py` records a per-tick digest value under the payload
 key `"hash"` of the `TICK_END` replay event. Whether that value is a real SHA-256 (the proof
-digest, `flat-sha256-v12`; see `docs/engine/deterministic_execution.md`) or not computed (`null` with a
+digest, `flat-sha256-v13`; see `docs/engine/deterministic_execution.md`) or not computed (`null` with a
 `digest_status`) depends on the active `GovernorPolicy`, and on `audit_mode`. Replays recorded before
 `TCK-20261006-PERF-M1-KERNEL-DIGESTS-VIA-SCHEDULER` carry the string `"SKIPPED"` instead; see the `TICK_END` schema note in `deterministic_execution.md`:
 
@@ -278,6 +278,9 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 - **A status effect does not end at its `expires_tick`**: nothing reads the field, and only an explicit `effects_remove` takes an effect off a body through an update. The only effects play creates are the body states (`injured`), which their own rule ends by measure and which leave `expires_tick` at -1; an effect from any other writer would stay for ever (by reading; `TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW`).
 - **A body loaded hurt from an older checkpoint is not slowed until its health next changes**: body states are settled where health is committed and at world compile, not at load (`TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS`).
 - **One blow from a person does not injure a small plant eater**: a blow over a quarter of max HP also wounds, and a wound takes a flat `int(severity x 10)` off max HP, so the health share after a blow is higher than the HP lost alone suggests. A healthy small plant eater (20 HP) hit once by a person is at 13 of 17 (76 %), not injured; hit once by a wolf it is at 11 of 16 (69 %), injured (`TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS`). A heavy wound lowers the maximum, so the share reads a little better than the hurt was.
+- **A guard mends only after earning**: it starts with exactly the 20 coins it keeps back.
+- **Wear stays with the slot**: until every thing has its own wear, a new thing in a worn slot is as worn, and mending a cheap thing mends the slot for the next.
+- **A smith serves any number at once**: while one body is mending, nobody else is refused there.
 
 ---
 *Last updated: 2026-08-19.*

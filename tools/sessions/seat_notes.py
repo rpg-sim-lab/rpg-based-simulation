@@ -33,7 +33,7 @@ if str(_REPO_ROOT) not in sys.path:
 from tools.agent_working_paths import AGENT_WORKING_ROOT  # noqa: E402
 from tools.handover_home import HANDOVER_CAP_CHARS, handover_base  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
-from tools.sessions.context_size import COMPACTION_PILOT_SEATS, append_row  # noqa: E402
+from tools.sessions.context_size import append_row  # noqa: E402
 from tools.sessions.roster import Roster, handover_rel, load_roster  # noqa: E402
 
 RULES_REL = AGENT_WORKING_ROOT / "lead" / "rules_in_force.md"
@@ -360,14 +360,14 @@ def compacted_note_line(payload: dict, root: Path, seat: str, rel_note: str) -> 
 
 
 def precompact_text(payload: dict) -> str | None:
-    """For a pilot seat: what the compaction summary must keep, plus a line when the note is stale; None for any other
-    seat. Writes one `precompact` row. Never blocks."""
+    """For a seat: what the compaction summary must keep, plus a line when the note is stale; None for a session without
+    one. Writes one `precompact` row. Never blocks."""
     cwd = payload.get("cwd") or "."
     session_id = str(payload.get("session_id") or "")
     from tools.sessions.guard import find_session_instance  # noqa: PLC0415 - fail-open
 
     seat = find_session_instance(st.state_root(cwd), session_id)
-    if seat not in COMPACTION_PILOT_SEATS:
+    if seat is None:
         return None
     from tools.sessions.resolve import role_of  # noqa: PLC0415 - fail-open
 

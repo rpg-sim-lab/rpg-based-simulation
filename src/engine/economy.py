@@ -382,10 +382,13 @@ class ResourceTransactionSystem:
 
     @staticmethod
     def _note_purchase(intent: ResourceTransferIntent, result: Any, entity_id: int, notes: List[PurchaseNote]) -> None:
-        """What an accepted shop purchase itself moved (its own inventory update, not the body's whole change of the tick)."""
+        """What an accepted shop purchase or repair itself moved (its own inventory update, not the body's whole change of the tick)."""
         moved = result.inventory_update
         if intent.source_kind == "SHOP_BUY" and moved is not None:
             notes.append(PurchaseNote(buyer_id=entity_id, item_ids=tuple(stack.item_id for stack in moved.items_add), coin_paid=-moved.gold_delta))
+        elif intent.transfer_kind == "REPAIR" and result.equipment_update is not None:
+            notes.append(PurchaseNote(buyer_id=entity_id, item_ids=(), coin_paid=0 if moved is None else -moved.gold_delta,
+                                      mended=tuple(result.equipment_update.durability_delta.items()), with_kit=intent.source_kind == "CARRIED_KIT"))
 
     @staticmethod
     def _note_effects(res: Any, resource_updates: Dict[str, float], source_debits: Dict[int, InventoryUpdate], owed: list, intent: Optional[ResourceTransferIntent] = None) -> None:

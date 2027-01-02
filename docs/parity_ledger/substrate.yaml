@@ -4300,12 +4300,12 @@
   support_boundary: null
 - id: SUB-375
   text: 'TCK-20260808-ENTITY-VITALS-OBSERVABILITY-GAP -- entity biological pressures
-    (hunger/sleep_debt/rest_pressure, BiologicalComponent) and stamina (StaminaComponent.current
+    (hunger/sleep_debt, BiologicalComponent) and stamina (StaminaComponent.current
     vs exhaustion_threshold) were durable state with zero observability coverage (docs/event_ledger/entity.yaml
     ENTITY-009/ENTITY-017, both previously `status: silent`). Adds two new events
     to src/observability/event_extractor.py''s diff loop: `biological_state_changed`
-    (fires on any real hunger/sleep_debt/rest_pressure delta, severity CRITICAL >=95
-    / WARNING >=80 / INFO otherwise, using the worst of the three pressures) and `stamina_changed`
+    (fires on any real hunger/sleep_debt delta, severity CRITICAL >=95
+    / WARNING >=80 / INFO otherwise, using the worse of the two pressures) and `stamina_changed`
     (fires on any real stamina.current delta, severity WARNING when below the existing
     `exhaustion_threshold`, INFO otherwise). Full-coverage-by-design (every real delta,
     not just threshold crossings) per explicit user direction, matching the `movement`
@@ -4401,12 +4401,13 @@
     of the 0-1 scale those two call sites mistakenly compare against). Of the 7 grep-found
     `EquipmentUpdate(` producers in src/, only 1 (`src/engine/evolution.py`''s goblin-kind
     species-evolution gear grant, evolution level >= 10) is genuinely live and unconditional;
-    3 (`src/domains/progression/resolver.py`''s `EQUIP_ITEM`, `src/engine/combat.py`''s
-    durability decay, `src/engine/domain/core_actions.py::execute_repair`) are real,
-    wired code gated off corpus-wide (`ENABLE_PROGRESSION_EVOLUTION` / `ENABLE_COMBAT_ENGAGEMENT`,
-    both OFF in every shipped profile); 2 (`src/core/equipment.py::EquipmentService.auto_equip`/`.repair_equipment`)
-    are confirmed dead code -- zero real callers anywhere in src/, verified via direct
-    grep, not assumed.
+    2 (`src/domains/progression/resolver.py`''s `EQUIP_ITEM`, `src/engine/combat.py`''s
+    durability decay) are real, wired code gated off corpus-wide (`ENABLE_PROGRESSION_EVOLUTION` /
+    `ENABLE_COMBAT_ENGAGEMENT`, both OFF in every shipped profile); 1
+    (`src/core/equipment.py::EquipmentService.auto_equip`) is confirmed dead code -- zero real callers
+    anywhere in src/, verified via direct grep, not assumed. The `mend` sort of
+    `src/engine/pipeline_phases/body_actions.py` is not gated: it runs with default flags. The former
+    `.repair_equipment` is removed (TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR).
 
     '
   status: verified
@@ -4459,7 +4460,7 @@
     -- confirmed via `pipeline.py:174`''s `run_phase` call carrying no flag argument,
     unlike the 4-arg gated calls elsewhere. `skill_cooldown_started`''s producer (`src/engine/domain/skill_actions.py`)
     is real and action-router-wired but has no live AI driver ever selecting the `"SKILL"`
-    action -- same class as `execute_allocate_ap`/ `execute_repair` in the sibling
+    action -- same class as `execute_allocate_ap`/ the repair handler in the sibling
     attributes/equipment tickets. Separately, `TaskUpdate. work_kind_set` (docs/event_ledger/entity.yaml
     ENTITY-015) was investigated and given a `deliberately_uncovered` verdict, not
     an event -- 24 real producers found, overwhelmingly per-tick action-scheduling

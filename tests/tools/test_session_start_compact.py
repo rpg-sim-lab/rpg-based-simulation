@@ -20,64 +20,9 @@ from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 from tools.sessions import guard, seat_notes  # noqa: E402
 from tools.sessions import session_start_hook as hook  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
-from tools.sessions.context_size import COMPACTION_PILOT_SEATS  # noqa: E402
 from tools.sessions.roster import load_roster  # noqa: E402
 
-SEAT = "rpg-designer-ubuntu"  # a roster seat without the compaction window
 WINDOW_SEAT = "testing-implementer"
-PAGE = seat_notes.Page((), "a" * 40, "2026-12-10")
-ENV = {"SESSION_ROLE": SEAT}
-
-
-@pytest.fixture
-def note(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """This seat's note path, with a fixed rules page."""
-    path = tmp_path / "note.md"
-    monkeypatch.setattr(seat_notes, "seat_notes", lambda root, roster=None: [(SEAT, path)])
-    monkeypatch.setattr(seat_notes, "load_page", lambda root, pages=(): PAGE)
-    return path
-
-
-def _line(tmp_path: Path, source: str = "compact") -> str | None:
-    return hook.compact_reconcile_line({"source": source}, tmp_path, ENV)
-
-
-def test_stale_note_gives_one_line_naming_the_flag(note: Path, tmp_path: Path) -> None:
-    """Stale note gives one line naming the flag."""
-    note.write_text("Reconciled against: rules_in_force 2026-12-01\n")
-    line = _line(tmp_path)
-    assert line is not None and line.startswith("seat-notes: reconcile your note (flags: reconciled against")
-    assert "\n" not in line and "/clear" not in line
-
-
-@pytest.mark.parametrize("text", ["Reconciled against: rules_in_force 2026-12-15\n", "no such line\n"])
-def test_current_note_and_missing_line_are_silent(note: Path, tmp_path: Path, text: str) -> None:
-    """Current note and missing line are silent."""
-    note.write_text(text)
-    assert _line(tmp_path) is None
-
-
-@pytest.mark.parametrize("source", ["startup", "resume", "clear"])
-def test_other_sources_are_unchanged(note: Path, tmp_path: Path, source: str) -> None:
-    """Other sources are unchanged."""
-    note.write_text("Reconciled against: rules_in_force 2026-12-01\n")
-    assert _line(tmp_path, source) is None
-
-
-def test_missing_note_or_error_is_silent(note: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Missing note or error is silent."""
-    assert _line(tmp_path) is None  # the note file does not exist
-
-    def boom(root: Path) -> None:
-        raise OSError("no")
-
-    note.write_text("Reconciled against: rules_in_force 2026-12-01\n")
-    monkeypatch.setattr(seat_notes, "load_page", boom)
-    assert _line(tmp_path) is None
-
-
-# ---- a seat with the compaction window ---------------------------------------------------------
-
 NOTE = "# Handover\nReconciled against: main abc, rules_in_force 2026-01-01\n\n## NOW\n- item: next\n"
 EPOCH = 1_800_000_000
 OLDER = "older than your last commit or dispatch"
@@ -141,11 +86,9 @@ def _states(repo: Path) -> list[tuple[str, str]]:
     return [(row["check"], row["state"]) for row in _rows(repo)]
 
 
-def test_the_seats_used_here_are_on_the_right_side_of_the_list() -> None:
-    """Both are roster seats; only one has the window."""
-    roles = {role.role for role in load_roster().roles}
-    assert {SEAT, WINDOW_SEAT} <= roles
-    assert WINDOW_SEAT in COMPACTION_PILOT_SEATS and SEAT not in COMPACTION_PILOT_SEATS
+def test_the_seat_used_here_is_a_roster_seat() -> None:
+    """A seat the roster does not know gets no check."""
+    assert WINDOW_SEAT in {role.role for role in load_roster().roles}
 
 
 @pytest.mark.parametrize(("minutes", "stale"), [(9, False), (11, True)])
@@ -203,9 +146,16 @@ def test_a_window_seat_is_checked_only_after_a_compaction(repo: Path, source: st
     assert _after(repo, source) is None and _rows(repo) == []
 
 
-def test_a_seat_without_the_window_writes_no_row(repo: Path) -> None:
-    """A seat outside the list has no second record."""
-    assert _after(repo, seat=SEAT) is None and _rows(repo) == []
+def test_a_session_without_a_known_seat_writes_no_row(repo: Path) -> None:
+    """A name outside the roster has no record."""
+    assert _after(repo, seat="no-such-seat") is None and _rows(repo) == []
+
+
+def test_a_note_older_than_the_rules_page_is_named(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The rules changed after the date the note was reconciled against."""
+    monkeypatch.setattr(seat_notes, "load_page", lambda _root, _pages=(): seat_notes.Page((), "a" * 40, "2026-12-10"))
+    line = _after(repo)
+    assert line is not None and "reconciled against rules_in_force 2026-01-01" in line and "/clear" not in line
 
 
 def test_a_failed_check_is_recorded_and_silent(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:

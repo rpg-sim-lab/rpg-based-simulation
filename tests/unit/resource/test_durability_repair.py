@@ -9,7 +9,9 @@ from src.core.state import (
 )
 from src.core.enums import Faction, EntityRole
 from src.core.items import ItemRegistry
-from src.core.updates import EntityUpdate, CombatUpdate, EquipmentUpdate, ResourceTransferIntent
+from src.core.updates import EntityUpdate, CombatUpdate, EquipmentUpdate, ResourceTransferIntent, StateUpdate
+from src.core.action_record import ActionRecord, ActionTarget, TargetSort
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.combat import CombatResolutionSystem
 from src.engine.domain_logic import SimulationDomainLogic
 from src.progression.leveling import LevelingService
@@ -97,23 +99,24 @@ class TestBrokenEquipmentImpact:
 
 class TestRepairMechanism:
     def test_repair_cost_calculation(self):
-        """Repair cost should be (100 - durability) * 0.5."""
+        """A full mend costs half the piece's base value, a part its share; asking mends nothing, the end of the action charges once."""
         hero = make_entity(gold=100, slots={EquipSlot.MAIN_HAND: "steel_sword"}, durability={EquipSlot.MAIN_HAND: 80.0})
-        
+        value = ItemRegistry.get("steel_sword").value
+
         # A smith in reach (EXCH-02, decision 58): the repair is charged once, into the smith's own purse (gold_cost only).
         smith = BuildingState(id=9, kind="blacksmith", position=(0, 0), functional=True)
-        state = AuthoritativeState(tick=1, seed=1, entities={hero.id: hero}, buildings={9: smith}, building_tiles={(0, 0): "blacksmith"})
-        logic = SimulationDomainLogic()
-        updates = logic.execute_action(hero, {"action": "REPAIR"}, current_tick=1, context=state)
-        
-        ent_upd = updates[hero.id]
-        intent = ent_upd.resource_transfers[0]
-        
-        # (100 - 80) * 0.5 = 10 gold, charged once
+        state = AuthoritativeState(tick=1, seed=1, entities={hero.id: hero}, buildings={9: smith})
+        asked = SimulationDomainLogic().execute_action(hero, {"action": "REPAIR", "target_id": 9}, current_tick=1, context=state)
+        assert not asked[hero.id].resource_transfers and asked[hero.id].equipment is None
+
+        hero = replace(hero, action=ActionRecord("repair", ActionTarget(TargetSort.BUILDING, 9), since_tick=1, until_tick=40))
+        state = replace(state, tick=40, entities={hero.id: hero})
+        (intent,) = BodyActionPhase.run(state, StateUpdate()).entity_updates[hero.id].resource_transfers
+
         assert intent.gold_delta == 0
-        assert intent.gold_cost == 10
+        assert intent.gold_cost == int(value * 0.5 * 0.2)
         assert intent.source_id == 9
-        assert intent.equipment_upd.durability_set[EquipSlot.MAIN_HAND] == 100.0
+        assert intent.equipment_upd.durability_delta == {EquipSlot.MAIN_HAND: 20.0}
 
     def test_apply_repair_update(self):
         """Applying a repair update should restore durability."""

@@ -632,6 +632,7 @@ class SleepNumbers(BaseModel):
     """When a sleep ends, where its pull escalates and how far a body walks for a bed."""
     model_config = ConfigDict(extra="forbid")
     rested_debt: float = Field(..., ge=0.0, le=100.0, description="sleep debt below which a sleeper is rested and its sleep ends")
+    rest_start_debt: float = Field(..., ge=0.0, le=100.0, description="sleep debt from which a rest starts, new or taken up again")
     pull_onset: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation starts")
     pull_full: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation is full")
     bed_reach_tiles: float = Field(..., gt=0.0, description="tiles (Manhattan) a body walks for a bed it remembers; a farther one is not a way")
@@ -643,6 +644,13 @@ class SleepNumbers(BaseModel):
         """The escalation must start below where it is full."""
         if self.pull_onset >= self.pull_full:
             raise ValueError("pull_onset must be below pull_full")
+        return self
+
+    @model_validator(mode="after")
+    def rested_not_above_start(self) -> "SleepNumbers":
+        """A rest that starts must have something to sleep off."""
+        if self.rested_debt > self.rest_start_debt:
+            raise ValueError("rested_debt must not be above rest_start_debt")
         return self
 
 
@@ -906,6 +914,7 @@ class ItemDefinition(CatalogBaseDefinition):
     base_value: float = Field(..., ge=0.0, description="Base value in gold; required (a missing value is a gap, not a default of 0)")
     materials: List[str] = Field(default_factory=list, description="Materials composing this item")
     use_kind: Optional[str] = Field(None, description="Explicit runtime usage kind")
+    used_by_action: Optional[str] = Field(None, description="The action row (data/content/actions) that uses one of this item up")
     class_fit: List[str] = Field(default_factory=list, description="Explicit class fit tags")
     equipment_slot: Optional[str] = Field(None, description="Explicit equipment slot")
     weapon_type: Optional[str] = Field(None, description="Referenced WeaponTypeDefinition ID; required on an item of category weapon (checked at load)")

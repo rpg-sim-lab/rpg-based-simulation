@@ -94,7 +94,6 @@ rows:
 - {file: src/domains/combat_engagement/memory_store.py, symbol: MAX_OPPONENT_MODELS_PER_ENTITY, value: 8, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/perception.py, symbol: OpponentPerceptionService.estimate, value: 0.3, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/perception.py, symbol: OpponentPerceptionService.estimate, value: 4, count: 1, class: unruled}
-- {file: src/domains/combat_engagement/perception.py, symbol: OpponentPerceptionService.estimate, value: 70.0, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/phase.py, symbol: COMBAT_RISK_HIGH_MAX, value: 0.8, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/phase.py, symbol: COMBAT_RISK_LOW_MAX, value: 0.2, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/phase.py, symbol: COMBAT_RISK_NORMAL_MAX, value: 0.4, count: 1, class: unruled}
@@ -268,7 +267,6 @@ rows:
 - {file: src/engine/scenario_runtime.py, symbol: STALL_THRESHOLD, value: 50, count: 1, class: unruled}
 - {file: src/engine/scheduler.py, symbol: ADJACENCY_WAKE_COOLDOWN, value: 2, count: 1, class: unruled}
 - {file: src/engine/semantic_entity_index.py, symbol: HUNGER_NEED_THRESHOLD, value: 95.0, count: 1, class: unruled}
-- {file: src/engine/semantic_entity_index.py, symbol: REST_PRESSURE_NEED_THRESHOLD, value: 70.0, count: 1, class: unruled}
 - {file: src/engine/semantic_entity_index.py, symbol: SLEEP_DEBT_NEED_THRESHOLD, value: 98.0, count: 1, class: unruled}
 - {file: src/engine/service_prices.py, symbol: EAT_PRICE_GOLD, value: 5, count: 1, class: unruled}
 - {file: src/engine/service_prices.py, symbol: INN_MEAL_HUNGER, value: 60.0, count: 1, class: unruled}
@@ -351,7 +349,7 @@ rows:
 - {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 20.0, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 3, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 5, count: 1, class: unruled}
-- {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 80.0, count: 3, class: unruled}
+- {file: src/systems/strategic_systems/work_queue.py, symbol: StrategicWorkQueue.build, value: 80.0, count: 2, class: unruled}
 - {file: src/systems/world_systems/events.py, symbol: EventInterpreter.interpret_directive_event, value: 0.8, count: 2, class: unruled}
 - {file: src/systems/world_systems/events.py, symbol: EventInterpreter.interpret_directive_event, value: 0.95, count: 1, class: unruled}
 - {file: src/systems/world_systems/generator.py, symbol: _SPAWN_FREE_TILE_RADIUS, value: 5, count: 1, class: unruled}
@@ -367,7 +365,6 @@ rows:
 - {file: src/systems/world_systems/routine.py, symbol: RoutineService.evaluate_biological_needs, value: 0.3, count: 1, class: unruled}
 - {file: src/systems/world_systems/routine.py, symbol: RoutineService.evaluate_biological_needs, value: 0.4, count: 1, class: unruled}
 - {file: src/systems/world_systems/routine.py, symbol: RoutineService.evaluate_biological_needs, value: 50.0, count: 1, class: unruled}
-- {file: src/systems/world_systems/routine.py, symbol: RoutineService.evaluate_biological_needs, value: 70.0, count: 1, class: unruled}
 - {file: src/town/town_navigation.py, symbol: TownNavigation.is_in_town, value: 50.0, count: 1, class: unruled}
 - {file: src/world/births.py, symbol: BIRTH_DRAW_SUB_ID, value: 7, count: 1, class: unruled}
 - {file: src/world/births.py, symbol: LITTER_DRAW_SUB_ID, value: 11, count: 1, class: unruled}
