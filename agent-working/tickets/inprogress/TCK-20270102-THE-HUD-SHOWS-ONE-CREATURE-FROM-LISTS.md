@@ -4,7 +4,7 @@ layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-HUD-SHOWS-ONE-CREATURE-FROM-LISTS
-phase: open
+phase: inprogress
 date: 2027-01-02
 tags: [live-map]
 ---
@@ -15,7 +15,7 @@ tags: [live-map]
 The HUD shows one creature, built from lists
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -37,7 +37,7 @@ The frame of the HUD and its first opened thing. The owner's condition: it can b
 
 ## Scope
 1. The six lists as data files: kinds of things, pages, facts, events, places, words. An error in a list is told by name when the program starts.
-2. The first forms: picture, number, bar, row with names, line over time; each a small scene of its own.
+2. The first forms: text, number, bar, a name to open, rows of names (the line over time moved to the world view ticket, which needs it first; a word stands for a picture); each a small scene of its own.
 3. The places on the screen for a wide and a narrow window; one key hides all; the HUD tells the map which area is free and takes clicks over its panels first.
 4. One theme, named by purpose.
 5. The time bar: play, pause, step, speed, jump, now.
@@ -62,13 +62,13 @@ News, events, world view, detail pages, real pictures (a word stands in), a font
 - docs/observability/review_record.md
 
 ## Related Stored Artifacts
-none yet
+agent-working/stored_artifacts/TCK-20270102-THE-HUD-SHOWS-ONE-CREATURE-FROM-LISTS/ (investigation, plan, test_plan)
 
 ## Related Code Areas
 viewer/ (new); to follow: frontend/src/lib/reviewRecord/, frontend/src/visualAssets/
 
 ## Assumptions / Open Questions
-Places and theme belong here, because later they are expensive. It needs the core only; the map may be built before or after it.
+Places and theme belong here, because later they are expensive. It needs the core only; the map may be built before or after it. Opened by the owner with the rest of the epic (rpg-private#2 8308283125). Until the map takes clicks, a creature is opened from a page "who is alive".
 
 ## Durable state, lifecycle and clocks
 none saved.

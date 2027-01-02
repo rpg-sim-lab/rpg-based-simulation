@@ -41,7 +41,7 @@ The fourth question of a watcher: who grows, who dies out, what kills most.
 3. The switch `which peoples live where` on the page Peoples; its list is the legend. The core keeps the switch; colour and dot shape per people come from one table shared with the map.
 4. An opened people gives the map its members.
 5. A building: its kind and who is inside.
-6. The forms these pages need: list of rows, comparison bars.
+6. The forms these pages need: list of rows, comparison bars, line over time.
 
 ## Out of Scope
 The page Places, trades, quests.
