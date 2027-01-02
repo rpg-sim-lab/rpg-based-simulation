@@ -15,7 +15,7 @@ tags: [testing, observability]
 The daily report shows how much land creatures discover
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -33,7 +33,7 @@ R1
 files 6; src none; layers 1
 
 ## Request Summary
-Source: owner decision rpg-private#2 8298051562; definitions by rpg-designer. Status: open, behind urgent work. The daily world report gets a block "Exploring and making"; this ticket is its first half.
+Source: owner decision rpg-private#2 8298051562; definitions by rpg-designer. Status: in progress. The daily world report gets a block "Exploring and making"; this ticket is its first half.
 
 ## Scope
 - Cut each map into squares of 10 x 10 tiles that hold at least one walkable tile. A square is visited when a living creature stood in it; the square where a creature began or was born does not count for that creature.
@@ -58,14 +58,14 @@ Source: owner decision rpg-private#2 8298051562; definitions by rpg-designer. St
 - docs/observability/review_record.md
 
 ## Related Stored Artifacts
-None yet; standard tier: plan, investigation and test plan are written when work starts.
+- agent-working/stored_artifacts/TCK-20270102-THE-DAILY-REPORT-SHOWS-HOW-MUCH-LAND-CREATURES-DISCOVER/
 
 ## Related Code Areas
 - tools/test_architecture/ (the nightly_batch and daily_report modules)
 
 ## Assumptions / Open Questions
 - Settled by rpg-designer: 10 x 10 squares; no score.
-- To check at the start: which terrain names count as walkable for the squares; read them from data.
+- Checked: every tile of the 12 worlds can be walked on (investigation.md).
 
 ## Durable state, lifecycle and clocks
 None in the game. The run summary that the daily batch uploads gains one block; older summaries do not have it.
