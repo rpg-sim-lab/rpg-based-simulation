@@ -4492,7 +4492,8 @@
     an objective whose subject is a moving entity carries a typed ObjectiveState.target_entity_id
     (set by CombatEngageScorer and a resumed COMBAT_ENGAGE committed intention), resolves
     to the entity''s live position, and ends: target dead -> RESOLVED/COMPLETED; target
-    beyond 10 tiles Manhattan or absent -> FAILED/ABANDONED. StrategicWorkQueue schedules
+    beyond 10 tiles Manhattan or absent -> FAILED/ABANDONED (a hunt has no such distance:
+    it is held while the quarry is perceived, divergence 2.383). StrategicWorkQueue schedules
     an ended entity-targeted objective as a tier-3 transition. The field is omitted
     from the canonical dict when None. Every untyped objective resolves as before.'
   v2_evidence: src/core/strategic.py (ObjectiveState.target_entity_id), src/systems/strategic_systems/entity_target_objective.py

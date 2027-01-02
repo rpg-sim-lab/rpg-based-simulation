@@ -49,7 +49,7 @@ This document defines the supported network and system interfaces for the engine
       bad run id, a link, or an offset inside a line; 404 for an unknown run or a run without a record; 416 past the end; 422 for bounds. A
       completed run is served as long as its folder exists. The server run's id is `engine.run_id` of `/health`. The `X-` headers are not exposed
       to a cross-origin browser.
-- **Future Parity**: Full metadata and map routes will be recovered in subsequent phases if required for specific cutover scenarios.
+- **Map, static and manifest**: `GET /api/v1/map`, `/api/v1/static` and `/api/v1/manifest` exist (`src/api/routes/map.py`, `static.py`, `manifest.py`).
 
 ## 2. WebSocket Protocol (BWS)
 - **Endpoint**: `ws://[host]:[port]/api/v1/ws`

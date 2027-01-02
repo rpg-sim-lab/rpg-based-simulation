@@ -5148,3 +5148,43 @@
   test_path: tests/unit/engine/test_act_table.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.369.
   support_boundary: 'Unit rows.'
+- id: STRAT-394
+  text: 'A hunt reaches as far as the senses of the hunter: it starts on, wakes for and is held on any prey perceived inside the home range, picked from all that is perceived (TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/huntable_prey.py, src/ai/goals/opening_steps.py (_hunt_step), src/engine/present_threat.py, src/systems/strategic_systems/entity_target_objective.py, docs/mechanics/04_strategic_cognition.md (Hunting).'
+  proof_type: regression
+  test_path: tests/mechanic_scenarios/test_a_hungry_hunter_goes_after_the_prey_it_senses.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.383.
+  support_boundary: 'Real kernel scenes.'
+- id: STRAT-395
+  text: 'The newest place where a body perceived prey is one known place, sighting:prey; a food search goes there first and it is forgotten by age or when a hungry hunter stands there and perceives none; living prey is one of the foods a meat eater searches for (TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/known_places.py (_prey_sighting, search_probe), src/ai/goals/opening_steps.py (_remembered_game), docs/mechanics/04_strategic_cognition.md (Hunting).'
+  proof_type: regression
+  test_path: tests/mechanic_scenarios/test_a_hungry_hunter_goes_after_the_prey_it_senses.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.383.
+  support_boundary: 'Real kernel scenes.'
+- id: STRAT-396
+  text: 'A running hunt changes its quarry only for prey whose walk takes less than hunt_switch_travel_share of the walk to the quarry, never while swinging, in reach or after hurting it; the step left behind ends FAILED in the same project (TCK-20261225-A-HUNTING-BODY-DOES-NOT-SWITCH-TO-A-NEARER-PREY).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/opening_steps.py (_chosen_prey), src/ai/goals/live_record_route.py (repoint_hunt_to_nearer), data/content/movement/pursuit_settings.yaml, docs/mechanics/04_strategic_cognition.md (Hunting).'
+  proof_type: regression
+  test_path: tests/mechanic_scenarios/test_a_hungry_hunter_goes_after_the_prey_it_senses.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.383.
+  support_boundary: 'Real kernel scenes.'
+- id: STRAT-397
+  text: 'At the starving line a body also starts on prey of its own strength band that it can eat; below it only on prey it can overcome (TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/appraisal.py, src/engine/decision/strike_candidates.py (may_start_on), docs/mechanics/04_strategic_cognition.md (Hunting).'
+  proof_type: regression
+  test_path: tests/mechanic_scenarios/test_a_hungry_hunter_goes_after_the_prey_it_senses.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.383.
+  support_boundary: 'Real kernel scenes.'
