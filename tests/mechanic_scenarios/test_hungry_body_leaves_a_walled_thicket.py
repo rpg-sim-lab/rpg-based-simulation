@@ -47,6 +47,7 @@ class Trace:
     gathered_far: int = 0
     walks_to_near: List[tuple] = field(default_factory=list)  # (tick, hunger) each time a hunger walk to the near thicket begins
     closed_at: Optional[int] = None  # the tick a hunger record first counted the limit of give-ups
+    given_up_at_near: int = 0  # the most give-ups one record of hunger at the near thicket counted
 
 
 def _scene(*, walled: bool, with_far: bool = True, hunger: float = 70.0) -> Tuple[AuthoritativeState, int, List[int]]:
@@ -93,6 +94,7 @@ def _run(state: AuthoritativeState, worker_id: int, ids: List[int], ticks: int =
             if heads and not walking:
                 trace.walks_to_near.append((now.tick, round(worker.biological.hunger, 1)))
             walking = heads
+            trace.given_up_at_near = max([trace.given_up_at_near, *(r.project_giveups for r in worker.cognition.memory.navigation.records if r.purpose.project_kind == GoalKind.HUNGER.value and abs(r.target_tile[0] - NEAR[0]) <= 1 and abs(r.target_tile[1] - NEAR[1]) <= 1)])
             if trace.closed_at is None and any(r.purpose.project_kind == GoalKind.HUNGER.value and r.project_giveups >= access_giveup_limit() for r in worker.cognition.memory.navigation.records):
                 trace.closed_at = now.tick
     finally:
@@ -116,6 +118,16 @@ def test_control_with_the_near_thicket_open_the_body_eats_there() -> None:
     trace = _run(*_scene(walled=False))
     print(trace)
     assert trace.gathered_near >= 1 and trace.ate >= 1, f"the body never ate from the near thicket: {trace}"
+
+
+@pytest.mark.slow
+def test_a_starving_body_eats_at_the_open_thicket_though_the_walled_one_is_nearer() -> None:
+    """A body past the starving line from the start: a place it gave up on ranks after every place it did not give up on."""
+    trace = _run(*_scene(walled=True, hunger=STARVING_LINE + 1.0))
+    print(trace)
+    assert trace.walks_to_near, "setup: the body never set out for the near thicket"
+    assert trace.gathered_far >= 1 and trace.ate >= 1, f"the starving body never ate from the open thicket: {trace}"
+    assert trace.given_up_at_near == 1, f"it took the walled thicket up again while the open one was there: {trace}"
 
 
 @pytest.mark.slow

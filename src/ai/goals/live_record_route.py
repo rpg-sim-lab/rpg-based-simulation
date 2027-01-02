@@ -12,7 +12,12 @@ from typing import Any, Callable, Mapping, Optional, Sequence
 
 from src.ai.goals.base import OpeningStepKind
 from src.ai.goals.escalation import escalated_need_wins
-from src.ai.goals.opening_steps import SEARCHED_OUT, food_search_probe, opening_steps
+from src.ai.goals.opening_steps import (
+    SEARCHED_OUT,
+    food_search_probe,
+    hunger_ranked_body,
+    opening_steps,
+)
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 from src.core.agreed_task import is_agreed_task_objective
 from src.core.danger_report_objective import is_report_objective
@@ -190,7 +195,8 @@ def repoint_off_given_up_place(entity: EntityState, state: Any, existing: Projec
     active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
     if active is None or active.target_entity_id is not None or active.errand_act is not None or active.target_position is None:
         return None
-    if best_candidate.target_id is None or not given_up(entity, active.target_position, state.tick, existing.kind, OBJECTIVE_WALK_MODES):
+    body = hunger_ranked_body(entity, state) if existing.kind == GoalKind.HUNGER else entity
+    if best_candidate.target_id is None or not given_up(body, active.target_position, state.tick, existing.kind, OBJECTIVE_WALK_MODES):
         return None
     update = repoint_to_consume(existing, existing.kind.value, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
     [repointed] = update.projects_add_or_update

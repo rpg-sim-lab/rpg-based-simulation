@@ -18,6 +18,7 @@ from typing import Optional, Tuple
 from src.ai.goals.base import OpeningStepKind
 from src.ai.goals.opening_steps import (
     closed_to_hunger,
+    hunger_ranked_body,
     open_food_step_kinds,
     shop_sale_in_reach,
     work_in_reach,
@@ -54,7 +55,8 @@ class WayKind(str, Enum):
 
 def inn_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[BuildingState]:
     """The nearest inn inside the subject's range that the body has not given up on for its hunger, or None (a range-bound subject's ways are inside its range, owner decision D57). One definition with the arrival's "a meal in reach": `work_shift.inn_in_reach`."""
-    return _inn_in_reach(state, entity, lambda p: not closed_to_hunger(entity, state, (p.position[0], p.position[1])))
+    body = hunger_ranked_body(entity, state)
+    return _inn_in_reach(state, entity, lambda p: not closed_to_hunger(body, state, (p.position[0], p.position[1])))
 
 
 def known_bed(entity: EntityState, state: AuthoritativeState, goal: Optional[GoalKind] = None) -> Optional[KnownPlace]:

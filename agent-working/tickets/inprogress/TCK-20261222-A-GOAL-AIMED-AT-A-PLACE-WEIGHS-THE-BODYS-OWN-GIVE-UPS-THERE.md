@@ -108,6 +108,18 @@ Revert the fix commit; no data migration is expected.
 
 ## Implementation Notes
 
+### Run 4 (2027-01-03): a starving body ranks a given-up place last
+
+Decided: at the starving line, while any other food way is open (inn, forage, scavenge, hunt, sale, shift), hunger's choices pass over every place it remembers a hunger give-up at, REVIEWED records included. With no other, it is tried again as before. One function (`opening_steps.hunger_ranked_body`, a read copy, no new field), read by the steps, the inn choice and `repoint_off_given_up_place`.
+
+Scene before the fix: the starving body stayed on the walled thicket for three give-ups (to tick 160) with the open one known. After: one give-up, turns at tick 80.
+
+Tried and failed: dropping only the EAT mark changed nothing, because the severe need marks the record REVIEWED, which refuses nothing; the accepted walk target (the latch) also has to be dropped in the copy.
+
+Known limit: a perceived prey counts as another way even when it cannot be reached (the hunt ticket is not built).
+
+Changed old tests: none. Moved pins: none in the tests that ran. Left to do: docs (the planner's).
+
 ### Run 3 (2027-01-02): hunger's steps
 
 Decided:

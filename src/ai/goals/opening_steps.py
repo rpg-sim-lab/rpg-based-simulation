@@ -14,7 +14,7 @@ path, when the subject has room to carry what it gathers. EARN_THEN_BUY and ASK 
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import List, Optional, Tuple
 
 from src.ai.goals.base import OpeningStepKind
@@ -24,6 +24,7 @@ from src.content.pursuit_settings import pursuit_settings
 from src.core.busy import swinging
 from src.core.cognition import PREY_SIGHTING_ID, KnownPlace, RefusalPurpose, known_place
 from src.core.items import food_hunger_recovery
+from src.core.navigation_experience import NavExperienceStatus
 from src.core.navigation_purpose import OBJECTIVE_WALK_MODES
 from src.core.state import (
     AuthoritativeState,
@@ -60,6 +61,7 @@ from src.engine.search_cells import (
 from src.engine.serves import keeps_coin
 from src.engine.service_admission import admits
 from src.engine.shop_sale import spare_quantity
+from src.engine.starvation import STARVING_LINE
 from src.engine.tactical_destinations import containing_region
 from src.engine.tactical_hold import in_swing_reach
 from src.engine.walking_clock import travel_ticks
@@ -90,6 +92,23 @@ class OpeningStep:
 def closed_to_hunger(entity: EntityState, state: AuthoritativeState, position: Tuple[float, float]) -> bool:
     """True when the body has given up on ``position`` for its hunger (`given_up`): every food step passes such a place over for the next one."""
     return given_up(entity, position, state.tick, GoalKind.HUNGER, OBJECTIVE_WALK_MODES)
+
+
+def hunger_ranked_body(entity: EntityState, state: AuthoritativeState) -> EntityState:
+    """The body as hunger ranks its places. A severe need may try a given-up place again, but only after every place the body did not give up on: while one of those is open (an inn, a
+    thicket, a carcass, prey, a sale or a shift), this returns a read copy of the starving body in which every hunger give-up it remembers still refuses, the reviewed ones too, so each choice
+    passes those places over. With no other open, and for every body short of the starving line or with no such record, it returns the body itself. Pure: the copy is read and dropped."""
+    navigation = entity.cognition.memory.navigation
+    if entity.biological.hunger < STARVING_LINE or not any(r.purpose.project_kind == GoalKind.HUNGER.value for r in navigation.records):
+        return entity
+    here = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
+    held = tuple(replace(r, status=NavExperienceStatus.ACTIVE, next_review_tick=None, need_services=frozenset(), from_position=here)  # no due rule can hold
+                 if r.purpose.project_kind == GoalKind.HUNGER.value else r for r in navigation.records)
+    body = replace(entity, cognition=replace(entity.cognition, memory=replace(entity.cognition.memory, navigation=replace(navigation, records=held))),
+                   navigation=replace(entity.navigation, target_gated=False))  # nor is a place held open by a walk to it already accepted
+    inn = admits(body, "EAT") and work_shift.inn_in_reach(state, body, lambda p: not closed_to_hunger(body, state, _xy(p))) is not None
+    other = inn or any(step(body, state).available for step in (_forage_step, _scavenge_step, _hunt_step, _earn_then_buy_step))
+    return body if other else entity
 
 
 def _has_room_for(entity: EntityState, item_id: str) -> bool:
@@ -364,7 +383,8 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
 
 def opening_steps(entity: EntityState, state: AuthoritativeState) -> List[OpeningStep]:
     """Every opening step, in the order they are tried (forage, scavenge, hunt, then earn-then-buy, then ask, then seek-work, then search), each open or with its reason."""
-    steps = [_forage_step(entity, state), _scavenge_step(entity, state), _hunt_step(entity, state), _earn_then_buy_step(entity, state), _ask_step(entity, state)]
+    entity = hunger_ranked_body(entity, state)
+    steps =[_forage_step(entity, state), _scavenge_step(entity, state), _hunt_step(entity, state), _earn_then_buy_step(entity, state), _ask_step(entity, state)]
     steps = steps + [_seek_work_step(entity, state, steps)]
     return steps + [_search_step(entity, state, steps)]
 
