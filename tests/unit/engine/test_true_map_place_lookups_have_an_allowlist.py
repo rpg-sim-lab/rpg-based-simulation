@@ -88,6 +88,7 @@ ALLOWLIST = {
     ('src/engine/pipeline_phases/body_actions.py', '_node_offer', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/pipeline_phases/body_actions.py', '_corpse_offered', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/pipeline_phases/body_actions.py', '_find_work', 'buildings'): 'ARRIVAL_OR_ACTION',   # the building of the running shift, by its number
+    ('src/engine/pipeline_phases/body_actions.py', '_find_mend', 'buildings'): 'ARRIVAL_OR_ACTION',   # the smith the REPAIR task names, by its number
     ('src/engine/pipeline_phases/body_actions.py', '_name_unknown', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/pipeline_phases/body_actions.py', '_plan_take', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/pipeline_phases/body_actions.py', '_refuse_take', 'resource_nodes'): 'ARRIVAL_OR_ACTION',

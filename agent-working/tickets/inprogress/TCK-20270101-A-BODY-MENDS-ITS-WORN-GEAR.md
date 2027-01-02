@@ -68,7 +68,23 @@ Steps 1 and 2 of the plan are built; nothing changes in play.
 - `engine/mending.py` is bound to no mechanism: none holds `engine/repair.py`. The pinned count of unbound files goes from 303 to 304.
 - `CatalogRepository` was at the code health class-length limit; the fingerprint is now a module-level function, same hash.
 
+Step 3 is built: mending takes 40 ticks. Nobody asks for it yet (step 4).
+- `REPAIR` only asks; `target_id` is the smith, without one it is the kit (`TargetSort.SELF`). Sort `mend` in `body_actions.py`; `engine/repair.py` and `execute_repair` are gone.
+- `mending.mend_offer` is the one answer to what a body can mend now. The smith's budget is the purse less `coin_reserve()`.
+- `tactical_threat.under_blows` is asked in the common `_start` for a row that names `under_blows`.
+- A sort's end may return a reason, counted in `rejections_delta`: `MEND_NO_COIN`, `MEND_NOTHING_TO_MEND`.
+- The resolver's kit transfer is source kind `CARRIED_KIT`.
+- Blacksmiths already start with two repair kits (`blacksmith_toolkit`, used by `village_blacksmith`): nothing to change for review ruling 8.
+- The unbound-file pin is 303 again.
+
+Older tests restated to the new price and the 40 ticks:
+- `unit/resource/test_durability_repair.py` `test_repair_cost_calculation`: the ask mends nothing; the end charges half the value's share.
+- `unit/resource/test_rewards_repair_and_fees.py`, three repair tests: they called `execute_repair`, which is gone; they now run the last tick of the action.
+- `unit/world/test_building_services_land_with_their_action.py`: a repair lands at its action's end; coin at or under the kept-back 20 is refused and counted.
+- `mechanic_scenarios/test_act_proposal_services_once_through_the_real_tick.py` `test_REPAIR_is_charged_once`: 24 coins at the last tick, not 30 in one tick.
+
 ## Files Changed
+- Step 3: `src/content/actions.py`, `src/core/busy.py`, `core/conservation.py`, `src/engine/mending.py`, `repair.py` (deleted), `tactical.py`, `tactical_threat.py`, `danger_reports.py`, `domain/action_router.py`, `domain/core_actions.py`, `pipeline_phases/actions.py`, `body_actions.py`, `tests/unit/engine/test_mend_action.py` (new), the older tests above, the pin test
 - `src/core/action_record.py`, `src/core/equipment.py`
 - `src/engine/pipeline_phases/body_actions.py`, `src/engine/mending.py`
 - `src/content/action_schema.py`, `action_checks.py`, `actions.py`, `repository.py`, `schema.py`, `matrix_settings.py`
