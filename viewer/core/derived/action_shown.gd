@@ -14,23 +14,25 @@ var _over: Dictionary = {}
 
 
 ## The clock played one tick on, as `PictureBuilder.follow` tells it: `was` is id -> the action before it of
-## the bodies with a row on it, the only ones that can have changed; `now` is every body at it.
+## the bodies with a row on it that had one, the only ones whose action can have ended; `now` is every body at it.
 func follow(gap: bool, was: Dictionary, now: Dictionary) -> void:
 	if gap:
 		_over.clear()
 		return
+	# A new action and the body's death replace the finished one.
 	for id: int in _over.keys():
-		if not now.has(id):
+		if not now.has(id) or not _is_idle(now[id]):
 			_over.erase(id)
+	if keep_seconds <= 0.0:
+		return
 	for id: int in was:
-		if not now.has(id):
-			continue
-		var fields: Dictionary = now[id]
-		# A new action and the body's death replace the finished one.
-		if PictureBuilder.is_dead(fields) or fields.get(FIELD) != null:
-			_over.erase(id)
-		elif was[id] != null and keep_seconds > 0.0:
+		if now.has(id) and _is_idle(now[id]):
 			_over[id] = [was[id], keep_seconds]
+
+
+## Alive and doing nothing.
+static func _is_idle(fields: Dictionary) -> bool:
+	return not PictureBuilder.is_dead(fields) and fields.get(FIELD) == null
 
 
 ## Real time passes; true when something stopped being shown.

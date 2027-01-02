@@ -68,9 +68,16 @@ func test_bodies_are_drawn_from_back_to_front_and_before_what_stands_on_their_li
 	var looks: BodyLooks = _looks(_export())
 	var bodies: Array = looks.entries([_body("orc", "", 9, Vector2(8, 48)), _body("elf", "", 5, Vector2(8, 32)),
 		_body("elf", "", 2, Vector2(40, 48))], 2)
-	var standing: Array = [{"id": 4, "foot": Vector2i(8, 48)}, {"id": 1, "foot": Vector2i(8, 64)}]
-	var ids: Array = ObjectLayer.merged(standing, bodies).map(func(entry: Dictionary) -> int: return entry["id"])
-	assert_array(ids).is_equal([5, 4, 2, 9, 1])
+	var standing: Array = [_stands(4, Vector2i(8, 48)), _stands(1, Vector2i(8, 64))]
+	var layer: ObjectLayer = auto_free(ObjectLayer.new())
+	layer.looks = JSON.parse_string(FileAccess.get_file_as_string(MapView.LOOKS_PATH))
+	layer.entries = standing
+	layer.bodies = bodies
+	assert_array(layer.drawn().map(func(node: ThingNode) -> int: return node.thing_id)).is_equal([5, 4, 2, 9, 1])
+
+
+static func _stands(id: int, foot: Vector2i) -> Dictionary:
+	return {"id": id, "foot": foot, "sprites": [], "label": "", "under": false}
 
 
 func test_every_stand_in_figure_is_16_by_24_and_no_two_have_one_outline() -> void:

@@ -29,11 +29,13 @@ func step_of(zoom: int) -> String:
 	return "near" if zoom >= int(_looks["near_from_zoom"]) else "middle"
 
 
-func entries(placed: Array, zoom: int) -> Array:
+## `others` holds the tiles with bodies on them (as keys) when `placed` is only a part of them.
+func entries(placed: Array, zoom: int, others: Dictionary = {}) -> Array:
 	var step: String = step_of(zoom)
-	var taken: Dictionary = {}
-	for body: Dictionary in placed:
-		taken[body["tile"]] = true
+	var taken: Dictionary = others
+	if taken.is_empty():
+		for body: Dictionary in placed:
+			taken[body["tile"]] = true
 	var out: Array = []
 	for body: Dictionary in placed:
 		out.append(_entry(body, step, _looks["hide_covering_marks"] and _below_another(body["tile"], taken)))
@@ -64,7 +66,9 @@ func figure(species: String) -> Image:
 
 func _entry(body: Dictionary, step: String, no_mark: bool) -> Dictionary:
 	var foot: Vector2 = body["foot"]
-	var out: Dictionary = {"id": body["id"], "foot": foot, "sprites": [], "label": "", "count": body["count"]}
+	var out: Dictionary = {"id": body["id"], "foot": foot, "sprites": [], "label": "", "count": body["count"],
+		# The pictures hang from `end`; on the way there the whole entry is moved, from `from`.
+		"end": foot, "from": body.get("from", foot)}
 	if step == "far":
 		var dot: Image = _shapes.picture("dot")
 		out["sprites"].append({"image": dot, "at": foot - Vector2(dot.get_width() / 2, (_tile + dot.get_height()) / 2)})

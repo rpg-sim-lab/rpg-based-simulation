@@ -58,6 +58,11 @@ func picture() -> WorldPicture:
 	return _shown.picture(clock.tick)
 
 
+## The picture of the tick before the clock's, for what is asked of every body at once.
+func picture_before() -> WorldPicture:
+	return _picture_of(clock.tick - 1)
+
+
 ## What the record says of `name` about a thing at a tick. A field this code does not know is readable too.
 func value(thing: Thing, name: String, tick: int) -> FactValue:
 	match thing.kind:

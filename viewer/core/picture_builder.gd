@@ -41,8 +41,8 @@ func picture(tick: int) -> WorldPicture:
 
 
 ## The picture of `tick`, reached through every tick after `from`. For each of them `each` is called with
-## (is_gap, was, now): `was` is id -> the value of the field `watched` before that tick, of the bodies with a row
-## on it; `now` is every body at it, to be read during the call only.
+## (is_gap, was, now): `was` is id -> the value of the field `watched` before that tick, of the bodies that have a
+## row on it and had a value there; `now` is every body at it, to be read during the call only.
 func follow(from: int, tick: int, watched: String, each: Callable) -> WorldPicture:
 	picture(from)
 	return _build(from + 1, tick, watched, each)
@@ -72,7 +72,7 @@ func _build(from: int, to: int, watched: String = "", each: Callable = Callable(
 	var goes_on: bool = _last != null and _last.tick == from - 1
 	var bodies: Dictionary = _last.bodies().duplicate() if goes_on else {}
 	var dead: Array = _dead.duplicate() if goes_on else []
-	# id -> true: the fields of the body were copied on this walk and no picture holds them yet.
+	# id -> the fields of a body that were copied on this walk and no picture holds yet.
 	var own: Dictionary = {}
 	_before = _last if goes_on and from == to else null
 	for at: int in range(from, to + 1):
@@ -89,7 +89,9 @@ func _build(from: int, to: int, watched: String = "", each: Callable = Callable(
 		var was: Dictionary = {}
 		if each.is_valid():
 			for id: int in rows:
-				was[id] = (bodies.get(id, {}) as Dictionary).get(watched)
+				var value: Variant = (bodies.get(id, {}) as Dictionary).get(watched)
+				if value != null:
+					was[id] = value
 		if _record.is_key(at):
 			bodies = rows.duplicate()
 			own = {}
@@ -127,22 +129,22 @@ func _build(from: int, to: int, watched: String = "", each: Callable = Callable(
 ## The changed fields of one tick; `dead` gets the ids that die by them.
 static func _apply(rows: Dictionary, bodies: Dictionary, own: Dictionary, dead: Array) -> void:
 	for id: int in rows:
-		var fields: Dictionary
-		if own.has(id):
-			fields = bodies[id]
-		else:
+		var row: Dictionary = rows[id]
+		var fields: Variant = own.get(id)
+		if fields == null:
 			fields = (bodies.get(id, {}) as Dictionary).duplicate()
 			bodies[id] = fields
-			own[id] = true
-		fields.merge(rows[id], true)
-		if is_dead(fields):
+			own[id] = fields
+		(fields as Dictionary).merge(row, true)
+		# The dead were taken out before: only a row that says so can leave one here.
+		if row.has("alive") and is_dead(fields):
 			dead.append(id)
 
 
 ## From here on the fields belong to a picture.
 static func _seal(bodies: Dictionary, own: Dictionary) -> void:
-	for id: int in own:
-		(bodies[id] as Dictionary).make_read_only()
+	for fields: Dictionary in own.values():
+		fields.make_read_only()
 	own.clear()
 
 

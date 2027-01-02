@@ -25,6 +25,14 @@ var _area: Rect2 = Rect2()
 
 var _places: BodyPlaces = null
 var _body_looks: BodyLooks = null
+## Everything that stands, as `ObjectPlaces` worked it out, and where in the list what lies near a square is.
+var _standing: Array = []
+var _standing_cells: CellTable = null
+## The squares near the view; empty before the view was told what is on the screen: then nothing is left out.
+var _near: Rect2i = Rect2i()
+## The picture and record revision the bodies were taken from; between two ticks only their places move.
+var _taken: WorldPicture = null
+var _taken_revision: int = -1
 ## The part of the tick the bodies were last placed with.
 var _drawn_part: float = 1.0
 var _ground: Node2D = null
@@ -50,7 +58,11 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	objects = ObjectLayer.new()
 	objects.looks = looks
 	var prefixes: Dictionary = _json(PREFIXES_PATH)
-	objects.entries = ObjectPlaces.new(library, stand_in, looks, prefixes, rules.tile_pixels).of(world)
+	_standing = ObjectPlaces.new(library, stand_in, looks, prefixes, rules.tile_pixels).of(world)
+	_standing_cells = CellTable.new(rules.tile_pixels)
+	for index: int in _standing.size():
+		_standing_cells.add(Vector2(_standing[index]["foot"]), index)
+	objects.entries = _standing
 	objects.gap_at = Vector2(world.width, world.height) * rules.tile_pixels / 2.0
 	add_child(objects)
 	_places = BodyPlaces.new(source.record, rules.tile_pixels)
@@ -62,20 +74,53 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 func set_zoom(step: int) -> void:
 	scale = Vector2(step, step)
 	objects.zoom = step
+	# What a body looks like depends on the zoom.
+	_taken = null
 	refresh()
 
 
-## Places the bodies of the shown tick again; `part` below 0 takes it from the clock.
+## Places the bodies of the shown tick; `part` below 0 takes it from the clock. While the picture stays, they
+## only move.
 func refresh(part: float = -1.0) -> void:
 	_drawn_part = _clock_part() if part < 0.0 else part
 	var picture: WorldPicture = source.picture()
-	var before: Callable = func(id: int, name: String) -> FactValue:
-		return source.value(Thing.new(Thing.CREATURE, id), name, picture.tick - 1)
-	var placed: Dictionary = _places.of(picture, before, _drawn_part if looks["smoothing"] else 1.0)
-	objects.bodies = _body_looks.entries(placed["bodies"], objects.zoom)
-	objects.inside = placed["inside"]
-	objects.gap_line = _gap_line(picture)
-	objects.queue_redraw()
+	if picture != _taken or source.record.revision != _taken_revision:
+		_taken = picture
+		_taken_revision = source.record.revision
+		# Asked of every body: read from the picture itself. `Source.value` answers for one that is not in it.
+		var earlier: WorldPicture = source.picture_before()
+		var before: Callable = func(id: int, name: String) -> FactValue:
+			if earlier.has_body(id):
+				return FactValue.known(earlier.fields(id).get(name))
+			return source.value(Thing.new(Thing.CREATURE, id), name, picture.tick - 1)
+		_places.take(picture, before)
+		objects.inside = _places.inside
+		objects.gap_line = _gap_line(picture)
+		_place()
+	else:
+		objects.move(_way())
+
+
+## Puts into the layer what is near the view; with no view told yet, everything.
+func _place() -> void:
+	var near: Rect2i = _near if _near.has_area() else Rect2i(-1, -1,
+		source.record.static_world.width / CellTable.TILES + 3, source.record.static_world.height / CellTable.TILES + 3)
+	objects.bodies = _body_looks.entries(_places.within(near, 1.0), objects.zoom, _places.taken)
+	objects.move(_way())
+
+
+## How much of the way from the tick before is shown.
+func _way() -> float:
+	return clampf(_drawn_part, 0.0, 1.0) if looks["smoothing"] else 1.0
+
+
+## The squares near the view changed: other things stand in the layer.
+func _come_near(near: Rect2i) -> void:
+	if near == _near:
+		return
+	_near = near
+	objects.entries = _standing_cells.within(near).map(func(index: int) -> Dictionary: return _standing[index])
+	_place()
 
 
 func _process(_delta: float) -> void:
@@ -113,6 +158,7 @@ func look_at_area(area: Rect2) -> void:
 	if area == _area:
 		return
 	_area = area
+	_come_near(_standing_cells.cells_of(area, float(looks["view_margin_pixels"])))
 	var world: StaticWorld = source.record.static_world
 	var around: Array[Vector2i] = []
 	_waiting = []

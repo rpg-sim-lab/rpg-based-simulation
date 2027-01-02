@@ -78,6 +78,12 @@ func _measure_jumps(main: Node2D) -> void:
 		await process_frame
 		longest_frame = maxi(longest_frame, Time.get_ticks_usec() - start)
 	print("longest jump %.0f ms, with its picture %.0f ms" % [longest / 1000.0, longest_frame / 1000.0])
+	# One tick on, as stepping does: the picture, what is taken of all bodies, and what is placed.
+	clock.jump(first + 201)
+	var start_of_steps: int = Time.get_ticks_usec()
+	for turn: int in 50:
+		clock.step(1)
+	print("a tick on: %.1f ms" % ((Time.get_ticks_usec() - start_of_steps) / 50.0 / 1000.0))
 
 
 ## The view goes row by row over the whole map and back to where it was.

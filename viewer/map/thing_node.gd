@@ -1,0 +1,67 @@
+class_name ThingNode
+extends Node2D
+## One thing in view: its pictures and texts. It stands on the thing's foot, so that Godot's y sorting draws from
+## back to front, and it is used again for another thing when this one leaves the view.
+
+## Names and numbers are drawn above all figures.
+const NAME_ABOVE: int = 1
+const COUNT_ABOVE: int = 2
+
+## The id of the shown thing.
+var thing_id: Variant = null
+
+var _pictures: Array[Sprite2D] = []
+## Made when first needed: most things have no text.
+var _letters: MapText = null
+var _name: MapText = null
+var _count: MapText = null
+## From the foot to the corner of a picture, where a building shows its number.
+var _corner: Vector2 = Vector2.ZERO
+
+
+## An entry of `ObjectPlaces` or `BodyLooks`. Everything hangs from its foot at rest (`end`, else `foot`).
+func show_entry(entry: Dictionary, layer: ObjectLayer) -> void:
+	var foot: Vector2 = Vector2(entry.get("end", entry["foot"]))
+	var sprites: Array = entry["sprites"]
+	thing_id = entry.get("id")
+	while _pictures.size() < sprites.size():
+		var made: Sprite2D = Sprite2D.new()
+		made.centered = false
+		add_child(made)
+		_pictures.append(made)
+	for index: int in _pictures.size():
+		var sprite: Sprite2D = _pictures[index]
+		sprite.visible = index < sprites.size()
+		if sprite.visible:
+			sprite.texture = layer.texture(sprites[index]["image"])
+			sprite.position = Vector2(sprites[index]["at"]) - foot
+	if entry.has("letters"):
+		_letters = _text(_letters, 0)
+		layer.write_plate(_letters, Vector2(0.0, entry["top"] - foot.y), entry["letters"])
+	elif _letters != null:
+		_letters.hide()
+	if not (entry["label"] as String).is_empty():
+		_name = _text(_name, NAME_ABOVE)
+		layer.write_name(_name, entry["label"])
+	elif _name != null:
+		_name.hide()
+	_corner = Vector2(entry["corner"]) - foot if entry.get("family") == "building" else Vector2.ZERO
+
+
+## The number on the thing: of the bodies in a building, else of those on one tile. None for `inside` 0 and one.
+func show_count(entry: Dictionary, inside: int, layer: ObjectLayer) -> void:
+	var number: int = inside if inside > 0 else int(entry.get("count", 1))
+	if inside == 0 and number <= 1:
+		if _count != null:
+			_count.hide()
+		return
+	_count = _text(_count, COUNT_ABOVE)
+	layer.write_plate(_count, _corner if inside > 0 else Vector2(6.0, 0.0), str(number))
+
+
+func _text(made: MapText, above: int) -> MapText:
+	if made != null:
+		return made
+	var out: MapText = MapText.new(above)
+	add_child(out)
+	return out

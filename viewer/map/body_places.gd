@@ -1,7 +1,14 @@
 class_name BodyPlaces
 extends RefCounted
 ## Where the bodies of a picture are drawn: outside on their tile (or on the way to it), or counted on the
-## building they are in. No nodes. It remembers only which way each body last stepped.
+## building they are in. No nodes. It remembers which way each body last stepped.
+## Who stands where is found once for a picture (`take`), over all bodies; only those asked for are then told
+## in full (`within`).
+
+## Building id -> number of bodies in it, of the taken picture.
+var inside: Dictionary = {}
+## Vector2i tile -> the number in `_stacks` of the bodies on it.
+var taken: Dictionary = {}
 
 var _record: RunRecord = null
 var _tile: int = 16
@@ -9,22 +16,35 @@ var _tile: int = 16
 var _buildings: Dictionary = {}
 ## Body id -> true when its last sideways step went left.
 var _left: Dictionary = {}
+var _picture: WorldPicture = null
+## One for each tile with bodies, in the order of the first body's id: [id, tile, tile it comes from, count].
+var _stacks: Array = []
+var _cells: CellTable = null
 
 
 func _init(record: RunRecord, tile_pixels: int = 16) -> void:
 	_record = record
 	_tile = tile_pixels
+	_cells = CellTable.new(tile_pixels)
 	for row: Dictionary in record.static_world.buildings:
 		_buildings[row.get("id")] = true
 
 
 ## `before` is `func(id: int, name: String) -> FactValue` for the tick before the picture's; `part` is how much
 ## of the way from there is done, 1 for the recorded tile.
-## Returns {bodies: [{id, tile, foot, mirrored, count, species, job}], inside: {building id: number}}.
+## Returns {bodies: [{id, tile, foot, from, mirrored, count, species, job}], inside: {building id: number}};
+## `from` is the foot on the tile it comes from.
 func of(picture: WorldPicture, before: Callable, part: float) -> Dictionary:
-	var bodies: Array = []
-	var inside: Dictionary = {}
-	var taken: Dictionary = {}
+	take(picture, before)
+	return {"bodies": _told(range(_stacks.size()), part), "inside": inside}
+
+
+func take(picture: WorldPicture, before: Callable) -> void:
+	_picture = picture
+	inside = {}
+	taken = {}
+	_stacks = []
+	_cells.clear()
 	for id: int in picture.ids():
 		var fields: Dictionary = picture.fields(id)
 		var house: Variant = fields.get("lodged_in")
@@ -36,23 +56,39 @@ func of(picture: WorldPicture, before: Callable, part: float) -> Dictionary:
 			continue
 		var tile: Vector2i = _tile_of(fields["position"])
 		if taken.has(tile):
-			bodies[taken[tile]]["count"] += 1
+			_stacks[taken[tile]][3] += 1
 			continue
 		var from: Vector2i = _step_from(id, fields, tile, before)
 		if from.x != tile.x:
 			_left[id] = tile.x < from.x
-		taken[tile] = bodies.size()
+		taken[tile] = _stacks.size()
+		_cells.add(_foot(tile), _stacks.size())
+		_stacks.append([id, tile, from, 1])
+
+
+## The bodies of the taken picture whose tile is in these squares, as `of` tells them.
+func within(cells: Rect2i, part: float) -> Array:
+	return _told(_cells.within(cells), part)
+
+
+func _told(numbers: Array, part: float) -> Array:
+	var out: Array = []
+	for number: int in numbers:
+		var stack: Array = _stacks[number]
+		var id: int = stack[0]
+		var fields: Dictionary = _picture.fields(id)
 		var facts: Dictionary = _record.body_facts(id)
-		bodies.append({
+		out.append({
 			"id": id,
-			"tile": tile,
-			"foot": _foot(from).lerp(_foot(tile), clampf(part, 0.0, 1.0)),
+			"tile": stack[1],
+			"foot": _foot(stack[2]).lerp(_foot(stack[1]), clampf(part, 0.0, 1.0)),
+			"from": _foot(stack[2]),
 			"mirrored": _left.get(id, false),
-			"count": 1,
+			"count": stack[3],
 			"species": _word(fields, facts, "kind"),
 			"job": _word(fields, facts, "occupation"),
 		})
-	return {"bodies": bodies, "inside": inside}
+	return out
 
 
 ## The tile of the tick before, when the body made an ordinary step from it; else its own tile, so that it snaps:
