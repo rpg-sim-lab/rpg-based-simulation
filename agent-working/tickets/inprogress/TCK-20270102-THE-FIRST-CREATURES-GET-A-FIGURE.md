@@ -91,6 +91,10 @@ Keep the older release pinned in the viewer; releases are never deleted.
 - Limit: spider and wolf are hard to tell at real size. The wolf's eye and tail and the spider's height were touched up after the last blind check; the owner saw the final pictures, no new reader did.
 
 ## Test Summary
+- Blind check in grey, two fresh readers per figure: all six named right (table in investigation.md).
+- Strict Aseprite run: 215 of 215 passed, proof record renewed.
+- `tests/visual_assets`, `tests/docs`, `tests/architecture`, `tests/static`: results in the PR.
+- New: `test_newer_releases.py` (the rule, with planted faults), `test_approve_set_tool.py`.
 
 ## Files Changed
 visual_assets/ (registry, draft set, adoption, rc-0013), tools/visual_assets_approve_set.py, tools/visual_assets_sample_map_render.py, tests/visual_assets/, docs/assets/
