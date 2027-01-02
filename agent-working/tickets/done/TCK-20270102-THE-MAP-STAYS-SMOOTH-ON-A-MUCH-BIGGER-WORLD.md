@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-MAP-STAYS-SMOOTH-ON-A-MUCH-BIGGER-WORLD
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [live-map, performance]
 ---
@@ -15,7 +15,7 @@ tags: [live-map, performance]
 The map stays smooth on a much bigger world
 
 ## Status
-IN_PROGRESS
+DONE
 
 ## Tier
 standard
@@ -143,3 +143,7 @@ Step 3: full viewer tests 187 cases, 0 failures; new `long_record_test.gd` (rows
 - Step 3: `viewer/core/` record.gd, record_feed.gd, record_reader.gd, source.gd, reading_watch.gd (new); `viewer/map/record_tail.gd`; `viewer/main.gd`; `viewer/tools/` measure_long.gd (new), measure_map.gd; `viewer/test/core/` long_record_test.gd (new), record_reading_test.gd; `docs/viewer/` viewer_core.md, map.md, proven_ways.md
 
 ## Completion Summary
+Only what is in view is placed and drawn, the ground is painted beside the frames and a record keeps its bytes instead of all rows. A made-up 640x400 world with 800 bodies plays at 81 to 100 pictures a second at speed 1 (17 to 22 before), without a graphics card.
+
+- Known gap: Speed 16 reaches 30 to 32 pictures a second on that world and not 60, and a jump takes up to 82 ms, on a very long record 0.6 s. Accepted for now: speed is not the focus (rpg-private#2 8311329370).
+- Known gap: A single long frame of 0.6 to 0.8 s stands at the end of opening a 200 MB record.
