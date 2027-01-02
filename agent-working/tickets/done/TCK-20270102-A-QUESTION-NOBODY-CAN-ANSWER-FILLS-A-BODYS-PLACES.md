@@ -31,6 +31,21 @@ A lead that turns out false leaves an open question (`UnknownFact`, priority 0.7
 
 Measured (urban_political 44, t5600 to 6230, a subagent's count): 24 of 25 living bodies hold three. With at most one each: standing without a goal near the inn 9,411 to 624 body-ticks, meals 9 to 19, collapses 6 to 0.
 
+## Problem
+A lead that failed left a question. The body started an asking project about it although it knew nobody to ask, and because such a project could not end, it started another every ten ticks until all project places were taken. It could then no longer choose to eat or sleep: it stood at an inn door, or collapsed again and again.
+
+## Approach
+- A body starts asking only when it knows a living informant itself; the payment step asks the same people.
+- Every asking ends: answered, nobody left to ask, refused, or out of time. The question stays noted and is left alone for a quiet spell.
+- "Already asking" is read from the body's own projects; the saved field `seeking_project_id` is gone and the state digest is `flat-sha256-v11` (an old save loads, and its stuck projects end at the next decision).
+- The concurrent executor's packet now carries the information providers, so a worker answers as the sequential executor does.
+
+## Durable state, lifecycle and clocks
+One saved field removed (`seeking_project_id`); no new one.
+
+## Revert Path
+Revert the pull request; no world data and no content file changes.
+
 ## Scope
 rpg-designer's rule (2027-01-02): a body starts asking only when it knows somebody it could ask, and has one asking project at most about the same thing. Without such a person the question stays noted and takes no place.
 1. "Knows somebody": an informant this body itself knows, alive and able to answer; never the registry of the whole world. The payment step asks the same people.
