@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-MONITORING-TESTS-PASS-ON-A-COMPUTER-WITH-ITS-OWN-STORE
-phase: open
+phase: done
 date: 2027-01-02
 tags: [ai, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [ai, process-improvement]
 The monitoring tests also pass on a computer that keeps its own monitoring rows
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -79,10 +79,11 @@ Revert the commit.
 Found on the way: another test built the manifest of the live data twice and failed when a session's hooks wrote a row in between.
 
 ## Test Summary
-see the close
+- New test in `test_monitoring_store_only.py`: fails without the repair with the reported error, passes with it.
+- Host u24, which has a store: 40 passed in the three monitoring test files; the two reported files 8 passed (host job q1677, 33e4c083a8).
 
 ## Files Changed
 tools/agent-monitoring/manifest.py, tests/tools/test_monitoring_store_only.py, tests/tools/test_agent_monitoring_manifest.py, tests/agent_replay/test_pilot_isolation.py
 
 ## Completion Summary
-see the close
+The line capture reads host store rows like shard rows, so the reported tests pass on a computer with its own store. Two tests that depended on nobody else writing are steady now.
