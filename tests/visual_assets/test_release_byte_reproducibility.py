@@ -20,12 +20,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.visual_assets import adopted_facts as af
 from visual_assets.store import config, pixels, runtime_export
 from visual_assets.store.build import exporter
 from visual_assets.store.contracts import ReleaseCandidateManifest, parse_record
 
 REAL_CATALOG = config.CATALOG_ROOT
-CATALOG_ID, RELEASE_ID = "pilot", "rc-0012"  # the current release candidate (116 entries: rc-0011's 105 byte-identical + the 11 entity markers); a newer one moves this pin
+CATALOG_ID, RELEASE_ID = "pilot", af.LATEST_RELEASE_ID
 # the chunks an exported PNG may carry: no timestamp, no text, no profile that would make two exports differ
 CHUNK_ALLOWLIST = {b"IHDR", b"PLTE", b"tRNS", b"sRGB", b"gAMA", b"IDAT", b"IEND"}
 STORE_PARTS = ("sources", "provenance", "definitions", "build-config", "STORE_FORMAT")

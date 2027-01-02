@@ -302,7 +302,7 @@ entries describe the adopted art as it is (nothing adopted changes). The source 
 
 <!-- icon-specs-table:end -->
 
-The entity markers (`icon.entity.<kind>`, 11 role kinds, 16x16 bare objects, owner decision 2026-10-19) are adopted as set `entity-markers-v1` and NOT built: no release candidate carries them yet. The owner accepted that 7 of the 11 read as an item or a resource on a map crop (blind check, two agents); the table is in `TCK-20261013-VISUAL-ASSETS-ENTITY-MARKER-DRAFTS`.
+The entity markers (`icon.entity.<kind>`, 11 role kinds, 16x16 bare objects, owner decision 2026-10-19) are adopted as set `entity-markers-v1` and released since rc-0012. The owner accepted that 7 of the 11 read as an item or a resource on a map crop (blind check, two agents); the table is in `TCK-20261013-VISUAL-ASSETS-ENTITY-MARKER-DRAFTS`.
 
 
 **Reference study (D20: reference only, nothing traced or copied).** Looked at on 2026-10-08, to fix conventions before the redraw:

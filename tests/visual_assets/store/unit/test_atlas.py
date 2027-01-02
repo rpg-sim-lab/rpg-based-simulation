@@ -10,8 +10,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.visual_assets import adopted_facts as af
 from tests.visual_assets.store import builders as b
 from visual_assets.store import atlas, cli, config, pixels, runtime_export
+from visual_assets.store.catalog.registry import load_registry
 from visual_assets.store.contracts import canonical_json, parse_record
 from visual_assets.store.contracts.atlas import AtlasManifest
 from visual_assets.store.contracts.runtime import RuntimeEntry
@@ -153,20 +155,23 @@ def test_verify_rejects_a_wrong_file_hash_and_a_wrong_size():
         atlas.verify_atlas(png, manifest.model_copy(update={"width": manifest.width + 1}))
 
 
-# ---- the export: rc-0012, byte equality, nothing else changes ----
+# ---- the export: the newest release, byte equality, nothing else changes ----
+
+FAMILIES = sorted({d.family for d in load_registry().keys.values()})  # every registered family has a released picture
+
 
 @pytest.fixture(scope="module")
 def exports(tmp_path_factory):
     base = tmp_path_factory.mktemp("atlas-export")
-    runtime_export.export_runtime("pilot", "rc-0012", base / "plain")
-    runtime_export.export_runtime("pilot", "rc-0012", base / "one", atlases=True)
-    runtime_export.export_runtime("pilot", "rc-0012", base / "two", atlases=True)
+    runtime_export.export_runtime("pilot", af.LATEST_RELEASE_ID, base / "plain")
+    runtime_export.export_runtime("pilot", af.LATEST_RELEASE_ID, base / "one", atlases=True)
+    runtime_export.export_runtime("pilot", af.LATEST_RELEASE_ID, base / "two", atlases=True)
     return base
 
 
 def test_the_atlas_options_leave_the_per_file_export_and_the_manifest_unchanged(exports):
     plain, one = exports / "plain", exports / "one"
-    assert sorted(p.name for p in one.iterdir()) == sorted([p.name for p in plain.iterdir()] + [f"atlas-{f}.{x}" for f in ("border", "fx", "icon", "terrain", "ui") for x in ("png", "json")])
+    assert sorted(p.name for p in one.iterdir()) == sorted([p.name for p in plain.iterdir()] + [f"atlas-{f}.{x}" for f in FAMILIES for x in ("png", "json")])
     for p in plain.iterdir():
         assert (one / p.name).read_bytes() == p.read_bytes()  # runtime_manifest.json included
 
@@ -176,11 +181,11 @@ def test_two_atlas_exports_are_byte_identical(exports):
     assert {p.name: p.read_bytes() for p in one.iterdir()} == {p.name: p.read_bytes() for p in two.iterdir()}
 
 
-def test_every_key_of_rc_0011_reads_back_from_its_atlas_with_the_artifact_pixels(exports):
+def test_every_key_of_the_newest_release_reads_back_from_its_atlas_with_the_artifact_pixels(exports):
     one = exports / "one"
     runtime = json.loads((one / "runtime_manifest.json").read_text())
     seen = 0
-    for family in ("border", "fx", "icon", "terrain", "ui"):
+    for family in FAMILIES:
         manifest = parse_record(AtlasManifest, (one / f"atlas-{family}.json").read_bytes())
         sheet = sheet_of((one / manifest.file).read_bytes())
         for e in manifest.entries:
@@ -188,7 +193,7 @@ def test_every_key_of_rc_0011_reads_back_from_its_atlas_with_the_artifact_pixels
             rect = pixels.DecodedImage(e.width, e.height, b"".join(sheet.rgba[((e.y + r) * sheet.width + e.x) * 4 : ((e.y + r) * sheet.width + e.x + e.width) * 4] for r in range(e.height)))
             assert rect.rgba == source.rgba and pixels.pixel_hash_of(rect) == e.pixel_hash
             seen += 1
-    assert seen == len(runtime["entries"]) == 116
+    assert seen == len(runtime["entries"]) == len(af.ADOPTED_SOURCES)
 
 
 def test_atlas_pngs_pass_the_chunk_allowlist(exports):
@@ -197,10 +202,10 @@ def test_atlas_pngs_pass_the_chunk_allowlist(exports):
 
 
 def test_the_cli_flag_is_opt_in(tmp_path):
-    assert cli.main(["export-runtime", "--catalog-id", "pilot", "--release-id", "rc-0012", "--out", str(tmp_path / "a")]) == 0
+    assert cli.main(["export-runtime", "--catalog-id", "pilot", "--release-id", af.LATEST_RELEASE_ID, "--out", str(tmp_path / "a")]) == 0
     assert not list((tmp_path / "a").glob("atlas-*"))
-    assert cli.main(["export-runtime", "--catalog-id", "pilot", "--release-id", "rc-0012", "--out", str(tmp_path / "b"), "--atlas"]) == 0
-    assert len(list((tmp_path / "b").glob("atlas-*"))) == 10
+    assert cli.main(["export-runtime", "--catalog-id", "pilot", "--release-id", af.LATEST_RELEASE_ID, "--out", str(tmp_path / "b"), "--atlas"]) == 0
+    assert len(list((tmp_path / "b").glob("atlas-*"))) == 2 * len(FAMILIES)
     shutil.rmtree(tmp_path / "a")
 
 

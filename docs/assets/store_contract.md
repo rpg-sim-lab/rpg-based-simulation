@@ -141,6 +141,24 @@ regeneration. Wiring the export into the real frontend build is `AM-M6` (dormant
 | `adopt-set` | **human only**: terminal on stdin and the typed set id | per entry what `adopt` writes (`sources/`, `provenance/adoptions/`, `provenance/intake/<in>.json` and `.review.json`) plus `provenance/set-adoptions/<sa-id>.json` | yes |
 | `revoke` | **human only**: terminal on stdin and the typed id | `provenance/revocations/<id>.json` for a source revision; `revocation.json` in the quarantine for an un-adopted intake | revision: yes; intake: no |
 
+## The simple picture process
+
+In force until real production art starts; then the owner is asked again (rpg-private#2 8306865976).
+
+1. Draw, and let two fresh readers name each picture in grey without a label. A weak one is drawn again.
+2. The owner looks at the pictures on real ground, once.
+3. The registry entries go in and the drafts are kept as one set.
+4. The owner runs one command in his own terminal and types the set id: `python -m tools.visual_assets_approve_set <set_id> --seen "<owner log entry>"`. It adopts the set, builds it and makes the next release candidate. His run is the approval of all three.
+5. No test is edited for new pictures. `tests/visual_assets/test_newer_releases.py` holds every release after rc-0012 to one rule: the release before it, unchanged, plus whole adopted sets.
+
+A picture batch is tier `hotfix` (tier table: `docs/guides/delivery_process.md`, "Tier Routing"): one ticket, without plan, investigation or test plan.
+
+- It covers new or replaced pictures and their registry keys, in a look the owner has approved, and the one release that carries them. Updating a pinned count or a test that names the current release is part of it.
+- It does not cover changes to store, drawing, build or client code, or to the registry's format or rules (a new axis, for example). Those follow the tier table, normally `standard`.
+- The ticket with the blind check results, the relevant tests, the monitoring entries and the closing steps stay.
+
+Not covered: a release that changes or drops an older picture, and everything that makes a picture live in a client. Each stays its own decision.
+
 ## Draft sets and `adopt-set`
 
 The user decided (2026-10-04, "Drafts now, batch review") that assets are drafted without adoption and reviewed as a whole set, then approved in one decision. Adoption stays the human gate (`AM-F01`); its unit becomes
@@ -279,9 +297,9 @@ Immutable records are never edited. A wrong value that was recorded is corrected
 
 - **Erratum (2026-10-14, owner answer to an AskUserQuestion: "Keep, add an owner erratum").** Set adoption `sa-6690e2619d4abb3e` (draft set `object-markers-v1`) and its 18 adoption records (`ad-177499bc714b393a`, `ad-45118652d3ab0b0a`, `ad-235bf5cff58fa625`, `ad-fa0cb56e58ea4168`, `ad-bfb14260a221753f`, `ad-96a5c0a8c45b9992`, `ad-a58aedf744c52d1f`, `ad-0271bd26479a5321`, `ad-9b0a6f1d5f26b8df`, `ad-d5bc932ca3aa0f79`, `ad-2871e6be84805ffa`, `ad-7f8362591da94c75`, `ad-58db448143b52004`, `ad-ee1fdaef31d41cc4`, `ad-b571cf94d897dd09`, `ad-1a67fdbff454c395`, `ad-4c1f19a7e1cd8e7c`, `ad-06ae7b0b967eefd5`) hold the command template's placeholders literally: approver `<your name>`, role `<your role>`, licence evidence `<your own licence evidence reference>`. Records are immutable and were kept. The owner's real values are approver `nhan`, role `owner`, licence state CLEARED, licence evidence "Own pixels drawn in this repo with the Aseprite MCP tools and the visual_assets drawing API they wrap, from palette icons-v1; no outside art copied or traced, no AI generator (ADR D20, theme D21)". Any report of these records' provenance must show this erratum next to them. Cause: the owner command template printed `<...>` placeholders and the store accepted any non-empty text; from `TCK-20261014-VISUAL-ASSETS-REFUSE-PLACEHOLDER-APPROVALS` `adopt`, `adopt-set` and `revoke` refuse them (`placeholder_value`).
 
-## What the committed catalog holds (2026-10-19)
+## What the committed catalog holds
 
-116 sources (r0001 of each) and 123 revisions (the 7 owner-fixes icons also have r0002), 123 adoptions, 246 intake provenance files, 6 set adoptions (`terrain-v1`, `icons-key-v1`, `icons-v2`, the terrain variants, `object-markers-v1`, `entity-markers-v1`) and 105 built artifacts. The newest set, `entity-markers-v1` (set adoption `sa-1d9d71206b95652d`, 2026-10-19, 11 `icon.entity.<kind>` sources), is adopted but NOT built: no release candidate carries it yet, so the newest candidate (`rc-0011`, 105 entries) does not hold the entity markers, and the registry has moved on from the hash that candidate recorded (the registry grew 11 keys). The counts are pinned in `tests/visual_assets/adopted_facts.py`.
+Ask the store: `python -m visual_assets.store list`. Counts are not repeated here. `tests/visual_assets/adopted_facts.py` holds the facts up to rc-0012; later sets are read from the owner's adoption records, and `tests/visual_assets/test_newer_releases.py` checks that the releases agree with them.
 
 ## Known gaps (stated, not hidden)
 

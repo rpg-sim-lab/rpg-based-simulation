@@ -21,6 +21,8 @@ The first six species of `frontier_living_world` have a figure the viewer can sh
 5. The owner adopts; build; release `rc-0013` = rc-0012 entries unchanged plus six.
 6. Tests, catalog facts, measured sizes, sample map evidence, strict Aseprite run.
 
+7. The simple picture process (rpg-private#2 8306865976): `tools/visual_assets_approve_set.py` runs the store's own steps in order, `test_newer_releases.py` is the one rule for releases, the process is in `docs/assets/store_contract.md`.
+
 ## Not in this ticket
 Orc, elf and spirit (after the first six), animation, other facings, role marks.
 

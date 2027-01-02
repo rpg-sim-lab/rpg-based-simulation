@@ -7,7 +7,7 @@ date: 2026-10-13
 tags: [architecture, documentation, live-map]
 ---
 
-# Sample map: the adopted art (rc-0012) on three compiled worlds
+# Sample map: the adopted art (rc-0013) on three compiled worlds
 
 What this is: an OFFLINE picture of how far the adopted visual art goes on three real, compiled worlds, made by `TCK-20261011-EPIC-VISUAL-ASSET-SAMPLE-MAP`
 (`TCK-20261011-VISUAL-ASSETS-SAMPLE-MAP-DATA`, `-RENDER`, `-GAP-REPORT`). It is **evidence, not an asset**: nothing here is intaken, adopted or put in a release
@@ -52,7 +52,7 @@ python -m tools.visual_assets_sample_map evidence          # the committed x1 cr
 python -m pytest tests/visual_assets/test_sample_map_data.py tests/visual_assets/test_sample_map_render.py -q
 ```
 
-`render` exports the current release (rc-0012) once into `reports/visual_assets/sample_map/rc-0012-runtime/` with the store's own `export-runtime` and reads the PNGs with the store's decoder. Everything but the
+`render` exports the newest release (rc-0013 now) once into `reports/visual_assets/sample_map/<release>-runtime/` with the store's own `export-runtime` and reads the PNGs with the store's decoder. Everything but the
 crops in this folder goes to the gitignored `reports/visual_assets/sample_map/`. A full render takes about 20 s and 640 MB. Scale: 16 px per cell at x1 (x2 doubles it). Buildings are drawn from
 their 24 x 24 icon scaled to one 16 x 16 cell by nearest neighbour; places are the `icon.plate.location` plate with their marker glyph; entities are counted in the data, not drawn.
 
@@ -72,5 +72,5 @@ frontend's own esbuild and compares overlays on seeded random maps (skipped, wit
 | `highland_river_*_x1.png` | `highland_traverse`, (124,26)-(172,58) | River Ford: `river` is one rectangle of one terrain name (no key) |
 | `dungeon_ruin_*_x1.png` | `dungeon_crawl`, (60,80)-(98,112) | the ruin block (`ruin`, no key), its RUIN marker and the forest edge |
 
-On rc-0012 the alias view equals the exact view, so no `_alias_` crop is committed. Three boxes were shrunk from the rc-0009 ones to stay under the cap now that the exact view draws terrain everywhere. Measured and unmeasured: the full-world sheets (59,603 to 231,054 B at x1) are not committed; the numbers of every full render are in the gap report. This is the picture of three worlds at one seed, not of
+On rc-0012 and rc-0013 the alias view equals the exact view, so no `_alias_` crop is committed. Three boxes were shrunk from the rc-0009 ones to stay under the cap now that the exact view draws terrain everywhere. Measured and unmeasured: the full-world sheets (59,603 to 231,054 B at x1) are not committed; the numbers of every full render are in the gap report. This is the picture of three worlds at one seed, not of
 every world.

@@ -12,6 +12,10 @@ rc-0001 to rc-0007 list no icon slot (rc-0006 and rc-0007 have 34 entries; the i
 
 from __future__ import annotations
 
+import json
+
+from visual_assets.store import config, records
+
 SET_ID = "terrain-v1"
 SET_ADOPTION_ID = "sa-f4c541f25f112221"
 DRAFT_SET_HASH = "sha256:287ab36c0299f9180b2ebf47afc84c95babf612818f80af3e0eeb78457023eb2"
@@ -118,13 +122,29 @@ PROOF_SLICES = {  # name -> [(x, y, w, h, has 9-slice centre, has pivot)] per ke
     "fx_selection_ring": [("anchor", [(0, 0, 32, 32, False, True)])],
     "fx_campfire": [("base", [(0, 0, 64, 64, False, True)])],
 }
-ADOPTED_SOURCES = sorted(TERRAIN_ERA_SOURCES + ICON_SOURCES + ICON_V2_SOURCES + PROOF_SOURCES + VARIANT_SOURCES + OBJECT_SOURCES + ENTITY_SOURCES)
-SET_ADOPTION_IDS = sorted([SET_ADOPTION_ID, ICON_SET_ADOPTION_ID, ICON_V2_SET_ADOPTION_ID, VARIANT_SET_ADOPTION_ID, OBJECT_SET_ADOPTION_ID, ENTITY_SET_ADOPTION_ID])
-# Counts under the committed catalog: one adoption per source plus one per revision (7), two intake provenance files (record and review) per adoption.
-ADOPTION_COUNT = 123
-INTAKE_FILE_COUNT = 246
-REVISION_COUNT = 123  # r0001 of each of the 116 sources + r0002 of the 7 revised icons (what `store list --kind source` counts)
-assert (len(ADOPTED_SOURCES), ADOPTION_COUNT, INTAKE_FILE_COUNT) == (116, 116 + len(ICON_FIX_SOURCES), 2 * 123)
+_FROZEN_SET_ADOPTION_IDS = sorted([SET_ADOPTION_ID, ICON_SET_ADOPTION_ID, ICON_V2_SET_ADOPTION_ID, VARIANT_SET_ADOPTION_ID, OBJECT_SET_ADOPTION_ID, ENTITY_SET_ADOPTION_ID])
+
+
+def _later_sets() -> list[dict]:
+    """Every set the owner adopted after `entity-markers-v1`, oldest first, read from his own records (`adopt-set` writes them, `store verify` checks them). The facts above are frozen history; a later set
+    needs no edit here (rpg-private#2 8306865976). What is not in a set adoption (a lone adoption, a stray folder) still fails every equality below."""
+    folder = config.CATALOG_ROOT / "provenance" / "set-adoptions"
+    found = [json.loads(path.read_text()) for path in folder.glob("sa-*.json") if path.stem not in _FROZEN_SET_ADOPTION_IDS]
+    return sorted(found, key=lambda record: (record["decided_at"], record["set_adoption_id"]))
+
+
+LATER_SETS = _later_sets()
+LATER_KEYS = sorted({e["visual_key"] for record in LATER_SETS for e in record["entries"]})
+LATER_ADOPTIONS = [records.load_adoption(e["adoption_id"]) for record in LATER_SETS for e in record["entries"]]
+LATER_SOURCES = sorted({a.source_asset_id for a in LATER_ADOPTIONS})
+LATER_ICON_KEYS = [k for k in LATER_KEYS if k.startswith("icon.")]
+ADOPTED_SOURCES = sorted(TERRAIN_ERA_SOURCES + ICON_SOURCES + ICON_V2_SOURCES + PROOF_SOURCES + VARIANT_SOURCES + OBJECT_SOURCES + ENTITY_SOURCES + LATER_SOURCES)
+SET_ADOPTION_IDS = sorted(_FROZEN_SET_ADOPTION_IDS + [record["set_adoption_id"] for record in LATER_SETS])
+# Counts under the committed catalog: 123 adoptions up to rc-0012 (116 sources and 7 revisions) plus the later sets, two intake provenance files (record and review) per adoption, one revision per adoption.
+ADOPTION_COUNT = 123 + len(LATER_ADOPTIONS)
+INTAKE_FILE_COUNT = 2 * ADOPTION_COUNT
+REVISION_COUNT = ADOPTION_COUNT
+assert len(ADOPTED_SOURCES) - len(LATER_SOURCES) == 116 == 123 - len(ICON_FIX_SOURCES)
 # `build` and `release` (TCK-20261004-VISUAL-ASSETS-DETAIL-M5-RERUN, approved by the user on 2026-10-06): one generated artifact directory per adopted source, and the candidate pilot/rc-0005 holds all 34 slots.
 # rc-0004 still holds the forest's three slots only. rc-0006 (`TCK-20261006-VISUAL-ASSETS-ICON-KEY-FAMILIES`, approved by the user on 2026-10-06) is rc-0005's 34 slots on the registry that added the 14 `icon.*` keys; rc-0007 (`TCK-20261007-VISUAL-ASSETS-ICON-V2-KEYS-AND-RC`, approved by the user on 2026-10-07) is the same 34 slots on the registry that added the 22 icon set v2 keys.
 TERRAIN_GENERATED = sorted(f"{source}--x1" for source in TERRAIN_ERA_SOURCES)  # the 34 built by `TCK-20261004-VISUAL-ASSETS-DETAIL-M5-RERUN`
@@ -132,9 +152,12 @@ ICON_GENERATED = sorted(f"{source}--x1" for source in ICON_SOURCES + ICON_V2_SOU
 VARIANT_GENERATED = sorted(f"{source}--x1" for source in VARIANT_SOURCES)  # the 14 built by `TCK-20261012-VISUAL-ASSETS-TERRAIN-VARIANTS-RC-AND-CLOSE`
 PROOF_GENERATED = sorted(f"{source}--x1" for source in PROOF_SOURCES)  # the 3 built by `TCK-20261011-VISUAL-ASSETS-REAL-ART-RELEASE-PROOF` (frame 1 only: `build/exportconfig.py`)
 OBJECT_GENERATED = sorted(f"{source}--x1" for source in OBJECT_SOURCES)  # the 18 built by `TCK-20261013-VISUAL-ASSETS-MARKERS-RC-AND-CLOSE`
-GENERATED = sorted(TERRAIN_GENERATED + ICON_GENERATED + PROOF_GENERATED + VARIANT_GENERATED + OBJECT_GENERATED + ENTITY_GENERATED)  # one x1 artifact directory per adopted source (116)
-assert len(ICON_GENERATED) == 36 and len(GENERATED) == 116 and len(ENTITY_GENERATED) == 11
-RELEASE_CANDIDATES = ["rc-0001.json", "rc-0002.json", "rc-0003.json", "rc-0004.json", "rc-0005.json", "rc-0006.json", "rc-0007.json", "rc-0008.json", "rc-0009.json", "rc-0010.json", "rc-0011.json", "rc-0012.json"]
+GENERATED = sorted(TERRAIN_GENERATED + ICON_GENERATED + PROOF_GENERATED + VARIANT_GENERATED + OBJECT_GENERATED + ENTITY_GENERATED + [f"{source}--x1" for source in LATER_SOURCES])  # one x1 artifact directory per adopted source (116)
+assert len(ICON_GENERATED) == 36 and len(GENERATED) == len(ADOPTED_SOURCES) and len(ENTITY_GENERATED) == 11
+# Release candidates are numbered without a gap; what each one from rc-0013 on may hold is `test_newer_releases.py`.
+LATEST_RELEASE_ID = max(path.stem for path in (config.CATALOG_ROOT / "manifests" / "candidates" / "pilot").glob("rc-*.json"))
+RELEASE_CANDIDATES = [f"rc-{number:04d}.json" for number in range(1, int(LATEST_RELEASE_ID.removeprefix("rc-")) + 1)]
+assert len(RELEASE_CANDIDATES) >= 12
 # rc-0008 (the owner's answer, 2026-10-09: "Assemble rc-0008"): rc-0007's 34 entries + one entry per icon, 70 in all, on the registry that carries the structured fallbacks.
 RC_0008_ICON_ENTRIES = 36
 # rc-0009 (the owner's answer, 2026-10-11: "Assemble rc-0009"): rc-0008's 70 entries, byte-identical, + one entry per real-art proof key, 73 in all, on the registry that carries the three keys.

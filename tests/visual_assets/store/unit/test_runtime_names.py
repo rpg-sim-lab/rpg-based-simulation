@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
+from tests.visual_assets import adopted_facts as af
 from tests.visual_assets.store import adoption_support as s
 from visual_assets.store import cli, config
 from visual_assets.store.build import exporter
@@ -25,7 +26,7 @@ HASH = "sha256:" + "0" * 64
 
 
 def _export_real(out, **kwargs):
-    export_runtime("pilot", "rc-0012", out, names=True, **kwargs)
+    export_runtime("pilot", af.LATEST_RELEASE_ID, out, names=True, **kwargs)
     return (
         parse_record(RuntimeNames, (out / "names.json").read_bytes()),
         parse_record(RuntimeManifest, (out / "runtime_manifest.json").read_bytes()),
@@ -39,7 +40,7 @@ def test_the_real_release_leads_recorded_names_to_their_pictures_by_the_written_
     pictured = {e.visual_key for e in manifest.entries}
     for prefix, name, expected in (
         ("terrain.", "plain", "terrain.grassland"), ("terrain.", "ruin", "terrain.ruins"), ("terrain.", "river", "terrain.shallow_water"),
-        ("icon.building.", "shop", "icon.building.store"), ("icon.marker.", "camp", "icon.marker.enemy_camp"),
+        ("icon.building.", "shop", "icon.building.store"), ("icon.building.", "guild_hall", "icon.building.guild"), ("icon.marker.", "camp", "icon.marker.enemy_camp"),
         ("icon.marker.", "dungeon", "icon.marker.dungeon_entrance"), ("icon.marker.", "lair", "icon.marker.boss_arena"),
     ):
         key = prefix + name.lower().replace(" ", "_").replace("-", "_")
