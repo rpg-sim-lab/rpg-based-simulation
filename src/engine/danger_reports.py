@@ -81,6 +81,15 @@ class ReportedDanger:
     factor: float
 
 
+@dataclass(frozen=True, slots=True)
+class RememberedFoe:
+    """One held report: where, who if known, the objective target that stands for it, and how fresh it is (in [0, 1])."""
+    place: Tuple[float, float]
+    source_id: Optional[int]
+    target_id: str
+    freshness: float
+
+
 def hearer_admits(hearer: "EntityState", distance: float) -> bool:
     """The one admission rule for hearing a cry: awake, not lodged, within the outer bound, and the perception gate hears it at ``distance`` (only hearing can admit: the cry is the
     only signal offered and no ``reach`` is given). Nothing is added to the crying body's own signals, so no other perception changes. No occlusion: a cry carries through walls."""
@@ -351,6 +360,15 @@ def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tupl
 def feared_places(entity: "EntityState") -> Tuple[Tuple[float, float], ...]:
     """The places of the reports the subject holds."""
     return tuple(report.place for report in entity.cognition.memory.dangers)
+
+
+def remembered_foes(entity: "EntityState", tick: int) -> Tuple[RememberedFoe, ...]:
+    """The held reports as a way's price reads them: each falls evenly from 1 on its last news to 0 at the end of its life. Worked out here, never stored."""
+    reports = entity.cognition.memory.dangers
+    if not reports:
+        return ()
+    life = danger_settings().danger_report_forget_ticks
+    return tuple(RememberedFoe(r.place, r.source_id, report_target_id(r), max(0.0, 1.0 - (tick - r.last_tick) / life)) for r in reports)
 
 
 def reported_ally_attackers(entity: "EntityState", state: "AuthoritativeState") -> frozenset:

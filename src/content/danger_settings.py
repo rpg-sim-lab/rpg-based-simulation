@@ -33,6 +33,11 @@ class DangerSettings:
     hostile_factor: float
     cannot_win_factor: float
     life_stage_answer_factor: Mapping[str, float]  # on the answer to a report and on the motive against a body whose only offence is an attack on one's side
+    way_danger_tiles: int
+    way_share_weaker_foe: float
+    way_share_equal_foe: float
+    way_share_stronger_foe: float
+    critical_need_goals: Mapping[str, str]
 
 
 _BOUND: Optional[Tuple[object, DangerSettings]] = None
@@ -52,5 +57,7 @@ def danger_settings(catalog: Optional[Any] = None) -> DangerSettings:
             defend_far_factor=record.defend_far_factor, same_faction_factor=record.relation_factor["same_faction"], trusted_factor=record.relation_factor["trusted"],
             other_factor=record.relation_factor["other"], hostile_factor=record.relation_factor["hostile"], cannot_win_factor=record.cannot_win_factor,
             life_stage_answer_factor=dict(record.life_stage_answer_factor),
+            way_danger_tiles=record.way_danger_tiles, way_share_weaker_foe=record.way_share_weaker_foe, way_share_equal_foe=record.way_share_equal_foe,
+            way_share_stronger_foe=record.way_share_stronger_foe, critical_need_goals=dict(record.critical_need_goals),
         ))
     return _BOUND[1]

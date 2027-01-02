@@ -41,8 +41,8 @@ def _trace_goal_choice(entity_id: int, tick: int, scores: tuple[Any, Any], winne
         writer.write_competition(entity_id, tick, scores, winner, not_taken)
 
 
-def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> List[Any]:
-    """PH9 routine and role boosts, the price of the land (`ai.goals.land_price`), then the score modifiers; returns the candidates sorted best first (utility
+def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any], reading: Any = None) -> List[Any]:
+    """PH9 routine and role boosts, the price of the way (`ai.goals.land_price`), then the score modifiers; returns the candidates sorted best first (utility
     descending, ties by kind), a `last_resort` score after them and untouched by all three. Moved out of evaluate_strategic_intent unchanged (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP,
     to keep that function inside its length ceiling)."""
     # PH9: Routine & Life-Rhythm Biasing
@@ -53,7 +53,7 @@ def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> Li
         for s in all_scores if not s.last_resort
     ]
 
-    modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, price_land(entity, state, boosted))
+    modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, price_land(entity, state, boosted, reading))
     modified_scores.sort(key=lambda x: (-x.utility, x.kind))
     return modified_scores + [s for s in all_scores if s.last_resort]
 
@@ -1243,7 +1243,7 @@ class StrategicIntelligenceSystem:
             return StrategicUpdate(boredom_delta=boredom_upd, leads_add_or_update=memory_upd.leads_add_or_update, leads_remove=memory_upd.leads_remove)
         all_scores = GoalRegistry.get_all_scores(entity, state, *held.scorer_args())
 
-        modified_scores = _rank_tier5_candidates(entity, state, all_scores)
+        modified_scores = _rank_tier5_candidates(entity, state, all_scores, *held.scorer_args())
         scored.extend(modified_scores)
         
         # With no place free, a goal that would need one is left out BEFORE the pick, so the next one can be taken.

@@ -381,7 +381,8 @@ def test_wider_scope_numbers_pinned():
     # 306 -> 307 (with the one line of the normal attacks).
     # 307 -> 300 (TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR): -src/engine/repair.py, deleted; now cited: mending.py, door_answer.py, wait_or_go.py and crowd_route.py under
     # town_services, land_cost.py, land_price.py and leave_land_scorer.py under regional_hazard_drain.
-    assert wider["unbound_files"] == 300
+    # 300 -> 302 (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE): +src/engine/danger_cost.py and +src/engine/straight_way.py, not yet cited by a mechanism (rpg-planner binds).
+    assert wider["unbound_files"] == 302
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

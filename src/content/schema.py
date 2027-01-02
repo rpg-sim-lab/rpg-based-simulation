@@ -866,6 +866,11 @@ class DangerSettingsDefinition(CatalogBaseDefinition):
     relation_factor: Dict[str, float] = Field(..., description="Factor by how the holder stands to the victim: same_faction, trusted, other, hostile; each in [0, 1]")
     cannot_win_factor: float = Field(..., ge=0.0, le=1.0, description="Factor when the attacker is known and judged impossible to overcome")
     life_stage_answer_factor: LifeStageFactors = Field(..., description="Factor on standing for one's side by life stage (the answer to a report, and the motive against a body whose only offence is that it attacked one's side): CHILD, ADULT, ELDER; each in [0, 1]")
+    way_danger_tiles: int = Field(..., ge=0, strict=True, description="A known danger is priced when a way or its end comes within this many tiles of it")
+    way_share_weaker_foe: float = Field(..., ge=0.0, le=1.0, description="Share of the health weight a weaker foe on the way costs")
+    way_share_equal_foe: float = Field(..., ge=0.0, le=1.0, description="The same for an equal foe, and for one whose strength is not known")
+    way_share_stronger_foe: float = Field(..., ge=0.0, le=1.0, description="The same for a stronger foe")
+    critical_need_goals: Dict[str, Literal["hunger", "sleep_debt"]] = Field(..., description="The goals that meet a need, by goal kind: past the need's own line their way is never priced below the winner floor")
 
     @model_validator(mode="after")
     def validate_values(self) -> "DangerSettingsDefinition":
