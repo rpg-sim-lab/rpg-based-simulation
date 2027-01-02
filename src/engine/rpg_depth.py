@@ -16,7 +16,7 @@ checklist's sections:
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from src.content.actions import action_settings
 from src.content.body_states import skills_barred
@@ -108,13 +108,13 @@ class WoundService:
         return without_float_noise(sum(w.severity for w in wounds))
 
     @staticmethod
-    def largest_health_lost(wounds: list, scars: list) -> int:
+    def largest_health_lost(wounds: Sequence, scars: Sequence) -> int:
         """The whole number that wounds and scars together take off the largest health, rounded once."""
         lost = WoundService.get_wound_stat_penalties(wounds)["max_hp_penalty"] + WoundService.get_scar_stat_penalties(scars)["max_hp_penalty"]
         return int(without_float_noise(lost))
 
     @staticmethod
-    def get_wound_stat_penalties(wounds: list) -> Dict[str, float]:
+    def get_wound_stat_penalties(wounds: Sequence) -> Dict[str, float]:
         """Sum the penalties of a body's wounds."""
         # VERIFIED v2: wound_stat_impact
         total_atk = 0.0
@@ -134,7 +134,7 @@ class WoundService:
         }
 
     @staticmethod
-    def get_scar_stat_penalties(scars: list) -> Dict[str, float]:
+    def get_scar_stat_penalties(scars: Sequence) -> Dict[str, float]:
         """Sum all permanent scar penalties (lesser than wounds)."""
         total_atk = 0.0
         total_def = 0.0

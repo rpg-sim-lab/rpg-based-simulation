@@ -9,8 +9,7 @@ from typing import Iterator
 
 import pytest
 
-from src.content.common_knowledge_seed import warmed_catalog
-from src.content.wound_kinds import WOUND_KINDS_ID, wound_kinds
+import src.content.wound_kinds as wound_reader
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
 from src.core.models.inventory import EquipSlot, ItemStack
@@ -39,12 +38,13 @@ def bodies() -> dict[str, EntityState]:
 
 
 @pytest.fixture(scope="module", autouse=True)
-def quick_wounds(bodies: dict[str, EntityState]) -> Iterator[None]:
-    """The shipped rows with small ``heal_ticks``, for the catalog the compile warmed."""
-    record = wound_kinds()
+def quick_wounds() -> Iterator[None]:
+    """The shipped rows with small ``heal_ticks``, given to the reader of the rows: a kernel warms its own catalog, so patching one catalog would not reach it."""
+    record = wound_reader.wound_kinds()
     rows = tuple(row.model_copy(update={"heal_ticks": HEAL_TICKS[row.id]}) for row in record.kinds)
+    quick = record.model_copy(update={"kinds": rows})
     with pytest.MonkeyPatch.context() as patch:
-        patch.setitem(warmed_catalog().wound_kinds, WOUND_KINDS_ID, record.model_copy(update={"kinds": rows}))
+        patch.setattr(wound_reader, "wound_kinds", lambda catalog=None: quick)
         yield
 
 
