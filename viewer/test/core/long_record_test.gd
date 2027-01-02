@@ -136,6 +136,16 @@ func test_the_window_says_how_far_and_shows_the_old_record_until_the_new_one_is_
 	assert_str(main.notice).not_contains("Reading the record")
 
 
+func test_the_check_waits_for_a_long_file() -> void:
+	var main: Node2D = _main(0)
+	main.set_process(true)
+	main.open(Rows.fixture_path(FULL))
+	assert_bool(main.is_opening()).is_true()
+	var result: RecordCheck = await main._check_when_read()
+	assert_bool(main.is_opening()).is_false()
+	assert_str(result.line).starts_with("check: ticks ")
+
+
 func test_a_reading_is_given_up_for_the_next_file_and_on_leaving() -> void:
 	var main: Node2D = _main(0)
 	main.open(Rows.fixture_path(FULL))

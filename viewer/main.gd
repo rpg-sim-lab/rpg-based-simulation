@@ -141,12 +141,17 @@ func _on_files_dropped(files: PackedStringArray) -> void:
 
 ## For the build: after one drawn frame, one line and the program ends.
 func _end_with_check() -> void:
+	var result: RecordCheck = await _check_when_read()
+	print(result.line)
+	get_tree().quit(result.code)
+
+
+## The check after one drawn frame, and not before a long file is read.
+func _check_when_read() -> RecordCheck:
 	await get_tree().process_frame
 	while is_opening():
 		await get_tree().process_frame
-	var result: RecordCheck = RecordCheck.of(source, view, notice)
-	print(result.line)
-	get_tree().quit(result.code)
+	return RecordCheck.of(source, view, notice)
 
 
 func _exit_tree() -> void:
