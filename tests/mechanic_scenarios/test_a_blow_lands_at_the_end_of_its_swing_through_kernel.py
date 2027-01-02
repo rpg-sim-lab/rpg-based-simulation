@@ -8,6 +8,7 @@ from unittest import mock
 import pytest
 
 from src.content.actions import swing_length
+from src.content.blow_settings import full_readiness
 from src.content.skills import skill_row
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
@@ -17,6 +18,8 @@ from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState
 from src.engine import walking_clock
 from src.engine.blow_time import bar_rate, ticks_between_blows
+from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.tactical import TacticalDecisionSystem
 from tests.helpers.chosen_fight import choosing
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import scenario_kernel
@@ -116,8 +119,11 @@ WOLF_AT, WALKER_AT, WALK_TO = (201.0, 0.0), (200.0, 0.0), (0.0, 0.0)
 WALKERS = {"person": ("human", "town_council", "village_worker"), "orc": ("orc", "orc_clan", "orc_brute")}
 
 
-def _wolf():
-    wolf = choosing(_body(ATTACKER, WOLF_AT[0], "wolf", "wild_beast_pack", "hungry_wolf", 300, 20), TARGET)
+HUNTERS = {"wolf": ("wolf", "wild_beast_pack", "hungry_wolf"), "spider": ("spider", "wild_beast_pack", "cave_spider")}
+
+
+def _wolf(hunter_kind="wolf"):
+    wolf = choosing(_body(ATTACKER, WOLF_AT[0], *HUNTERS[hunter_kind], 300, 20), TARGET)
     navigation = replace(wolf.navigation, target=WALKER_AT, movement_mode=MovementMode.PURSUE,
                          target_purpose=purpose_of(wolf, None, MovementMode.PURSUE), target_gated=True)
     task = replace(wolf.task, work_kind="ENTITY_MOVE", payload={"target_position": WALKER_AT, "target_id": TARGET},
@@ -133,18 +139,31 @@ def _walking_away(walker):
     return replace(walker, navigation=navigation, task=task, combat=replace(walker.combat, readiness=0.0))
 
 
-def _blows_on_a_walker(walker_kind, seed):
+def _adjacent(state):
+    a, b = (state.entities[i].navigation.position for i in (ATTACKER, TARGET))
+    return abs(a[0] - b[0]) + abs(a[1] - b[1]) <= 1
+
+
+def _blows_on_a_walker(walker_kind, seed, hunter_kind="wolf", arrivals=None):
+    """The blows landed on the walker. ``arrivals`` collects, for every step that brought a ready, idle hunter beside the walker, whether a swing had begun one tick later."""
     walker = _body(TARGET, WALKER_AT[0], *WALKERS[walker_kind], 100000, 1)
-    state = make_state(entities=[_wolf(), walker], tick=1, seed=seed, world_time=1200, town_center=(900.0, 900.0))
+    state = make_state(entities=[_wolf(hunter_kind), walker],tick=1, seed=seed, world_time=1200, town_center=(900.0, 900.0))
     may_run = walking_clock.may_run
     with mock.patch.object(walking_clock, "may_run", lambda entity: entity.id != TARGET and may_run(entity)):  # the walker walks
         kernel = scenario_kernel(state, seed=seed, flags=FLAGS)
         try:
             hits = set()
+            arrived = False
             for _ in range(CHASE_TICKS):
                 staged = _walking_away(kernel.state.entities[TARGET])
                 kernel._state = replace(kernel.state, entities={**kernel.state.entities, TARGET: staged})
+                was_adjacent = _adjacent(kernel.state)
                 kernel.tick_once()
+                hunter = kernel.state.entities[ATTACKER]
+                if arrived and arrivals is not None:
+                    arrivals.append(hunter.action is not None)
+                arrived = (not was_adjacent and _adjacent(kernel.state) and hunter.action is None and hunter.combat.readiness >= full_readiness()
+                           and hunter.navigation.last_moved_tick == kernel.state.tick - 1)
                 hit = kernel.state.entities[TARGET].combat
                 if ATTACKER in hit.last_hit_attackers:
                     hits.add(hit.last_hit_tick)
@@ -153,13 +172,64 @@ def _blows_on_a_walker(walker_kind, seed):
             kernel.shutdown()
 
 
+def _no_wake_on_arrival():
+    """The control of divergence 2.362: the order before it, where the tick after arrival only ended the chase."""
+    return mock.patch.object(MovementCandidateSelector, "chase_arrived", staticmethod(lambda entity, state: False))
+
+
+@pytest.mark.parametrize("hunter_kind", sorted(HUNTERS))
 @pytest.mark.parametrize("walker_kind", sorted(WALKERS))
-def test_a_wolf_after_a_walker_lands_more_than_one_blow_and_no_more_than_with_a_swing_of_one_tick(walker_kind):
-    """That a walker takes clearly fewer blows is not true yet: a chaser loses a tick when it arrives, with either swing (TCK-20270101-A-CHASER-THAT-REACHES-ITS-QUARRY-LOSES-A-TICK-BEFORE-IT-STRIKES)."""
+def test_a_hunter_that_arrives_behind_a_walker_begins_a_blow_in_the_next_tick(hunter_kind, walker_kind):
+    woken, control = [], []
+    blows = sum(_blows_on_a_walker(walker_kind, seed, hunter_kind, woken) for seed in CHASE_SEEDS)
+    with _no_wake_on_arrival():
+        before = sum(_blows_on_a_walker(walker_kind, seed, hunter_kind, control) for seed in CHASE_SEEDS)
+    assert woken and all(woken), (woken, blows, before)
+    assert not all(control), (control, blows, before)
+    assert blows > before, (blows, before)
+
+
+@pytest.mark.parametrize("hunter_kind", sorted(HUNTERS))
+@pytest.mark.parametrize("walker_kind", sorted(WALKERS))
+def test_a_walker_takes_clearly_fewer_blows_than_with_a_swing_of_one_tick(hunter_kind, walker_kind):
     with one_tick_swings():  # the control
-        instant = [_blows_on_a_walker(walker_kind, seed) for seed in CHASE_SEEDS]
-    swung = [_blows_on_a_walker(walker_kind, seed) for seed in CHASE_SEEDS]
-    assert min(swung) > 1 and all(mine <= theirs for mine, theirs in zip(swung, instant)), (swung, instant)
+        instant = [_blows_on_a_walker(walker_kind, seed, hunter_kind) for seed in CHASE_SEEDS]
+    swung = [_blows_on_a_walker(walker_kind, seed, hunter_kind) for seed in CHASE_SEEDS]
+    assert min(swung) > 1 and sum(swung) * 4 <= sum(instant) * 3, (swung, instant)
+
+
+def _brain_turns_of_an_archer_behind_a_wall(hunter_kind, ticks=60):
+    """A ranged hunter in reach of a walker it cannot see the way to: the wall between them runs along the whole walk."""
+    hunter = replace(_wolf(hunter_kind), combat=replace(_wolf(hunter_kind).combat, range=4))
+    hunter = replace(hunter, navigation=replace(hunter.navigation, position=(WALKER_AT[0], 2.0)))
+    walker = _body(TARGET, WALKER_AT[0], *WALKERS["person"], 100000, 1)
+    wall = {(x, 1): "WALL" for x in range(0, 230)}
+    state = make_state(entities=[hunter, walker], tick=1, seed=SEED, world_time=1200, town_center=(900.0, 900.0), terrain=wall)
+    turns = []
+    decide = TacticalDecisionSystem.evaluate_entity_intent
+
+    def counted(st, entity, *args, **kwargs):
+        if entity.id == ATTACKER:
+            turns.append(st.tick)
+        return decide(st, entity, *args, **kwargs)
+
+    with mock.patch.object(TacticalDecisionSystem, "evaluate_entity_intent", staticmethod(counted)):
+        kernel = scenario_kernel(state, seed=SEED, flags=FLAGS)
+        try:
+            for _ in range(ticks):
+                kernel._state = replace(kernel.state, entities={**kernel.state.entities, TARGET: _walking_away(kernel.state.entities[TARGET])})
+                kernel.tick_once()
+        finally:
+            kernel.shutdown()
+    return len(turns)
+
+
+@pytest.mark.parametrize("hunter_kind", sorted(HUNTERS))
+def test_reach_without_sight_costs_no_brain_turn_in_every_tick(hunter_kind):
+    woken = _brain_turns_of_an_archer_behind_a_wall(hunter_kind)
+    with _no_wake_on_arrival():
+        before = _brain_turns_of_an_archer_behind_a_wall(hunter_kind)
+    assert woken <= 30 and woken <= before + 3, (woken, before)
 
 
 # kind: (faction, victim kind, victim faction)

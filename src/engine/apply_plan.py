@@ -13,7 +13,7 @@ from src.core.violent_cause import is_violent_building_destruction
 from src.core.enums import ReasonCode
 from src.core.state import CorpseState
 from src.engine.corpse_goods import decays_this_tick
-from src.engine.carcass import body_meat, body_yield
+from src.engine.carcass import CORPSE_ID_BASE, body_meat, body_yield
 from src.core.updates import decode_owner_faction_id_set
 from src.engine.cadence import should_run
 from src.world.environment import EnvironmentService
@@ -99,7 +99,7 @@ class ApplyPlanBuilder:
         """The one place that decides a corpse. It is made when a body stops being alive, except that a body about to be ruled dead by a passive cause (starvation) gets it on the tick
         of the ruling, after its estate has gone to the heir. A corpse that exists is never written again."""
         comb, life, was = changes.get("combat", entity.combat), changes.get("lifecycle", entity.lifecycle), entity.lifecycle
-        if comb.alive or 1000000 + entity.id in state.corpses:
+        if comb.alive or CORPSE_ID_BASE + entity.id in state.corpses:
             return False
         if entity.combat.alive:  # it falls this tick; a body not active is never ruled, so it does not wait
             return not (was.active and was.passive_death_cause is None and life.passive_death_cause is not None and life.death_reason is None)
@@ -109,7 +109,7 @@ class ApplyPlanBuilder:
     def _body_of(e_id: int, position: tuple, inv: Any, tick: int, meat: Any = ()) -> tuple:
         """(body, emptied inventory) for an entity that died carrying `inv`. The body holds what the dead entity carried: it MOVES, so the dead
         record keeps nothing (EXCH-02: goods and coin exist once); the second item is the change to the dead record's inventory ({} when there was nothing to move)."""
-        body = CorpseState(id=1000000 + e_id, original_entity_id=e_id, position=position, items=list(inv.items) + list(meat), decay_tick=tick + 100, gold=int(inv.gold))
+        body = CorpseState(id=CORPSE_ID_BASE + e_id, original_entity_id=e_id, position=position, items=list(inv.items) + list(meat), decay_tick=tick + 100, gold=int(inv.gold))
         return body, ({"inventory": _dc_replace(inv, items=[], gold=0)} if inv.items or inv.gold else {})
 
     @staticmethod

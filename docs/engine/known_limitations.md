@@ -175,7 +175,7 @@ Source: D09 Finding 5 (Risk 11/15). Ticket: TCK-20260627-P1G-STABILITY-GUARD.
 
 `_phase_persistence()` in `src/engine/kernel.py` records a per-tick digest value under the payload
 key `"hash"` of the `TICK_END` replay event. Whether that value is a real SHA-256 (the proof
-digest, `flat-sha256-v9`; see `docs/engine/deterministic_execution.md`) or not computed (`null` with a
+digest, `flat-sha256-v10`; see `docs/engine/deterministic_execution.md`) or not computed (`null` with a
 `digest_status`) depends on the active `GovernorPolicy`, and on `audit_mode`. Replays recorded before
 `TCK-20261006-PERF-M1-KERNEL-DIGESTS-VIA-SCHEDULER` carry the string `"SKIPPED"` instead; see the `TICK_END` schema note in `deterministic_execution.md`:
 
@@ -267,6 +267,7 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 - **A flight does not weigh the land it ends on**: the point may lie in a dangerous region.
 - **A fleeing body may leave its home land, and nothing pulls it back**: regions do not contain a flight or a wander, and a body with no home range returns only if its own goals take it there.
 - **A body outside its home range can only move to a point inside its range, or hold, when it flees or wanders**: every point outside the range is refused. Nothing live today has a home range radius.
+- **The stored target of a held chase can be some ticks old**: while the chaser's readiness bar fills (after each blow), or at a reduced level of detail, the held move is not scheduled and `navigation.target` keeps the tile the quarry stood on. Movement follows the living quarry and an arrived chase wakes the brain, so the chaser is not misled; other readers of the stored field see the old tile (`TCK-20261225-A-HELD-CHASES-STORED-NAVIGATION-TARGET-IS-ONLY-REFRESHED-WHEN-THE-BRAIN-IS-ASKED`).
 - **A shop that refuses a purchase is not remembered**: the buyer may go back to it at once (`TCK-20261226-A-REFUSED-PURCHASE-IS-REMEMBERED-AGAINST-THAT-SHOP`).
 - **A save made before the retired blockers keeps them**: blockers for a failed node, an empty shop stock or an empty shop purse are no longer filed, and old ones are not cleaned up.
 - **A walk that loops can suspend the fight it belongs to**: `oscillation_count >= 3` or `wait_count >= 5` files a congestion blocker, and the `resolve_blocker` goal it raises can outrank `combat_engage` and suspend that project (executed on the scored-brain branch, not on main). Ticket: `TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY`.

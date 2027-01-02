@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e26c6e0b018a2ae8e4f08963fb27a3f5d9a87dd3",
+  "close_ts": "2027-01-02T03:42:02Z",
+  "closure_id": "TCK-20270102-TEST-LEFTOVERS-DO-NOT-KEEP-A-FINISHED-WORKERS-FOLDER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-TEST-LEFTOVERS-DO-NOT-KEEP-A-FINISHED-WORKERS-FOLDER",
+    "claude-TCK-20270102-TEST-LEFTOVERS-DO-NOT-KEEP-A-FINISHED-WORKERS-FOLDER-1798861320852"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "395ce23b-6aa8-4037-bc0b-a963cc880617": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "395ce23b-6aa8-4037-bc0b-a963cc880617"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-TEST-LEFTOVERS-DO-NOT-KEEP-A-FINISHED-WORKERS-FOLDER",
+  "tier": "hotfix",
+  "writer": "hand"
+}
