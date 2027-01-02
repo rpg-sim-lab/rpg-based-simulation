@@ -16,3 +16,11 @@
       bid_base: 20.0
       bid_per_gain: 1.0
       bid_cap: 40.0
+    # Mending: `places` and `serves` bind the smith only. A body with a repair kit mends where it stands. The gain is the worth of the piece times its missing share.
+    - id: mend
+      act: mend
+      places: [blacksmith]
+      serves: REPAIR
+      bid_base: 20.0
+      bid_per_gain: 1.0
+      bid_cap: 40.0

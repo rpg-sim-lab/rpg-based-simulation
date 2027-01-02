@@ -7,11 +7,16 @@ from types import MappingProxyType
 from typing import Any, Callable, Dict, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 from src.core.cognition import CLASS_BUILDING, PLACE_ID_PREFIX, KnownPlace
-from src.core.strategic import ErrandAct, GoalKind
+from src.core.equipment import EquipmentService
+from src.core.species import species_of
+from src.core.strategic import ErrandAct, GoalKind, body_target
+from src.engine.behavior_consumers import get_kind_properties
 from src.engine.building_services import service_building
 from src.engine.coin_reserve import coin_reserve
-from src.engine.gear_offer import ShopQuery, gear_prospect, stock_pick
+from src.engine.gear_offer import ShopQuery, gear_prospect, known_gear_shop, stock_pick
 from src.engine.lesson import lesson_prospect, lesson_task
+from src.engine.mending import carried_kit, lifted_pieces
+from src.engine.serves import keeps_coin
 from src.strategy.errand import buy_transaction_id
 
 #: The best gain this way offers and where it would be sought, or None. Its arguments are its own goal's: gear takes ``(state, body, place_kinds, serves_action, accept)`` and answers a known place,
@@ -46,8 +51,44 @@ def _buy_task(state: Any, body: Any, project: Any, objective: Any) -> Optional[D
     return {"action": "BUY", "target_id": shop.id, "item_id": item_id, "transaction_id": buy_transaction_id(body.id, project.id)}
 
 
+class _OwnSpot(NamedTuple):
+    """The place of a repair with a kit: the body itself. It answers ``accept`` as a known place does."""
+    place_id: str
+    position: Tuple[float, float]
+
+
+def _mend_prospect(state: Any, body: Any, kinds: Sequence[str], serves_action: Optional[str], accept: Callable[[Any], bool]) -> Optional[Tuple[float, Any]]:
+    """A body with a repair kit mends where it stands, also beside a smith; without one it goes to a known smith. ``kinds`` and ``serves_action`` bind the smith only. No enemy is asked
+    about here: only the action step does. The gain is the largest worth among the pieces the repair would lift above the line."""
+    kit = carried_kit(body) is not None
+    lifted = lifted_pieces(body, kit)
+    if not lifted:
+        return None
+    if kit:
+        spot: Any = _OwnSpot(body_target(body.id), body.navigation.position)
+        spot = spot if accept(spot) else None
+    else:
+        spot = known_gear_shop(state, body, ShopQuery(kinds, serves_action, accept)) if keeps_coin(body) else None
+    if spot is None:
+        return None
+    _, model = get_kind_properties(species_of(body))
+    reach_loss = 0.0 if model is None else model.wear_reach_loss
+    return max(EquipmentService.mend_worth(body, item_id, durability, reach_loss) for _, item_id, durability in lifted), spot
+
+
+def _mend_task(state: Any, body: Any, project: Any, objective: Any) -> Optional[Dict[str, Any]]:
+    """The repair's task: with the kit at once, at the smith its target names once the body stands there; None when it would lift nothing above the line."""
+    if objective.target == body_target(body.id):
+        return {"action": "REPAIR"} if carried_kit(body) is not None and lifted_pieces(body, True) else None
+    smith = service_building(state, body, "REPAIR")
+    if smith is None or objective.target != f"{PLACE_ID_PREFIX[CLASS_BUILDING]}{smith.id}" or not lifted_pieces(body, False):
+        return None
+    return {"action": "REPAIR", "target_id": smith.id}
+
+
 WAYS: Mapping[Tuple[str, str], Way] = MappingProxyType({
     (GoalKind.GEAR.value, ErrandAct.BUY.value): Way(prospect=_buy_prospect, door_task=_buy_task),
+    (GoalKind.GEAR.value, ErrandAct.MEND.value): Way(prospect=_mend_prospect, door_task=_mend_task, from_reach=True),
     (GoalKind.STRENGTH.value, ErrandAct.LESSON.value): Way(prospect=lesson_prospect, door_task=lesson_task, from_reach=True),
 })
 

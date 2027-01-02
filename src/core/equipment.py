@@ -317,6 +317,12 @@ class EquipmentService:
                 if item_id and (worn := entity.equipment.durability.get(slot, 100.0)) < 100.0]
 
     @staticmethod
+    def mend_worth(entity: EntityState, item_id: str, durability: float, reach_loss: float) -> float:
+        """What mending this worn piece is worth to the body: its ``_wear_score`` times the share of it that is missing. 0 for an unknown item."""
+        item_defn = ItemRegistry.get(item_id)
+        return 0.0 if item_defn is None else EquipmentService._wear_score(entity, item_defn, reach_loss) * (100.0 - durability) / 100.0
+
+    @staticmethod
     def repair_equipment(
         entity: EntityState,
         slot: EquipSlot,

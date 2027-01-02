@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import floor
-from typing import TYPE_CHECKING, Any, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from src.content.actions import items_used_by, mend_settings
 from src.core.equipment import EquipmentService
@@ -87,6 +87,27 @@ def mend_offer(entity: EntityState, with_kit: bool) -> Tuple[Optional[Mend], Opt
     reserve = coin_reserve()
     mend = None if reserve is None else mend_sum(entity, entity.inventory.gold - reserve, settings)
     return (mend, None) if mend is not None else (None, MEND_NO_COIN_KEY)
+
+
+def _low_pieces(entity: EntityState) -> Dict[EquipSlot, Tuple[str, float]]:
+    """``slot -> (item_id, durability)`` for the known worn pieces at the line (``mend_at_or_below``) or under it."""
+    line = mend_settings().mend_at_or_below
+    return {slot: (item_id, durability) for slot, item_id, durability in EquipmentService.worn_pieces(entity)
+            if durability <= line and ItemRegistry.get(item_id) is not None}
+
+
+def needs_mending(entity: EntityState) -> bool:
+    """True while a worn piece is at the line or under it."""
+    return bool(_low_pieces(entity))
+
+
+def lifted_pieces(entity: EntityState, with_kit: bool) -> Tuple[Tuple[EquipSlot, str, float], ...]:
+    """``(slot, item_id, durability)`` of each piece that the repair on offer now (``mend_offer``) lifts from the line or under it to above it. Empty: not worth setting out for."""
+    mend, _ = mend_offer(entity, with_kit)
+    if mend is None:
+        return ()
+    low, line = _low_pieces(entity), mend_settings().mend_at_or_below
+    return tuple((slot, low[slot][0], low[slot][1]) for slot, points in mend.points if slot in low and low[slot][1] + points > line)
 
 
 def mend_transfer(entity: EntityState, target: ActionTarget, since_tick: int, mend: Mend, kit: Optional[str]) -> ResourceTransferIntent:

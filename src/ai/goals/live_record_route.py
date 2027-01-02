@@ -45,11 +45,13 @@ from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.errand_ways import way_has_offer
 from src.engine.ground_walk import ground_remains
 from src.engine.lesson import stands_by_teacher
+from src.engine.mending import carried_kit, needs_mending
 from src.engine.news import can_ask, nothing_to_tell
 from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held
 from src.strategy.errand import ERRAND_ACTS, ErrandWorld, errand_closed
 
-_ERRAND_WORLD = ErrandWorld(ground_remains=ground_remains, can_ask=can_ask, nothing_to_tell=nothing_to_tell, offer=way_has_offer, stands_by_teacher=stands_by_teacher)
+_ERRAND_WORLD = ErrandWorld(ground_remains=ground_remains, can_ask=can_ask, nothing_to_tell=nothing_to_tell, offer=way_has_offer, stands_by_teacher=stands_by_teacher,
+                            needs_mending=needs_mending, carries_kit=lambda body: carried_kit(body) is not None)
 
 
 @dataclass(frozen=True, slots=True)
