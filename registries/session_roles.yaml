@@ -215,7 +215,8 @@ domains:
       "tools/**": agent-working-designer
   viewer:   # the Godot viewer: shows what the simulation decided, decides nothing (rpg-private#2 8299664388, 8299684740, 8300255602)
     owns:
-      - docs/viewer/**                        # the Godot project's own folder joins when it is created
+      - docs/viewer/**
+      - viewer/**                             # the Godot project
       - docs/plans/render-and-art/**          # the web-map plans the viewer replaces or corrects
       - docs/plans/render_and_art_program_roadmap.md
       - docs/plans/hud_delivery_roadmap.md
