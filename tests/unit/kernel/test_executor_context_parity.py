@@ -9,7 +9,11 @@ import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, ClanState, RegionState
 from src.core.work import WorkClass, WorkItem
-from src.engine.executor import ConcurrentExecutionAdapter, LocalSequentialExecutor
+from src.engine.executor import (
+    ConcurrentExecutionAdapter,
+    LocalSequentialExecutor,
+    _carried_as_they_are,
+)
 from src.engine.tactical_destinations import wander_destination
 from src.platform.rng import DeterministicRNG
 from tests.unit.kernel.test_executor_parity import make_profile
@@ -365,6 +369,8 @@ def test_a_defaulted_packet_field_is_shown_set_by_the_executor_or_listed():
     text = pathlib.Path("src/engine/executor.py").read_text(encoding="utf-8")
     block = text[text.index("packet = WorkerPacket("):text.index("packets.append(packet)")]
     set_names = set(re.findall(r"^\s*(\w+)=", block, re.M))
+    assert "**_carried_as_they_are(state)" in block
+    set_names |= set(_carried_as_they_are(_state()))
     unset = {f.name for f in _packet_fields() if (f.default is not dataclasses.MISSING or f.default_factory is not dataclasses.MISSING) and f.name not in set_names}
     assert unset <= set(_DERIVED), f"defaulted packet fields the executor never sets and no reason lists: {sorted(unset - set(_DERIVED))}"
 

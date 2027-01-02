@@ -87,13 +87,32 @@ agent-working/stored_artifacts/TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A
 | INFORMATION (adventure route) | `ADVENTURE_ROUTE` goal, ASK_INFORMATION family (weak weapon; needs a town centre, no informant) | not traced | not traced |
 | other route, quest, contract, detour and goal projects | their own writers | not traced in this change | not traced |
 
-### Moved pins
-None moved in the folders run. Only bodies with an open question change their state hash. SimQ, slow worlds and `tests/tools` were not run; no measurement was run.
+### Found in review and repaired
+- The worker packet did not carry `information_providers`, so any body with an open question stopped a run with the profile's own executor. The packet carries it now (`_carried_as_they_are`, `src/engine/executor.py`) and the scene runs with both executors.
+- An answer that had grown old counted as failed, so the body asked and paid again after every quiet spell. Only an answer that proved wrong opens the question again.
+- Several live projects about one thing (an old save) were answered one by one. One answer ends them all.
+- A project paid for in the tick its time ran out was recorded `TIME_SPENT`. The phase no longer pays for a project whose time is up.
 
-### Left to do
-- `docs/mechanics/04_strategic_cognition.md` and parity STRAT-229 are not updated (docs were outside this step).
-- After an answer the question stays noted, so the body asks and pays again once the quiet spell is over.
-- `test_bravery_quartile_combat_rate_2x` fails (top 0.3456, bottom 0.2811, ratio 1.23 against 1.5). No body in its world ever held an open question (temporary assertion over 24 seeds, same numbers), so this change does not move it.
+### Measured (urban_political, seed 44, 7,200 ticks, main against this branch)
+| | main | this branch |
+|---|---|---|
+| bodies whose project places are all taken by asking projects | 24 of 25 | 0 |
+| bodies that stood on one tile for more than 1,000 ticks awake | 20 | 1 |
+| collapses | 9 | 3 |
+| starved | 0 | 0 |
+
+Before the repair, frontier_living_world 45 and crowded_frontier 45 showed no stuck project in 5,000 ticks.
+
+### Moved pins
+None. The state digest lost one key and is `flat-sha256-v11`; the pinned fixture holds no open question, so its value is the same.
+
+### Limits
+- No shipped world registers an information provider, so today every open question stays noted.
+- The answer itself costs nothing yet: a payment to a creature names no payee, so the resolver debits nothing (`is_no_payee`, `src/core/conservation.py`). It was so before this change.
+- When three stronger goals hold all places, a new asking project is dropped in the tick it is proposed and proposed again later. It takes no place.
+
+### Not caused by this change
+- `test_bravery_quartile_combat_rate_2x` fails on main too. No body in its world ever held an open question.
 
 ## Validation Plan
 
