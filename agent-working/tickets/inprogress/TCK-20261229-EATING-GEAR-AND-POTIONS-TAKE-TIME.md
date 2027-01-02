@@ -87,7 +87,13 @@ Rows and two sorts on the record that exists.
 Revert the PR.
 
 ## Implementation Notes
-Steps B1 and B2 of delivery B are built; B3 to B5 are not. Meals still take one tick.
+Steps B1 and B2 of delivery B are built. B3 (all three meals take the 20 ticks of the `eat` row) is built but **not finished**:
+tests in the scene trees are still red (see Test Summary). B4 and B5 are not built (B5's divergence 2.381 is written).
+
+- **B3:** sort `consume`, row `eat`, food items name it (load check). `meals.meal_offer` is asked at the start and again at the end.
+  The row's new field `report_releases` says whether a reported cry pulls a body off it (no for a meal); the act table no longer says it.
+  A body with food in its bag that asks for an inn meal eats from the bag. A later body at a carcass finds what this tick's earlier
+  one left. A lodger is not put out of bed by the end of a meal alone. No land check for passing carried food, as before.
 
 - **B1:** no meal of the bag, a carcass or an arrival begins under blows (`tactical_rest.meal_to_begin`). A body in a door walks off
   it before a meal of carried food or putting gear on (`tactical_objective.walk_off_the_door`); corpse and inn meals are exempt.
@@ -106,8 +112,31 @@ SURV-07 stays):
 - `test_surv07_precedence_grid`: the two presence-skip rows "hostile closing, no way out" (pressing and calm) wait, then eat;
   `starving_equal_closer` keeps its two bids with the enemy closing from outside its own reach, and there the body still eats.
 
+B3, changed because a meal is an action of the `eat` row (no test dropped):
+- `test_held_eat_failure_ends_task`: the action step refuses or ends the meal; the routing phase has no EAT rule left.
+- `test_free_meal_removed`, `test_biological_needs`: the meal is asked of the action step (`tests/helpers/meal.py`); a meal spends no
+  readiness; the inn meal stamps `last_meal_tick`.
+- `test_carcass_and_meat`, `test_loot_respects_the_food_taboos`, `test_service_admission`, `test_own_land`,
+  `test_no_meat_decay_record_for_a_readded_carcass`: ask `meals` (the router's meal functions are gone).
+- `test_act_table`, `test_action_step_shared_parts`, `test_true_map_place_lookups_have_an_allowlist`, `test_meals`: EAT is an act of
+  the table, the row has its stamina answer, moved lookups, the offer takes the tick.
+- `test_lodging_leave_and_indexes`: the lodger's meal is waited for.
+- New: `test_meal_action`, scene file `test_a_meal_takes_time`.
+
+Open (queued run on commit 0aba52539d, scenes and integration: 24 failed, 3 errors; only the names were read, causes not checked):
+`test_act_proposal_services_once_through_the_real_tick` (EAT cases), `test_an_exhausted_hungry_body_eats_between_its_shifts`,
+`test_a_decaying_body_leaves_its_goods` (errors), `test_a_followed_body_eats_only_when_its_hunger_presses`,
+`test_a_carcass_eaten_on_its_decay_tick_leaves_on_time`, `test_a_starving_helper_with_food_has_eaten_before_its_first_step`,
+`test_a_woken_lodger_with_gold_is_charged_only_when_it_lies_down_again[inn]`,
+`test_a_wolf_at_its_meal_does_not_leave_it_for_the_next_body`, `test_main_a_hungry_meat_eater_..._at_the_carcass`,
+`test_the_heir_gets_what_is_left_after_the_trades_of_the_death_tick`, integration
+`test_a_broke_hungry_worker_earns_and_then_eats` (present threat case). Probably one-tick expectations; not verified.
+`test_bravery_quartile_combat_rate_2x` fails without the branch too. Also open:
+`test_lodging_no_bed_and_arrival::test_a_starving_resting_lodger_gets_the_same_decisions...` (cause not read).
+Not run on the final head: unit trees content, core, world, strategic, tactical, ai, tools, observability; architecture; static.
+
 ## Files Changed
-None yet.
+B3: `git diff c337447f08..HEAD`.
 
 ## Completion Summary
 Not started.
