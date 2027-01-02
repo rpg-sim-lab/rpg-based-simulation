@@ -130,7 +130,8 @@ Step 3 (the record, the save, the digest):
 Tests whose expectation changed (step 3):
 - `test_rpg_depth.py`: the healed-wound test and the two apply tests for `scars_add` and `wounds_heal` are gone (no such fields); one test added for wounds and scars rounded once.
 - `test_level_up_growth.py`: a wound in the list counts; there is no healed one to leave out.
-- `test_event_extractor_vitals.py`: a healed wound is one that left the list; one case added for a dead body.
+- `test_event_extractor_vitals.py`: a healed wound is one that left the list. The dead-body case is in `test_wound_healed_needs_a_living_body.py`, outside the modules the pinned extractor corpus records.
+- `test_checkpoint_group_fields.py` and `test_checkpoint_schema.py`: the list of fill rules and the map of record classes take the two wound rows.
 - The digest scheme pins say v12.
 
 Tests whose expectation changed:
