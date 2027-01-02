@@ -20,7 +20,7 @@ Lists say **what** is shown, forms say **how**, the core works the values out. T
 | `kinds` | which pages a kind of thing has | `pages`, `title_value` (what names one thing), `moves` (the buttons of the head: `previous`, `next`, `go_to`) |
 | `words` | the text for a key or a raw name of the record | `text` |
 | `places` | where a panel sits | `wide`, `narrow`; a panel of one figure also `kind`, `fact` |
-| `events` | how each kind of event is told | `sentence` and `sentence_alone` (keys of `words`), `weight` (`big`, `normal`, `small`), `normal_kinds` (kinds that raise small to normal), `picture` |
+| `events` | how each kind of event is told | `sentence` and `sentence_alone` (keys of `words`), `weight` (`big`, `normal`, `small`), `normal_kinds` (kinds that raise small to normal), `picture`, `over` (the word said when the mouse is over its mark), `on_time_bar` (`true` marks a normal one on the time bar; a big one is always marked) |
 
 A `{name}` in an event's sentence is a value of the event (`who`, `whom`, `cause`, `level`). `sentence_alone` is told when one of them is missing, as when nobody did it. `HudTelling` makes the sentence as parts, so that a name in it can be opened; a kind without a row is told by its plain name and its bodies. The news and the opened event show the sentence; the names in it are not yet links there.
 
@@ -32,6 +32,11 @@ A `{name}` in an event's sentence is a value of the event (`who`, `whom`, `cause
 - Back (the button, or Backspace) returns the opened thing, the tick, and the map's middle when that step moved the map (`SharedState.back`, at most 100 steps). Close is not a step back.
 
 `leave_out`: `missing` hides the line when the value is not recorded, `null` when it is known to be empty, `both` in either case, `never` (default) shows it always.
+
+## Time bar and mouse-over
+- The bar (`hud/time_bar.gd`) marks the gaps of the record and, up to `clock.watched_until`, the events: every big one, and a normal one whose row has `on_time_bar`. Nothing after that tick is marked. Size and colours are theme values of `bar_panel` (`mark_width`, `mark_height`, `mark_big`, `mark_normal`).
+- `Now` goes to `clock.watched_until` when one went back, else, in a growing file, to its newest tick. The key End goes to the end.
+- Mouse-over is Godot's own tooltip. A fact says its row's `sentence` (a key of `words`) with the exact number; a fact without one, or whose value is not known, shows none. A news row says its sentence with day and tick; a mark at the edge of the map says the `over` word of its kind of event.
 
 ## How to add
 | What | Do | Cost |

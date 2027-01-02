@@ -187,8 +187,10 @@ func _show_event(row: Button, event: WorldEvent) -> void:
 	var sentence: Label = row.get_node("Margin/Line/Words/Sentence")
 	sentence.theme_type_variation = StringName(variation + "_text")
 	sentence.text = HudTelling.text_of(HudTelling.sentence(Thing.new(Thing.EVENT, event.id), _source, _lists))
-	(row.get_node("Margin/Line/Words/When") as Label).text = HudTelling.day_and_tick(
-		_source.moment(event.tick), _lists.words)
+	var when: Label = row.get_node("Margin/Line/Words/When")
+	when.text = HudTelling.day_and_tick(_source.moment(event.tick), _lists.words)
+	# The whole sentence also where the row cuts it off.
+	row.tooltip_text = _lists.words.text("over_news").format({"sentence": sentence.text, "when": when.text})
 	var picture: TextureRect = row.get_node("Margin/Line/Picture")
 	picture.texture = _texture(event.kind)
 	picture.visible = picture.texture != null

@@ -115,8 +115,8 @@ func _read_kinds() -> void:
 
 
 func _read_events() -> void:
-	var fields: Dictionary = {"normal_kinds": ListReader.Type.TEXTS}
-	for field: String in ["picture", "sentence", "sentence_alone", "weight"]:
+	var fields: Dictionary = {"normal_kinds": ListReader.Type.TEXTS, "on_time_bar": ListReader.Type.FLAG}
+	for field: String in ["picture", "sentence", "sentence_alone", "weight", "over"]:
 		fields[field] = ListReader.Type.TEXT
 	for row: Dictionary in _rows("events", fields, ["sentence", "weight"]):
 		var event: HudRows.Event = HudRows.Event.new()
@@ -126,6 +126,7 @@ func _read_events() -> void:
 			continue
 		_check_word(row, "sentence", event.sentence)
 		_check_word(row, "sentence_alone", event.sentence_alone)
+		_check_word(row, "over", event.over)
 		events[event.name] = event
 
 

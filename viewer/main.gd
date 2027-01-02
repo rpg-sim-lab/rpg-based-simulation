@@ -113,6 +113,7 @@ func show_record(record: RunRecord, tick: Variant = null) -> void:
 	edges.setup(view)
 	add_child(edges)
 	add_child(hud)
+	edges.told = hud.mark_text
 	edges.go_to_asked.connect(hud.shared.go_to)
 	hud.shared.go_to_asked.connect(_on_go_to_asked)
 	hud.shared.return_asked.connect(_on_return_asked)

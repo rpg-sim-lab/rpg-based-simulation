@@ -48,6 +48,10 @@ class Event:
 	## The weight of the kind, raised from small to normal when one of its bodies is of a normal kind.
 	var weight: String = ""
 	var normal_kinds: Array[String] = []
+	## An event of this kind and of normal weight is marked on the time bar; a big one always is.
+	var on_time_bar: bool = false
+	## A key of the words list: what the mouse over this kind's mark at the map's edge says; {when} is its moment.
+	var over: String = ""
 
 
 ## Which panel sits where, in a wide and in a narrow window. The row `window` holds the limit between them.

@@ -19,12 +19,29 @@ func show_value(row: HudRows.Fact, values: FormValues, words: HudWords) -> void:
 	var status: Label = $Status
 	status.visible = state != State.KNOWN
 	($Shown as Control).visible = state == State.KNOWN
+	# Said on the row as a whole and on what is drawn, which may take the mouse itself.
+	tooltip_text = explained(row, values, words)
+	($Shown as Control).tooltip_text = tooltip_text
 	if state == State.KNOWN:
 		_show_known(values, words)
 		return
 	var missing: bool = state == State.NOT_RECORDED
 	status.theme_type_variation = &"missing" if missing else &"quiet"
 	status.text = words.text(HudWords.NOT_RECORDED if missing else HudWords.EMPTY)
+
+
+## What the mouse over a fact says: the sentence of its row with the exact numbers; nothing for a row without
+## one and for a value that is not known or empty.
+func explained(row: HudRows.Fact, values: FormValues, words: HudWords) -> String:
+	if row.sentence == "" or _state_of(values) != State.KNOWN:
+		return ""
+	return words.text(row.sentence).format({"value": _exact(values.value.data), "of": _exact(values.of.data)})
+
+
+static func _exact(data: Variant) -> String:
+	if data is float and is_equal_approx(data, roundf(data)):
+		return str(int(data))
+	return str(data) if data is float or data is int else ""
 
 
 ## Another thing is shown from now on: forget what belonged to the one before.

@@ -93,6 +93,15 @@ func open(thing: Thing) -> void:
 	shared.open(thing)
 
 
+## What the mouse over a mark of the map says: its row of the list of events and its moment; "" without a row.
+func mark_text(kind: String, tick: int) -> String:
+	var row: HudRows.Event = lists.events.get(kind)
+	if row == null or row.over == "":
+		return ""
+	var when: String = HudTelling.day_and_tick(_asks.moment(tick), lists.words)
+	return lists.words.text(row.over).format({"when": when})
+
+
 ## Draws and lays out now what waits for the next frame.
 func settle() -> void:
 	if _dirty:
@@ -158,7 +167,7 @@ func _make_panels() -> void:
 	news.open_asked.connect(open)
 	time_bar = (load("res://hud/time_bar.tscn") as PackedScene).instantiate()
 	time_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	time_bar.setup(source, lists.words)
+	time_bar.setup(source, lists)
 	panels = {"opened": _scroll, "number": number_panel, "news": news, "time": time_bar}
 
 

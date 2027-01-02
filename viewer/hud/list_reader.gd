@@ -3,7 +3,7 @@ extends RefCounted
 ## Reads one list file: a JSON array of rows, each with a `name` that no other row of the file has.
 ## What is wrong is told as a sentence with file, row and field; the good rows are given.
 
-enum Type { TEXT, TEXTS, NUMBER }
+enum Type { TEXT, TEXTS, NUMBER, FLAG }
 
 var errors: Array[String] = []
 
@@ -51,7 +51,7 @@ func _checked(where: String, row: Dictionary, fields: Dictionary, required: Arra
 		if not fields.has(field):
 			errors.append("%s: field \"%s\": no such field" % [where, field])
 		elif not _fits(row[field], fields[field]):
-			var wanted: String = ["a text", "a list of texts", "a number above 0"][fields[field]]
+			var wanted: String = ["a text", "a list of texts", "a number above 0", "true or false"][fields[field]]
 			errors.append("%s: field \"%s\": not %s" % [where, field, wanted])
 		else:
 			good[field] = row[field]
@@ -68,6 +68,8 @@ static func _fits(value: Variant, type: Type) -> bool:
 		return value is String and value != ""
 	if type == Type.NUMBER:
 		return value is float and value > 0
+	if type == Type.FLAG:
+		return value is bool
 	if not value is Array:
 		return false
 	for item: Variant in value:

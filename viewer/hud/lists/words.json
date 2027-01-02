@@ -97,5 +97,15 @@
 	{"name": "ev_risen_alone", "text": "{who} rose from the dead"},
 	{"name": "ev_arrived", "text": "{who} arrived"},
 	{"name": "ev_level_up", "text": "{who} reached level {level}"},
-	{"name": "ev_people_gone", "text": "{who} died out"}
+	{"name": "ev_people_gone", "text": "{who} died out"},
+
+	{"name": "over_news", "text": "{sentence}\n{when}"},
+	{"name": "over_death", "text": "A death here, {when}"},
+	{"name": "over_fight", "text": "A fight here, {when}"},
+	{"name": "over_goal", "text": "What the creature is trying to do now"},
+	{"name": "over_health", "text": "{value} of {of} health points left"},
+	{"name": "over_alive", "text": "{value} creatures are alive at the shown tick"},
+	{"name": "over_alive_change", "text": "{value} in the number alive since the same time a day before"},
+	{"name": "over_blows", "text": "{value} blows were struck, counted for both sides together"},
+	{"name": "over_led_to", "text": "Up to three events of the day before that are about the same creatures"}
 ]

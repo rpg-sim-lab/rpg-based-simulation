@@ -15,6 +15,8 @@ func show_number(thing: Thing, source: PanelSource, fact: HudRows.Fact, words: H
 	if value.is_known():
 		drawn = words.text(HudWords.EMPTY) if value.data == null else HudForm.amount(value.data)
 	($Figure as Button).text = drawn if fact.word == "" else "%s: %s" % [words.text(fact.word), drawn]
+	var over: bool = fact.sentence != "" and value.is_known() and value.data != null
+	($Figure as Button).tooltip_text = words.text(fact.sentence).format({"value": drawn}) if over else ""
 
 
 func _on_pressed() -> void:

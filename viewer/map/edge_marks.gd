@@ -12,6 +12,9 @@ const PADDING: int = 2
 const ARROW: PackedVector2Array = [Vector2(0, -5), Vector2(7, 0), Vector2(0, 5)]
 const ARROW_EDGE: PackedVector2Array = [Vector2(-1, -7), Vector2(9, 0), Vector2(-1, 7)]
 
+## (kind, tick) -> what the mouse over a mark says; not set where no one can tell.
+var told: Callable = Callable()
+
 var _view: MapView = null
 var _box: StyleBoxFlat = StyleBoxFlat.new()
 var _size: float = 0.0
@@ -78,6 +81,7 @@ func _show(button: Button, mark: Dictionary) -> void:
 	button.set_meta("tile", mark["tile"])
 	button.set_meta("kind", mark["kind"])
 	button.icon = _view.mark_layer.textures[mark["kind"]]
+	button.tooltip_text = told.call(mark["kind"], mark["tick"]) if told.is_valid() else ""
 	button.size = Vector2.ONE * _size
 	button.position = (mark["at"] as Vector2) - button.size / 2.0
 	var towards: Vector2 = mark["towards"]

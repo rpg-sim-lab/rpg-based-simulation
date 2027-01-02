@@ -17,6 +17,7 @@ size_flags_horizontal = 3
 [node name="Bar" type="ProgressBar" parent="Shown"]
 size_flags_horizontal = 3
 size_flags_vertical = 4
+mouse_filter = 1
 theme_type_variation = &"bar_good"
 step = 0.0
 show_percentage = false
