@@ -20,6 +20,8 @@ var run_seed: Variant = null
 var peoples: Dictionary = {}
 var static_world: StaticWorld = null
 var bad_lines: int = 0
+## Noted from each row as it is taken.
+var tally: Tally = Tally.new()
 ## The setting: how many ticks read from the bytes are kept; the one asked for longest ago goes first.
 var rows_kept: int = 250
 
@@ -90,6 +92,8 @@ func add_row(row: Dictionary, lies: Variant = null) -> void:
 				_mark_ticks.insert(_mark_ticks.bsearch(row["t"]), row["t"])
 			_marks.get_or_add(row["t"], []).append(row)
 			_touch(row["t"])
+			if str(row.get("kind")) == Tally.GONE:
+				tally.gone(row["t"], row.get("body"))
 		"key":
 			_add_tick(row, true, lies)
 		"tick":
@@ -309,6 +313,7 @@ func _add_tick(row: Dictionary, is_key_row: bool, lies: Variant) -> void:
 	else:
 		_changes[tick] = held
 	_touch(tick)
+	tally.add(self, row, is_key_row)
 
 
 func _touch(tick: int) -> void:

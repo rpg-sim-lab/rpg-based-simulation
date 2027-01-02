@@ -2,7 +2,7 @@ class_name OpenedPlaces
 extends RefCounted
 ## Where on the map an opened thing is at the tick of a picture. No nodes. The answer depends on the record and the
 ## tick alone.
-## An event has no rows of its own yet: its id is Vector3i(tile x, tile y, tick), its place and its moment.
+## The place of an event is asked of the source and handed in.
 
 ## The tile to mark: of a creature outside, or of an event. Null when none.
 var tile: Variant = null
@@ -16,15 +16,17 @@ var member_tiles: Dictionary = {}
 var member_buildings: Dictionary = {}
 
 
-## `buildings` holds the ids of the buildings of the world as keys.
-static func of(thing: Thing, picture: WorldPicture, record: RunRecord, buildings: Dictionary) -> OpenedPlaces:
+## `buildings` holds the ids of the buildings of the world as keys; `event_place` is the source's `place` of an
+## opened event.
+static func of(thing: Thing, picture: WorldPicture, record: RunRecord, buildings: Dictionary,
+		event_place: FactValue = null) -> OpenedPlaces:
 	var out: OpenedPlaces = OpenedPlaces.new()
 	if thing == null:
 		return out
 	match thing.kind:
 		Thing.EVENT:
-			if thing.id is Vector3i:
-				out.tile = Vector2i(thing.id.x, thing.id.y)
+			if event_place != null and event_place.data is Array:
+				out.tile = Vector2i(int(event_place.data[0]), int(event_place.data[1]))
 		Thing.BUILDING:
 			if buildings.has(thing.id):
 				out.building = thing.id

@@ -9,6 +9,8 @@ var last: int = 0
 var hits: int = 0
 ## attacker id -> damage dealt in this fight
 var damage: Dictionary = {}
+## [tick, attacker, victim, damage] of each blow, in order.
+var blows: Array[Array] = []
 ## A gap starts before the fight could be seen to end.
 var cut_by_gap: bool = false
 

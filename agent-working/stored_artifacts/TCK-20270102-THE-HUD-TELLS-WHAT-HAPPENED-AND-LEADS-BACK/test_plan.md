@@ -12,7 +12,7 @@ tags: [hud]
 # Test plan: what happened, and the way back
 | What | Step |
 |---|---|
-| Nightly reference: each death is one event with the killer of its mark; fights that are not ended by a death are the rest of `Fights`; 14 births, 25 level changes | 1 |
+| Nightly reference: each death is one event with the killer of its mark; fights that are not ended by a death are the rest of `Fights`; 13 births, 1 risen from the dead, 25 level changes | 1 |
 | The same events for the finished file and for it growing piece by piece, at every tenth tick | 1 |
 | Tally: number alive in all and per people equals counting the picture, at every tenth tick and in and after a gap; a damaged row; a change across a gap is no event | 1 |
 | A fight before and after the tick its death is reached; both die; a third one kills; a death without killer | 1 |

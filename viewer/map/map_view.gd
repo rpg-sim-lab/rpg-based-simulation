@@ -196,8 +196,13 @@ func _on_opened_changed() -> void:
 
 func _take_opened() -> void:
 	var picture: WorldPicture = source.picture()
-	_opened = OpenedPlaces.of(shared.shown(), picture, source.record, _buildings)
-	var under: Thing = null if hovered == null or hovered.equals(shared.shown()) else hovered
+	var shown: Thing = shared.shown()
+	var place: FactValue = null
+	if shown != null and shown.kind == Thing.EVENT:
+		place = source.value(shown, "place", picture.tick)
+	_opened = OpenedPlaces.of(shown, picture, source.record, _buildings, place)
+	# The mouse finds no event.
+	var under: Thing = null if hovered == null or hovered.equals(shown) else hovered
 	_hovered = OpenedPlaces.of(under, picture, source.record, _buildings)
 	# Only an opened thing is a people: the mouse finds none.
 	objects.show_members(_opened.member_tiles, _opened.member_buildings, peoples.color_of(_opened.people))

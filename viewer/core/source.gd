@@ -17,7 +17,13 @@ var record: RunRecord = null
 var clock: PlayClock = null
 var action_shown: ActionShown = ActionShown.new()
 var ticks_per_day: int = TICKS_PER_DAY
+var events: Events = null
+## The rules of the weight of an event, as `Events.weight` takes them; set by who makes the source.
+var event_rules: Dictionary = {}
 
+## The events last given as things, and [tick, revision, body or -1] of them.
+var _event_things: Array[Thing] = []
+var _event_things_of: Vector3i = Vector3i(-1, -1, -1)
 var _shown: PictureBuilder = null
 ## For other ticks than the shown one and the one before it, so that asking about them does not disturb playing.
 var _asked: PictureBuilder = null
@@ -36,6 +42,7 @@ func _init(run: RunRecord) -> void:
 	_shown = PictureBuilder.new(run)
 	_asked = PictureBuilder.new(run)
 	_worked_out = WorkedOut.new(run)
+	events = Events.new(run)
 	if run.ticks_per_day > 0:
 		ticks_per_day = run.ticks_per_day
 	_tick = clock.tick
@@ -69,7 +76,11 @@ func picture_before() -> WorldPicture:
 func value(thing: Thing, name: String, tick: int) -> FactValue:
 	match thing.kind:
 		Thing.CREATURE:
+			if name == "events":
+				return _events(thing.id, tick)
 			return _of_body(thing.id, name, tick)
+		Thing.EVENT:
+			return _of_event(str(thing.id), name, tick)
 		Thing.BUILDING:
 			for building: Dictionary in record.static_world.buildings:
 				if building.get("id") == thing.id:
@@ -81,6 +92,8 @@ func value(thing: Thing, name: String, tick: int) -> FactValue:
 		Thing.WORLD:
 			if name in ["alive", "alive_change"]:
 				return _numbers(name, tick, "")
+			if name == "events":
+				return _events(-1, tick)
 			if name == "living":
 				return _worked_out.creatures.living(_picture_of(tick))
 			return _worked_out.of_world(name, tick)
@@ -104,11 +117,67 @@ func _of_body(id: int, name: String, tick: int) -> FactValue:
 ## The number alive, of one people or of all, and its change over the day before.
 func _numbers(name: String, tick: int, people: String) -> FactValue:
 	if name == "alive":
-		return Changes.alive(_picture_of(tick), people)
+		return record.tally.alive(record, tick, people)
 	if name == "alive_change" and tick - ticks_per_day >= record.first_tick():
-		var now: FactValue = Changes.alive(_picture_of(tick), people)
-		return Changes.difference(now, Changes.alive(_picture_of(tick - ticks_per_day), people))
+		var now: FactValue = record.tally.alive(record, tick, people)
+		return Changes.difference(now, record.tally.alive(record, tick - ticks_per_day, people))
 	return FactValue.not_recorded()
+
+
+## The event `by` places after the one opened (before it when negative), of the creature `body` when it takes
+## part, else of the world, as known at `tick`; null at the ends.
+func event_beside(thing: Thing, by: int, body: Variant, tick: int) -> Thing:
+	var found: WorldEvent = events.beside(str(thing.id), by, body, tick)
+	return null if found == null else Thing.new(Thing.EVENT, found.id)
+
+
+## The events up to a tick as things, of one body or of the world with `body` -1.
+func _events(body: int, tick: int) -> FactValue:
+	var asked: Vector3i = Vector3i(tick, record.revision, body)
+	if asked != _event_things_of:
+		_event_things = _things_of(events.at(tick) if body < 0 else events.of_body(body, tick))
+		_event_things_of = asked
+	return FactValue.known(_event_things)
+
+
+func _of_event(id: String, name: String, tick: int) -> FactValue:
+	var event: WorldEvent = events.find(id, tick)
+	if event == null:
+		return FactValue.not_recorded()
+	match name:
+		"event_kind":
+			return FactValue.known(event.kind)
+		"who":
+			if not event.who_recorded:
+				return FactValue.not_recorded()
+			var of: String = Thing.PEOPLE if event.kind == WorldEvent.PEOPLE_GONE else Thing.CREATURE
+			return FactValue.known(null if event.who == null else Thing.new(of, event.who))
+		"whom":
+			return FactValue.known(null if event.whom == null else Thing.new(Thing.CREATURE, event.whom))
+		"tick":
+			return FactValue.known(DayTick.new(event.tick, ticks_per_day))
+		"place":
+			return BodyTrack.position_at(record, event.placed_by, event.known_to)
+		"cause":
+			return FactValue.not_recorded() if event.cause == null else event.cause
+		"blows":
+			return FactValue.not_recorded() if event.blows.is_empty() else FactValue.known(event.blows.size())
+		"damage":
+			return FactValue.not_recorded() if event.blows.is_empty() else FactValue.known(event.damage)
+		"level":
+			return FactValue.known(event.level) if event.kind == WorldEvent.LEVEL_UP else FactValue.not_recorded()
+		"led_to":
+			return FactValue.known(_things_of(events.led_to(event, tick, ticks_per_day)))
+		"weight":
+			return FactValue.known(Events.weight(record, event, event_rules))
+	return FactValue.not_recorded()
+
+
+static func _things_of(list: Array[WorldEvent]) -> Array[Thing]:
+	var out: Array[Thing] = []
+	for event: WorldEvent in list:
+		out.append(Thing.new(Thing.EVENT, event.id))
+	return out
 
 
 func _picture_of(tick: int) -> WorldPicture:

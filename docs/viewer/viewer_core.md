@@ -16,7 +16,9 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 - `RecordFeed`: takes a growing file in pieces, cut anywhere. `record` is null until the header is in.
 - `RunRecord`: the run as recorded. `problems()` and `gaps()` say what is wrong or missing. It keeps the file's bytes once; of a key or change row only where it lies. Every row is parsed and checked once at opening, so damage is found then. `rows_at` is the only way to the rows: it parses them again and keeps the last `rows_kept` ticks. `read_ahead` does that on a worker thread for ticks to come.
 - `PictureBuilder`, `WorldPicture`: every body and field at one tick, that tick's marks, the static world. In a gap `is_gap` is true and there are no bodies.
-- `PlayClock`: play, pause, step, speed (1, 2, 4, 8, 16), jump, jump to now. It stays inside the recorded ticks. `part()` is how much of the way from the tick before is done, for smoothing.
+- `PlayClock`: play, pause, step, speed (1, 2, 4, 8, 16), jump, jump to now. It stays inside the recorded ticks. `watched_until` is the newest tick ever shown. `part()` is how much of the way from the tick before is done, for smoothing.
+- `Tally` (`record.tally`): noted from each row as it is taken, so the record is never read whole again: the number alive (`alive(record, tick, people)`, not recorded in a gap), `level_changes` and `peoples_gone`. A change across a gap is no change.
+- `Events` (`source.events`): what happened, worked out from the marks and the tally. `WorldEvent` kinds: `birth`, `risen` (rose from the dead: `who` the new body, `whom` the one it was), `arrived` (any other or unknown way of coming), `fight`, `level_up`, `death`, `people_gone`. A fight that ends in a death is, from the death's tick on, that death. Its id is `kind/tick/bodies`, the same for a finished and a growing file.
 - `SharedState`: opened things (a list, today one), back list, filters. The map's selection is the opened creature or building. The filter `peoples` (`SharedState.PEOPLES`, off when unset) colours the map by which peoples live where.
 - `Source`: ONE run. It owns the record, the clock and the values. `SharedState` is made per source, on its clock.
 - `FactValue`: known (also known null) or not recorded. Numbers come through `number()`.
@@ -46,6 +48,15 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 | people | `name` | text |
 | people, world | `alive`, `alive_change` (over one day) | whole number |
 | world | `deaths`, `fights` | lists up to the tick |
+| world, creature | `events` | events up to the tick as `Thing`s, in order; of a creature those it takes part in |
+| event | `event_kind`, `tick`, `place` | text, `DayTick`, tile |
+| event | `who`, `whom` | `Thing` or null (`who` of `people_gone` is the people); `who` is not recorded where a death's mark names no killer field |
+| event | `cause` (death), `level` (level up) | raw text, whole number |
+| event | `blows`, `damage` (with blows) | whole number, attacker id to damage |
+| event | `led_to` | at most three events of the day before: of the same two, then of the one it happened to, then of the one who did it; in order of time |
+| event | `weight` | `big`, `normal` or `small`, by `source.event_rules` (kind to `{weight, normal_kinds}`); without them `normal` |
+
+`source.event_beside(event, by, body, tick)` gives the event `by` places on, of `body` when that one takes part, else of the world.
 
 Lists hold what was recorded. A death or blow lost in a gap is not in them, so show `record.gaps()` with them. An empty list across a gap is not recorded.
 
@@ -73,6 +84,6 @@ No page shows `timeline`, `heading`, `kills` or `fights` yet.
 
 ## Not there yet
 - No record holds a running action. The core reads a body field `action` holding an object (`action`, `target`, `since_tick`, `until_tick`, `what`); the field name is the core's guess, in `ActionShown.FIELD`.
-- Events have no values. The world has only those above.
+- The world has only the values above.
 - Nothing draws, and nothing reads from the server.
 - `tools/measure_open.gd` prints time and memory for a record; `tools/measure_long.gd` the opening in the program, jumps and frame rates, also for a made-up record of 200 MB.

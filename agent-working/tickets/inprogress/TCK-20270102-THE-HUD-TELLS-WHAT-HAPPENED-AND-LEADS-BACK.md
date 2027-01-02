@@ -85,9 +85,18 @@ The fight rule of the web page (quiet ticks that end a fight) is taken over, wit
 Revert the commit. The viewer is a program of its own: no simulation code reads it.
 
 ## Implementation Notes
+- Step 1, the core knows the events. `Tally` notes alive, people and level while each row is taken; `Events` works the events out of the marks and the tally; `Source` gives them as things with values.
+- A death by a fight takes the fight's blows and damage; the fight is hidden from the death's tick, so each death is one row.
+- Arrivals go by the mark's `how.kind`: `birth`, `risen` (`who` the new body, `whom` its `original_body`), else `arrived`.
+- Ids are `kind/tick/bodies`. Weight rules are handed to `Source.event_rules` as data and only raise small to normal.
 
 ## Test Summary
+- `test/core/events_test.gd` 14 of 14, `test/map` 82 of 82, `test/hud` 43 of 43, every script loads 1 of 1.
+- Nightly record: 198 events; 41 deaths (25 ended a fight), 116 fights, 13 births, 1 risen, 0 arrived, 25 level ups, 2 peoples gone.
 
 ## Files Changed
+- `viewer/core/derived/{events,world_event,tally}.gd` (new), `fight.gd`, `fights.gd`; `viewer/core/{clock,record,source}.gd`.
+- `viewer/map/{map_view,opened_places}.gd`; `viewer/test/core/events_test.gd` (new), `viewer/test/map/opened_test.gd`.
+- `docs/viewer/viewer_core.md`; this ticket's `test_plan.md` and `investigation.md`.
 
 ## Completion Summary

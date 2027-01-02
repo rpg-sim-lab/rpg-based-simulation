@@ -169,10 +169,13 @@ func test_the_opened_creature_has_an_arrow_over_its_head_at_one_size() -> void:
 
 
 func test_an_event_has_its_tile_marked() -> void:
+	# The death of body 4 on tile (8, 8) at tick 2; before that tick nothing is known of it.
 	var main: Node2D = _main()
-	main.hud.shared.open(Thing.new(Thing.EVENT, Vector3i(20, 10, 1)))
+	main.hud.shared.open(Thing.new(Thing.EVENT, "death/2/4"))
+	assert_array(_shapes(main)).is_empty()
+	main.source.clock.jump(2)
 	assert_array(_shapes(main)).is_equal([OpenedLayer.CORNERS])
-	assert_that(main.view.objects.opened.shapes[0]["rect"]).is_equal(Rect2(320, 160, 16, 16))
+	assert_that(main.view.objects.opened.shapes[0]["rect"]).is_equal(Rect2(128, 128, 16, 16))
 
 
 func test_a_people_has_a_line_at_each_member_in_view_also_at_a_building() -> void:

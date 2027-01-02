@@ -29,6 +29,7 @@ static func of(record: RunRecord, until: int) -> Array[Fight]:
 			fight.last = tick
 			fight.hits += 1
 			fight.damage[attacker] = fight.dealt_by(attacker) + mark.get("damage", 0)
+			fight.blows.append([tick, attacker, victim, mark.get("damage", 0)])
 	for fight: Fight in out:
 		fight.cut_by_gap = _gap_in(holes, fight.last, mini(until, fight.last + QUIET_TICKS_THAT_END_A_FIGHT))
 	return out
