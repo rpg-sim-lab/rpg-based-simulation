@@ -169,6 +169,12 @@ Steps 4 and 5, queued checks:
 - At 2113932d35: unit engine, perf, kernel, integration combat, apply plan parity, three scenes: 4770 passed, 3 skipped, 3 failed (all in the new scene) and 4 mypy errors.
 - After the fixes: mypy clean on `apply.py`, `wound_healing.py`, `rpg_depth.py` (a6aef0b9a1); the new scene 4 passed (9f50026388).
 
+Step 6, at 8943c0b6c3:
+- Queued: unit observability, unit tools, the review-record scene through the real kernel and the wounds scene: 3837 passed, 1 skipped; mypy clean on `review_record_rows.py`.
+- Queued: `tests/static`, `tests/architecture`: 660 passed.
+- Light runs of the `tests/tools` files that read what changed: 450 passed and 1231 passed. The whole of `tests/tools` was not run: it runs out of memory at 2G.
+- The first job, with all paths together, showed two failures before it ran out of memory; their names were not printed. Every path of it passed in the smaller runs, except the `tests/tools` files not picked.
+
 ## Files Changed
 
 ## Completion Summary
