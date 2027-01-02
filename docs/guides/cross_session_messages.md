@@ -232,7 +232,8 @@ On both hosts the worker runs `ruff`, the CI code health check and the CI import
 Tests, two routes (u24desktop): the light script for `tests/tools` and `tests/static`; for other folders, mypy and one
 committed measurement script, the queue kit `worker_check_kit.sh` on a commit. **You approve** that job; one with a measurement is
 rpg-planner's to approve (#1093 7921008571). On ubuntu the worker runs `tools/sessions/worker_tests.sh` and,
-after a change under `src/`, `tools/sessions/worker_mypy.sh` (the CI type check); it has no measurement form.
+after a change under `src/`, `tools/sessions/worker_mypy.sh` (the CI type check); a viewer worker also has `tools/sessions/worker_godot.sh` (the Godot tests, or one
+script of the Godot project, on a virtual screen). Ubuntu has no measurement form.
 
 When the run ends with:
 
