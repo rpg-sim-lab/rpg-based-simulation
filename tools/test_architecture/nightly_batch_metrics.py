@@ -40,6 +40,7 @@ from tools.test_architecture import (
     nightly_batch_power,
     nightly_batch_quests,
     nightly_batch_repeat,
+    nightly_batch_restarts,
     nightly_batch_state,
 )
 

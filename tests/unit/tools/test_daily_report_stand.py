@@ -20,7 +20,8 @@ def test_the_runs_are_added_by_goal_and_kind_most_stands_first_then_the_longest(
     said = _said(_runs())
     assert said[:3] == ["### Who stands still for long?", "",
                         "5 times a creature held a goal and stayed on one tile for more than 1,000 ticks (10 hours)."]
-    assert said[6:9] == ["| town return | People | 3 | 1 | 2 | 1,313 | sandbox_world, seed 43, body 33, from tick 5,574 |",
+    assert said[3] == "Of these, by creatures without needs (the undead and their like): –."  # these blocks do not say
+    assert said[7:10] ==["| town return | People | 3 | 1 | 2 | 1,313 | sandbox_world, seed 43, body 33, from tick 5,574 |",
                          "| hunger | small grazer | 1 | 0 | 1 | 2,857 | frontier, seed 42, body 8, from tick 1,200 |",
                          "| hunger | orc | 1 | 1 | 0 | 1,100 | sandbox_world, seed 43, body 4, from tick 10 |"]
     assert not [line for line in said if line.startswith("Not shown")]
