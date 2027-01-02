@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-HUD-SHOWS-ONE-CREATURE-FROM-LISTS
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [live-map]
 ---
@@ -15,7 +15,7 @@ tags: [live-map]
 The HUD shows one creature, built from lists
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -117,3 +117,6 @@ Pictures with the nightly record looked at (`viewer/reports/s3_*.png`): living c
 - `docs/viewer/hud.md` (new), `docs/viewer/viewer_core.md`, `docs/viewer/viewer_on_windows.md`
 
 ## Completion Summary
+The HUD shows one creature, the time bar and the number alive, all from lists; facts can be added, moved and taken away without touching a panel.
+
+- Known gap: Drawing the HUD costs about 2 ms a picture with software rendering, 3 ms at speed 16; not followed further now (rpg-private#2 8311329370).
