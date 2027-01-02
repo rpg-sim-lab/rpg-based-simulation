@@ -389,7 +389,7 @@ def test_out_of_breath_is_written_when_it_starts_and_ends_and_repeated_in_a_key(
     fresh = _body(1)
     spent = replace(fresh, combat=replace(fresh.combat, status_effects=(StatusEffectState(kind="out_of_breath", source="stamina_points"),)))
     run = _Run(tmp_path, ReviewSettings(keyframe_every_ticks=3, size_cap_mb=200, need_step=5))
-for tick, (before, after) in enumerate(((fresh, spent), (spent, spent), (spent, spent), (spent, fresh))):
+    for tick, (before, after) in enumerate(((fresh, spent), (spent, spent), (spent, spent), (spent, fresh))):
         run.tick(_state(tick, [before]), _state(tick + 1, [after]))
     rows = run.close()
     assert _at(rows, 0)["bodies"]["1"]["out_of_breath"] is False
