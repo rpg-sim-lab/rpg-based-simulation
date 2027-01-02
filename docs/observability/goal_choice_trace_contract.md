@@ -71,7 +71,8 @@ Candidate:
 {
   "kind": "hunger",                  // GoalKind value
   "utility": 80.0,                   // after routine/role boosts, leadership influence and score modifiers (the number the sort uses)
-  "base_utility": 50.0,              // the scorer's own utility before those passes; null when the kind has no 1:1 match
+  "base_utility": 50.0,              // the scorer's own utility before the land price and those passes; null when the kind has no 1:1 match
+  "land_price": 0.0,                 // what the harm of the goal's land took off the score, before the modifiers (Bible ch04, "The Price Of Land")
   "rank": 1,                         // 1-based position in the competition's sort order (-utility, kind)
   "target_id": "inn",                // string or null
   "has_position": false,             // whether the candidate carries a target position
@@ -82,7 +83,7 @@ Candidate:
 
 `outcome`: `winner` is the first candidate in order that is at or above the floor and has a target id or a position (the winner rule at
 `intelligence.py`, `TIER5_WINNER_UTILITY_FLOOR`, defined in `src/core/active_goal_choice_trace.py`); `below_floor` and `no_target` name why a candidate above the winner did not win;
-`lower_rank` is a candidate that would qualify but sits below the winner.
+`lower_rank` is a candidate that would qualify but sits below the winner. `leave_land` always stands last, whatever its utility (Bible ch04, "Leaving Land That Harms").
 With every project place taken, two more outcomes name a qualifying candidate that did not win: `no_free_place` (it would need a new place, so it was left out before the pick) and
 `served_by_current` (the live current project already serves it, so that project goes on; only an escalated need below it can still win).
 

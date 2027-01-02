@@ -205,7 +205,7 @@ def test_search_does_not_open_when_a_known_way_to_earn_is_blocked_only_by_a_pres
 def test_rule_zero_a_known_settlement_place_with_no_food_building_is_the_first_search_target():
     from src.core.cognition import KnownPlace, PlaceSign
 
-    wolf = _wolf(pos=(20.0, 20.0))
+    wolf = _coin_keeper((20.0, 20.0))   # broke: a sign with no service is a look for a body that keeps coin only (designer 2027-01-02)
     town = RegionState(id="town", name="town", bounds=(60, 60, 90, 90), kind="TOWN")
     wild = RegionState(id="wild", name="wild", bounds=(0, 0, 59, 59), kind="WILDERNESS")
     state = replace(_state(wolf), regions={"town": town, "wild": wild})
@@ -321,14 +321,15 @@ def test_rule_zero_skips_a_known_settlement_place_outside_a_homed_bodys_range_an
     town = RegionState(id="town", name="town", bounds=(60, 60, 90, 90), kind="TOWN")
     wild = RegionState(id="wild", name="wild", bounds=(0, 0, 59, 59), kind="WILDERNESS")
     outside = KnownPlace("building:3", "smithy", (62.0, 61.0), 400, PlaceSign(open=True))        # a settlement place, far outside a leash of 10 around (20, 20)
-    homed = _wolf(pos=(20.0, 20.0), home=(20.0, 20.0), leash=10.0)
+    homed = _coin_keeper((20.0, 20.0))   # broke: a building helps only a body that keeps coin (designer 2027-01-02)
+    homed = replace(homed, navigation=replace(homed.navigation, home_position=(20.0, 20.0), leash_radius=10.0))
     homed = with_known_places(homed, [outside], 8)
     state = replace(_state(homed), regions={"town": town, "wild": wild})
     step = _search(homed, state)
     assert step.available and step.target_pos != (62.0, 61.0)                                     # not rule 0's place: the sweep inside the range
     from src.engine.rpg_depth import LeashService
     assert LeashService.way_in_range(homed, step.target_pos)
-    free = with_known_places(_wolf(pos=(20.0, 20.0)), [outside], 8)
+    free = with_known_places(_coin_keeper((20.0, 20.0)), [outside], 8)
     free_state = replace(_state(free), regions={"town": town, "wild": wild})
     assert _search(free, free_state).target_pos == (20.0, 20.0)   # no range-bound home: the place is in range, but it is in tier 1, so the wild tier-0 cell under the body comes first (look near before far)
     from src.engine import search_cells as sc
@@ -340,6 +341,41 @@ def test_rule_zero_skips_a_known_settlement_place_outside_a_homed_bodys_range_an
 def _grazer(pos=(50.0, 50.0), kind="small_plant_eater", eid=1):
     e = V2EntityBuilder(eid).kind(kind).location(*pos).build()
     return replace(e, biological=replace(e.biological, hunger=0.75 * HUNGER_LINE))
+
+
+@pytest.mark.parametrize(("kind", "looks"), [("wolf", False), ("small_plant_eater", False), ("human", True)])
+def test_no_building_helps_a_body_that_keeps_no_coin_also_one_that_shows_no_service(kind, looks):
+    """Designer rule 2027-01-02: a known town hall (a sign with no service) is a first look for a broke human; a body that keeps no coin takes a wild cell."""
+    body = _grazer(pos=(36.0, 20.0), kind=kind)
+    body = with_known_places(body, [KnownPlace("building:7", "town_hall", (60.0, 20.0), 500, PlaceSign())], 8)
+    regions = {"a": RegionState(id="a", name="a", bounds=(0, 0, 40, 40), kind="WILDERNESS"), "t": RegionState(id="t", name="t", bounds=(41, 0, 80, 40), kind="TOWN")}
+    swept = {(x, y): 490 for x in range(3) for y in range(3)}   # three and more nearer cells searched: a farther look is open
+    body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=replace(body.cognition.memory.spatial, swept_cells=swept))))
+    step = _search(body, replace(_state(body), regions=regions))
+    assert step.available
+    assert (step.target_pos == (60.0, 20.0)) is looks
+    assert looks or step.target_pos[0] <= 40.0
+
+
+def test_a_search_ends_when_its_last_cell_is_swept_and_is_open_again_when_a_mark_fades():
+    """Designer ruling 2027-01-02: a search also ends on the SEARCH step's own SEARCHED_OUT; a search closed for another reason is left."""
+    from src.ai.goals.live_record_route import hunger_way_closed
+    from src.ai.goals.opening_steps import SEARCHED_OUT
+    from src.core.strategic import ProjectEnd, ProjectStatus
+
+    project = _search_project()
+    wolf = _wolf(pos=(52.0, 52.0))
+    wolf = replace(wolf, strategic=replace(wolf.strategic, projects={project.id: project}, current_project_id=project.id))
+    assert hunger_way_closed(_state(wolf), wolf, project, 500) is None   # cells are left
+    every = {(cx, cy): 490 for cx in range(13) for cy in range(13)}
+    done = replace(wolf, cognition=replace(wolf.cognition, memory=replace(wolf.cognition.memory, spatial=replace(wolf.cognition.memory.spatial, swept_cells=every))))
+    assert _search(done, _state(done)).reason == SEARCHED_OUT
+    ended = hunger_way_closed(_state(done), done, project, 500)
+    assert ended is not None and (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE)
+    lodged = replace(done, navigation=replace(done.navigation, lodged_in=7))
+    assert hunger_way_closed(_state(lodged), lodged, project, 500) is None
+    later = _state(done, tick=490 + perception_settings().search_cell_forget_ticks)
+    assert _search(done, later).available and hunger_way_closed(later, done, project, later.tick) is None
 
 
 def test_search_closes_too_dark_at_night_for_a_body_without_night_vision_and_reopens_by_day():
@@ -367,9 +403,11 @@ def test_a_body_with_no_searchable_food_class_has_search_closed_with_the_named_r
     assert EatScorer().score(stray, _state(stray)).need_access is NeedAccess.NO_SEARCHABLE_FOOD
 
 
-def test_at_dawn_the_probe_passes_and_search_reopens_on_the_same_project_from_where_it_held():
-    """Designer ruling 2026-12-09 (b): a plant eater with an ACTIVE hunger project (objective SEARCH) holds at midnight (SEARCH closed TOO_DARK, nothing about the project or its position changes: the step is a read), and at dawn the same body, on the same
-    project and the same tile, has SEARCH open with the cell target its position gives."""
+def test_a_search_closed_for_darkness_ends_its_project_and_is_open_again_at_dawn():
+    """Designer rule 2027-01-01 (replaces ruling 2026-12-09 (b), hold on the project): a plant eater searching at midnight cannot see to go on (SEARCH closed TOO_DARK), so the hunger project ends and holds nothing; at dawn, by the same test, SEARCH is open
+    again with the cell target its position gives."""
+    from src.ai.goals.live_record_route import hunger_way_closed
+    from src.core.strategic import ProjectEnd
     from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
     from src.engine import search_cells as sc
     from tests.helpers.clock import DAWN_WORLD_TIME
@@ -381,8 +419,10 @@ def test_at_dawn_the_probe_passes_and_search_reopens_on_the_same_project_from_wh
     midnight = replace(_state(grazer), world_time=0)
     held = _search(grazer, midnight)
     assert not held.available and held.reason == TOO_DARK
-    assert grazer.strategic.current_project_id == "proj_1" and grazer.navigation.position == (50.0, 50.0)   # held where it stood, on its project
+    ended = hunger_way_closed(midnight, grazer, project, midnight.tick)
+    assert ended is not None and (ended.status, ended.ended_by) == (ProjectStatus.ABANDONED, ProjectEnd.PLACE_GONE)
     dawn = replace(midnight, world_time=DAWN_WORLD_TIME)
+    assert hunger_way_closed(dawn, grazer, project, dawn.tick) is None   # by day the search goes on
     reopened = _search(grazer, dawn)
     expected = sc.next_search_target(dawn, grazer, perception_settings())
     assert reopened.available and expected is not None and reopened.target_pos == expected[0]

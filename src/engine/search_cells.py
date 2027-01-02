@@ -10,6 +10,8 @@ by ``KnownPlacesPhase`` only). Kind-neutral: no kind, role or name is read.
 * A ring is GAP-BASED (owner #1045 7518315598 / 7521688023; designer ruling a47ed5b3): the next ring is every region not yet in the area whose GAP to a region of the current ring is at most ``search_ring_gap_tiles``. The gap between two rectangles
   is ``max(dx, dy)`` of the distances between their inclusive bounds, 0 when they touch or overlap. Candidates sort by region id. (``adjacent`` is kept as a pure helper; the ring no longer reads it.)
 * A mark older than ``search_cell_forget_ticks`` counts as unswept again.
+* A place counts only for what it can give this body (rpg-designer, 2027-01-01). No town can feed a body that keeps no coin: its rings start from every wild region that holds its tile (a homed body: its home's), and inside a ring it
+  takes the cells a settlement region holds last. Nothing changes for a body that keeps coin.
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ from src.core.navigation_experience import NavCause, NavigationExperience, RingE
 from src.core.standable_tile import static_obstruction
 from src.engine.need_pull import entity_hunger_is_pressing
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
+from src.engine.serves import keeps_coin
 from src.engine.spatial_query import SpatialQueryService
 from src.strategy.errand import walking_errand
 
@@ -83,6 +86,32 @@ def _start_region(state: Any, *points: Tuple[float, float]) -> Optional[Any]:
     if not state.regions:
         return None
     return min(state.regions.values(), key=lambda r: (_point_gap(points[-1], r), r.id))
+
+
+def _town_regions(state: Any, settings: PerceptionSettings) -> List[Any]:
+    """The regions whose type ``settlement_region_types`` declares a settlement."""
+    return [r for r in state.regions.values() if settings.settlement_region_types.get(str(r.kind).upper(), False)]
+
+
+def _search_start(state: Any, entity: Any, settings: PerceptionSettings, *points: Tuple[float, float]) -> List[Any]:
+    """The regions the rings of this body start from, sorted by id. A body no town can feed (it keeps no coin): every wild region that holds the first point. For a body that keeps coin, and where no wild region holds that point, the one
+    ``_start_region`` gives; empty when the world has no region."""
+    if not keeps_coin(entity):
+        towns = {r.id for r in _town_regions(state, settings)}
+        wild = [r for _, r in sorted(state.regions.items()) if r.id not in towns and _in_regions([r], points[0])]
+        if wild:
+            return wild
+    region = _start_region(state, *points)
+    return [] if region is None else [region]
+
+
+def _town_cells_last(state: Any, entity: Any, settings: PerceptionSettings, order: Callable[[Cell], Any]) -> Callable[[Cell], Any]:
+    """``order`` with the town cells after the others, for a body no town can feed (it keeps no coin): it still takes them, last. A town cell: a settlement region holds its centre, also where wild land lies over it.
+    ``order`` itself for a body that keeps coin."""
+    if keeps_coin(entity):
+        return order
+    towns, side = _town_regions(state, settings), settings.search_cell_tiles
+    return lambda cell: (_in_regions(towns, cell_centre(cell, side)), order(cell))
 
 
 def _within_gap(state: Any, found: Dict[str, Any], frontier: List[Any], gap: int) -> Dict[str, Any]:
@@ -171,16 +200,17 @@ def _total_rings(entity: Any, settings: PerceptionSettings) -> int:
 
 
 def _area_regions(state: Any, entity: Any, settings: PerceptionSettings) -> List[Any]:
-    """The regions of the body's whole search area: the start region (a homed body: the home region) widened by ``search_region_rings_max`` rings plus the body's ``extra_rings``. Empty when the world has no region."""
+    """The regions of the body's whole search area: the start regions (``_search_start``; a homed body: those of its home) widened by ``search_region_rings_max`` rings plus the body's ``extra_rings``. Empty when the world has no region."""
     nav = entity.navigation
     here = (float(nav.position[0]), float(nav.position[1]))
-    region = _start_region(state, (float(nav.home_position[0]), float(nav.home_position[1])), here) if _homed(entity) else _start_region(state, here)
-    return [] if region is None else _ring_regions(state, [region], _total_rings(entity, settings), settings.search_ring_gap_tiles, settings.search_region_rings_max)
+    points = ((float(nav.home_position[0]), float(nav.home_position[1])), here) if _homed(entity) else (here,)
+    start = _search_start(state, entity, settings, *points)
+    return [] if not start else _ring_regions(state, start, _total_rings(entity, settings), settings.search_ring_gap_tiles, settings.search_region_rings_max)
 
 
-def _region_tier(state: Any, region: Any, rings: int, total: int, settings: PerceptionSettings) -> Tuple[Set[Cell], Any]:
-    wide = _ring_regions(state, [region], rings, settings.search_ring_gap_tiles, settings.search_region_rings_max)
-    union = _ring_regions(state, [region], total, settings.search_ring_gap_tiles, settings.search_region_rings_max)
+def _region_tier(state: Any, start: List[Any], rings: int, total: int, settings: PerceptionSettings) -> Tuple[Set[Cell], Any]:
+    wide = _ring_regions(state, start, rings, settings.search_ring_gap_tiles, settings.search_region_rings_max)
+    union = _ring_regions(state, start, total, settings.search_ring_gap_tiles, settings.search_region_rings_max)
 
     def in_area(tile: Any) -> bool:
         return _in_regions(wide, tile)
@@ -199,9 +229,9 @@ def _homed_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[
     tiers: List[Tuple[Set[Cell], Any]] = [(_centred(_area_regions(state, entity, settings), _cells_over([box], settings.search_cell_tiles), in_range, settings.search_cell_tiles), in_range)]
     total = _total_rings(entity, settings)
     if entity_hunger_is_pressing(entity) and total > 0:   # owner Q-S1 (designer: pressing hunger, the escalation onset, not the starving line): a homed body widens once its range is searched out, farther as it starves
-        home_region = _start_region(state, (hx, hy), (float(nav.position[0]), float(nav.position[1])))
-        if home_region is not None:
-            tiers.extend(_region_tier(state, home_region, ring, total, settings) for ring in range(max(settings.search_region_rings_max, 1), total + 1))
+        start = _search_start(state, entity, settings, (hx, hy), (float(nav.position[0]), float(nav.position[1])))
+        if start:
+            tiers.extend(_region_tier(state, start, ring, total, settings) for ring in range(max(settings.search_region_rings_max, 1), total + 1))
     return tiers
 
 
@@ -209,25 +239,26 @@ def area_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tu
     """The search tiers, nearest first: each is (candidate cells, allowed(tile) predicate). Empty when the world has no region to search in."""
     if _homed(entity):
         return _homed_tiers(state, entity, settings)
-    region = _start_region(state, (float(entity.navigation.position[0]), float(entity.navigation.position[1])))
-    if region is None:
+    start = _search_start(state, entity, settings, (float(entity.navigation.position[0]), float(entity.navigation.position[1])))
+    if not start:
         return []
     total = _total_rings(entity, settings)
-    return [_region_tier(state, region, ring, total, settings) for ring in range(total + 1)]
+    return [_region_tier(state, start, ring, total, settings) for ring in range(total + 1)]
 
 
 def next_search_target(state: Any, entity: Any, settings: PerceptionSettings, rank: Optional[Callable[[Cell], Any]] = None,
                        usable: Optional[Callable[[Tuple[float, float]], bool]] = None) -> Optional[Tuple[Optional[Tuple[float, float]], bool]]:
     """The nearest unswept cell's target (``rank`` orders the cells of a tier another way; a target ``usable`` refuses is passed over). Returns (target, False) when one is found, (None, True) when every cell of every tier is swept (SEARCHED_OUT), None when the world has no region to search in.
-    Nearest = Manhattan from the body to the cell's centre, ties by (cy, cx); a cell with no standable tile in the area counts as swept."""
+    Nearest = Manhattan from the body to the cell's centre, ties by (cy, cx); a cell with no standable tile in the area counts as swept. Inside a tier a body no town can feed takes the town cells last (``_town_cells_last``)."""
     tiers = area_tiers(state, entity, settings)
     if not tiers:
         return None
     side, now, forget = settings.search_cell_tiles, int(state.tick), settings.search_cell_forget_ticks
     spatial = entity.cognition.memory.spatial
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
+    order = _town_cells_last(state, entity, settings, rank or (lambda c: (abs(cell_centre(c, side)[0] - px) + abs(cell_centre(c, side)[1] - py), c[1], c[0])))
     for cells, allowed in tiers:
-        for cell in sorted(cells, key=rank or (lambda c: (abs(cell_centre(c, side)[0] - px) + abs(cell_centre(c, side)[1] - py), c[1], c[0]))):
+        for cell in sorted(cells, key=order):
             if is_swept(spatial, cell, now, forget):
                 continue
             target = snapped_target(state, cell, side, allowed)

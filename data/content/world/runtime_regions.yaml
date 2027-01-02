@@ -71,6 +71,15 @@
   controlling_faction: "moon_cult"
 
 # STATE: ADDITIONAL
+# The hollow of the moon cave that takes nothing from a body: where the cult's mages start.
+- id: "moon_cave_hollow"
+  display_name: "Moonstone Hollow"
+  biome: "moon_cave"
+  tags: ["magical", "cave", "moon"]
+  danger_level: 4
+  controlling_faction: "moon_cult"
+
+# STATE: ADDITIONAL
 - id: "bandit_road"
   display_name: "Bandit Road"
   biome: "bandit_road"

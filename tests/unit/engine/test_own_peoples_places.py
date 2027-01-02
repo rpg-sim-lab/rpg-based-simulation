@@ -15,6 +15,7 @@ from src.content_semantics.faction import (
     get_faction_id_str,
     get_faction_semantics_service,
 )
+from src.content_semantics.land_hazard import hazard_rate
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.species import species_of
@@ -229,10 +230,9 @@ def test_every_member_of_a_camp_knows_food_within_thirty_steps(world: str, seed:
 
 @pytest.mark.parametrize("world", CAMP_WORLDS)
 @pytest.mark.parametrize("seed", [42, 43])
-def test_a_camp_holds_its_thickets_apart_on_ground_its_side_endures(world: str, seed: int) -> None:
-    """Rows B11 and B12."""
+def test_a_camp_holds_its_thickets_apart_on_ground_its_members_endure(world: str, seed: int) -> None:
+    """Rows B11 and B12. What land does to a body follows its species, so each member of the camp is asked about the ground."""
     state = _compiled(world, seed)
-    service = get_faction_semantics_service()
     for region_id, (side, _, count) in CAMP_REGIONS.items():
         if region_id not in state.regions:
             continue
@@ -241,7 +241,8 @@ def test_a_camp_holds_its_thickets_apart_on_ground_its_side_endures(world: str, 
         assert all(_steps(a.position, b.position) >= 8 for i, a in enumerate(thickets) for b in thickets[i + 1:]), (world, seed, region_id)
         for node in thickets:
             ground = SpatialQueryService.get_region_at(state, node.position)
-            assert ground.hazard_level == 0.0 or ground.hazard_kind in service.get_hazard_immunities(side), (world, seed, node.position, ground.id)
+            members = [e for e in state.entities.values() if get_faction_id_str(e) == side and _inside(state.regions[region_id], e.navigation.position)]
+            assert members and all(hazard_rate(ground, body) == 0.0 for body in members), (world, seed, node.position, ground.id)
 
 
 @pytest.mark.parametrize("world", DAILY_WORLDS)
