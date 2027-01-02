@@ -22,9 +22,10 @@ func write(at: Vector2, text: String, zoom: int, settings: LabelSettings, box: S
 	_label.add_theme_stylebox_override("normal", box)
 	_label.text = text
 	_label.reset_size()
-	var margin: float = box.get_margin(SIDE_LEFT)
-	var width: float = _label.get_minimum_size().x - margin - box.get_margin(SIDE_RIGHT)
-	_label.position = Vector2(-floorf(width / 2.0) - margin, -settings.font.get_ascent(settings.font_size))
+	# From the font: the Label's smallest size does not tell the text apart from its margins reliably.
+	var font: Font = settings.font
+	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, settings.font_size).x
+	_label.position = Vector2(-floorf(width / 2.0) - box.get_margin(SIDE_LEFT), -font.get_ascent(settings.font_size))
 
 
 func text() -> String:
