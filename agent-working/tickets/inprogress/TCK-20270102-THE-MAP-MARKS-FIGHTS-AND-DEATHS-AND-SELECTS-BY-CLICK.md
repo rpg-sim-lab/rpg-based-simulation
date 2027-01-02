@@ -92,7 +92,7 @@ Before step 2: marks stand above the head from the middle step on, and for at le
 Step 2 of 3 (a click opens, what is open is marked). `MapPick`, `OpenedPlaces`, `OpenedLayer`, `MemberLine` (map); `PeoplesLooks` (core).
 - Own search over the drawn pictures instead of `Area2D` (`docs/viewer/proven_ways.md`).
 - An event's id is `Vector3i(tile x, tile y, tick)` until the event list ticket decides it.
-- A death mark on a tile where a living body stands sat above that body's head (changed in step 3: it lies on its tile). It still covers the head of a figure standing one tile south.
+- A death mark on a tile where a living body stands sat above that body's head (changed in step 3: it lies on its tile). Later it is sorted with the figures by its foot line, so that a figure one tile south stands over it.
 - A member line of a back figure can be hidden by the figure in front.
 - Not met: with a people of about 200 members open the made-up 640x400 world draws about 14% fewer pictures a second (limit 10%). Tried: a line node each, one shape redrawn with a point list, a child node per figure, one `MultiMesh`. Identical runs differ by about 20% on this host.
 

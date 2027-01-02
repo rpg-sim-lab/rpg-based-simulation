@@ -108,6 +108,7 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	for kind: String in [ShownMarks.FIGHT, ShownMarks.DEATH]:
 		mark_layer.textures[kind] = ImageTexture.create_from_image(_mark_picture(kind, prefixes, stand_in))
 	add_child(mark_layer)
+	mark_layer.lie_among(objects.sorted)
 	arrow.outline = peoples.outline
 	arrow.size_pixels = float(looks["opened_arrow_pixels"])
 	arrow.edge_pixels = float(looks["opened_edge_pixels"])

@@ -158,7 +158,7 @@ func test_the_opened_creature_has_an_arrow_over_its_head_at_one_size() -> void:
 		assert_float(arrow.position.x).is_equal_approx(5.5 * 16.0, 1.0 / zoom)
 		var head: float = BodyLooks.top_of(main.view._bodies_at[Vector2i(5, 5)], 12.0 / zoom)
 		assert_float(arrow.position.y).is_less(head)
-	assert_int(arrow.z_index).is_greater(main.view.mark_layer.z_index)
+	assert_int(arrow.z_index).is_greater(MarkLayer.ABOVE)
 	# The one under the mouse gets none, a lodged one and a building none.
 	main.hud.shared.close()
 	main.view.hover(Thing.new(Thing.CREATURE, 1))

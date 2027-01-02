@@ -79,7 +79,7 @@ func test_a_mark_is_as_large_on_the_screen_at_every_zoom_step() -> void:
 	for step: Variant in main.view.looks["zoom_steps"]:
 		main.view.set_zoom(int(step))
 		assert_float(sprite.scale.x * main.view.scale.x).is_equal_approx(2.0, 0.001)
-	assert_int(layer.z_index).is_greater(ThingNode.COUNT_ABOVE + 1)
+	assert_int((sprite.get_parent() as Node2D).z_index).is_greater(ThingNode.COUNT_ABOVE + 1)
 
 
 func test_a_mark_is_in_its_tile_from_far_and_above_the_head_from_the_middle_step_on() -> void:
@@ -110,7 +110,30 @@ func test_a_death_mark_lies_on_its_tile_from_the_middle_step_on() -> void:
 	for zoom: int in [2, 4]:
 		layer.show_marks([{"kind": ShownMarks.DEATH, "tile": tile}], 16, zoom, {tile: 56.0}, 24.0, 2.0)
 		var sprite: Sprite2D = layer.shown()[0]
-		assert_float(sprite.position.y + 16.0 * sprite.scale.y / 2.0).is_equal(5.0 * 16.0)
+		assert_float(sprite.position.y + (sprite.offset.y + 8.0) * sprite.scale.y).is_equal(5.0 * 16.0)
+
+
+func test_a_death_mark_is_sorted_with_the_figures_by_its_foot_line_from_the_middle_step_on() -> void:
+	var main: Node2D = _main()
+	var layer: MarkLayer = main.view.mark_layer
+	var tile: Vector2i = Vector2i(100, 70)
+	var marks: Array[Dictionary] = [{"kind": ShownMarks.DEATH, "tile": tile}]
+	layer.show_marks(marks, 16, 2, {})
+	var sprite: Sprite2D = layer.shown()[0]
+	# Under the y sorting of the figures and after them: on its own tile's foot line it is in front of a figure
+	# there, and a figure one tile south, 16 pixels lower, stands over it.
+	var sorted: Node2D = main.view.objects.sorted
+	assert_object(sprite.get_parent()).is_same(layer.lying)
+	assert_object(layer.lying.get_parent()).is_same(sorted)
+	assert_int(layer.lying.get_index()).is_equal(sorted.get_child_count() - 1)
+	assert_float(sprite.position.y).is_equal(71.0 * 16.0)
+	assert_int(sprite.z_index).is_equal(0)
+	# In the far step it is above everything, in the middle of its tile.
+	layer.show_marks(marks, 16, 1)
+	var far: Sprite2D = layer.shown()[0]
+	assert_int((far.get_parent() as Node2D).z_index).is_equal(MarkLayer.ABOVE)
+	assert_vector(far.position).is_equal(Vector2(100.5, 70.5) * 16.0)
+	assert_array(layer.shown()).has_size(1)
 
 
 func test_a_mark_stands_longer_at_speed_also_while_paused() -> void:

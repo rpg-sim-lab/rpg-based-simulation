@@ -58,6 +58,8 @@ var _textures: Dictionary = {}
 var _places_pool: Node2D = Node2D.new()
 var _standing_pool: Node2D = Node2D.new()
 var _body_pool: Node2D = Node2D.new()
+## Buildings, resources and bodies under one y sorting.
+var sorted: Node2D = Node2D.new()
 var _gap: MapText = null
 ## The bodies in the order of their nodes: by id, so that on one foot line Godot draws them in that order.
 var _by_id: Array = []
@@ -72,7 +74,6 @@ func _init() -> void:
 	add_child(opened)
 	add_child(member_lines)
 	# One sorted whole of two lists: on one foot line the later one, the bodies, is in front.
-	var sorted: Node2D = Node2D.new()
 	sorted.y_sort_enabled = true
 	add_child(sorted)
 	for pool: Node2D in [_standing_pool, _body_pool]:
