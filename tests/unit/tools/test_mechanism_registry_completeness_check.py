@@ -374,7 +374,8 @@ def test_wider_scope_numbers_pinned():
     # 302 -> 303 (the line of the swing and the four of main together).
     # TCK-20261229-WORK-COSTS-STAMINA-AND-A-BLOW-LEAVES-NO-REST: src/content/action_checks.py (the load checks of the action rows) is bound under
     # resource_harvesting, beside the schema of the rows, so the count stays.
-    assert wider["unbound_files"] == 303
+    # 303 -> 304 (TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR): +src/engine/mending.py, not yet cited by a mechanism (no mechanism holds engine/repair.py; rpg-planner binds).
+    assert wider["unbound_files"] == 304
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.
