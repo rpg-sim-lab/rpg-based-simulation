@@ -82,8 +82,8 @@ Planned later users: biomes (health lost on a way, way off bad land), a home to 
   - Proof: after the fourth give-up the hall is not taken up for 600 ticks, then tried again. (The limit of 2 was the trigger for building this, not the target.)
 - Goals aimed at a creature do not ask here (ruling point 8): strength's teacher is left out.
 
-### Step 4. A hunt that cannot reach its prey (H) [point 1 waits for the owner]
-1. The quarry itself does not make its place "occupied": `_place_occupied` leaves out the body the walk closes on (`SlidingTick.quarry`). No new cause; the give-up then counts as a blocked way. Another body beside the quarry keeps it OCCUPIED (limit, stated). This narrows divergence 2.220 Amendment 4 (owner #715 7130979190: others at a spot are waiting) and is written as Amendment 5 with the owner's id.
+### Step 4. A hunt that cannot reach its prey (H) [owner: yes, rpg-private#2 8310338676]
+1. The quarry itself does not make its place "occupied": `_place_occupied` leaves out the body the walk closes on (`SlidingTick.quarry`). No new cause; the give-up then counts as a blocked way. Another body beside the quarry keeps it OCCUPIED (limit, stated). This narrows divergence 2.220 Amendment 4 (owner #715 7130979190: others at a spot are waiting) and is written as Amendment 5, citing rpg-private#2 8310338676 (a chased body on its own spot that cannot be reached is a failed try; inns, beds and doors keep waiting).
 2. The choice of prey asks `given_up` for the prey's tile with the hunt's modes. Prey that moves more than a tile away from there is open again by the gate's own rule.
 3. This reaches every chase, not only hunts: the fight goal (scorers.py:263-328) asks the same, or a scene proves that a guard before an enemy he cannot reach stands no longer than today. No hunger test in movement.
 4. A hunt also ends when its quarry is no longer prey for this body (company, strength) and no fight is running.
