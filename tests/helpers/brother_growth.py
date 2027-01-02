@@ -9,12 +9,12 @@ import dataclasses
 from collections import Counter
 from contextlib import contextmanager
 from functools import lru_cache, partial
-from typing import Iterator, List, Tuple
+from typing import Any, Iterator, List, Tuple
 
 import pytest
 
 from src.content.life_stages import life_stages
-from src.content.progression_settings import progression_settings
+from src.content.progression_settings import ProgressionSettings, progression_settings
 from src.content.settings_schema import ATTRIBUTE_NAMES
 from src.content_semantics import birth_talent
 from src.core.state import AuthoritativeState, EntityState, LifeStage
@@ -62,7 +62,7 @@ def placing_alone() -> Iterator[None]:
     """Every rank's extra points read as 0 and every trait's share as 0: what is left is where the points were placed."""
     real = birth_talent.progression_settings
 
-    def shareless():
+    def shareless() -> ProgressionSettings:
         settings = real()
         return dataclasses.replace(settings, birth_traits=tuple(dataclasses.replace(row, share=0.0) for row in settings.birth_traits))
 
@@ -83,6 +83,7 @@ def gap(one: EntityState, other: EntityState) -> float:
 
 
 def apart(one: EntityState, other: EntityState) -> bool:
+    """Whether the pair is apart by the finish line's rule."""
     return round(gap(one, other), 9) >= APART
 
 
@@ -141,13 +142,13 @@ def fight(body: EntityState, seed: int) -> str:
     landed: List = []
     real = ApplyPath.apply_generation
 
-    def spy(prior_state, update, *args, **kwargs):
+    def spy(prior_state: AuthoritativeState, update: StateUpdate, *args: Any, **kwargs: Any) -> AuthoritativeState:
         for entity_update in update.entity_updates.values():
             if entity_update.combat:
                 landed.extend(entity_update.combat.fight_blows)
         return real(prior_state, update, *args, **kwargs)
 
-    def seen(state: AuthoritativeState):
+    def seen(state: AuthoritativeState) -> Tuple[Any, ...]:
         me, foe = state.entities[ME], state.entities[FOE]
         project = me.strategic.projects.get(me.strategic.current_project_id or "")
         payload = me.task.payload or {}
@@ -159,7 +160,7 @@ def fight(body: EntityState, seed: int) -> str:
         run = run_scenario(_arena(body, seed), ticks=FIGHT_TICKS, observe=lambda s: None, seed=seed, flags=FLAGS, trace=seen,
                            until=lambda s: not (s.entities[ME].combat.alive and s.entities[FOE].combat.alive))
 
-    def distance(a, b) -> float:
+    def distance(a: Tuple[float, float], b: Tuple[float, float]) -> float:
         return max(abs(a[0] - b[0]), abs(a[1] - b[1]))
 
     steps = steps_back = 0
@@ -181,6 +182,7 @@ def fight(body: EntityState, seed: int) -> str:
 
 
 def table(pairs: Tuple[Tuple[int, str], ...]) -> List[str]:
+    """The table of ``pairs``, one line a pair under its head."""
     return ["| seed | kind | first brother | second brother | as grown | placing alone |", "|---|---|---|---|---|---|", *(row(*pair) for pair in pairs)]
 
 

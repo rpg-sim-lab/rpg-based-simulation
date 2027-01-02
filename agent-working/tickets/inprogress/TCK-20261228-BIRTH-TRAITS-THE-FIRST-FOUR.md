@@ -114,6 +114,15 @@ Run 2, health check and import contracts clean after steps 3, 4 and 5. Queued: q
 
 Frontend tests of the review page were not run (no allowed command for a worker).
 
+Run 3 (steps 6 and 7).
+
+- The red tests are mended: q1737 showed 16 red, q1739 (f055196d13) 121 passed. Tests of other rules use `tests/helpers/no_born_traits.py`; the round trips pass the body's own shares; two survivor cases were float noise in the new test.
+- A rebuilt survivor starts from the default bases (100 health, 10 attack, 5 defence) because its carry-forward record holds no bases, as before this change; it loses its kind's own base numbers.
+- Finish line, q1740 (563b962e3a): **4 of 5 pairs apart** as grown, 5 of 5 by the placing alone; **50 pairs: 47** as grown, 45 by the placing alone. Both scene tests passed; the fifty-pair test hit the per-test time limit and now carries `extra_slow`. The full table is not in this ticket yet (the first rows were cut off in the job output): q1745 prints it again.
+- The fights of the pair that differs most (seed 100000, human), same wolf: both won, neither stepped back or left, both used `power_strike`. Brother 1: 11 blows for 281 (2 power strikes), took 5 for 65, done at tick 138 with 72 health. Brother 2: 19 blows for 267 (3 power strikes), took 8 for 61, done at tick 204 with 132 health. There is little difference in behaviour. Grazes are not counted apart, and a choice between two enemies is not in the scene.
+- The scene grows a brother by one level-up and one apply, not by a staged kill, and makes him an adult for the fight.
+- TCK-20261207-COGNITION-C1: this change solves it only in part (birth traits); curiosity, drive, loyalty, `physique_band` and `attribute_bias` stay open.
+
 ## Files Changed
 Run 2 (steps 3 to 5): `src/` (`progression/leveling.py`, `engine/rpg_depth.py`, `engine/apply.py`, `engine/checkpoint_fields.py`, `domains/campaigns/survivor_rebuild.py`, `content/blow_settings.py`, `content/settings_schema.py`, `core/builder.py`, `core/derived_stats.py`, `content_semantics/birth_talent.py`, `observability/lifecycle_payloads.py`, `observability/review_record_rows.py`); `data/content/combat/blow_settings.yaml`; `frontend/src/` (review record and page); `docs/` (attribute contract, chapters 01 and 02, review record, event ledger); `tests/` (tuning allowlist row, changed unit tests, twin scene, `test_birth_trait_shares.py`).
 

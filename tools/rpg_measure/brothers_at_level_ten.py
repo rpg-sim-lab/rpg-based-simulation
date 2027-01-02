@@ -11,6 +11,7 @@ from tests.helpers import brother_growth, brother_pairs  # noqa: E402  (the scen
 
 
 def main() -> None:
+    """Runs everything, then prints it with the table last but for the fights."""
     logging.disable(logging.CRITICAL)  # the kernel's budget warnings would bury the table
     fifty = brother_growth.count_apart(brother_pairs.SHARE_SEEDS)
     fights = brother_growth.fights()
