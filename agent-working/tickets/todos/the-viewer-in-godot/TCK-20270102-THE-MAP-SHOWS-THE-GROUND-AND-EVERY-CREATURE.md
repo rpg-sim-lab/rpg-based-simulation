@@ -69,7 +69,7 @@ none yet
 viewer/ (new); to follow: frontend/src/lib/reviewRecord/, frontend/src/visualAssets/
 
 ## Assumptions / Open Questions
-The shared test values for the ground need a small test on the web side too: asset-planner agreed to shared values; frontend/ is routed to rpg-planner, asked before that file is touched.
+The shared ground values and the web side of them are asset-planner's ticket TCK-20270102-THE-GROUND-LOOKS-THE-SAME-IN-BOTH-CLIENTS, the alias file is TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES (rules: asset decision D26). Neither holds up the start: until they are there, the map draws the ground without borders and shows a stand-in for an unknown name.
 
 ## Durable state, lifecycle and clocks
 none: the viewer reads a file and saves nothing of the world.
