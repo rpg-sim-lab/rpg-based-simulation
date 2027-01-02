@@ -77,21 +77,35 @@ def _walk_to(entity: "EntityState", target_pos: Tuple[float, float], purpose: Ta
     return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_set=target_pos, movement_mode_set=OBJECTIVE_WALK_MODE, target_purpose_set=purpose, target_gated_set=True))
 
 
+def _stands_in_a_door(state: "AuthoritativeState", entity: "EntityState") -> bool:
+    """True for a body up and about on a door tile: one that sleeps or lodges there is left where it is."""
+    here = entity.navigation.position
+    return on_a_door(state, (int(here[0]), int(here[1]))) and not is_asleep(entity) and not is_lodged(entity)
+
+
+def walk_off_the_door(state: "AuthoritativeState", entity: "EntityState") -> Optional[EntityUpdate]:
+    """The walk from the door tile ``entity`` stands on to a free tile beside it, or None: it stands in no door, or no tile is free."""
+    if not _stands_in_a_door(state, entity):
+        return None
+    purpose = purpose_of(entity, None, OBJECTIVE_WALK_MODE)
+    tile = tile_off_the_doors(state, entity, purpose)
+    target = None if tile is None else propose_target(entity, tile, state.tick, purpose)
+    return None if target is None else _walk_to(entity, target, purpose)
+
+
 def step_aside_update(state: "AuthoritativeState", entity: "EntityState", ends_task: bool) -> Optional[EntityUpdate]:
     """What a body that decided to idle does about the door tile it stands on: the walk off it, or an empty update when there is no tile to walk to. None when there is nothing to say: it is not on a
     door tile, it sleeps or lodges, it holds an act (``ends_task``: the held task is one this decision ends, so it is none) or it walks elsewhere for a project it still holds."""
     here = entity.navigation.position
-    if not on_a_door(state, (int(here[0]), int(here[1]))) or is_asleep(entity) or is_lodged(entity):
+    if not _stands_in_a_door(state, entity):
         return None
     if not ends_task and (entity.action is not None or (entity.task.work_kind == "ENTITY_ACT" and entity.task.payload)):
         return None
     walk, walked_for = entity.navigation.target, stored_purpose(entity)
     if walk is not None and walk != here and walked_for is not None and walked_for.project_kind != NO_PROJECT_KIND and not walk_is_orphaned(entity):
         return None
-    purpose = purpose_of(entity, None, OBJECTIVE_WALK_MODE)
-    tile = tile_off_the_doors(state, entity, purpose)
-    target = None if tile is None else propose_target(entity, tile, state.tick, purpose)
-    return EntityUpdate(entity_id=entity.id) if target is None else _walk_to(entity, target, purpose)
+    aside = walk_off_the_door(state, entity)
+    return EntityUpdate(entity_id=entity.id) if aside is None else aside
 
 
 def _fatigue_arrival_waits(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState", resolve: Resolver, hostiles: Sequence["EntityState"]) -> bool:

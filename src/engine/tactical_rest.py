@@ -144,6 +144,12 @@ def food_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[Mea
     return IntentSubject(SubjectKind.CORPSE, (corpse_id,)), _act_here_update(entity, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse_id})
 
 
+def meal_to_begin(state: AuthoritativeState, entity: EntityState, meal: Optional[Meal]) -> Optional[Meal]:
+    """``meal`` when the body may begin it where it stands, else None: no meal begins under blows. A meal has no action row yet; once it has one,
+    this is where its ``not_begun`` is asked (`may_not_begin`)."""
+    return None if meal is None or _under_blows(state, entity) else meal
+
+
 #: Keys in ``rejections_delta`` counting a start refused by a word of the row's ``not_begun``.
 UNDER_BLOWS_KEY = "ACTION_UNDER_BLOWS"
 HARMFUL_LAND_KEY = "ACTION_HARMFUL_LAND"

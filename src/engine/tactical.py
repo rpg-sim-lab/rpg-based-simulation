@@ -30,13 +30,13 @@ from src.engine.decision.strike_candidates import chosen_target
 from src.engine.tactical_destinations import wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
 from src.engine.observed_acts import attacking_me
-from src.engine.tactical_rest import Meal, food_at_hand, gear_at_hand, rest_in_place_update
+from src.engine.tactical_rest import Meal, food_at_hand, gear_at_hand, meal_to_begin, rest_in_place_update
 from src.engine.sleep_debt import COLLAPSE_LINE, SLEEP_DEBT, collapse_update, must_collapse
 from src.content.pursuit_settings import pursuit_settings
 from src.engine.tactical_approach import approach_now, await_quarry_update, hasten_chase, remember_approach, with_haste
 from src.engine.tactical_hold import held_swing_update, leash_return_update, stalemate_break_update
 from src.engine.hostility import source_identity
-from src.engine.tactical_objective import arrived_meal, pursue_objective, step_aside_update
+from src.engine.tactical_objective import arrived_meal, pursue_objective, step_aside_update, walk_off_the_door
 from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
@@ -150,9 +150,19 @@ def _leave(entity: "EntityState", update: EntityUpdate, tick: int, action: Optio
     return with_intent(entity, update, action, subject, tick)
 
 
+def _out_of_the_door(state: "AuthoritativeState", entity: "EntityState") -> Optional[EntityUpdate]:
+    """What a body on a door tile does before it takes up food or gear of its bag: the step to a free tile, or None when it may begin where it is."""
+    aside = walk_off_the_door(state, entity)
+    if aside is None:
+        return None
+    return _leave(entity, note_reflex(state, entity, ReflexId.STEP_ASIDE, (ReflexInput("tile_found", True, None, None),), aside), state.tick)
+
+
 def _eat(state: "AuthoritativeState", entity: "EntityState", meal: Meal) -> EntityUpdate:
-    """A won, or unopposed, eat-here: the meal's update, traced and held."""
+    """A won, or unopposed, eat-here: the meal's update, traced and held. Carried food is eaten off a door tile; a meal at a corpse or the inn is eaten where it is."""
     subject, update = meal
+    if subject.kind is SubjectKind.ITEM and (aside := _out_of_the_door(state, entity)) is not None:
+        return aside
     reflex = {SubjectKind.ITEM: ReflexId.EAT_CARRIED, SubjectKind.CORPSE: ReflexId.EAT_AT_CORPSE}.get(subject.kind, ReflexId.OBJECTIVE_STEP)
     noted = note_reflex(state, entity, reflex, (ReflexInput("hunger", entity.biological.hunger, None, None),), update)
     return _leave(entity, noted, state.tick, HeldAction.EAT_HERE, subject)
@@ -165,6 +175,8 @@ def _act_at_hand(state: "AuthoritativeState", entity: "EntityState", meal: Optio
     wear = gear_at_hand(state, entity)
     if wear is None:
         return None
+    if (aside := _out_of_the_door(state, entity)) is not None:
+        return aside
     return _leave(entity, note_reflex(state, entity, ReflexId.EQUIP_CARRIED, (), wear), state.tick)
 
 
@@ -259,7 +271,7 @@ class TacticalDecisionSystem:
             return _leave(entity, note_reflex(state, entity, ReflexId.LEASH_RETURN, (), leash), state.tick)
         due = comparison_due(entity, reading)
         compare = due or entity.action is not None  # a woken busy body weighs going on against the rest, danger or not
-        at_hand = food_at_hand(state, entity)
+        at_hand = meal_to_begin(state, entity, food_at_hand(state, entity))
         if not compare and (done := _act_at_hand(state, entity, at_hand)) is not None:
             return done
 
@@ -294,7 +306,7 @@ class TacticalDecisionSystem:
         # 2. The comparison: flight or keeping away, the strike, eating here and carrying on, chosen once.
         target, strike_bid = None, 0.0
         if compare:
-            others, meal = _ready_proposals(entity, reading, at_hand, arrived_meal(state, entity, TacticalDecisionSystem._resolve_target_position))
+            others, meal = _ready_proposals(entity, reading, at_hand, meal_to_begin(state, entity, arrived_meal(state, entity, TacticalDecisionSystem._resolve_target_position)))
             decision = decide(entity, state, reading, others, target_score)
             note_comparison(lambda: comparison_row(entity.id, state.tick, decision))
             winner = decision.choice.winner
