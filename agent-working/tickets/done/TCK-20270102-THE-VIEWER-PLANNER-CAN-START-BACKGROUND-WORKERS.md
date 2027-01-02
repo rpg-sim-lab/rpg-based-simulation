@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-VIEWER-PLANNER-CAN-START-BACKGROUND-WORKERS
-phase: open
+phase: done
 date: 2027-01-02
 tags: [ai, process-improvement, governance]
 ---
@@ -15,7 +15,7 @@ tags: [ai, process-improvement, governance]
 The viewer can be built by background workers
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -58,6 +58,8 @@ Ownership of `viewer/**` (ticket 1's PR), a CI job for Godot, a worker on u24, a
 - TCK-20270102-THE-MAP-SHOWS-THE-GROUND-AND-EVERY-CREATURE
 - TCK-20270102-THE-VIEWER-DOMAIN-GETS-A-PLANNER-SEAT
 
+overlap scan: 2 hits, none duplicate (the watching-the-world epic is the older web viewer; the kernel flag ticket is unrelated)
+
 ## Related Docs
 - docs/guides/cross_session_messages.md
 - docs/guides/delivery_process.md
@@ -88,10 +90,13 @@ Revert the commit. Nothing else reads the role, the grant or the script.
 Draft by lead-planner (branch `lead-viewer-background-worker`), finished by agent-working-planner-u24 from the brief of agent-working-designer-u24. The draft gave the import and the tests nine minutes each, up to eighteen together, while the worker's call ends after ten.
 
 ## Test Summary
-see the close
+- Host u24, on 7f7b7355c9: all session suites and the related tool suites without slow tests, 2665 passed, 2 skipped; validator 0 findings, 36 roles; generated cards match. After it only a comment line in the script and the ticket's records changed.
+- New: `tests/tools/test_worker_godot.py` with a stub engine (what counts as good, script errors, the shared limit, refusals, a second run).
+- Real engine, by viewer-planner on ubuntu, Godot 4.8, sandbox settings of 7f7b7355c9: good test 0, wrong test 100, a file that does not parse 105, crashing test 100, no tests 1, picture script 0 with the picture there, script outside `res://tools` 2, second call 2 (busy), script without `quit()` ended after 186 s with 125. Nothing left behind.
+- Not done: a full worker run; it is possible only after the merge.
 
 ## Files Changed
-see the close
+registries/session_roles.yaml, registries/session_authority.yaml, registries/headless/limits.yaml, registries/headless/viewer-implementer.json, tools/sessions/worker_godot.sh, four generated cards, docs/guidelines/session_roles/domains/viewer.md, docs/guides/cross_session_messages.md, docs/guides/delivery_process.md, agent-working/lead/rules_in_force.md, agent-working/lead/rules_in_force_game.md, six test files
 
 ## Completion Summary
-see the close
+viewer-planner can start one background worker at a time on ubuntu, and that worker can run the Godot tests and save a picture. A run counts as good only when something ran without a script error, and it ends before the worker's own call does. The five owner rules of 2027-01-02 are on the rules pages.

@@ -7,6 +7,7 @@
 # the tests together (a script at most 3 of them): the worker's own call ends after 10.
 # rc 2 = refused, nothing run; otherwise the engine's rc (gdUnit4: 0 good, 100 a test failed),
 # or 1 when a failed import, a script error or no test at all would else pass as good.
+# At the time limit: 124 or 137, and 125 on ubuntu, whose `timeout` is the Rust version.
 set -u
 refuse() { echo "REFUSED: $*"; exit 2; }
 [ -x "${GODOT:-}" ] || refuse "set GODOT to the engine"
