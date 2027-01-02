@@ -4,9 +4,11 @@ from typing import Optional, Tuple
 
 import pytest
 
-from src.core.state import AuthoritativeState, BuildingState
+from src.core.cognition import KnownPlace, PlaceSign
+from src.core.state import AuthoritativeState, BuildingState, ResourceNodeState
 from src.core.strategic import BlockerState, GoalKind, ProjectStatus
 from src.engine.interruption import sleeping_ids
+from src.engine.known_places import with_known_places
 from src.engine.sleep_debt import SLEEP_DEBT
 from tests.helpers.scenario import run_scenario
 from tests.unit.engine.lodging_kernel import INN_AT, INN_ID, REACH, hero, kernel
@@ -81,6 +83,57 @@ def test_a_hit_or_a_strong_hunger_gives_the_sleeper_its_choice_back(species: str
         assert sleeping_ids(state) == frozenset()
         assert sleeping_ids(replace(state, tick=100)) == frozenset()
         assert sleeping_ids(replace(state, tick=101)) == {1}
+
+
+BUSH = ResourceNodeState(id=1, kind="berry_thicket", position=(9.0, 16.0), yields_item="wild_berries", remaining_charges=5, max_charges=5, required_ticks=2)
+
+
+def _lodged_and_hungry(species: str, bed: str, debt: float) -> AuthoritativeState:
+    """The lodger asleep with a pressing hunger, coin for another bed and a berry bush it knows six tiles away."""
+    state = _lodged(species, bed=bed, debt=debt)
+    body = state.entities[1]
+    body = replace(body, biological=replace(body.biological, hunger=70.0))
+    body = with_known_places(body, [KnownPlace("node:1", BUSH.kind, BUSH.position, 1, PlaceSign(food_visible=True))], 8)
+    return replace(state, entities={1: body}, resource_nodes={BUSH.id: BUSH})
+
+
+def _meal_row(state: AuthoritativeState) -> Tuple[Optional[int], float, Optional[str], Tuple[ProjectStatus, ...]]:
+    body = state.entities[1]
+    rests = tuple(p.status for p in body.strategic.projects.values() if p.kind == GoalKind.FATIGUE)
+    return body.navigation.lodged_in, body.biological.hunger, body.task.payload.get("action"), rests
+
+
+def _up_and_fed(trace: Tuple[Tuple[Optional[int], float, Optional[str], Tuple[ProjectStatus, ...]], ...]) -> Tuple[int, int]:
+    """The ticks (trace indexes) on which the body left its bed and had eaten."""
+    up = next((i for i, row in enumerate(trace) if row[0] is None), None)
+    assert up is not None, f"it never got up: {trace[-1]}"
+    fed = next((i for i in range(1, len(trace)) if trace[i - 1][1] - trace[i][1] > 5.0), None)
+    assert fed is not None, f"it never ate: {trace[-1]}"
+    return up, fed
+
+
+@pytest.mark.parametrize("bed", ["inn", "home"])
+@pytest.mark.parametrize("species", KINDS)
+def test_a_lodger_that_got_up_to_eat_goes_back_to_bed_and_completes_one_rest(species: str, bed: str) -> None:
+    """Debt 40: up, a meal, asleep in the same bed again, and one completed rest at the end."""
+    trace = run_scenario(_lodged_and_hungry(species, bed, 40.0), ticks=600, observe=_meal_row, trace=_meal_row).trace
+
+    up, fed = _up_and_fed(trace)
+    back = next((row for row in trace[max(up, fed):] if row[0] == INN_ID and row[2] == "REST"), None)
+    assert back is not None, f"it did not go back to bed: {trace[-1]}"
+    assert trace[-1][3] == (ProjectStatus.COMPLETED,), trace[-1]
+
+
+@pytest.mark.parametrize("bed", ["inn", "home"])
+@pytest.mark.parametrize("species", KINDS)
+def test_a_lodger_that_slept_enough_before_its_meal_does_not_go_back(species: str, bed: str) -> None:
+    """Debt 15, under the start line: the meal, no return, and the rest is over at the next decision."""
+    trace = run_scenario(_lodged_and_hungry(species, bed, 15.0), ticks=90, observe=_meal_row, trace=_meal_row).trace  # 90 ticks: still under 20, so no new rest
+
+    up, fed = _up_and_fed(trace)
+    assert not any(row[0] == INN_ID and row[2] == "REST" for row in trace[max(up, fed) + 1:]), "it went back to bed"
+    assert trace[min(up + 30, len(trace) - 1)][3] == (ProjectStatus.COMPLETED,), trace[min(up + 30, len(trace) - 1)]
+    assert trace[-1][3] == (ProjectStatus.COMPLETED,), trace[-1]
 
 
 @pytest.mark.parametrize("species", KINDS)

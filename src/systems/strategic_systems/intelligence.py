@@ -106,7 +106,7 @@ from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
-from src.strategy.resting_in_place import end_walk, staged_current_step, stays_where_it_sleeps, walk_left_over
+from src.strategy.resting_in_place import end_walk, rests_finished_up, staged_current_step, stays_where_it_sleeps, walk_left_over
 from src.core.navigation_purpose import purpose_of, stored_purpose, walk_is_orphaned
 from src.core.updates import NavigationUpdate
 from src.systems.world_systems.routine import RoutineService
@@ -989,8 +989,10 @@ class StrategicIntelligenceSystem:
     @staticmethod
     def suspension_expiry_update(entity: EntityState, tick: int) -> Optional[StrategicUpdate]:
         """The staged writes of the suspension expiry pass for ``entity`` at ``tick`` (None when there is nothing to write): the stamps and the typed `SUSPENSION_EXPIRED` ends of
-        `expire_suspended`, and, when the current project is one that ends, its current project and objective cleared in the same update (R2)."""
-        written = expire_suspended(entity.strategic.projects, tick)
+        `expire_suspended`, and, when the current project is one that ends, its current project and objective cleared in the same update (R2). A suspended rest of a body that is up and under
+        the restart line is written COMPLETED instead (`rests_finished_up`)."""
+        finished = {p.id: p for p in rests_finished_up(entity)}
+        written = [p for p in expire_suspended(entity.strategic.projects, tick) if p.id not in finished] + list(finished.values())
         if not written:
             return None
         current = entity.strategic.current_project_id

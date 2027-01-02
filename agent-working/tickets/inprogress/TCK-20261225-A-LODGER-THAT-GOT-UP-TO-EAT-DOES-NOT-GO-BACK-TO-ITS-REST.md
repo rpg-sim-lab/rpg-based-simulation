@@ -73,6 +73,11 @@ Decided with the scored brain.
 Revert the commit.
 
 ## Implementation Notes
+- Decided: the return to town counts hunger, pack and wounds, no sleep debt (`TownScorer`). The start line of 20 is data (`rest_start_debt`, `SLEEP_DEBT.start_line`). A SUSPENDED rest of a body that is up with a debt under it is written COMPLETED in the expiry pass (`rests_finished_up`), without an `ended_by`, like the other completed rests.
+- Scenes: human and goblin, inn and home, debt 40 (up, a meal, back in the same bed, one completed rest) and control debt 15.
+- Changed old test: `test_town_scorer_bridge` expected the sleep debt in the town's score (59); now 49.5.
+- Checks on the whole step: 6,547 passed (units of strategic, ai, engine, content; the rest, sleep, lodging, bed, town and hunger scenes), then the changed test.
+- Moved pins: none seen; no whole world was run.
 ## Test Summary
 ## Files Changed
 ## Completion Summary
