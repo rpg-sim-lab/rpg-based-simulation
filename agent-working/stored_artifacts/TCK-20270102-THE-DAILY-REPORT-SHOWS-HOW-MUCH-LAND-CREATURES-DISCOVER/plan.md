@@ -36,3 +36,10 @@ One worker run. No change under `src/` or `data/`, no change of a check, an alar
 - "Exploring and making" is a section of its own, not a table under "World at a glance". It stays apart from the stability score: no score, no limit.
 - Cross-check, all runs together: 26, 44, 48, 52, 53% of the land on batch 53211483095 (rpg-designer's script); compare its definitions with these before a difference is called an error.
 - Named places reached are a curve too, at the same ticks: `reached` becomes `reached_at`, `[[tick, places], ...]` (first version approved: rpg-private#2 8298142992).
+
+## As built (testing-implementer-2)
+
+- The summary also holds `visited` (squares visited by the end of the run: the kind and world tables need it for runs longer or shorter than the curve ticks) and `square_tiles` (for the foot line). There is no `reached`.
+- The section is `## Exploring and making`, without a number, between sections 3 and 4, so the numbered sections keep their numbers. Its text comes from `daily_report_sections.explore_section`.
+- `explorers_of(directory)` is in `nightly_batch_record.py`; the settings block is read by `nightly_batch_activity.Explore`.
+- The curve is a table (land, named places), with the sentence on curiosity above it. A later column counts only the runs that lasted to its tick, and a line says so.

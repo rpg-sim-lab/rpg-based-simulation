@@ -80,9 +80,16 @@ Count from the review record, which already holds every change of position with 
 Revert the commit. The report then leaves the block out; no game state or stored run depends on it.
 
 ## Implementation Notes
+Built as plan.md says, with the changes of 2027-01-02 (curves, a section of its own) and the points under "As built" there. No change under `src/` or `data/`.
 
 ## Test Summary
+New tests in `tests/unit/tools/test_nightly_batch_explore.py` and `test_daily_report_explore.py`; run through the queued check with the activity, record, stand and report tests (result in the run report). Code health and import checks pass. The recount of batch 53211483095 is still open (planner).
 
 ## Files Changed
+- `tools/test_architecture/nightly_batch_explore.py`, `daily_report_explore.py` (new)
+- `tools/test_architecture/nightly_batch_activity.py`, `nightly_batch_record.py`, `daily_report_sections.py`, `daily_report_text.py`
+- `tools/test_architecture/nightly_batch/daily_report_activity.yaml`
+- `tests/unit/tools/test_nightly_batch_explore.py`, `test_daily_report_explore.py` (new)
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary

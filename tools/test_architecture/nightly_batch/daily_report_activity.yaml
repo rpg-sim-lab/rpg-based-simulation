@@ -63,3 +63,10 @@ stands:
   longer_than: 1000            # a stand is long above this many ticks on one tile
   rest_row: Rest and heal      # the activity row above whose goals are goals of rest and start no stand
   rows_shown: 10               # the table shows at most this many rows of goal and kind
+
+# "Exploring and making" (nightly_batch_explore.py, daily_report_explore.py;
+# TCK-20270102-THE-DAILY-REPORT-SHOWS-HOW-MUCH-LAND-CREATURES-DISCOVER).
+explore:
+  square_tiles: 10                               # the map is cut into squares of this many tiles a side
+  curve_ticks: [300, 1200, 2400, 4800, 7200]     # the curves give a number at these ticks (3 and 12 hours, 1, 2 and 3 days)
+  curious_goal: curiosity                        # the goal name that makes a first entry a curious one

@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 from tools.test_architecture import (
     daily_report_activity,
+    daily_report_explore,
     daily_report_growth,
     daily_report_power,
     daily_report_stand,
@@ -388,7 +389,12 @@ def glance_section(f: Facts, ref_day: str = "", growth_days: Optional[Sequence[d
                     "| Share of attacks that miss | Not recorded; only hits are |", "", "</details>"]
 
 
-def history_rows(stored: Sequence[Mapping[str, Any]], today: Mapping[str, Any]) -> List[Mapping[str, Any]]:
+def explore_section(f: Facts) -> List[str]:
+    """"Exploring and making", a section of its own after section 3: no part of the score."""
+    return daily_report_explore.lines(picker.cells(f.summary), lambda species: _kind_of(species, f.settings).replace("_", " "))
+
+
+def history_rows(stored:Sequence[Mapping[str, Any]], today: Mapping[str, Any]) -> List[Mapping[str, Any]]:
     """One row per batch, oldest first; a later row of the same run replaces the earlier one."""
     rows = {row["run"]: row for row in [*stored, today]}
     return sorted(rows.values(), key=lambda row: (str(row.get("day")), row["run"]))
