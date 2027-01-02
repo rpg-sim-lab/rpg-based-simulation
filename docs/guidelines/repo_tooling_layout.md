@@ -67,7 +67,7 @@ Only first path components count: adding a file under `src/`, `tools/` or a doma
 <!-- repo-root-allowlist:begin -->
 Directories: `.agents`, `.claude`, `.codex`, `.github`, `agent-working`, `codebase`, `config`, `content`,
 `dashboard-frontend`, `data`, `docker`, `docs`, `experiments`, `frontend`, `infra`, `registries`, `src`, `tests`,
-`tools`, `visual_assets`, `website`.
+`tools`, `viewer`, `visual_assets`, `website`.
 
 Files: `.dockerignore`, `.gitattributes`, `.gitignore`, `.gitmessage`, `.graphifyignore`, `.mcp.json`,
 `.pre-commit-config.yaml`, `.python-version`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `LICENSE`, `Makefile`,
@@ -77,4 +77,4 @@ Files: `.dockerignore`, `.gitattributes`, `.gitignore`, `.gitmessage`, `.graphif
 
 One entry is listed on purpose and may move later by its owner's decision, not this guard's: `skills-lock.json`
 (the external `npx skills` CLI's file). (The per-test perf budget file that used to sit at the root was removed by `TCK-20261010-PERF-M2-PERFBUDGET-RETIRE`.) Local untracked clutter (`tmp/`, `scratch/`, `reports/`, logs) is not tracked, so
-it is not checked.
+it is not checked. `viewer` (the Godot program that shows a run) was added by the owner's decision rpg-private#2 8306887778.
