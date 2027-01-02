@@ -79,7 +79,8 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
             # 2.270: the approach memory, present only when there is one (a task with none digests as before the field existed)
             **({} if self.task.approach is None else {"approach": {
                 "quarry_id": self.task.approach.quarry_id, "distance": self.task.approach.distance,
-                "quarry_position": list(self.task.approach.quarry_position), "own_position": list(self.task.approach.own_position)}}),
+                "quarry_position": list(self.task.approach.quarry_position), "own_position": list(self.task.approach.own_position),
+                "nearest": self.task.approach.nearest, "no_gain": self.task.approach.no_gain}}),
             # the held intent, present only when there is one, written out here so the reference does not share the code it checks
             **({} if self.task.held_intent is None else {"held_intent": {
                 "action": self.task.held_intent.action.value,

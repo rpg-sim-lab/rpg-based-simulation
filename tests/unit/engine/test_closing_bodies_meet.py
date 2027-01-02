@@ -43,7 +43,7 @@ def _fighter(eid, pos, faction):
 def _holding(entity, point, target_id, mode, reason=None):
     """A held move in the shape the tactical pass writes it."""
     navigation = replace(entity.navigation, target=point, movement_mode=mode, target_purpose=purpose_of(entity, None, mode), target_gated=True)
-    payload = {"target_position": point, "target_id": target_id, "stale_ticks": 1, "recent_positions": [entity.navigation.position],
+    payload = {"target_position": point, "target_id": target_id, "recent_positions": [entity.navigation.position],
                "target_identity_source": "legacy_fallback"}
     if reason:
         payload["reason"] = reason

@@ -26,6 +26,8 @@ class PursuitSettings:
     press_on_bravery_weight: float
     press_on_min: float
     press_on_max: float
+    stalemate_no_gain_limit: int
+    stalemate_back_and_forth_weight: int
 
 
 _BOUND: Optional[Tuple[object, PursuitSettings]] = None

@@ -6,6 +6,9 @@ from dataclasses import replace
 from src.core.enums import Faction
 from src.core.treasury import treasury_key
 
+# These tests ask who is paid for a kill, not how long a blow takes: every blow lands in the tick it starts.
+pytestmark = pytest.mark.usefixtures("blows_land_at_once")
+
 # EXCH-02 (#536, divergences 2.108-2.112): coin is never minted. A kill pays nothing to the killer; the dead keep their purse on the corpse until
 # someone loots it. The per-head levy is retired (tax is a tenth of a sale or a wage, paid to the place holder's treasury), and the +10 building mint is gone.
 MONSTER_PURSE = 5

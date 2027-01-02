@@ -186,7 +186,7 @@ class DeterministicScheduler:
         return (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
                 or self._is_pursuit_woken(ent, state, work_kind) or self._is_first_decision_of_a_born_body(ent, state, work_kind)
                 or self._is_decided_walk_turn(ent, state, work_kind) or self._is_fight_woken(ent, state, work_kind)
-                or MovementCandidateSelector.flight_leg_done(ent, state.tick)
+                or MovementCandidateSelector.flight_leg_done(ent, state.tick) or MovementCandidateSelector.chase_arrived(ent, state)
                 or report_wants_brain(ent))  # a report that won the project switch, held by a body doing other work
 
     @staticmethod

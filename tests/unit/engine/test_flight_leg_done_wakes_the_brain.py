@@ -13,6 +13,7 @@ from src.core.state import AuthoritativeState, TaskComponent
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.core.work import WorkItem
 from src.core.worker_protocol import WorkerPacket
+from src.engine import candidate_selector
 from src.engine.candidate_selector import MovementCandidateSelector as MCS
 from src.engine.executor import ConcurrentExecutionAdapter, LocalSequentialExecutor
 from src.engine.scheduler import DeterministicScheduler
@@ -80,18 +81,58 @@ def _shape(update):
 
 def test_a_decision_that_issues_no_task_ends_the_leg_and_one_that_does_is_left_alone():
     nothing = EntityUpdate(entity_id=1)
-    assert _shape(MCS.end_finished_flight_leg(_body(), TICK, nothing)) == IDLE
+    assert _shape(MCS.end_finished_move(_body(), _state(_body()), nothing)) == IDLE
 
     decided = EntityUpdate(entity_id=1, task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": FAR}))
-    assert MCS.end_finished_flight_leg(_body(), TICK, decided) is decided
-    assert MCS.end_finished_flight_leg(_body(target=FAR), TICK, nothing) is nothing
+    assert MCS.end_finished_move(_body(), _state(_body()), decided) is decided
+    assert MCS.end_finished_move(_body(target=FAR), _state(_body(target=FAR)), nothing) is nothing
 
     intent_only = EntityUpdate(entity_id=1, task=TaskUpdate(held_intent_clear=True))
-    ended = MCS.end_finished_flight_leg(_body(), TICK, intent_only)
+    ended = MCS.end_finished_move(_body(), _state(_body()), intent_only)
     assert _shape(ended) == IDLE and ended.task.held_intent_clear
 
     walking = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=FAR))
-    assert _shape(MCS.end_finished_flight_leg(_body(), TICK, walking)) == ("ENTITY_ACT", {}, False, FAR)
+    assert _shape(MCS.end_finished_move(_body(), _state(_body()), walking)) == ("ENTITY_ACT", {}, False, FAR)
+
+
+# --- a chase that has arrived (divergence 2.362) ---
+
+
+def _chase(*, mode=MovementMode.PURSUE, reason=None, quarry_at=(11.0, 10.0), quarry_from=(12.0, 10.0), quarry_alive=True, moved=TICK - 1):
+    """A hunter at AT holding a chase, and a quarry that stepped from ``quarry_from`` to ``quarry_at`` on tick ``moved``."""
+    hunter = _body(reason=reason, target=quarry_at, moved=None)
+    hunter = replace(hunter, navigation=replace(hunter.navigation, movement_mode=mode),
+                     task=replace(hunter.task, payload={**hunter.task.payload, "target_id": 2}))
+    quarry = V2EntityBuilder(2).kind("human").location(*quarry_at).combat(hp=20, max_hp=20, alive=quarry_alive).lifecycle(active=True).build()
+    quarry = replace(quarry, navigation=replace(quarry.navigation, last_position=quarry_from, last_moved_tick=moved))
+    return AuthoritativeState(tick=TICK, seed=42, world_time=DAY_WORLD_TIME, entities={1: hunter, 2: quarry}, town_center=AT), hunter
+
+
+@pytest.mark.parametrize("kwargs", [{}, {"mode": MovementMode.INTERCEPT}, {"mode": MovementMode.REPOSITION, "reason": "BRACKETING"}],
+                         ids=["pursuit", "intercept", "bracketing"])
+def test_a_chase_that_a_step_brought_into_reach_is_brain_work_and_ends_without_a_new_task(kwargs):
+    state, hunter = _chase(**kwargs)
+    assert MCS.chase_arrived(hunter, state)
+    assert [item.work_kind for item in DeterministicScheduler().select_work(state)[0] if item.owner_id == 1] == ["ENTITY_BRAIN"]
+    assert _shape(MCS.end_finished_move(hunter, state, EntityUpdate(entity_id=1))) == IDLE
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"quarry_from": (10.0, 11.0)},                                        # it was in reach before the step already
+    {"moved": TICK - 2},                                                  # nothing stepped on the previous tick
+    {"quarry_at": (13.0, 10.0), "quarry_from": (14.0, 10.0)},             # still out of reach
+    {"quarry_alive": False},
+    {"mode": MovementMode.RETREAT, "reason": "KITING"},
+], ids=["already_in_reach", "no_step", "out_of_reach", "quarry_dead", "kiting"])
+def test_no_other_chase_is_woken(kwargs):
+    state, hunter = _chase(**kwargs)
+    assert not MCS.chase_arrived(hunter, state)
+
+
+def test_a_quarry_the_hunter_does_not_perceive_wakes_nobody(monkeypatch):
+    state, hunter = _chase()
+    monkeypatch.setattr(candidate_selector, "perceives", lambda *a, **k: False)
+    assert not MCS.chase_arrived(hunter, state)
 
 
 def test_both_dispatchers_end_the_leg_when_the_decision_issues_no_task(monkeypatch):

@@ -109,6 +109,8 @@ def test_hash_scheme_accepts_both_schemes_and_a_hash_needs_one() -> None:
     assert Validity(final_state_hash="ab", hash_scheme="flat-sha256-v7").hash_scheme is HashScheme.FLAT_SHA256_V7
     assert Validity(final_state_hash="ab", hash_scheme="flat-sha256-v8").hash_scheme is HashScheme.FLAT_SHA256_V8
     assert Validity(final_state_hash="ab", hash_scheme="flat-sha256-v9").hash_scheme is HashScheme.FLAT_SHA256_V9
+    assert Validity(final_state_hash="ab", hash_scheme="flat-sha256-v10").hash_scheme is HashScheme.FLAT_SHA256_V10
+    assert Validity(final_state_hash="ab", hash_scheme="flat-sha256-v11").hash_scheme is HashScheme.FLAT_SHA256_V11
     with pytest.raises(BenchmarkRecordError):
         Validity(final_state_hash="ab")
 

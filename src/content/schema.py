@@ -763,6 +763,8 @@ class PursuitSettingsDefinition(CatalogBaseDefinition):
     press_on_bravery_weight: float = Field(..., ge=0.0, description="Change of that chance per unit of bravery away from 0.5")
     press_on_min: float = Field(..., ge=0.0, le=1.0, description="Lower bound of the chance to press on")
     press_on_max: float = Field(..., ge=0.0, le=1.0, description="Upper bound of the chance to press on")
+    stalemate_no_gain_limit: int = Field(..., ge=1, strict=True, description="A chase breaks off when its count of decisions without a new nearest distance exceeds this")
+    stalemate_back_and_forth_weight: int = Field(..., ge=0, strict=True, description="What a decision counts on top of 1 when the subject stepped back onto a tile of its last four")
 
     @model_validator(mode="after")
     def validate_bounds(self) -> "PursuitSettingsDefinition":

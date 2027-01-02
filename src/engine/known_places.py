@@ -56,6 +56,7 @@ from src.engine.appraisal import (
 )
 from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
+from src.engine.carcass import CORPSE_ID_BASE, body_meat
 from src.engine.news import heard_place
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.search_cells import (
@@ -601,6 +602,21 @@ def with_known_places(entity: Any, places: Iterable[KnownPlace], per_kind: int) 
         return entity
     memory = replace(entity.cognition.memory, spatial=spatial)
     return replace(entity, cognition=replace(entity.cognition, memory=memory))
+
+
+def with_own_kill(striker: Any, victim: Any, update: EntityUpdate, tick: int) -> EntityUpdate:
+    """``update`` (the striker's, of a landed blow that killed ``victim``) with the place of that blow written into its known places as a carcass: the striker felt its own blow (2.363). The usual limits apply.
+    Only the victim's kind and where it stood are read; whether food shows is what its kind leaves."""
+    settings = perception_settings()
+    declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
+    position = (float(victim.navigation.position[0]), float(victim.navigation.position[1]))
+    place = KnownPlace(f"carcass:{CORPSE_ID_BASE + victim.id}", f"{KIND_CARCASS}:{species_of(victim)}", position, tick,
+                       PlaceSign(open=True, food_visible=bool(declared) and bool(body_meat(victim))))
+    base = read_through_cognition(striker.cognition, update)
+    spatial = remember_all(base.memory.spatial, (place,), settings.known_places_per_kind, settings.known_place_refresh_ticks)
+    if spatial is base.memory.spatial:
+        return update
+    return replace(update, cognition_bundle_set=replace(base, memory=replace(base.memory, spatial=spatial)))
 
 
 def with_starting_knowledge(state: Any, entity_ids: Optional[Iterable[int]] = None) -> Any:
