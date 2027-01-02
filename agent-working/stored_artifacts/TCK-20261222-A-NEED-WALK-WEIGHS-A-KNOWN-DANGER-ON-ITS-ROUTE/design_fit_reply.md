@@ -127,3 +127,35 @@ One piece is acceptable: one sentence, one price function, one gate. But build a
 8. Floor as min(bid, 20) before the modifiers, 2.371 amended.
 9. A limit for returns to a reopened place.
 10. Two stages.
+
+## Second reading, 2027-01-02
+
+Read at cc4f399aa: the revised plan, the three changed tickets, `land_cost.py`, `land_price.py` and `destination_suppression.py`. Read only, nothing run.
+
+### Verdicts
+- Stage one without step 4 point 1 (G, L and H point 4): **FIT**, with changes 1 to 4 below made in plan.md before code.
+- Whole plan: **OWNER_DECISION**, for step 4 point 1 only (2.220 Amendment 4, owner #715 7130979190). With his yes, and changes 5 to 7, it is FIT.
+
+### The first blockers
+1. Self-report as a reason to fight: settled (new `DangerKind`, `attack_victims_by` reads ATTACK only, proof 11).
+2. A place beside a foe: settled (step 1, "not farther").
+3. The owner ruling: open, correctly held back.
+4. Tickets against plan: settled for G scope 6 and 7, H scope 1 and the xfails. N criterion 3 was rewritten into something the plan does not build (change 5). The ticket notes cite rpg-designer by date only; add the path or message id of the ruling.
+
+### The seam list
+Present, and no name holds a kind or a use. Corrections are in changes 1, 2 and 6.
+
+### New or left over
+Stage one:
+1. `health_lost_on_way(entity, state, target, stay)` has no length. `land_cost` must keep its 10-tile sight (src/engine/land_cost.py:48) or its result changes, but step 5 needs the whole way there and back, or wide bad land is counted too cheap. Add the limit as a parameter; `straight_way.tiles` already has one.
+2. The test "this ground does not harm this body" will be asked by the cell search, the opening steps and the explore walk, but today it is private (`_harmless`, src/engine/rest_tile.py:57). Name it as a seam, one function, or it will be written twice.
+3. Step 4 points 2 and 3 do nothing without point 1. A quarry on the target tile always makes the record OCCUPIED (src/engine/movement.py:107), and `given_up` leaves OCCUPIED out. Build 2 and 3 together with 1. Until then proof 5 cannot pass and ticket H stays open: stage one can close G and L, not H.
+4. G point 8 and its criterion "Goals aimed at a creature do not change" contradict step 4 points 2 and 3 once those are built. Write the exception into ticket G, or move that criterion to "until ticket H".
+
+Stage two:
+5. N criterion 3 now reads: of two places for one goal, the one without a known danger on its way is taken. No step does this. `price_land` prices the one target its scorer has already chosen, the nearest (src/ai/goals/land_price.py:29-48), and ch04 states that two places are not compared. Either drop the criterion, or add a step, a seam and a proof. I suggest to drop it: it belongs to the way round a danger.
+6. `PricedDanger` must say whether the foe is perceived now. The report phase may count perceived foes only; if a remembered one counts, a report renews itself for ever. The phase also needs `danger_on_way`, not only `priced_dangers`, so what is passed in must do both. Step 1 still calls the function `danger_cost(entity, state, target)`; use the name and signature of the list.
+7. Step 2 writes "on the strategic cadence or when the foe's place changed". A walking foe changes place at every step, so this writes nearly every tick. Keep the cadence alone.
+
+### Build as a check, not a change
+`given_up` takes its answer from `_experience_hit`, latch included, with the cause as a filter there (src/strategy/destination_suppression.py:78-90). A pending record carries its cause too: leave OCCUPIED out of `_record_hit` in the same way.

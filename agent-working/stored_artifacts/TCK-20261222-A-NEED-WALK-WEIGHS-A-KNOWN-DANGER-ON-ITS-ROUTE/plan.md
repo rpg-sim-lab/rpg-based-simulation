@@ -14,7 +14,7 @@ tags: []
 
 One plan for four tickets: TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE (N), TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE (G), TCK-20270102-A-HUNT-THAT-CANNOT-REACH-ITS-PREY-ENDS (H), TCK-20270102-A-BODY-FINDS-ITS-WAY-OFF-WIDE-HARMFUL-LAND (L).
 In one sentence: a creature weighs the danger it knows of and its own failures before it sets out.
-Facts and proofs: investigation.md. Design: rpg-designer, part C and C.3 of 2027-01-02, and his four answers of the same day (built into steps 1, 2 and 5).
+Facts and proofs: investigation.md. Design: rpg-designer, part C and C.3 of 2027-01-02, (copy: .claude/handover/drafts/ubuntu-designs-hunt-rest-danger-2027-01-02.md) and his four answers of the same day (built into steps 1, 2 and 5).
 
 ## Builds on
 - The land price: `price_land`, `land_cost`, its 80 (`health_weight`) and its goal rows.
@@ -33,22 +33,23 @@ Facts and proofs: investigation.md. Design: rpg-designer, part C and C.3 of 2027
 Two numbers in data: the share of health by strength (0.1 / 0.5 / 1) and the distance (5 tiles). One pure function for the danger of a way, and one new kind in the existing danger report. No new durable record. One seeded draw (the direction out of wide bad land).
 
 ## Order of building
-Two stages on one branch, each measured by itself: first G, L and H, then N. N moves every errand, so mixed with the others nobody could tell which part cost them. If N misses its proofs, stage one ships alone.
+Two stages on one branch, each measured by itself: first G and L, then H (its points 1 to 3 together, after the owner's answer), then N. N moves every errand, so mixed with the others nobody could tell which part cost them. If N misses its proofs, stage one ships alone.
 
 ## Seams (functions called from outside their module; no name holds a kind or a use)
 - `danger_cost.danger_on_way(entity, state, dangers, target) -> float` (called by the price)
-- `danger_cost.priced_dangers(entity, state) -> tuple[PricedDanger, ...]`: once per decision (the price, and the report phase through a passed-in function)
+- `danger_cost.priced_dangers(entity, state) -> tuple[PricedDanger, ...]`: once per decision, each marked as perceived now or remembered, so that a report never renews itself (the price, and the report phase through a passed-in function)
 - `danger_reports.remembered_foes(entity, tick) -> tuple[RememberedFoe, ...]`: place, source, age share
-- `land_cost.health_lost_on_way(entity, state, target, stay) -> float`, cut out of `land_cost`, which keeps its name and result
+- `land_cost.health_lost_on_way(entity, state, target, stay, limit) -> float`, cut out of `land_cost`, which keeps its name, its 10 tiles and its result; step 5 asks for the whole way
 - `straight_way.tiles(start, end, limit) -> Iterator[Tile]`: the way `land_cost` walks today, shared by land and danger
 - `destination_suppression.given_up(entity, pos, tick, kind, modes) -> bool`: `destination_suppressed` for a goal kind before its project exists, without OCCUPIED records
+- `rest_tile.ground_harms(entity, state, tile) -> bool`: the private question of today, made the one seam for the search, the explore walk and leave_land
 - `rest_tile.way_off_bad_land(entity, state) -> Tile | None` (leave_land)
 Planned later users: biomes (health lost on a way, way off bad land), a home to rest in (given_up, priced_dangers).
 
 ## Steps
 
 ### Step 1. The price of danger (N)
-- New `src/engine/danger_cost.py`, `danger_cost(entity, state, target) -> float`: 80 (read from the land's setting) x share x freshness, for the WORST known danger only.
+- New `src/engine/danger_cost.py`, the functions named under Seams. The price: 80 (read from the land's setting) x share x freshness, for the WORST known danger only.
 - Known: every threat of `read_danger`, except a body this one would hunt (`huntable_prey`) and the goal's own target; and every report, through a new reader function in `danger_reports.py` (the architecture test allows no other place).
 - Share from `band_gap`: own band higher 0.1, equal 0.5, lower 1. A report with a known source: `judge_power`. With no source: 0.5.
 - Freshness: 1 when perceived; a report falls evenly from 1 at `last_tick` to 0 at the end of its life. Worked out, never stored. A perceived source replaces its report.
@@ -58,12 +59,13 @@ Planned later users: biomes (health lost on a way, way off bad land), a home to 
 - A source this body would hunt is left out also when it is only remembered.
 - The price steps from 0 to 80 at the 5-tile line and the margin of 9 does not hold that. Scene: a foe pacing on the line; at most 2 goal changes in 200 ticks.
 - Floor: min(bid, `TIER5_WINNER_UTILITY_FLOOR`), before the modifiers. It amends 2.371. A need past its own critical line (hunger 95 and its like, read from the needs' data) is never priced below the winner floor of 20, for land and danger alike. No goal kind is named in code.
+- Curiosity chooses among several places: one with a priced danger on its way is passed over while another is open (this replaces its 20 tiles, so a body does not stay home for one old report when another place is free).
 - Curiosity's own 20 tiles go: the scorer branch, both settings, `feared_places`, the line in ch04, the test. Its reach must not change otherwise.
 
 ### Step 2. What is remembered (N)
 - The body keeps the same kind of report with ITSELF as the affected one, at the place where the foe was last perceived, in three cases: the foe struck it; it fled from the foe; a goal of it was lost or ended while the price of that PERCEIVED foe counted in it. Not for every foe in view.
 - It is a NEW `DangerKind` (a danger to myself), not ATTACK: `attack_victims_by` reads ATTACK only, otherwise hostility and strike_candidates would see a reason to FIGHT the foe as long as the report lives.
-- Third case, recomputed and not detected: the phase runs before the strategic pass. For the current project's target at the start of the tick it asks the price over the PERCEIVED foes; if one counts, it writes or renews the report. The function is passed in where the pipeline calls the phase, as its neighbour does. Only on the strategic cadence or when the foe's place changed. The early exit of the phase opens for it. Limit: a goal that never won leaves no report.
+- Third case, recomputed and not detected: the phase runs before the strategic pass. For the current project's target at the start of the tick it asks the price over the PERCEIVED foes; if one counts, it writes or renews the report. The function is passed in where the pipeline calls the phase, as its neighbour does. Only on the strategic cadence. Only dangers perceived now count. The early exit of the phase opens for it. Limit: a goal that never won leaves no report.
 - Left out of these reports: `_acted_on`, `reported_dangers`, `reported_ally_attackers`, the wake-up. The phase must not end one at once beside a foe that is on no hostile list (a wolf). When four are full, a self-report goes before a cry for help.
 - The life is read from `danger_report_forget_ticks`; the number is not written a second time.
 
@@ -94,7 +96,7 @@ Planned later users: biomes (health lost on a way, way off bad land), a home to 
 
 ## Proofs (real kernel, one control each, tests/mechanic_scenarios)
 1. Curious and starving human, goblin near the way: one stays, one goes. Control: no enemy. Also a goblin and a wolf as the walker (kinds).
-2. The curious one in 800 ticks: sets out at most twice (today 12). Control: no goblin, goes at once. A fed body does not stay home all day for one old report.
+2. The curious one in 800 ticks: sets out at most twice (today 12). Control: no goblin, goes at once. With a second place on a safe way it goes there. A fed body does not stay home all day for one old report.
 3. Equal, weaker, stronger enemy: the price 40, 8, 80.
 4. Town defence: who goes to help today still goes.
 5. Walled hare: left for the open hare, or for a search. Control: one opening, killed.

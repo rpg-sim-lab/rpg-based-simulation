@@ -56,7 +56,7 @@ A danger cost in the need step's route or destination weighing, values in data f
 ## Acceptance Criteria
 1. (2027-01-02, rpg-designer) The two remaining xfails are starving bodies, which still go, and there is no way round yet: they stay expected failures, unchanged, and the PR names them.
 2. A subject whose only route to food passes the danger still goes (positive control: no freeze, no starvation by refusal).
-3. (2027-01-02, rpg-designer) Going round a danger is not here. Of two places that serve the same goal, the one without a known danger on its way is taken.
+3. (2027-01-02, rpg-designer) Going round a danger is not here. Curiosity, which chooses among several places, passes over one with a known danger on its way while another is open.
 4. Docs, divergence and parity updated; hash change disclosed.
 
 ## Related Tickets

@@ -65,7 +65,7 @@ rpg-designer's ruling, 2026-12-22:
 - OCCUPIED records neither close a place to goal choice nor count toward the 4.
 - A scorer with a second place turns to it. A need with no other place keeps its value and reports no open step. A plain want with no other place scores 0.
 - The same rule holds for one goal that is not a guild goal, through the same code path.
-- A body with no give-up record scores exactly as before. Goals aimed at a creature do not change.
+- A body with no give-up record scores exactly as before. Goals aimed at a creature do not change here (the hunt and the chase ask the same record through TCK-20270102-A-HUNT-THAT-CANNOT-REACH-ITS-PREY-ENDS).
 - No scorer reads the world's true reachability.
 
 ## Related Tickets
