@@ -107,6 +107,7 @@ class _Turn(NamedTuple):
     held: Optional[HeldAction]
     food: int
     asleep: bool
+    eating: bool
 
 
 def _turn(state: AuthoritativeState) -> _Turn:
@@ -114,7 +115,8 @@ def _turn(state: AuthoritativeState) -> _Turn:
     held = subject.task.held_intent
     return _Turn(state.tick, manhattan_tile_distance(subject.navigation.position, other.navigation.position),
                  next((t.standing for t in read_danger(subject, state).threats if t.body.id == FOLLOWER), None),
-                 None if held is None else held.action, sum(s.quantity for s in subject.inventory.items), is_asleep(subject))
+                 None if held is None else held.action, sum(s.quantity for s in subject.inventory.items), is_asleep(subject),
+                 subject.action is not None and subject.action.action == "eat")
 
 
 def _turns_of_a_followed_body(kind: str, **needs) -> list[_Turn]:
@@ -192,7 +194,9 @@ def test_a_followed_body_eats_only_when_its_hunger_presses(kind):
     meal = next((i for i, turn in enumerate(hungry) if turn.held is HeldAction.EAT_HERE), None)
     assert meal, ("it never chose to eat", hungry)
     assert _is_followed_from_afar(hungry[meal - 1]), ("it chose the meal while the wolf followed", hungry[: meal + 1])
-    assert hungry[-1].food < MEALS, ("it never ate", hungry)
+    # the wolf comes on before the meal's last tick, so the meal is begun and left: the hungry body begins one, the peckish one none
+    assert any(turn.eating for turn in hungry), ("it never began a meal", hungry)
+    assert not any(turn.eating for turn in peckish), ("a hunger that does not press begins no meal", peckish)
     assert _is_followed_from_afar(peckish[meal - 1]), ("the same turn, the same danger", peckish[: meal + 1])
     assert peckish[meal].held is HeldAction.KEEP_AWAY and peckish[meal].food == MEALS, ("a hunger that does not press waits", peckish[: meal + 1])
 
