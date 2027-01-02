@@ -12,9 +12,9 @@ tags: [architecture, rendering, hud]
 Code: `viewer/core`. It reads a review record (`docs/observability/review_record.md`) and draws nothing. It has no global state, so two runs can be open beside each other.
 
 ## What each class promises
-- `RecordReader`: turns a file or bytes into a `RunRecord`, or a message why not. Unknown rows and fields are kept out of the way. Bad lines are counted. Above 60 MB plain it refuses.
+- `RecordReader`: turns a file or bytes into a `RunRecord`, or a message why not. Unknown rows and fields are kept out of the way. Bad lines are counted. Above 210 MB plain it refuses (the recorder ends a file at 200 MB). With a `ReadingWatch` it says how far it is and can be stopped.
 - `RecordFeed`: takes a growing file in pieces, cut anywhere. `record` is null until the header is in.
-- `RunRecord`: the run as recorded. `problems()` and `gaps()` say what is wrong or missing.
+- `RunRecord`: the run as recorded. `problems()` and `gaps()` say what is wrong or missing. It keeps the file's bytes once; of a key or change row only where it lies. Every row is parsed and checked once at opening, so damage is found then. `rows_at` is the only way to the rows: it parses them again and keeps the last `rows_kept` ticks. `read_ahead` does that on a worker thread for ticks to come.
 - `PictureBuilder`, `WorldPicture`: every body and field at one tick, that tick's marks, the static world. In a gap `is_gap` is true and there are no bodies.
 - `PlayClock`: play, pause, step, speed (1, 2, 4, 8, 16), jump, jump to now. It stays inside the recorded ticks. `part()` is how much of the way from the tick before is done, for smoothing.
 - `SharedState`: opened things (a list, today one), back list, filters. The map's selection is the opened creature or building.
@@ -47,6 +47,17 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 
 Lists hold what was recorded. A death or blow lost in a gap is not in them, so show `record.gaps()` with them. An empty list across a gap is not recorded.
 
+## What walks the whole record
+Rows are parsed when asked for, so a value that goes through all ticks parses all of them. Measured on the seats' host, software rendering. Nightly record: 7201 ticks, 69 bodies. Long record: made up, 200 MB, 8739 ticks, 800 bodies.
+
+| Value | What it reads | Nightly | Long record |
+|---|---|---|---|
+| `timeline` (through `Moments.of`, `BodyTrack.of`) | every row | 0.9 s | about 50 s (from 500 ticks: 2.9 s) |
+| `heading` | rows up to the body's first | small for a body there from the start; all rows for one never recorded | the same |
+| `deaths`, `kills`, `fights` | the marks; for a death the rows back to where the body last stood | 54 ms for all 41 deaths | not measured |
+
+No page shows `timeline`, `heading`, `kills` or `fights` yet.
+
 ## Keys
 `core/data/keys.json` is the one list for map and HUD. `KeyList.read()` gives action name to keycode. The keys in it are a first proposal.
 
@@ -54,9 +65,12 @@ Lists hold what was recorded. A death or blow lost in a gap is not in them, so s
 - `PlayClock.ticks_per_second`: 5.
 - `ActionShown.keep_seconds` (`source.action_shown`): 0.5.
 - `Source.ticks_per_day`: 2400, unless the record's header has `ticks_per_day`. No header has it today.
+- `RunRecord.rows_kept`: 250 ticks; at least two distances between keys. About 0.9 MB a tick with 800 bodies.
+- `RecordReader.MAX_PLAIN_BYTES`: 210 MB. `RecordTail.AT_ONCE_BYTES`: 8 MB, above which a file is read beside the frames.
+- `Source.AHEAD_TICKS`: 32 ticks read ahead while playing.
 
 ## Not there yet
 - No record holds a running action. The core reads a body field `action` holding an object (`action`, `target`, `since_tick`, `until_tick`, `what`); the field name is the core's guess, in `ActionShown.FIELD`.
 - Events have no values. The world has only those above.
 - Nothing draws, and nothing reads from the server.
-- `tools/measure_open.gd` prints time and memory for a record.
+- `tools/measure_open.gd` prints time and memory for a record; `tools/measure_long.gd` the opening in the program, jumps and frame rates, also for a made-up record of 200 MB.

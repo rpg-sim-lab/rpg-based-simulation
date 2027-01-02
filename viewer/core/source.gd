@@ -10,6 +10,8 @@ signal picture_changed
 const TICKS_PER_DAY: int = 2400
 ## A long frame at high speed is not looked through further back than this for finished actions.
 const FOLLOWED_TICKS: int = 200
+## While playing, the rows of so many ticks to come are read on a worker thread.
+const AHEAD_TICKS: int = 32
 
 var record: RunRecord = null
 var clock: PlayClock = null
@@ -126,6 +128,8 @@ func _on_tick_changed(tick: int) -> void:
 	if _advancing and clock.playing and tick > _tick:
 		# One walk: it follows the actions and leaves the shown picture and the one before it built.
 		_shown.follow(maxi(_tick, tick - FOLLOWED_TICKS), tick, ActionShown.FIELD, action_shown.follow)
+		# The HUD also asks for the same time a day before.
+		record.read_ahead([tick + 1, tick + 1 - ticks_per_day], AHEAD_TICKS)
 	else:
 		action_shown.clear()
 	_tick = tick

@@ -116,22 +116,7 @@ static func _print_memory(when: String) -> void:
 ## A world of `width` by `height` tiles with ground in blocks, buildings, resources and places, and bodies that
 ## all step one tile right and back.
 static func _big_world(width: int, height: int, count: int, ticks: int) -> RunRecord:
-	var names: Array = ["cave", "forest", "plain", "road", "ruin", "swamp"]
-	var runs: Array = []
-	for y: int in height:
-		for x: int in range(0, width, BLOCK):
-			runs.append_array([(x / BLOCK * 7 + y / BLOCK * 3) % names.size(), mini(BLOCK, width - x)])
-	var buildings: Array = _standing(20000, ["town_hall", "shop", "blacksmith", "inn"], width, height,
-		TILES_A_BUILDING, 113)
-	var nodes: Array = _standing(10000, ["wood_node", "herb_patch", "iron_vein"], width, height,
-		TILES_A_RESOURCE, 131)
-	var places: Array = []
-	for index: int in 24:
-		places.append({"id": "place_%d" % index, "kind": "CAMP" if index % 2 == 0 else "RUIN",
-			"position": [(index % 6) * width / 6 + width / 12, (index / 6) * height / 4 + height / 8]})
-	var record: RunRecord = RunRecord.new({"type": "header", "schema": 1, "run_id": "made-up", "seq": 0,
-		"world": {"terrain": {"width": width, "height": height, "names": names, "runs": runs},
-			"buildings": buildings, "nodes": nodes, "places": places}})
+	var record: RunRecord = RunRecord.new(_big_header(width, height))
 	var jobs: Array[String] = ["smith", "guard", "farmer", ""]
 	var species: Array[String] = ["human", "goblin", "wolf", "elf"]
 	var tiles: Array[Vector2i] = []
@@ -152,6 +137,25 @@ static func _big_world(width: int, height: int, count: int, ticks: int) -> RunRe
 		record.add_row({"type": "key" if tick % KEY_EVERY == 0 else "tick", "t": tick, "bodies": bodies,
 			"seq": count + 1 + tick})
 	return record
+
+
+static func _big_header(width: int, height: int) -> Dictionary:
+	var names: Array = ["cave", "forest", "plain", "road", "ruin", "swamp"]
+	var runs: Array = []
+	for y: int in height:
+		for x: int in range(0, width, BLOCK):
+			runs.append_array([(x / BLOCK * 7 + y / BLOCK * 3) % names.size(), mini(BLOCK, width - x)])
+	var buildings: Array = _standing(20000, ["town_hall", "shop", "blacksmith", "inn"], width, height,
+		TILES_A_BUILDING, 113)
+	var nodes: Array = _standing(10000, ["wood_node", "herb_patch", "iron_vein"], width, height,
+		TILES_A_RESOURCE, 131)
+	var places: Array = []
+	for index: int in 24:
+		places.append({"id": "place_%d" % index, "kind": "CAMP" if index % 2 == 0 else "RUIN",
+			"position": [(index % 6) * width / 6 + width / 12, (index / 6) * height / 4 + height / 8]})
+	return {"type": "header", "schema": 1, "run_id": "made-up", "seq": 0,
+		"world": {"terrain": {"width": width, "height": height, "names": names, "runs": runs},
+			"buildings": buildings, "nodes": nodes, "places": places}}
 
 
 static func _standing(first_id: int, kinds: Array, width: int, height: int, tiles_each: int, step: int) -> Array:

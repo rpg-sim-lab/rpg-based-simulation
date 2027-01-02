@@ -21,6 +21,13 @@ var hud: Hud = null
 var notice: String = ""
 
 var _tail: RecordTail = null
+## The long file being read, and the tick asked for with it; what was shown before stays until it is ready.
+var _opening: RecordTail = null
+var _opening_tick: Variant = null
+## Readings given up that have not ended yet.
+var _given_up: Array[RecordTail] = []
+## A file with more plain text than this is read beside the frames.
+var at_once_bytes: int = RecordTail.AT_ONCE_BYTES
 ## Why the last file asked for was not opened, while another record stays shown.
 var _refused: String = ""
 var _keys: Dictionary = {}
@@ -55,8 +62,27 @@ func _ready() -> void:
 
 ## The one way in: the command line, the file window and a dropped file all end here. A refused file changes
 ## nothing that is shown. `tick` is a whole number to jump to, or null.
+## A long file is read over the frames that follow; another call gives that reading up.
 func open(path: String, tick: Variant = null) -> void:
-	var tail: RecordTail = RecordTail.new(path)
+	if _opening != null:
+		_opening.give_up()
+		_given_up.append(_opening)
+		_opening = null
+	var tail: RecordTail = RecordTail.new(path, at_once_bytes)
+	if tail.loading:
+		_opening = tail
+		_opening_tick = tick
+		_refused = ""
+		_tell_reading()
+		return
+	_opened(tail, tick)
+
+
+func is_opening() -> bool:
+	return _opening != null
+
+
+func _opened(tail: RecordTail, tick: Variant) -> void:
 	if tail.record == null:
 		_refused = "%s Choose another record: press O or drop it on this window." % tail.refusal
 		if source == null:
@@ -116,12 +142,51 @@ func _on_files_dropped(files: PackedStringArray) -> void:
 ## For the build: after one drawn frame, one line and the program ends.
 func _end_with_check() -> void:
 	await get_tree().process_frame
+	while is_opening():
+		await get_tree().process_frame
 	var result: RecordCheck = RecordCheck.of(source, view, notice)
 	print(result.line)
 	get_tree().quit(result.code)
 
 
+func _exit_tree() -> void:
+	if _opening != null:
+		_given_up.append(_opening)
+		_opening = null
+	for tail: RecordTail in _given_up:
+		tail.give_up()
+		tail.wait()
+	_given_up.clear()
+
+
+## Takes a long file when its reading is done, and says how far it is until then.
+func _go_on_opening() -> void:
+	for index: int in range(_given_up.size() - 1, -1, -1):
+		if _given_up[index].poll():
+			_given_up.remove_at(index)
+	if _opening == null:
+		return
+	if not _opening.poll():
+		_tell_reading()
+		return
+	var tail: RecordTail = _opening
+	_opening = null
+	_opened(tail, _opening_tick)
+
+
+func _tell_reading() -> void:
+	if source != null:
+		_tell_problems()
+	else:
+		_say(_reading_line())
+
+
+func _reading_line() -> String:
+	return "Reading the record: %d %%" % _opening.watch.percent()
+
+
 func _process(delta: float) -> void:
+	_go_on_opening()
 	if source == null:
 		return
 	for action: String in _held:
@@ -257,6 +322,8 @@ func _on_free_area_changed() -> void:
 
 func _tell_problems() -> void:
 	var said: PackedStringArray = []
+	if _opening != null:
+		said.append(_reading_line())
 	if not _refused.is_empty():
 		said.append(_refused)
 	if not view.art_problem.is_empty():

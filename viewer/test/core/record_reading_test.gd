@@ -94,7 +94,7 @@ func test_a_record_above_the_size_limit_is_refused() -> void:
 	assert_str(RecordReader.read_file(path, 1024).refusal).contains("too big")
 	var packed: PackedByteArray = FileAccess.get_file_as_bytes(path).compress(FileAccess.COMPRESSION_GZIP)
 	assert_str(RecordReader.read_bytes(packed, packed.size() + 1).refusal).contains("too big")
-	assert_int(RecordReader.MAX_PLAIN_BYTES).is_equal(60 * 1024 * 1024)
+	assert_int(RecordReader.MAX_PLAIN_BYTES).is_equal(210 * 1024 * 1024)
 
 
 func test_the_packed_form_gives_the_same_record() -> void:

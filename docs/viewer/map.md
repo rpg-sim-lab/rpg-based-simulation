@@ -17,7 +17,7 @@ What the watcher sees is decided in `docs/viewer/live_map_design.md`; what the m
 | `main.tscn`, `main.gd` | opens a record (command line, file window, dropped file), feeds the clock, turns mouse and keys into calls, writes the window title and the sentences on the screen |
 | `start/` | the command line words; what lies beside the built program and where the pictures are; the button and the file window; source, map, camera and HUD of one record; the check of the build |
 | `hud/` | the panels over the map, from the lists in `hud/lists/` (`docs/viewer/hud_design.md`): the opened thing, the number alive, the time bar. A panel takes the mouse from the map; no control takes the keys |
-| `map/record_tail.gd` | opens a file and reads what is added to it, once a second; a `.gz` file does not grow |
+| `map/record_tail.gd` | opens a file and reads what is added to it, once a second; a `.gz` file does not grow. A file above 8 MB of text is read on a worker thread: "Reading the record: 40 %" stands where the sentences stand, what was shown stays until the new record is ready, and another file gives the reading up |
 | `map/map_view.gd` | the map of one source: ground, things on the ground, bodies |
 | `map/map_camera.gd` | drag, whole zoom steps around a point; always keeps a part of the world in view |
 | `map/ground_painter.gd` | one image for 32x32 tiles |
