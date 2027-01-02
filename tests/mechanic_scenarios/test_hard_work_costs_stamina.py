@@ -123,7 +123,7 @@ def test_a_hard_hit_stops_the_work_and_only_the_ticks_done_are_paid(kind):
                 body = kernel.state.entities[1]
                 if body.combat.hp < 100:
                     hit = body.action, 100.0 - body.stamina.current, ticks
-                    kernel._state = replace(kernel.state, entities={1: replace(body, task=TaskComponent())})  # the foe is gone
+                    kernel._state = replace(kernel.state, entities={1: replace(body, task=TaskComponent())}, resource_nodes={})  # the foe and the wood are gone
                     for _ in range(40):
                         kernel.tick_once()
                     return (*hit, 100.0 - kernel.state.entities[1].stamina.current)
@@ -136,8 +136,8 @@ def test_a_hard_hit_stops_the_work_and_only_the_ticks_done_are_paid(kind):
     price = action_row("harvest_heavy").stamina_per_tick
 
     assert left_action is not None and left_paid == pytest.approx(left_ticks * price)  # control
-    assert hit_action is None and hit_paid == pytest.approx((hit_ticks - 1) * price), "only the ticks done before the stop"
-    assert paid_later < hit_paid, "and it comes back afterwards"
+    assert hit_action is None and hit_paid == pytest.approx((hit_ticks - 1) * price), ("only the ticks done before the stop", hit_action, hit_paid, hit_ticks)
+    assert paid_later < hit_paid, ("and it comes back afterwards", hit_paid, paid_later)
 
 
 @pytest.mark.parametrize("species", shift.KINDS)
@@ -175,8 +175,8 @@ def test_a_body_tired_by_a_real_fight_works_when_it_has_its_breath_back(species)
         for _ in range(400):
             kernel.tick_once()
         tired = kernel.state.entities[1]
-        assert tired.stamina.current < price, "the fight took its breath"
-        kernel._state = replace(kernel.state, entities={1: replace(tired, action=None)})  # the foe is gone
+        assert tired.stamina.current < price, ("the fight took its breath", tired.stamina.current, tired.combat.readiness, kernel.state.entities[2].combat.hp)
+        kernel._state = replace(kernel.state, entities={1: replace(tired, action=None, navigation=state.entities[1].navigation)})  # the foe is gone, the body at the inn
         for _ in range(100):
             body = kernel.state.entities[1]
             if body.action is not None and body.action.action == "paid_shift":

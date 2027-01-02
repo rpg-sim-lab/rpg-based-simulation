@@ -17,6 +17,7 @@ from src.core.state import AuthoritativeState, TaskComponent
 from src.core.updates import EntityUpdate, StaminaUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.compactor import StateUpdateCompactor
+from src.engine.phase_governor import PhaseBudgets
 from src.engine.policy import GovernorPolicy
 from tests.helpers.changed_blow_data import BLOW_FILE, warm_changed_content
 
@@ -82,7 +83,7 @@ def test_the_shipped_price_survives_the_aggressive_compactor(row):
     price = action_row(row).stamina_per_tick
     body = V2EntityBuilder(1).kind("human").location(10.0, 10.0).lifecycle(active=True).build()
     update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, stamina_update=StaminaUpdate(current_delta=-price))},
-                         current_policy_set=GovernorPolicy(compaction_level="AGGRESSIVE"))
+                         current_policy_set=GovernorPolicy(phase_budgets=PhaseBudgets(compaction_level="AGGRESSIVE")))
 
     kept = StateUpdateCompactor.compact(AuthoritativeState(tick=0, seed=1, entities={1: body}), update)
 
