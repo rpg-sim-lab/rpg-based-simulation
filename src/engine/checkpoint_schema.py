@@ -17,6 +17,7 @@ import pickle
 import struct
 from typing import Any, BinaryIO, Callable, Dict, FrozenSet, List, Optional, Tuple
 
+from src.content.wound_kinds import default_row, kind_for
 from src.core.models.social import CreatureCard, RelationshipRole
 from src.engine.checkpoint_fields import FIELD_RULES, FieldRule
 
@@ -42,6 +43,8 @@ REMOVED_FIELDS: Dict[str, Tuple[str, ...]] = {
     "src.core.update_models.social.SocialUpdate": ("debt_delta", "fear_delta", "salience_delta", "betrayal_records_add", "place_attachment_delta", "familiarity_delta"),
     "src.core.state.EntityState": ("interaction",),
     "src.core.updates.EntityUpdate": ("interaction",),
+    "src.core.state.WoundState": ("healed", "scar_created"),
+    "src.core.update_models.combat.WoundUpdate": ("wounds_heal", "scars_add"),
 }
 REMOVED_CLASSES: FrozenSet[str] = frozenset({f"src.core.cognition.{name}" for name in (
     "CausalMemory", "CausalMemoryEntry", "CooldownEntry", "DeadlineEntry", "DelayRiskEntry", "RegionVisitMemory", "ResourceSiteMemory", "RoleModelBundle", "StalenessEntry", "TemporalModel",
@@ -112,10 +115,17 @@ def _idle_old_work(removed: Dict[str, Any], schema: Dict[str, List[str]], body: 
     return {"task": dataclasses.replace(body.task, payload={})}
 
 
+def _wound_of_a_kind(removed: Dict[str, Any], schema: Dict[str, List[str]], wound: Any) -> Dict[str, Any]:
+    """An old wound's kind was a word made from its size. It takes the kind a blow without tags of its severity leaves today (the default row below the smallest share)
+    and has healed nothing. Its saved penalties stay."""
+    return {"kind": (kind_for((), wound.severity) or default_row()).id, "healed_ticks": 0}
+
+
 # For a class that lost fields: (the removed values by name, the saved schema, the record being read, its kept fields already set) -> the current fields to set.
 CONVERTERS: Dict[str, Callable[[Dict[str, Any], Dict[str, List[str]], Any], Dict[str, Any]]] = {
     "src.core.models.social.SocialComponent": _cards_from_records,
     "src.core.state.EntityState": _idle_old_work,
+    "src.core.state.WoundState": _wound_of_a_kind,
 }
 
 
@@ -215,9 +225,11 @@ class _Unpickler(pickle.Unpickler):
 
 def load_payload(payload: bytes, schema: Dict[str, List[str]]) -> Any:
     """The state of a checkpoint whose ``schema`` passed ``check_schema``. The entities' cached dicts are reset: a saved one may hold keys that are gone.
-    The reset covers bodies only: components, groups and guilds have a ``_canonical_cache`` too, and a removal inside such a record must reset its cache as well."""
+    The reset covers bodies and their combat records (which hold the wounds): other components, groups and guilds have a ``_canonical_cache`` too, and a removal
+    inside such a record must reset its cache as well."""
     state = _Unpickler(io.BytesIO(payload), schema).load()
     for entity in state.entities.values():
+        object.__setattr__(entity.combat, "_canonical_cache", None)
         object.__setattr__(entity, "_canonical_cache", None)
         object.__setattr__(entity, "_readonly_cache", None)
     return state

@@ -34,4 +34,14 @@ def kind_for(tags: Iterable[str], share: float, catalog: Optional[Any] = None) -
     if share < min(row.from_share for row in rows):
         return None
     fit = fitting_rows(rows, tags, share)
-    return fit[0] if fit else next(row for row in rows if row.default)
+    return fit[0] if fit else default_row(catalog)
+
+
+def default_row(catalog: Optional[Any] = None) -> WoundKindRow:
+    """The row for a blow no other row fits."""
+    return next(row for row in wound_kinds(catalog).kinds if row.default)
+
+
+def row_of(kind_id: str, catalog: Optional[Any] = None) -> WoundKindRow:
+    """The row of a wound's kind; a kind the data no longer has reads as the default row."""
+    return next((row for row in wound_kinds(catalog).kinds if row.id == kind_id), None) or default_row(catalog)

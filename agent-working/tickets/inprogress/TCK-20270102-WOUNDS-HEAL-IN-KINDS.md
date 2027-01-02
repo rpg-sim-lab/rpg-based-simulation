@@ -119,6 +119,20 @@ Step 2:
 - `catalog fingerprint` changes with the new data; `data/worlds` provenance manifests are not re-resolved (PR #1552 did not either).
 - Chapters 01 and 02, the divergence and the parity ledger are step 6.
 
+Step 3 (the record, the save, the digest):
+- `WoundState.healed_ticks` and `ScarState.max_hp_penalty` are appended; `healed`, `scar_created`, `wounds_heal` and `scars_add` are gone with their readers. Largest health loses wounds and scars together, rounded once.
+- `wound_healed` and `scar_gained` now read the id lists (`wound_healed`: the id was there, is not now, the body lives). Nothing heals until step 4, so neither fires in a run yet.
+- Old saves: the two fields of `WoundState` and of `WoundUpdate` are named as removed; an old wound's kind comes from the data by its severity and it has healed 0; its saved penalties stay. An old `healed=True` wound would count again; nothing ever wrote one.
+- `wound_kinds.row_of` reads a kind the data no longer has as the default row; step 4 is its first caller.
+- Proof digest `flat-sha256-v12`. The pinned fixture holds no wound or scar, so its value is v11's.
+- `test_wound_healing_permanence.py` is deleted here, not in step 5: it read both removed things. The parity ledger, event ledger and DEV-005 still name it; step 6 rewrites them.
+
+Tests whose expectation changed (step 3):
+- `test_rpg_depth.py`: the healed-wound test and the two apply tests for `scars_add` and `wounds_heal` are gone (no such fields); one test added for wounds and scars rounded once.
+- `test_level_up_growth.py`: a wound in the list counts; there is no healed one to leave out.
+- `test_event_extractor_vitals.py`: a healed wound is one that left the list; one case added for a dead body.
+- The digest scheme pins say v12.
+
 Tests whose expectation changed:
 - `test_tactical_wound_scar_wiring.py`: a scar no longer moves the cover line (ruling on the design-fit notes, note 1); the read is the summed severity, not the penalty aggregators.
 - `test_rpg_depth.py`: wounds are made from a kind row and a share; a wound no longer slows.
