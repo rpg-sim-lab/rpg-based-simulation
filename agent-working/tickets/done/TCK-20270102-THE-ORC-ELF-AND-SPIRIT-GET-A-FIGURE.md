@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-ORC-ELF-AND-SPIRIT-GET-A-FIGURE
-phase: open
+phase: done
 date: 2027-01-02
 tags: [architecture, rendering]
 ---
@@ -15,7 +15,7 @@ tags: [architecture, rendering]
 The orc, elf and spirit get a figure
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -82,7 +82,12 @@ Revert the PR as a whole: the registry, the release and the viewer's pin move to
 - Limit: at real size the orc's green body comes close to grass and forest; its outline holds.
 
 ## Test Summary
+- Blind check: the orc and the spirit were named right with high confidence in grey and in colour. The elf failed once in grey; after the redraw a new reader named it with high confidence. Only the ear tips were joined after that, and the owner saw the final pictures.
+- `tests/visual_assets`, `tests/docs`, `tests/static` and the viewer tool tests: 2965 passed, 3 skipped, 1 expected failure.
+- rc-0014 holds rc-0013's 122 entries unchanged plus the three figures; its export works.
 
 ## Files Changed
+visual_assets/ (registry, draft set, adoption, rc-0014), viewer/art/release.json, tests/tools/test_viewer_get_art.py (release name), docs/assets/
 
 ## Completion Summary
+Orc, elf and spirit have a released figure, and the viewer uses rc-0014. The owner approved the look once and ran one command.
