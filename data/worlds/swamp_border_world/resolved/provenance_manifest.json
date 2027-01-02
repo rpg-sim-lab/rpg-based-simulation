@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_4cc1e9f5879df75e",
+  "manifest_id": "prov_4c3e0962f597f00f",
   "world_id": "swamp_border_world",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "ce547a873b40612ab20e2064c13c02d0a8aa5a16d8671991ea6fe7e82d3636cf",
+  "catalog_fingerprint": "d0a17b54fba7d3ff7d94e9ef48e4b5f8d5b384c580f434c0e5cd2c23a9f2c36f",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "sunken_swamp_border": "11e37d8a23ded39f278c7bcb0acedc5dcbe626076765d6caa18fcd4b4befb8fd",
@@ -11,8 +11,8 @@
   },
   "composition_fingerprint": "0ae74404991b1d9ed0ed01729d7038455ea3736fca8098435c0245a8bf165950",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "4cc1e9f5879df75e05465144c4bd7db2c81a902d973f9b7060690bc56446aec1",
-  "created_at": "2026-12-28T09:11:00.754066Z",
+  "content_fingerprint": "4c3e0962f597f00f88db8eaeef63438f5c403632489b779c2303d5df30c6fe8d",
+  "created_at": "2027-01-02T04:25:07.767488Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -568,7 +568,7 @@
       "profiles": {
         "role": "shaman",
         "faction": "swamp_tribe",
-        "stats_profile": "apprentice_mage_base",
+        "stats_profile": "full_mage_base",
         "inventory_profile": "mage_satchel",
         "cognition_profile": "practical_humanoid",
         "compatibility_projection": {

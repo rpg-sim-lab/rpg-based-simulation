@@ -69,6 +69,12 @@ def _decide(world, hunter_species, *, prey_dx, project=("hunger", ObjectiveKind.
 
 
 HUNTERS = ["wolf", "human"]
+KIND_STRIKES = {"wolf": "bite"}  # the strike a kind's own row offers it; a blow is the ordinary one or that strike
+
+
+def _strikes(payload, species, target_id):
+    blow = payload.get("action") == "ATTACK" or (payload.get("action") == "SKILL" and payload.get("skill_id") == KIND_STRIKES.get(species))
+    return blow and payload.get("target_id") == target_id
 
 
 @pytest.mark.parametrize("sp", HUNTERS)
@@ -104,13 +110,13 @@ def test_a_human_hunter_perceives_a_still_small_prey_at_three_tiles_by_day_but_n
 @pytest.mark.parametrize("sp", HUNTERS)
 def test_hunger_project_on_prey_strikes_it_at_one_tile(world, sp):
     payload, update, hunter, prey, _ = _decide(world, sp, prey_dx=1.0)
-    assert payload.get("action") == "ATTACK" and payload.get("target_id") == prey.id, f"got {payload}"
+    assert _strikes(payload, sp, prey.id), f"got {payload}"
 
 
 @pytest.mark.parametrize("sp", HUNTERS)
 def test_combat_engage_project_on_prey_by_a_hungry_hunter_strikes_it_at_one_tile(world, sp):
     payload, update, hunter, prey, _ = _decide(world, sp, prey_dx=1.0, project=("combat", ObjectiveKind.DEFEAT_ENEMY))
-    assert payload.get("action") == "ATTACK" and payload.get("target_id") == prey.id, f"got {payload}"
+    assert _strikes(payload, sp, prey.id), f"got {payload}"
 
 
 @pytest.mark.parametrize("sp", ["wolf", "spider"])

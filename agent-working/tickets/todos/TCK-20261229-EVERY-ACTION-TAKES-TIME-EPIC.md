@@ -33,7 +33,7 @@ The owner, 2026-12-29: every action takes ticks, except placing level-up points 
 In this order, one change at a time:
 1. The record itself, with harvest, picking up, looting and paid work: TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING. After the graze change and the memory clean-up.
 2. The swing of a blow: TCK-20261229-A-BODY-STANDS-STILL-FOR-ITS-SWING. Directly after 1.
-3. Eating, gear and potions: TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME. Its plan first says where a body stands while it eats (inn door).
+3. Two deliveries: TCK-20270102-CHANGING-GEAR-TAKES-TIME (with the shared table of acts), then eating: TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME. Its plan first says where a body stands while it eats (inn door).
 4. Trade, quests and lessons: TCK-20261229-TRADE-QUESTS-AND-LESSONS-TAKE-TIME.
 5. A finished quest is paid at the hall: TCK-20261229-A-FINISHED-QUEST-IS-PAID-AT-THE-HALL.
 6. Craft and repair: TCK-20261229-CRAFT-AND-REPAIR-TAKE-TIME.

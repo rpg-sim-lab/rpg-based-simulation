@@ -19,7 +19,7 @@ from src.content.schema import COMMON_KNOWLEDGE_DANGER_LEVELS
 from src.core.combat_constants import TERMINAL_COMBAT_OUTCOME_KINDS
 from src.core.self_model import LearnedRating
 from src.core.update_models.combat import LearnedMove
-from src.domains.combat_engagement.power import true_power
+from src.engine.power_judgement import fighting_power
 
 if TYPE_CHECKING:
     from src.core.fight import FightOpponent, FightRecord
@@ -110,7 +110,7 @@ def _body_moves(learner: "EntityState", record: "FightRecord", state: "Authorita
         if outcome is None:
             continue
         before = believed_danger_level(learner, species) if prior is None else COMMON_KNOWLEDGE_DANGER_LEVELS.index(prior.level_before)
-        after = _moved(outcome, before, band_of(true_power(learner), rules.band_cuts))
+        after = _moved(outcome, before, band_of(fighting_power(learner), rules.band_cuts))
         rating = LearnedRating(aspect=DANGER_ASPECT, subject=species, outcome=outcome, tick=state.tick, level=COMMON_KNOWLEDGE_DANGER_LEVELS[after])
         moves.append(LearnedMove(rating=rating, level_before=COMMON_KNOWLEDGE_DANGER_LEVELS[before]))
     return tuple(moves)

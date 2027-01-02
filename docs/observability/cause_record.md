@@ -43,7 +43,7 @@ JSON lines with sorted keys, in tick order, then row type, then entity id. Only 
 | `food_true` | the same crossing | the same question asked of the world: TRUE ways and places in reach |
 | `loot` | an accepted corpse transfer | corpse, dead body, species, the food taken |
 | `hunger` | every N ticks | hunger of every living body |
-| `attack` | the attack rows the gate counts | attacker and victim (id, species, person, level), hit or kill, damage |
+| `attack` | the attack rows the gate counts | attacker and victim (id, species, person, level), hit or kill, damage; `normal_attacks` (the ids of the normal attacks of the ordinary blows that landed) and `skills` (the ids of the skills that landed), each absent when none. Both are read from the blows as they landed, not from the weapon the attacker holds afterwards. An area blow names neither |
 | `xp` | a body is given or gains XP on a tick | `raw`, `rested`, `applied`, `unexplained`, `dropped_at_cap`, `credits` (below) |
 | `level` | a body's level changes | species, culture, new level, XP held in it, attack and strength after the tick |
 | `footer` | close | the counts above |

@@ -13,6 +13,7 @@ from src.core.inventory import InventoryService
 from src.core.items import ItemRegistry
 from src.core.species import species_of
 from src.engine.behavior_consumers import get_kind_properties
+from src.engine.blow_numbers import wear_rule
 from src.engine.known_places import known_building_of_kind
 from src.engine.serves import keeps_coin, serves, sign_serves
 from src.engine.shop import list_price, purchase_total, shop_price
@@ -33,7 +34,7 @@ def better_gear(entity: Any) -> Iterator[GearFind]:
     if body is None:
         return
     item_ids = (definition.id for definition in ItemRegistry.definitions())
-    for gain, item_id, _ in EquipmentService.wear_gains(entity, item_ids, body.equipment_slots, body.wear_reach_loss, True):
+    for gain, item_id, _ in EquipmentService.wear_gains(entity, item_ids, body.equipment_slots, wear_rule(body.wear_reach_loss), True):
         if gain > body.wear_min_gain:
             yield GearFind(item_id, list_price(item_id), gain)
 
@@ -89,7 +90,7 @@ def stock_pick(state: Any, entity: Any, shop: Any, reserve: int) -> Optional[str
         return None
     stocked = [stack.item_id for stack in shop.inventory.items if stack.quantity > 0]
     picks = []
-    for gain, item_id, _ in EquipmentService.wear_gains(entity, stocked, body.equipment_slots, body.wear_reach_loss, True):
+    for gain, item_id, _ in EquipmentService.wear_gains(entity, stocked, body.equipment_slots, wear_rule(body.wear_reach_loss), True):
         if gain <= body.wear_min_gain or not InventoryService.can_add_item(entity.inventory, item_id, 1):
             continue
         price = purchase_total(shop_price(state, shop, item_id, is_buy=True), 1, entity.social.public_reputation)

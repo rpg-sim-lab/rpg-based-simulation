@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a0513ac5de47118c51055ddd7a49037866562f46",
+  "close_ts": "2027-01-02T04:58:01Z",
+  "closure_id": "TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER",
+    "claude-TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER-1798865878995"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER",
+  "tier": "standard",
+  "writer": "hand"
+}

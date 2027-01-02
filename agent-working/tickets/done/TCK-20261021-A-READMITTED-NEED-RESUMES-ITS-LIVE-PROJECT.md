@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261021-A-READMITTED-NEED-RESUMES-ITS-LIVE-PROJECT
-phase: open
+phase: done
 date: 2026-10-21
 tags: []
 ---
@@ -15,7 +15,13 @@ tags: []
 A re-admitted escalated need opens a fresh project id each time it flips with another need, instead of resuming its live same-kind project
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+Solved by later work: a need that comes back takes up its live project of the same kind (the live record route, fe604fff2c and later), and `test_an_active_record_that_lost_current_project_id_is_made_current_not_duplicated` holds it. The paired count of ids the ticket asked for was not made.
 
 ## Tier
 standard
@@ -67,8 +73,14 @@ The pre-ruling (rpg-planner and designer, 2026-10-21) said: if raider 37 starves
 ## Implementation Notes
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: measured: the subject eats (V3 0 in its cell); a new project id each time is churn, not a stuck state.
 
+Nothing was built (closed 2027-01-02).
+
 ## Test Summary
+No tests run for this close: code and recorded runs were read.
 
 ## Files Changed
+This ticket.
 
 ## Completion Summary
+Closed without a build. Solved by later work: a need that comes back takes up its live project of the same kind (the live record route, fe604fff2c and later), and `test_an_active_record_that_lost_current_project_id_is_made_current_not_duplicated` holds it. The paired count of ids the ticket asked for was not made.
+

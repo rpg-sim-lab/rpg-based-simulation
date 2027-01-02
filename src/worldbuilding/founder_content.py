@@ -5,6 +5,7 @@ import logging
 from typing import Any, Iterator, Optional, Sequence, Tuple
 
 from src.content.life_stages import stamp_founder_life
+from src.content.skills import birth_offers, skills_at_the_start
 from src.core.state import ItemStack
 
 logger = logging.getLogger(__name__)
@@ -21,14 +22,21 @@ def populations_in_order(populations: Sequence[Any], context: Any) -> Iterator[T
 
 
 def with_declared_content(builder: Any, context: Any, declared_species: Optional[str], population_id: str) -> Any:
-    """The start of its life and its inventory, as declared."""
+    """The start of its life, its traits, its inventory and the skills it begins with, as declared."""
     stamp_founder_life(builder, declared_species, f"compile of population '{population_id}'")
-    return _with_declared_inventory(builder, context, population_id)
+    if declared_species:
+        profile = context.entities.get(population_id) if context is not None else None
+        archetype_id = getattr(profile, "archetype_id", None)
+        builder = builder.begins_with_skills(skills_at_the_start(declared_species, birth_offers(declared_species, archetype_id)))
+    return _with_declared_traits_and_inventory(builder, context, population_id)
 
 
-def _with_declared_inventory(builder: Any, context: Any, population_id: str) -> Any:
-    """The inventory the context declares for the population; no context or no profile leaves the builder untouched."""
+def _with_declared_traits_and_inventory(builder: Any, context: Any, population_id: str) -> Any:
+    """The traits and the inventory of the profile the context declares for the population; no context or no profile leaves the builder untouched."""
     profile = context.entities.get(population_id) if context is not None else None
+    traits = getattr(profile, "traits", None)
+    if traits:
+        builder = builder.identity(traits=set(traits))
     return with_profile_inventory(builder, profile)
 
 

@@ -162,7 +162,8 @@ def test_the_same_paying_merchant_struck_by_the_predator_does_not_eat_in_the_sam
             merchant = replace(merchant, navigation=replace(merchant.navigation, position=(41.0, 31.0)),
                                combat=replace(merchant.combat, hp=10, max_hp=85, last_attacker_id=45, last_hit_attackers=(45,), last_hit_damages=(1,), last_hit_damage=1,
                                               last_hit_tick=state.tick - 1))
-            hunter = replace(hunter, navigation=replace(hunter.navigation, position=(41.0, 30.0)))
+            # The blow of each tick is the staged one above; its own next blow never gets ready, since one of them kills a body with 10 health.
+            hunter = replace(hunter, action=None, navigation=replace(hunter.navigation, position=(41.0, 30.0)), combat=replace(hunter.combat, readiness=0.0))
             object.__setattr__(state, "entities", {**state.entities, 37: merchant, 45: hunter})
             if i == 0:
                 assert retreat_destination(state, merchant, [hunter], purpose_of(merchant, None, MovementMode.RETREAT)) is not None, "setup: a way out"

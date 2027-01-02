@@ -4,7 +4,7 @@ import math
 from typing import Any, Dict, Optional, Set
 
 from src.content.attribute_uses import attribute_uses
-from src.content.blow_settings import graze_chance, readiness_gain
+from src.content.blow_settings import attack_numbers, graze_chance, readiness_gain
 from src.content.progression_settings import ProgressionSettings, progression_settings
 from src.core.enums import EntityRole
 from src.core.state import (
@@ -54,7 +54,7 @@ class LevelingService:
         base_atk: float = 10.0,
         base_def: float = 5.0,
         base_evasion: Optional[float] = None,
-        permanent_max_hp_bonus: int = 0, base_range: int = 1
+        permanent_max_hp_bonus: int = 0, base_range: int = 1, archetype_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Derive combat stats from attributes, equipment, and passive skills.
@@ -68,15 +68,14 @@ class LevelingService:
         # 1. Base from Attributes
         from src.core.derived_stats import attribute_stat_terms, without_float_noise
         from src.core.items import ItemRegistry
-        from src.core.state import EquipSlot
         hp_term, atk_term, def_term, _ = attribute_stat_terms(attributes, attribute_uses())
         max_hp = base_hp + hp_term + permanent_max_hp_bonus
         atk = base_atk + atk_term
         def_stat = base_def + def_term
         evasion = graze_chance(attributes, equipment, learned_skills, traits, first=base_evasion)
-        readiness_speed = readiness_gain(attributes)
-        atk_range = base_range  # the body's own reach; a worn, unbroken weapon replaces it below
-        
+        attack = attack_numbers(archetype_id, equipment, base_range)  # reach and pace of the normal attack with what is held
+        readiness_speed = readiness_gain(attributes, attack.pace)
+
         # 2. Add Equipment Bonuses
         # VERIFIED v2: equipment_bonus_application
         if equipment:
@@ -93,10 +92,6 @@ class LevelingService:
                     atk += defn.properties.get("atk_bonus", 0)
                     def_stat += defn.properties.get("def_bonus", 0)
                     max_hp += defn.properties.get("hp_bonus", 0)
-                    
-                    # Main hand range overrides base range if it's a weapon
-                    if slot == EquipSlot.MAIN_HAND and "range" in defn.properties:
-                        atk_range = defn.properties["range"]
 
         # 3. Passive skills add to the chance to be only grazed, inside graze_chance above.
         # VERIFIED v2: passive_skill_bonus_application
@@ -133,7 +128,8 @@ class LevelingService:
             "atk": without_float_noise(atk),
             "def_stat": without_float_noise(def_stat),
             "evasion": evasion,
-            "range": atk_range,
+            "range": attack.reach,
+            "base_range": attack.base_range,
             # the gate a body that has just struck waits at; load and kind slow a step on the walking clock (src/engine/walking_clock.py), not here. Written because a saved body may hold another value.
             "move_cost": 10.0,
             "tactical_role": derived_role,
