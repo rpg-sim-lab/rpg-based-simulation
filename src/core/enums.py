@@ -144,6 +144,7 @@ class ReasonCode(str, Enum):
     ACTION_WITHHELD_BY_POSTURE = "ACTION_WITHHELD_BY_POSTURE"
     ACTION_NOT_THE_HELD_INTENT = "ACTION_NOT_THE_HELD_INTENT"  # no writer yet: added before its first, so a revert of the writer leaves saves loadable
     UNSUPPORTED_ACTION = "UNSUPPORTED_ACTION"
+    PLACE_CLOSED = "PLACE_CLOSED"  # the building of a running action no longer works or serves this body
 
     # Tactical AI
     NO_TARGET = "no_target"
