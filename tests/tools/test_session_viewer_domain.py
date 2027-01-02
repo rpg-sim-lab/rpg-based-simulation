@@ -15,7 +15,7 @@ ROSTER = load_roster(REPO)
 
 
 @pytest.mark.parametrize("path", ["docs/viewer/viewer_wiring_plan.md", "docs/plans/render-and-art/README.md",
-                                  "docs/plans/render_and_art_program_roadmap.md"])
+                                  "docs/plans/render_and_art_program_roadmap.md", "viewer/core/clock.gd"])
 def test_the_viewer_and_the_older_render_plans_go_to_the_viewer_seat(path):
     result = route(path, ROSTER)
     assert result.domains == ("viewer",)
