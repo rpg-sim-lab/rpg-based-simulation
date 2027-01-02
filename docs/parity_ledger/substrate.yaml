@@ -4300,12 +4300,12 @@
   support_boundary: null
 - id: SUB-375
   text: 'TCK-20260808-ENTITY-VITALS-OBSERVABILITY-GAP -- entity biological pressures
-    (hunger/sleep_debt/rest_pressure, BiologicalComponent) and stamina (StaminaComponent.current
+    (hunger/sleep_debt, BiologicalComponent) and stamina (StaminaComponent.current
     vs exhaustion_threshold) were durable state with zero observability coverage (docs/event_ledger/entity.yaml
     ENTITY-009/ENTITY-017, both previously `status: silent`). Adds two new events
     to src/observability/event_extractor.py''s diff loop: `biological_state_changed`
-    (fires on any real hunger/sleep_debt/rest_pressure delta, severity CRITICAL >=95
-    / WARNING >=80 / INFO otherwise, using the worst of the three pressures) and `stamina_changed`
+    (fires on any real hunger/sleep_debt delta, severity CRITICAL >=95
+    / WARNING >=80 / INFO otherwise, using the worse of the two pressures) and `stamina_changed`
     (fires on any real stamina.current delta, severity WARNING when below the existing
     `exhaustion_threshold`, INFO otherwise). Full-coverage-by-design (every real delta,
     not just threshold crossings) per explicit user direction, matching the `movement`

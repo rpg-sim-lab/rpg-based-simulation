@@ -45,7 +45,7 @@ def _setup(with_vein: bool):
     lead = LeadState(id="told", kind="location", subject=ORE, certainty=LeadCertainty.VAGUE, area_region_id=region_id)
     body = replace(
         body,
-        biological=replace(body.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0),
+        biological=replace(body.biological, hunger=0.0, sleep_debt=0.0),
         strategic=replace(body.strategic, leads={"told": lead}, blockers={"need_ore": BlockerState(id="need_ore", kind="material", subject=ORE, severity=1.0)}),
     )
     state = empty_inventories(replace(state, entities={body_id: body}))

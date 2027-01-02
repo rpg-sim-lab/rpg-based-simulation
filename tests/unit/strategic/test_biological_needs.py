@@ -105,8 +105,7 @@ def test_routine_action_execution():
     
     # 1. Test REST
     upd_sleep = SimulationDomainLogic.execute_action(ent, {"action": "REST"}, current_tick=500)
-    assert upd_sleep[1].biological is not None
-    assert upd_sleep[1].biological.rest_pressure_delta == -30.0
+    assert upd_sleep[1].biological is None  # the debt falls per tick asleep (apply.py), not by the act
     
     # 2. Test EAT
     upd_eat = SimulationDomainLogic.execute_action(ent, {"action": "EAT"}, current_tick=600)

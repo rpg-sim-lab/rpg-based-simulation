@@ -47,7 +47,7 @@ def _setup(quest_visit: str, with_hall: bool = True, coin: int = 0):
     state = compile_world(WORLD_ID, SEED)
     body_id = min(i for i, e in state.entities.items() if e.identity.occupation == "hero" and e.combat.alive and e.navigation.lodged_in is None)
     body = state.entities[body_id]
-    body = replace(body, biological=replace(body.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0))
+    body = replace(body, biological=replace(body.biological, hunger=0.0, sleep_debt=0.0))
     if HALL_KIND not in state.guilds:
         raise SetupError(f"{WORLD_ID} compiled no {HALL_KIND}")
     if not with_hall:

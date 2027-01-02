@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, List, Optional
 
+from src.content.activity_settings import sleep_numbers
 from src.core.lodging_rules import SLEEP_ACTIONS, is_lodged
 from src.core.strategic import (
     REST_SPOT_TARGET_ID,
+    GoalKind,
     ObjectiveState,
     ObjectiveStatus,
+    ProjectState,
     ProjectStatus,
     is_rest_here,
 )
@@ -28,12 +31,28 @@ def staged_current_step(entity: "EntityState", strat_up: StrategicUpdate, curren
     return next((o for o in project.objectives if o.id == obj_id and o.status == ObjectiveStatus.ACTIVE), None)
 
 
+def _sleeps(entity: "EntityState") -> bool:
+    return entity.task.work_kind == "ENTITY_ACT" and entity.task.payload.get("action") in SLEEP_ACTIONS
+
+
 def stays_where_it_sleeps(entity: "EntityState", objective: Optional[ObjectiveState]) -> bool:
     """True when the step is the walk to a tile to rest on and the body already sleeps or lodges: it gets no walk target (divergence 2.319)."""
     if objective is None or objective.target != REST_SPOT_TARGET_ID:
         return False
-    asleep = entity.task.work_kind == "ENTITY_ACT" and entity.task.payload.get("action") in SLEEP_ACTIONS
-    return asleep or is_lodged(entity)
+    return _sleeps(entity) or is_lodged(entity)
+
+
+def is_rest_still_slept(entity: "EntityState", project: ProjectState) -> bool:
+    """True for a rest of a body that is asleep: it is not set aside for too long while the body does just that. How it ends is read when the body is up (`rests_finished_up`)."""
+    return project.kind == GoalKind.FATIGUE and _sleeps(entity)
+
+
+def rests_finished_up(entity: "EntityState") -> List[ProjectState]:
+    """The SUSPENDED rests of a body that is up with less debt than a rest starts from, each COMPLETED: it slept enough and has nothing to take up."""
+    if _sleeps(entity) or entity.biological.sleep_debt >= sleep_numbers().rest_start_debt:
+        return []
+    return [replace(p, status=ProjectStatus.COMPLETED, suspended_since=None) for p in entity.strategic.projects.values()
+            if p.kind == GoalKind.FATIGUE and p.status == ProjectStatus.SUSPENDED and p.ended_by is None]
 
 
 def walk_left_over(entity: "EntityState", objective: Optional[ObjectiveState], ent_upd: Optional[EntityUpdate]) -> bool:

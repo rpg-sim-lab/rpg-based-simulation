@@ -34,7 +34,7 @@ def test_building_interaction_inn_rest_recovery():
     (bed,) = upd.resource_transfers
     assert bed.gold_cost == REST_PRICE_GOLD
     assert bed.combat_upd.hp_delta == 5
-    assert upd.biological.sleep_debt_delta == 0.0  # decision 41 (ruled): the debt falls per tick while asleep; a bed has no separate rate
+    assert upd.biological is None  # decision 41 (ruled): the debt falls per tick while asleep; a bed changes no need by itself
     assert bed.readiness_delta == 10.0 and upd.readiness_delta == 0.0
 
 

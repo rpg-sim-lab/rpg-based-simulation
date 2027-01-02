@@ -41,6 +41,11 @@ class SleepDebtTable:
         return sleep_numbers().rested_debt
 
     @property
+    def start_line(self) -> float:
+        """Debt from which a rest starts, new or taken up again (data: `activity_settings.yaml` sleep.rest_start_debt)."""
+        return sleep_numbers().rest_start_debt
+
+    @property
     def bed_reach(self) -> float:
         """Tiles a tired subject will walk for a bed (data: `activity_settings.yaml` sleep.bed_reach_tiles)."""
         return sleep_numbers().bed_reach_tiles

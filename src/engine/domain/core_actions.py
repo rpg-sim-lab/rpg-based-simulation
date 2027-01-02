@@ -153,7 +153,6 @@ class CoreActions:
                 entity_id=entity.id,
                 readiness_delta=-full_readiness(),
                 biological=BiologicalUpdate(
-                    rest_pressure_delta=-10.0,
                     last_sleep_tick_set=current_tick
                 )
             )}
@@ -166,11 +165,10 @@ class CoreActions:
         elif action == "REST":
             return {entity.id: EntityUpdate(
                 entity_id=entity.id,
-                readiness_delta=0.0,
-                biological=BiologicalUpdate(rest_pressure_delta=-30.0)
+                readiness_delta=0.0
             )}
         elif action == REST_AWAKE:
-            # Awake: no rest pressure is lowered and no sleep debt paid off. Healing and stamina accrue passively while the act is held (apply.py).
+            # Awake: no sleep debt is paid off. Healing and stamina accrue passively while the act is held (apply.py).
             return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}
         return {}
 

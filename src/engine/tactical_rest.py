@@ -31,6 +31,7 @@ from src.core.strategic import (
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import can_eat_item, refuses_body
 from src.engine.biological_needs import need_rates
+from src.engine.building_services import SERVICE_KINDS
 from src.engine.decision.threat_reading import read_threats
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import SLEEP_LINE, arrival_fraction
@@ -42,9 +43,6 @@ from src.engine.wear import wear_choice
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
-
-# The buildings whose service a REST uses (`town_resolution.SERVICE_KINDS["REST"]`): a bed.
-BED_KINDS = frozenset({"inn", "home"})
 
 
 def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[bool, Optional[Tuple[float, float]]]:
@@ -90,7 +88,7 @@ def rest_in_place_update(
         return None  # in danger (a perceived hostile makes a present threat); a wound alone, with no hostile in view, is not
     if target is not None:
         px, py = entity.navigation.position
-        if service_tile(state, (int(px), int(py)), BED_KINDS) is not None:
+        if service_tile(state, (int(px), int(py)), SERVICE_KINDS["REST"]) is not None:
             return None  # within reach of a bed: the building branch dispatches the rest
         if arrival_fraction(entity.biological.sleep_debt, need_rates(entity)[1], travel_ticks(entity, target), SLEEP_LINE) < sleep_numbers().pull_full:
             return None  # the bed is reachable in time: keep walking to it
