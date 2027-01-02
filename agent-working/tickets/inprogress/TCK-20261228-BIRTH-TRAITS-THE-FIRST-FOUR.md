@@ -101,8 +101,8 @@ Run 2 (plan steps 3 to 5). The tuning-literal row of run 1 is added (ruled `not_
 - The old way is gone: `Tough`, `Strong`, `Quick`, `trait_graze_chances` and every `traits` argument. A body whose identity holds the words has the stats of one without them; an old blow settings file is refused.
 - A share is taken by `with_shares` (`src/core/derived_stats.py`, refuses two shares on one stat) for the pairs of `trait_shares` (`birth_talent.py`), in two places: `get_effective_stats` (after gear, before wounds and scars; keyword `shares`) and `with_birth_gift`. Health is rounded half up by `whole_health`. The apply and the survivor rebuild hand the shares in.
 - The birth event and the review record's body row carry `traits`; the page shows them beside the talent; the potential adds their scores.
+- After the two readers (fresh review, design check on the finished code): `require_known_gift` refuses two traits on one stat; a test reads every call of the derivation in `src` and wants its `shares`; the species round trips see traits again (the module fixture had switched them off for the whole file).
 - The guard on the gift's readers names the apply (a reader) and `trait_shares` (a rule caller: the apply, the survivor rebuild).
-- Left for the next run: the finish line (step 6) and the docs (step 7), among them chapter 01's share and traits, and the docs that still name `flat-sha256-v13`.
 
 ## Test Summary
 Run 1, queued jobs on 195018a573: q1715 5,560 passed, mypy 0. q1716 7,114 passed, 4 skipped, 4 failed, mypy 0. Three of the four are the checkpoint rule lists, fixed after it in 16191495e6 (re-run in the run report). The fourth, `test_no_new_tuning_literals_in_decision_paths`, is open: `_TRAIT_DRAW_STRIDE = 256` needs a ruling from rpg-planner and a row in `tests/architecture/tuning_literal_allowlist.yaml`.
@@ -118,7 +118,16 @@ Run 3 (steps 6 and 7).
 
 - The red tests are mended: q1737 showed 16 red, q1739 (f055196d13) 121 passed. Tests of other rules use `tests/helpers/no_born_traits.py`; the round trips pass the body's own shares; two survivor cases were float noise in the new test.
 - A rebuilt survivor starts from the default bases (100 health, 10 attack, 5 defence) because its carry-forward record holds no bases, as before this change; it loses its kind's own base numbers.
-- Finish line, q1740 (563b962e3a): **4 of 5 pairs apart** as grown, 5 of 5 by the placing alone; **50 pairs: 47** as grown, 45 by the placing alone. Both scene tests passed; the fifty-pair test hit the per-test time limit and now carries `extra_slow`. The full table is not in this ticket yet (the first rows were cut off in the job output): q1745 prints it again.
+- Finish line, q1740 (563b962e3a): **4 of 5 pairs apart** as grown, 5 of 5 by the placing alone; **50 pairs: 47** as grown, 45 by the placing alone. Both scene tests passed; the fifty-pair test hit the per-test time limit and now carries `extra_slow`. The five pairs (q1745, 243fd67788; the same numbers as q1740):
+
+| seed | kind | first brother | second brother | as grown | placing alone |
+|---|---|---|---|---|---|
+| 20000 | human | promising -; str16 agi39 vit24 end21 spi9 per8; hp 159; atk 18 | promising -; str19 agi26 vit44 end13 spi9 per6; hp 195; atk 19.5 | 22.6% APART | hp 154/182 atk 18/19 18.2% APART |
+| 40000 | goblin | promising -; str39 agi24 vit10 end22 spi10 per3; hp 71; atk 29.5 | gifted -; str22 agi30 vit22 end15 spi12 per16; hp 92; atk 21 | 40.5% APART | hp 66/83 atk 28.5/18 58.3% APART |
+| 60000 | human | excellent -; str42 agi24 vit21 end29 spi8 per11; hp 157; atk 31 | common -; str38 agi11 vit26 end20 spi10 per3; hp 162; atk 29 | 6.9% not | hp 146/162 atk 26.5/29 11.0% APART |
+| 80000 | goblin | gifted -; str37 agi19 vit25 end17 spi8 per11; hp 99; atk 28.5 | common -; str42 agi9 vit13 end17 spi11 per7; hp 75; atk 31 | 32.0% APART | hp 90/75 atk 26.5/31 20.0% APART |
+| 100000 | human | common thin_skin; str40 agi15 vit11 end27 spi4 per11; hp 136; atk 30 | gifted -; str20 agi20 vit40 end17 spi17 per12; hp 189; atk 20 | 50.0% APART | hp 136/176 atk 30/18.5 62.2% APART |
+
 - The fights of the pair that differs most (seed 100000, human), same wolf: both won, neither stepped back or left, both used `power_strike`. Brother 1: 11 blows for 281 (2 power strikes), took 5 for 65, done at tick 138 with 72 health. Brother 2: 19 blows for 267 (3 power strikes), took 8 for 61, done at tick 204 with 132 health. There is little difference in behaviour. Grazes are not counted apart, and a choice between two enemies is not in the scene.
 - The scene grows a brother by one level-up and one apply, not by a staged kill, and makes him an adult for the fight.
 - TCK-20261207-COGNITION-C1: this change solves it only in part (birth traits); curiosity, drive, loyalty, `physique_band` and `attribute_bias` stay open.
@@ -129,4 +138,4 @@ Run 2 (steps 3 to 5): `src/` (`progression/leveling.py`, `engine/rpg_depth.py`, 
 Run 1: `data/content/progression/progression_settings.yaml`; `src/content/` (`progression_settings.py`, `repository.py`, `settings_schema.py`); `src/content_semantics/birth_talent.py`; `src/core/birth_gift.py`; `src/domains/campaigns/` (`orchestrator.py`, `runner.py`, `state.py`, `survivor_rebuild.py`); `src/engine/` (`checkpoint.py`, `checkpoint_fields.py`); `src/entities/archetype_factory.py`; `src/perf/benchmark_record.py`; `src/systems/world_systems/generator.py`; `src/world/births.py`; `src/worldassembly/entity_spawner.py`; `src/worldbuilding/compiler.py`; tests under `tests/helpers`, `tests/mechanic_scenarios`, `tests/unit`.
 
 ## Completion Summary
-Not started.
+A body is born with none to three of four traits (strong arms, thick hide, thin skin, big frame), each a data row with its chance to appear and to be handed on. Its share is taken once, after gear and before wounds, by one shared step. The old words Tough, Strong and Quick change nothing any more. The finish line is passed: 4 of 5 brother pairs are at least 10% apart at level 10, 47 of 50 in the larger count; most of it comes from how each places its points, a trait is rare. In the staged fight the brothers behave alike and differ in length and cost of the fight; grazes are not counted apart.
