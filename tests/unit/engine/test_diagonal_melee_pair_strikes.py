@@ -118,10 +118,19 @@ def _disable_pending_target_clear(monkeypatch):
     monkeypatch.setattr(MovementCandidateSelector, "movement_target", staticmethod(without_the_pending_clear))
 
 
+def _disable_the_wake_on_arrival(monkeypatch):
+    """Divergence 2.362 removed: a chase that arrives does not hand its body to the brain in that tick."""
+    from src.engine.candidate_selector import MovementCandidateSelector
+
+    monkeypatch.setattr(MovementCandidateSelector, "chase_arrived", staticmethod(lambda entity, state: False))
+
+
 def test_control_without_the_completion_tick_guard_and_the_pending_clear_the_pursuer_overshoots_and_strikes_late(monkeypatch):
     """Disabling control: the guard restored to the old rule AND the pending `target_clear` ignored (P1 of divergence 2.206), the rule before the HOLD
     fix: the completion tick still steps the pursuer past adjacency and the first strike lands a whole cadence later, past the bound. Two independent
-    protections stop that step now (the guard and P1), so the control must remove both."""
+    protections stop that step now (the guard and P1), so the control must remove both. The wake on arrival (2.362) gets the blow in by itself, so the
+    control takes it away as well."""
+    _disable_the_wake_on_arrival(monkeypatch)
     _disable_the_completion_tick_guard(monkeypatch)
     _disable_pending_target_clear(monkeypatch)
     _disable_conflict_04(monkeypatch)

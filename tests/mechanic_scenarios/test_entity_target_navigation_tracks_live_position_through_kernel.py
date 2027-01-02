@@ -145,7 +145,7 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=Fals
 
 
 def _is_pursuit_tick(me, other_id):
-    """True when `me`'s task is the plain pursuit step of the tactical pass (tactical.py:770: ENTITY_MOVE, navigation.movement_mode_set PURSUE, payload target_id + target_position + stale_ticks and NO reason).
+    """True when `me`'s task is the plain pursuit step of the tactical pass (tactical.py:770: ENTITY_MOVE, navigation.movement_mode_set PURSUE, payload target_id + target_position and NO reason).
     No single field marks that branch alone: PURSUE is also set by PURSUIT_BLOCKED_KITE (tactical.py:651, which carries a reason) and target_id by KITING, BRACKETING, INTERCEPTING and SEEK_COVER (all carry a reason
     and navigate to a tactical point), so the test is the mode plus the absent reason."""
     payload = me.task.payload

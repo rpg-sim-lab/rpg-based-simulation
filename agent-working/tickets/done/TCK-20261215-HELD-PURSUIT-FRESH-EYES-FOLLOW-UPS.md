@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS
-phase: open
+phase: done
 date: 2026-12-15
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 Held-pursuit fresh-eyes follow-ups: kiting keeps the pursuit's approach memory, the ranged wake diamond ignores the own tile and line of sight, and pursuit settings load late
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -65,7 +65,7 @@ Fresh-eyes findings 3, 4 and 5 on PR #1139 (TCK-20261214-A-HELD-PURSUIT-IS-NEVER
 - docs/parity_ledger/combat_movement.yaml
 
 ## Related Stored Artifacts
-- .claude/handover/drafts/rpg-planner-1139-fresh-eyes.md (main checkout, sha256 1a76dc608dfc...), findings 3-5
+agent-working/stored_artifacts/TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS/
 
 ## Related Code Areas
 - src/core/approach_memory.py, src/engine/patches.py, src/engine/tactical.py (KITING)
@@ -89,9 +89,74 @@ Narrow still_applies to closing moves, share legality's line-of-sight rule with 
 One commit per item; each reverts alone.
 
 ## Implementation Notes
+Item 3 done: a task update that writes a new payload and no memory drops the approach memory (`approach_after`), so kiting ends it. A re-aim writes no payload and keeps it. Items 4 and 5 go to a ticket of their own at the close.
 
 ## Test Summary
+Every mechanic scenario with the units of engine, combat, movement, content, performance and API: 7,161 passed, 2 failed, both mended. With the last repair in, every scene, arena and the units of engine, combat, strategic, systems and AI again: 7,211 passed, 5 failed, settled: four arena tests met only the memory limit of that long check (alone: 11 passed) and one scene had no case left in its pinned world (moved to two seeds that have some, passed). Integration, simulation quality, refactor, arena, architecture and kernel tests on the last code: 2,354 passed, one failed, known red on main (bravery quartile). The unit run over engine, combat, tactical, strategic, AI, tools and architecture before the last repairs: 8,644 passed, 2 failed, both mended.
 
 ## Files Changed
+- data/content/movement/pursuit_settings.yaml
+- docs/engine/contracts/substrate_baseline_contract.md
+- docs/engine/contracts/tactical_contract.md
+- docs/engine/deterministic_execution.md
+- docs/engine/kernel.md
+- docs/engine/known_limitations.md
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/parity_ledger/combat_movement.yaml
+- src/content/pursuit_settings.py
+- src/content/schema.py
+- src/core/approach_memory.py
+- src/engine/apply_plan.py
+- src/engine/candidate_selector.py
+- src/engine/carcass.py
+- src/engine/checkpoint.py
+- src/engine/checkpoint_fields.py
+- src/engine/domain/cognition.py
+- src/engine/domain/combat_actions.py
+- src/engine/known_places.py
+- src/engine/patches.py
+- src/engine/scheduler.py
+- src/engine/tactical.py
+- src/engine/tactical_approach.py
+- src/engine/tactical_hold.py
+- src/engine/world_dynamics.py
+- src/perf/benchmark_record.py
+- src/systems/strategic_systems/goal_end.py
+- src/systems/strategic_systems/intelligence.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/arena/test_arena_quests.py
+- tests/arena/test_arena_regional_control.py
+- tests/mechanic_scenarios/test_a_badly_hurt_quarry_is_run_down.py
+- tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py
+- tests/mechanic_scenarios/test_a_body_asks_for_news.py
+- tests/mechanic_scenarios/test_a_hunter_goes_to_the_prey_its_blow_killed.py
+- tests/mechanic_scenarios/test_a_territorial_body_moves_its_home.py
+- tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
+- tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py
+- tests/mechanic_scenarios/test_decision32_notice_and_decide.py
+- tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py
+- tests/unit/combat/test_anti_stalemate.py
+- tests/unit/combat/test_tactical_destinations.py
+- tests/unit/content/test_pursuit_settings.py
+- tests/unit/engine/canonical_reference.py
+- tests/unit/engine/test_canonical_digest_equals_reference.py
+- tests/unit/engine/test_checkpoint_group_fields.py
+- tests/unit/engine/test_checkpoint_schema.py
+- tests/unit/engine/test_closing_bodies_meet.py
+- tests/unit/engine/test_combat_actions_learning_wiring.py
+- tests/unit/engine/test_diagonal_melee_pair_strikes.py
+- tests/unit/engine/test_fight_record.py
+- tests/unit/engine/test_flight_leg_done_wakes_the_brain.py
+- tests/unit/engine/test_hash_scheduler.py
+- tests/unit/engine/test_held_move_mode_overwrite.py
+- tests/unit/engine/test_held_pursuit_redecided.py
+- tests/unit/engine/test_proof_digest_contract.py
+- tests/unit/movement/test_choose_gait.py
+- tests/unit/perf/test_benchmark_record.py
+- tests/unit/perf/test_long_run_record.py
+- tests/unit/perf/test_proof_digest_populated_parity.py
 
 ## Completion Summary
+Keeping away or holding a place no longer carries the memory of the chase on, so no waiting comes from an old distance; the new arrival wake asks for a clear line as the blow itself does. Two open points have tickets of their own: TCK-20270102-A-RANGED-BODY-TREATS-A-FOE-BEHIND-A-WALL-AS-IN-REACH and TCK-20270102-THE-PURSUIT-NUMBERS-ARE-MISSED-AT-LOAD-AND-NOT-IN-THE-RUN.

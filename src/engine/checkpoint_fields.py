@@ -186,6 +186,13 @@ def _tasks(state: Any) -> Iterable[Any]:
         yield (f"entity {e.id}", e.task)
 
 
+def _approaches(state: Any) -> Iterable[Any]:
+    for label, task in _tasks(state):
+        memory = getattr(task, "approach", None)
+        if memory is not None:
+            yield (label, memory)
+
+
 def _socials(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         yield (f"entity {e.id}", e.social)
@@ -277,6 +284,9 @@ FIELD_RULES: List[FieldRule] = [
     # Item 8 stage 8b: a state that predates the guild record had no guild and no membership, so an empty mapping is exactly that state.
     FieldRule("guilds", _state_itself, "guilds", fill=lambda state, owner: {}, ruling="owner #1093 7740529631 (item 8 stage 8b): a state that predates the guild record held no guild", record="AuthoritativeState"),
     FieldRule("approach", _tasks, "approach", fill=lambda state, owner: None, ruling="rpg-planner ruling 2 on the held-pursuit plan (owner #1093 7705100833): a state that predates the approach memory held none", record="TaskComponent"),
+    # 2.361: a memory from before the count starts its smallest distance at the remembered one, with nothing counted. After the "approach" rule, which gives an older task its None.
+    FieldRule("nearest", _approaches, "nearest", fill=lambda state, owner: owner.distance, ruling="TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND (rpg-planner plan 'a chase works', change 2): the remembered distance is the smallest one known", record="ApproachMemory"),
+    FieldRule("no_gain", _approaches, "no_gain", fill=lambda state, owner: 0, ruling="TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND (rpg-planner plan 'a chase works', change 2): nothing was counted before the count existed", record="ApproachMemory"),
     FieldRule("held_intent", _tasks, "held_intent", fill=lambda state, owner: None, ruling="TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER (scored brain design v3, owner #1093 8026826158): a state that predates the held intent held none", record="TaskComponent"),
     # M1 item 4 S3: a state that predates region leads named no area and had searched none, so None and an empty mapping are exactly that state.
     FieldRule("area_region_id", _leads, "area_region_id", fill=lambda state, owner: None, ruling="TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES; rpg-designer 2026-12-16 Q1=A (a vague lead names a region id) and rpg-planner's ruling on the S3 plan: a state that predates region leads named no area", record="LeadState"),

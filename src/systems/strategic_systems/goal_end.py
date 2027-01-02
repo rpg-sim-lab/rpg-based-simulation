@@ -11,6 +11,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Any, Callable, Optional
 
+from src.core.cognition_write import read_through_cognition
 from src.core.immutability import shallow_freeze
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
@@ -19,7 +20,7 @@ from src.core.strategic import (
     project_target_matches,
     with_project_scores,
 )
-from src.core.updates import StrategicUpdate
+from src.core.updates import EntityUpdate, StrategicUpdate
 
 _ENDED = (ProjectStatus.COMPLETED, ProjectStatus.ABANDONED)
 
@@ -60,6 +61,13 @@ def _ended_record(entity: EntityState, update: StrategicUpdate) -> Optional[Proj
     if not current or update.current_project_id_set != "":
         return None
     return next((p for p in reversed(update.projects_add_or_update) if p.id == current and p.status in _ENDED), None)
+
+
+def with_what_it_learned(entity: EntityState, staged: EntityUpdate) -> EntityState:
+    """``entity`` with the knowledge this tick has staged for it, so that a goal chosen now is chosen with it: a body whose blow has just killed knows where its
+    victim fell (2.363). ``entity`` itself when nothing was staged."""
+    cognition = read_through_cognition(entity.cognition, staged)
+    return entity if cognition is entity.cognition else replace(entity, cognition=cognition)
 
 
 def goal_pass_view(entity: EntityState, staged: StrategicUpdate) -> EntityState:

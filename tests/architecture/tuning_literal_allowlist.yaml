@@ -189,6 +189,7 @@ rows:
 - {file: src/engine/blow_time.py, symbol: _FLOAT_SLACK, value: 1.0e-09, count: 1, class: not_tuning, reason: "rounding tolerance of a float sum, no game choice", renamed_from: {file: src/engine/blow_choice.py, symbol: _FLOAT_SLACK}}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.EXACT_DIRTY_STARVED_CADENCE_MODULO, value: 20, count: 1, class: unruled}
 - {file: src/engine/candidate_selector.py, symbol: MovementCandidateSelector.unengaged_adjacent_hostile, value: 1.5, count: 1, class: unruled}
+- {file: src/engine/carcass.py, symbol: CORPSE_ID_BASE, value: 1000000, count: 1, class: not_tuning, reason: "numbering: the id of a corpse from the id of the dead body, no game choice (rpg-planner, 2027-01-01)"}
 - {file: src/engine/checkpoint.py, symbol: CANONICAL_MEMO_AUDIT_PERIOD, value: 100, count: 1, class: unruled}
 - {file: src/engine/checkpoint.py, symbol: REPLAY_DIGEST_CADENCE_TICKS, value: 100, count: 1, class: unruled}
 - {file: src/engine/checkpoint_fields.py, symbol: fill_missing_fields, value: 5, count: 1, class: unruled}
@@ -283,7 +284,6 @@ rows:
 - {file: src/engine/tactical.py, symbol: SCAR_DISTRESS_HP_THRESHOLD_BUMP_PER_POINT, value: 0.01, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 0.7, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 0.8, count: 1, class: unruled}
-- {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 10, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 3, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 5, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent.target_score, value: 0.2, count: 1, class: unruled}

@@ -104,7 +104,7 @@ def test_the_moves_own_refreshes_keep_the_task(name: str, mode: MovementMode, up
 def test_a_task_update_that_only_carries_the_approach_memory_still_ends_the_move_and_drops_the_memory() -> None:
     """A task update with no work kind or payload does not protect the move."""
     body = _holding()
-    memory = ApproachMemory(QUARRY, 4, OLD, body.navigation.position)
+    memory = ApproachMemory(QUARRY, 4, OLD, body.navigation.position, nearest=4, no_gain=0)
     after = ApplyPath._apply_entity_update(body, replace(_walk(body), task=TaskUpdate(approach_set=memory)))
     assert _ended(after) and after.task.approach is None
 
