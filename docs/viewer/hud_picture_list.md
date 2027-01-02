@@ -18,7 +18,7 @@ For all: 16x16, drawn to be read at 2x; one everyday or medieval object or a sim
 - go to on the map (pin). Play, pause, back, close are simple signs, drawn by the theme.
 **Second: creature, first view**
 - goals: eat (bread), rest (bed), back to town (village), flee (runner), explore (compass), guild (banner), gather (sickle), own land (fence), attack (sword), heal (bandaged arm), agreed task (handshake), quest (scroll), better gear (breastplate), leave the land (signpost), company (beer mug), get stronger (weights).
-- running actions, shared with the map: gather light (sickle), gather heavy (pick), pick up (hand), search a body (sack), work for pay (coins), none (stopwatch); blows: fist, sword, bow, staff, bite, power strike, heavy strike.
+- running actions, shared with the map: gather light (sickle), gather heavy (pick), pick up (hand), search a body (sack), work for pay (coins), mend worn gear (hammer over an anvil; the repair kit as an item is a tool bag, so the two differ), none (stopwatch); blows: fist, sword, bow, staff, bite, power strike, heavy strike.
 - needs: stamina (breath), hunger = eat, tiredness = rest. Wound (blood drops). Level = level-up. Gold (coins).
 **Third: detail pages**
 - fighting: attack = sword, defence (shield), dodge, speed (winged foot), reach (ring around a point).
