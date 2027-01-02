@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "bf5c786c952ecb543de3733d1a94b3f60c0e9d1f",
+  "close_ts": "2027-01-02T12:14:06Z",
+  "closure_id": "TCK-20270102-THE-MAP-SHOWS-THE-GROUND-AND-EVERY-CREATURE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-MAP-SHOWS-THE-GROUND-AND-EVERY-CREATURE",
+    "claude-TCK-20270102-THE-MAP-SHOWS-THE-GROUND-AND-EVERY-CREATURE-1798892043939"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "f06a3fef-c507-4a4c-b501-441b721cff7c": "viewer-planner"
+  },
+  "session_ids": [
+    "f06a3fef-c507-4a4c-b501-441b721cff7c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-MAP-SHOWS-THE-GROUND-AND-EVERY-CREATURE",
+  "tier": "standard",
+  "writer": "hand"
+}

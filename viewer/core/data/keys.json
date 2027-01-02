@@ -1,0 +1,18 @@
+{
+	"play_pause": "Space",
+	"step_back": "Left",
+	"step_forward": "Right",
+	"slower": "Minus",
+	"faster": "Equal",
+	"jump_to_now": "End",
+	"jump_to_start": "Home",
+	"zoom_in": "PageUp",
+	"zoom_out": "PageDown",
+	"move_up": "W",
+	"move_down": "S",
+	"move_left": "A",
+	"move_right": "D",
+	"back": "Backspace",
+	"close": "Escape",
+	"hide_hud": "H"
+}
