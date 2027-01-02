@@ -69,8 +69,8 @@ FIXTURE_DIGEST_V13 = FIXTURE_DIGEST_V12
 # v13 `get_hash` of `_wounded_state()`: `_carried_state()` with one wound and one scar on the hero. It must never change without a new scheme version.
 FIXTURE_DIGEST_V13_WOUNDED = "c0b60f95b739c88bf952a6acac1543a6ed2cf94ee4660bf1486f6b4cebb6d9de"
 # v14 (`flat-sha256-v14`) `get_hash` of `_carried_state()` and of `_wounded_state()`: v13 without `last_meal_tick` in a body's needs. Never change one without a new scheme version.
-FIXTURE_DIGEST_V14 = "0" * 64
-FIXTURE_DIGEST_V14_WOUNDED = "0" * 64
+FIXTURE_DIGEST_V14 = "0602e3dc171e7dc49ff6151cbfad367a6390f7904acc97f630c89211587d721d"
+FIXTURE_DIGEST_V14_WOUNDED = "4eec83c829b7cdfda9f09cf55e1418ab6a03745854862d10f47531b9b8aebadd"
 # The seven per-creature social keys of v6 and the values they had for a body that knows nobody, put back by `_v6_form`.
 V7_FOLDED: dict = {"trust_history": {}, "familiarity_history": {}, "grudge_history": {}, "combat_loss_counts": {}, "bonds": {}, "nemesis_ids": [], "rejection_count": {}}
 # The default values the removed keys had in v5, put back by `_v5_form`: (path under an entity) -> the key and its value.

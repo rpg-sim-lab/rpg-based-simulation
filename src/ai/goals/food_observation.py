@@ -94,8 +94,9 @@ def true_food(entity: EntityState, state: AuthoritativeState) -> Tuple[List[str]
 
 def hunger_corpse_target(entity: EntityState, state: AuthoritativeState) -> Optional[Any]:
     """The corpse the body was eating: that of its running meal, else the ``corpse_id`` of its EAT request, else the corpse its hunger objective names, else None."""
-    if eating(entity) and entity.action.target.sort is TargetSort.CORPSE and entity.action.target.number in (state.corpses or {}):
-        return state.corpses[entity.action.target.number]
+    meal = entity.action if eating(entity) else None
+    if meal is not None and meal.target.sort is TargetSort.CORPSE and meal.target.number in (state.corpses or {}):
+        return state.corpses[meal.target.number]
     payload = entity.task.payload or {}
     if payload.get("action") == "EAT":
         corpse_id = payload.get("corpse_id")

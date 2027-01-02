@@ -87,8 +87,11 @@ Rows and two sorts on the record that exists.
 Revert the PR.
 
 ## Implementation Notes
-Steps B1 and B2 of delivery B are built. B3 (all three meals take the 20 ticks of the `eat` row) is built but **not finished**:
-tests in the scene trees are still red (see Test Summary). B4 and B5 are not built (B5's divergence 2.381 is written).
+Steps B1, B2 and B4 of delivery B are built. B3 (all three meals take the 20 ticks of the `eat` row) is built but **not
+finished**: one scene waits on a ruling (see Test Summary). B5 is not built (its divergence 2.381 is written).
+
+- **B4:** `last_meal_tick` is gone from the state, the update, the builder and the two measuring tools that copied it; an old
+  checkpoint loads and drops it. Proof digest `flat-sha256-v14`; new pins `FIXTURE_DIGEST_V14` and `_V14_WOUNDED`.
 
 - **B3:** sort `consume`, row `eat`, food items name it (load check). `meals.meal_offer` is asked at the start and again at the end.
   The row's new field `report_releases` says whether a reported cry pulls a body off it (no for a meal); the act table no longer says it.
@@ -125,18 +128,21 @@ B3, changed because a meal is an action of the `eat` row (no test dropped):
 
 The later part of B3 changed more old tests; the list is in `plan_build_notes.md`.
 
-Open. Queued run on commit d771cb08fc, `tests/mechanic_scenarios` and `tests/integration/scenarios`: "8 failed, 1507 passed,
-2 skipped, 3 xfailed", mypy 0 on five changed source files. Causes of the reds not read:
-- `test_a_meal_around_the_decay_tick_neither_makes_nor_loses_coin_or_wood` (all three cases)
-- `test_a_woken_lodger_with_gold_is_charged_only_when_it_lies_down_again[inn]`
-- `test_main_a_hungry_meat_eater_kills_leaves_meat_and_eats_it_at_the_carcass`
-- `test_a_followed_body_eats_only_when_its_hunger_presses`: changed after that commit; on ef186ec76f human passes and
-  dwarf is red, because the peckish dwarf also begins a meal
-- `test_bravery_quartile_combat_rate_2x`: fails without the branch too
+Changed later (causes in `plan_build_notes.md`): `test_a_decaying_body_leaves_its_goods`, `test_hunting_kill_to_meat` (window),
+`test_a_body_that_backs_off_keeps_its_course`, `test_lodging_no_bed_and_arrival`, and for B4 `test_wolf_starve_kit`,
+`test_carcass_and_meat`, `test_meals`, `test_own_land`, `test_free_meal_removed`,
+`test_no_meat_decay_record_for_a_readded_carcass`, and the digest tests (scheme v14).
 
-Also open: `test_lodging_no_bed_and_arrival::test_a_starving_resting_lodger_...` (traced, see `plan_build_notes.md`). Unit trees
-engine, content, world and tools were asked on d771cb08fc (job q1729), result not read. Not run on the final head:
-architecture, static.
+Queued runs on commit 57dcb8da97: scenes, unit core, strategic, perf, observability, architecture, static
+"8 failed, 6264 passed, 3 skipped, 3 xfailed" with 2 mypy errors; unit engine and tools "13 failed, 6346 passed, 3 skipped".
+The mypy errors, the digest reds and the four reds of the reverted lodger mend are fixed after that commit; **the final head has
+had no full run**.
+
+Still red, on purpose:
+- `test_a_woken_lodger_with_gold_is_charged_only_when_it_lies_down_again[inn]`: needs a ruling (`plan_build_notes.md`, 11).
+- `test_every_tuning_literal_in_a_gating_package_has_an_allowlist_row`: `interruption._TICKS_TO_START` = 2 needs rpg-planner's
+  ruling (law, move or not_tuning) before a row is added.
+- `test_bravery_quartile_combat_rate_2x`: fails without the branch too.
 
 ## Files Changed
 B3: `git diff c337447f08..HEAD`.
