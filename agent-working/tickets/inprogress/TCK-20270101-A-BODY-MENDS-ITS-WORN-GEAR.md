@@ -106,6 +106,8 @@ Repairs after the two reviews (run 5):
 - The gate baseline needs no row for `CARRIED_KIT` (planner).
 
 ## Test Summary
+Run 5 repairs, q1636 on 3ddd323f4e (unit ai, engine, content, core, observability, resource, tools; static; the mend scenes; mypy on the changed `src` files): mypy 0; "10367 passed, 4 skipped, 3 warnings". Code health passed. The import contracts check could not run here (it stopped on a deprecation warning about its `config` option).
+
 Step 3. Full list on 00127fd4c2 (q1611): mypy 0; "6 failed, 9377 passed, 3 skipped, 3 warnings". Only test files changed after it; the failing files and the new one ran again on a08dc6170a (q1613): "1 failed, 284 passed, 3 warnings".
 The one left, `unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py::test_no_wage_before_the_shift_is_done_and_the_wage_on_its_last_tick`, expects no update mid-shift, but `paid_shift` costs 0.2 stamina a tick since 191bb4c8a7 (work-costs-stamina, under this branch). Read from the code and history, not run on the base. Not changed here.
 
