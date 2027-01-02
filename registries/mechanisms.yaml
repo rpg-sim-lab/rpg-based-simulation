@@ -3211,6 +3211,7 @@ mechanisms:
       - src/core/busy.py
       - src/content/actions.py
       - src/content/action_schema.py
+      - src/content/action_checks.py
     # TCK-20261229-ONE-RECORD-OF-WHAT-A-BODY-IS-DOING: the older harvest routine, which had no caller, is deleted.
     verified:
       instrument: code_trace

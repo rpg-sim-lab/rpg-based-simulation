@@ -62,7 +62,8 @@ def test_the_lines_are_points_whatever_the_largest_stamina():
 
 @pytest.mark.parametrize("stamina, held_after", [(27.0, True), (28.0, False)], ids=["held_at_29", "gone_at_30"])
 def test_the_breath_won_back_ends_it_at_thirty(stamina, held_after):
-    before = make_state(entities=(_body(stamina, held=True),))
+    body = _body(stamina, held=True)
+    before = make_state(entities=(replace(body, combat=replace(body.combat, readiness=100.0)),))  # rested: none comes back while the bar is not full
 
     after = ApplyPath.apply_passive(before)
 

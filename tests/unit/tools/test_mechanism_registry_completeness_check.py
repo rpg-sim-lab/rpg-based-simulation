@@ -372,6 +372,8 @@ def test_wider_scope_numbers_pinned():
     # 301 -> 302 (TCK-20261019-D80B): +src/engine/run_observer.py, unbound on purpose: engine infrastructure (the port for observers of a run), no gameplay
     # mechanism, as governor.py and runtime_status.py.
     # 302 -> 303 (the line of the swing and the four of main together).
+    # TCK-20261229-WORK-COSTS-STAMINA-AND-A-BLOW-LEAVES-NO-REST: src/content/action_checks.py (the load checks of the action rows) is bound under
+    # resource_harvesting, beside the schema of the rows, so the count stays.
     # 303 -> 305 (TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT): +src/engine/land_cost.py and +src/ai/goals/land_price.py, not yet cited by a mechanism (rpg-planner binds).
     # 305 -> 306 (same ticket): +src/ai/goals/leave_land_scorer.py, not yet cited by a mechanism (rpg-planner binds).
     assert wider["unbound_files"] == 306

@@ -120,7 +120,8 @@ def test_a_gait_gives_its_time_and_its_price_together_and_the_wolf_row_names_its
 def test_walking_never_tires_a_body_that_is_weak_from_hunger():
     """A tile every tick for 100 ticks, the slowest a weak body wins stamina back: the stamina does not fall."""
     body = V2EntityBuilder(1).kind("wolf").location(0.0, 10.0).navigation(movement_mode=MovementMode.WANDER, target=(200.0, 10.0)).lifecycle(active=True).build()
-    body = replace(body, biological=replace(body.biological, hunger=STARVATION.weakened_line), stamina=replace(body.stamina, current=50.0))
+    body = replace(body, biological=replace(body.biological, hunger=STARVATION.weakened_line), stamina=replace(body.stamina, current=50.0),
+                   combat=replace(body.combat, readiness=100.0))  # rested: with a bar short of full a step is paid for and nothing comes back
     assert recovery_scale(body.biological.hunger) < 1.0
     state = AuthoritativeState(tick=1, seed=1, entities={1: body}, terrain={(x, 10): "plain" for x in range(0, 210)})
     for tick in range(1, 101):

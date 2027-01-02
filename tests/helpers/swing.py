@@ -7,6 +7,7 @@ from typing import Any, Dict, Iterator
 
 import pytest
 
+from src.content.blow_settings import blow_settings
 from src.core.updates import EntityUpdate
 from src.engine.domain.combat_actions import land_swing
 
@@ -30,4 +31,12 @@ def one_tick_swings() -> Iterator[None]:
     """Every swing lasts one tick and so lands at once, as with a share near 0. The length is replaced, not the row: a kernel loads the catalog anew when it starts."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr("src.engine.swing.swing_length", lambda *_args, **_kwargs: 1)
+        yield
+
+
+@contextmanager
+def stamina_returns_between_blows() -> Iterator[None]:
+    """The named value ``stamina_between_blows`` on ``returns``, for a test that asks about something else than breath. The reader is replaced, not the file: a kernel loads the catalog anew when it starts."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("src.engine.action_apply.blow_settings", lambda: blow_settings().model_copy(update={"stamina_between_blows": "returns"}))
         yield
