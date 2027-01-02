@@ -36,3 +36,4 @@
     combat_engage: {active: 1.0, rest: 1.0}
     combat_retreat: {active: 1.0, rest: 1.0}
     recover: {active: 1.0, rest: 1.0}
+    leave_land: {active: 1.0, rest: 1.0}

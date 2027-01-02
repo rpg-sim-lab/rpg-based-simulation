@@ -1072,22 +1072,22 @@
       "inventory_seed": "ranger_pack",
       "cognition_seed": "disciplined_guard",
       "spawn_position": [
-        56.0,
+        78.0,
         102.0
       ],
       "spawn_region": "sacred_grove",
       "count": 3,
       "spawn_positions": [
         [
-          56.0,
+          78.0,
           102.0
         ],
         [
-          59.0,
+          71.0,
           115.0
         ],
         [
-          52.0,
+          66.0,
           78.0
         ]
       ],
@@ -1135,18 +1135,18 @@
       "inventory_seed": "undead_empty",
       "cognition_seed": "arcane_scholar",
       "spawn_position": [
-        62.0,
+        61.0,
         116.0
       ],
       "spawn_region": "sacred_grove",
       "count": 2,
       "spawn_positions": [
         [
-          62.0,
+          61.0,
           116.0
         ],
         [
-          74.0,
+          72.0,
           104.0
         ]
       ],
@@ -1513,22 +1513,6 @@
       "bare_wait_ticks": 2400
     },
     "cover__sacred_grove__1": {
-      "required_ticks": 8,
-      "resource_type": "cover_patch_medium",
-      "yield_policy": null,
-      "yield_item": "grass_cover",
-      "regrowth_mode": "regrow",
-      "bare_wait_ticks": 2400
-    },
-    "cover__sacred_grove__2": {
-      "required_ticks": 8,
-      "resource_type": "cover_patch_medium",
-      "yield_policy": null,
-      "yield_item": "grass_cover",
-      "regrowth_mode": "regrow",
-      "bare_wait_ticks": 2400
-    },
-    "cover__sacred_grove__3": {
       "required_ticks": 8,
       "resource_type": "cover_patch_medium",
       "yield_policy": null,

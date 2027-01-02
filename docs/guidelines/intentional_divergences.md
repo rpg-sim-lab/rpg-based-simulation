@@ -183,6 +183,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
 - **Verification**: `tests/parity/test_movement_parity.py`
 
 ### 2.20 Hazard-Kind Faction Endurance (TCK-20260701-HAZARD-NATIVE-IMMUNITY)
+- **Ended by 2.370 (2027-01-01)**: the body's kind, not its faction, says what it endures. Kept as the record of the time before.
 - **Subsystem**: World / Environment
 - **Old Behavior**: `EnvironmentService.calculate_hazard_drain(region, entity)` accepted an
   `entity` parameter but never read it — every entity standing in a region took identical
@@ -557,6 +558,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
   consumer of the same coverage data).
 
 ### 2.30 Non-Native Faction Hazard Exposure — `town_council` at `bandit_road` (TCK-20260710-TOWN-COUNCIL-HAZARD-DA)
+- **Ended by 2.370 (2027-01-01)**: a human guard and a human bandit on that road take the same, and the road itself carries no standing hazard any more.
 - **Subsystem**: World / Environment — Content Disposition
 - **Situation**: `town_council`'s 2 `merchant_caravan_frontier_guard` entities are stationed at
   `bandit_road` (`hazard_level: 2.0`, `hazard_kind: "NATURAL_TERRAIN"`) in both `urban_political`
@@ -4821,3 +4823,58 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: any kind of killer learns it. A death from a later wound or hunger out of sight teaches nobody. Area attacks teach no place. The usual limit on known places per kind and their usual replacement apply.
 - **Rationale**: **Bug Fix**.
 - **Verification**: `tests/mechanic_scenarios/test_a_hunter_goes_to_the_prey_its_blow_killed.py`.
+
+### 2.370 A Body Endures A Hazard By Its Own Kind, And Nobody's Home Harms Him (ch05, "Hazard Tolerance"; BODY-08, ENV-08; TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE; ends 2.20 and 2.30)
+- **Legacy Behavior**: a faction listed the hazards its members were wholly immune to. A human bandit stood unharmed on land that killed a human guard beside him.
+- **New Behavior**: each species row gives the share of a hazard's damage its bodies take (0, 0.5, or 1 when not named). Faction, role and side change nothing. Four homes that harmed their own people were changed in content: `bandit_road` 2 to 0, `sacred_grove` to 0 and its outline off the old mine, `moon_cave` 4 to 1 around a harmless hollow where its mages start.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: equipment and shelter do not protect against land. First values, not balanced.
+- **Verification**: `tests/unit/world/test_hazard_tolerance.py`, `tests/unit/worldassembly/test_home_land.py`, `tests/mechanic_scenarios/test_land_takes_by_the_kind_that_stands_on_it.py`.
+
+### 2.371 What Land Costs The Body Is Taken Off Every Goal That Leads There (ch04, "The Price Of Land"; owner #1093 8152485659; TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT)
+- **Legacy Behavior**: no goal knew what its target's land does. A body worked, shopped or looked around on land that was killing it.
+- **New Behavior**: a goal's score is lowered by 80 times the share of the health the body has left that the way there and the stay would take. A retreat is not priced.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: unseen land on the way is not priced, the route does not go round harmful land, places of one goal are not compared by their land (ch04 has the full list).
+- **Verification**: `tests/unit/engine/test_land_cost.py`, `tests/unit/ai/test_land_price.py`.
+
+### 2.372 A Body Walks Off Land That Harms It (ch04, "Leaving Land That Harms"; owner #1093 8152485659; TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT; amends 2.137)
+- **Legacy Behavior**: only a body that went to rest left such land. Any other stood on it until it died.
+- **New Behavior**: a goal `leave_land` at exactly the winner floor, in the last place, so it wins when nothing else is worth the harm. It ends on a harmless tile and records `left_harmful_land`. One live project of it stands outside the capacity trims, as one hunger and one sleep project do.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: with no harmless tile or place known the body stays as before. Whether leaving was wise is not measured.
+- **Verification**: `tests/unit/ai/test_leave_land.py`, `tests/mechanic_scenarios/test_a_body_leaves_land_that_harms_it.py`.
+
+### 2.373 A Body Takes Up No Unneeded Fighting Place On Worse Land (ch04, "No Fighting Place On Worse Land"; TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER)
+- **Legacy Behavior**: the bracketing place, the point to intercept at, cover and the group's gathering point were picked with no look at the land, so a body stepped from harmless ground onto land that harms it.
+- **New Behavior**: such a place is left alone when its land takes more health from the body than the land it stands on; cover is looked for on the other tiles, and the walk to the group is judged where it ends. A body that endures the land takes it.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: the enemy's own place, guarding an ally and a flight are not covered; kiting, the vanguard's charge point and a strike in defence do not look at the land yet.
+- **Verification**: `tests/unit/engine/test_fighting_place_on_worse_land.py`, `tests/mechanic_scenarios/test_no_step_onto_worse_land_for_a_better_fighting_place.py`.
+
+### 2.375 A Way To Food That Cannot Help Now Ends (ch04, "A Way To Food That Cannot Help Now Ends"; TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL, TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT, TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS)
+- **Legacy Behavior**: a running hunger goal ended only with a meal, a closed route or another goal. A body stayed beside a plant it had eaten bare, with another one it knew three tiles off, and a search closed by darkness kept its body awake on one tile for about 950 ticks. A body that could pay for a meal took a town it knew for a place to look only if it had goods to sell there.
+- **New Behavior**: the goal ends when the body remembers its plant as bare, or when it is a search and the body cannot see to search or has searched every cell. A body that can pay and knows no place with meals takes one look at a town through any place it knows there, with or without goods to sell.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a hungry body in the dark, or one that has searched everything, may stand without a goal until sleep bids. A walk home that is a search step ends in the dark too. A refusal is counted per place, not per town. Carcasses were not examined.
+- **Verification**: `tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py`, `tests/mechanic_scenarios/test_a_search_in_the_dark_ends_and_the_body_sleeps.py`, `tests/mechanic_scenarios/test_a_paying_body_looks_at_a_town_and_a_searched_out_search_ends.py`, `tests/unit/ai/test_hunger_way_closed.py`.
+
+### 2.376 A Body No Town Can Feed Searches The Town Last (ch04, "Known places, food readers"; TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST; amends 2.265)
+- **Legacy Behavior**: the search of every body started from the one region that wins its tile, so a plant eater where a town lies over wild land searched the town first.
+- **New Behavior**: for a body that keeps no coin the rings start from the wild regions on its tile, and inside each ring the cells a town holds come last. No building it remembers is a place to look for food.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: the town comes last inside each ring, not after the whole area. What grows on the wild land is not judged.
+- **Verification**: `tests/unit/engine/test_search_cells.py`, `tests/mechanic_scenarios/test_grazing_on_plant_cover.py`.
+
+### 2.377 A Paused Errand Past Its Time Ends Before The Choice (ch04, "A Suspended Project Is Bounded"; TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING; amends 2.212 and 2.322)
+- **Legacy Behavior**: a paused curious search past its time still bid, could pause the running goal, and ended one goal pass later.
+- **New Behavior**: it ends `TIME_SPENT` in the expiry pass, before any goal is scored; an ask and a lesson the same.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: one that learned its place while it was paused also ends `TIME_SPENT`, not `ARRIVED`.
+- **Verification**: `tests/unit/strategic/test_project_lookup_live_record_first.py`.
+
+### 2.378 A Town Draws Only A Body That Keeps Coin (ch04, "A town draws only the bodies it has a use for"; TCK-20261225-A-WILD-BODY-PLACED-ON-TOWN-GROUND-IS-TREATED-AS-A-TOWN-RESIDENT)
+- **Legacy Behavior**: a body without coin whose home tile lay in a settlement region was drawn to the town centre as a resident. In the shipped worlds these were wolves and plant eaters placed on town ground.
+- **New Behavior**: the return to town is scored only for a body that keeps coin. Children of people keep coin by their kind.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Verification**: `tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py`.

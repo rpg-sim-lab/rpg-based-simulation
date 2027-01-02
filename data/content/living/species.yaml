@@ -10,6 +10,7 @@
 # STATE: REDESIGNED-CORE
 - id: "human"
   display_name: "Human"
+  hazard_tolerance: {NATURAL_TERRAIN: 0.5}  # the share of a hazard's damage the body takes; a hazard not named takes 1
   body_model: "standard_humanoid"
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
@@ -44,6 +45,7 @@
 # STATE: REDESIGNED-CORE
 - id: "wolf"
   display_name: "Wolf"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "quadruped_predator"
   need_profile: "carnivore_survival"
   reproduction_profile: "carnivore_births"
@@ -82,6 +84,7 @@
 # STATE: LEGACY-EXPORT
 - id: "goblin"
   display_name: "Goblin"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "small_humanoid"
   need_profile: "goblin_survival"
   reproduction_profile: "goblin_births"
@@ -118,6 +121,7 @@
 # STATE: LEGACY-EXPORT
 - id: "spider"
   display_name: "Cave Spider"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "arachnid_body"
   need_profile: "carnivore_survival"
   reproduction_profile: "carnivore_births"
@@ -154,6 +158,7 @@
 # STATE: ADDITIONAL
 - id: "orc"
   display_name: "Orc"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "large_humanoid"
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
@@ -191,6 +196,7 @@
 # STATE: ADDITIONAL
 - id: "elf"
   display_name: "Elf"
+  hazard_tolerance: {NATURAL_TERRAIN: 0.5, ARCANE_CORRUPTION: 0.5}
   body_model: "standard_humanoid"
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
@@ -225,6 +231,7 @@
 # STATE: ADDITIONAL
 - id: "dwarf"
   display_name: "Dwarf"
+  hazard_tolerance: {NATURAL_TERRAIN: 0.5}
   body_model: "standard_humanoid"
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
@@ -256,6 +263,7 @@
 # STATE: ADDITIONAL
 - id: "undead"
   display_name: "Undead"
+  hazard_tolerance: {UNDEAD_CORRUPTION: 0}
   body_model: "spirit_body"
   yields: ["bone"]
   need_profile: "undead_purpose"
@@ -289,6 +297,7 @@
 # STATE: ADDITIONAL
 - id: "troll"
   display_name: "Troll"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "large_humanoid"
   yields: ["hide", "bone"]
   need_profile: "humanoid_survival"
@@ -321,6 +330,7 @@
 # STATE: ADDITIONAL
 - id: "lizardfolk"
   display_name: "Lizardfolk"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "standard_humanoid"
   yields: ["scale", "bone"]
   need_profile: "humanoid_survival"
@@ -355,6 +365,7 @@
 # STATE: ADDITIONAL
 - id: "dragonkin"
   display_name: "Dragonkin"
+  hazard_tolerance: {NATURAL_TERRAIN: 0, ARCANE_CORRUPTION: 0}
   body_model: "winged_reptilian"
   need_profile: "elemental_stability"
   life_stages: {adult: 1440, old: 7200, death: 8400}
@@ -386,6 +397,7 @@
 # STATE: ADDITIONAL
 - id: "slime"
   display_name: "Slime"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "amorphous_body"
   need_profile: "elemental_stability"
   life_stages: {adult: 1440, old: 7200, death: 8400}
@@ -414,6 +426,7 @@
 # STATE: ADDITIONAL
 - id: "spirit"
   display_name: "Spirit"
+  hazard_tolerance: {NATURAL_TERRAIN: 0, ARCANE_CORRUPTION: 0}
   body_model: "spirit_body"
   need_profile: "spirit_anchor"
   life_stages: {adult: 1440, old: 7200, death: 8400}
@@ -443,6 +456,7 @@
 # believed low danger, so a medium meat-eater can overcome it and nothing else here is claimed about it.
 - id: "small_plant_eater"
   display_name: "Small Plant-Eater"
+  hazard_tolerance: {NATURAL_TERRAIN: 0}
   body_model: "small_quadruped"
   need_profile: "plant_eater_survival"
   reproduction_profile: "plant_eater_births"

@@ -89,7 +89,7 @@
   display_name: "Moon Cult Apprentice Circle"
   members:
     apprentice_mage: 4
-  preferred_regions: ["moon_cave"]
+  preferred_regions: ["moon_cave_hollow", "moon_cave"]
 
 # STATE: ADDITIONAL
 - id: "swamp_tribe_patrol"

@@ -8,7 +8,7 @@ import pytest
 
 from src.ai.goals.base import NeedAccess, OpeningStepKind
 from src.engine.need_pull import HUNGER_LINE
-from src.ai.goals.opening_steps import first_open_step, opening_steps
+from src.ai.goals.opening_steps import _can_help_now, first_open_step, opening_steps
 from src.ai.goals.scorers import EatScorer
 from src.core.builder import V2EntityBuilder
 from src.content.perception_settings import perception_settings
@@ -56,6 +56,16 @@ def _knowing(entity, state, inn=False):
         places += [KnownPlace(f"building:{b.id}", b.kind, b.position, int(state.tick), building_sign(state, b, settings)) for b in state.buildings.values()]
     return with_known_places(entity, places, 8)
 
+
+
+@pytest.mark.parametrize("items", [(), (ItemStack("iron_ore", 3),)], ids=["no_goods", "goods"])
+@pytest.mark.parametrize("building", ["shop", "town_hall"])
+def test_a_body_that_can_pay_takes_a_look_through_any_place_it_knows(building, items):
+    """Designer rule 2027-01-02: a body that can pay takes one look at a town it knows through any place there, with or without goods to sell."""
+    known = BuildingState(id=20004, kind=building, position=(3.0, 0.0), functional=True)
+    state = AuthoritativeState(tick=500, seed=1, world_time=1000, buildings={known.id: known})
+    place = KnownPlace(f"building:{known.id}", known.kind, known.position, 500, building_sign(state, known, perception_settings()))
+    assert _can_help_now(state, _hero(gold=284, items=items), place)
 
 
 def test_the_corpus_food_item_is_declared_edible_and_herb_is_not():

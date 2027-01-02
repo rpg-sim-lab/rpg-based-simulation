@@ -667,27 +667,27 @@
       "inventory_seed": "mage_satchel",
       "cognition_seed": "arcane_scholar",
       "spawn_position": [
-        105.0,
-        74.0
+        103.0,
+        71.0
       ],
-      "spawn_region": "moon_cave",
+      "spawn_region": "moon_cave_hollow",
       "count": 4,
       "spawn_positions": [
         [
-          105.0,
+          103.0,
+          71.0
+        ],
+        [
+          106.0,
           74.0
         ],
         [
-          117.0,
-          99.0
+          103.0,
+          75.0
         ],
         [
-          113.0,
-          70.0
-        ],
-        [
-          118.0,
-          92.0
+          106.0,
+          72.0
         ]
       ],
       "archetype_id": "apprentice_mage",

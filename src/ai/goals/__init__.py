@@ -10,6 +10,7 @@ from src.ai.goals.curiosity_scorer import CuriosityScorer
 from src.ai.goals.agreed_task import AgreedTaskScorer
 from src.ai.goals.gear_scorer import GearScorer
 from src.ai.goals.quest_scorer import QuestGoalScorer
+from src.ai.goals.leave_land_scorer import LeaveLandScorer
 from src.ai.goals.strength_scorer import StrengthScorer
 from src.ai.goals.scorers import (
     HarvestScorer, SleepScorer, EatScorer, SocialScorer, TownScorer,
@@ -38,3 +39,4 @@ GoalRegistry.register(GoalKind.QUEST, QuestGoalScorer())
 GoalRegistry.register(GoalKind.AGREED_TASK, AgreedTaskScorer())
 GoalRegistry.register(GoalKind.GEAR, GearScorer())
 GoalRegistry.register(GoalKind.STRENGTH, StrengthScorer())
+GoalRegistry.register(GoalKind.LEAVE_LAND, LeaveLandScorer())

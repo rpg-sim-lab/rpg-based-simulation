@@ -181,14 +181,14 @@ Movement-Reach boundary (a route may persist while temporarily inaccessible).
 
 ## SPC-S13 — Hazardous region, no exposure
 
-An entity enters a region with a nonzero `hazard_level`, but its faction has a declared immunity
-to that region's `hazard_kind`. Actual exposure does not occur.
+An entity enters a region with a nonzero `hazard_level`, but its own kind endures that region's
+`hazard_kind`. Actual exposure does not occur.
 
 - **Rules invoked:** ENV-02 (presence creates an exposure *opportunity*; actual exposure depends
   on declared conditions being satisfied).
-- **Result: covered.** `EnvironmentService.calculate_hazard_drain()` checks
-  `get_faction_semantics_service().get_hazard_immunities(faction_id)` before computing any
-  drain, returning `0` when the entity's faction is immune to the region's `hazard_kind` —
+- **Result: covered.** `hazard_rate` (`src/content_semantics/land_hazard.py`) multiplies the
+  harm by the tolerance of the entity's species, so a kind that endures the region's `hazard_kind`
+  loses `0` (divergence 2.370) —
   confirming presence/traversal alone does not guarantee exposure; a declared condition (here,
   immunity) legitimately intervenes.
 

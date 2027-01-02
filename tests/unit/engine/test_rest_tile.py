@@ -15,6 +15,7 @@ from src.core.giveup_records import GiveUpRecord
 from src.core.navigation_purpose import OBJECTIVE_WALK_MODE, purpose_of
 from src.core.state import AuthoritativeState, BuildingState, RegionState
 from src.core.strategic import (
+    LEAVE_SPOT_TARGET_ID,
     REST_SPOT_TARGET_ID,
     GoalKind,
     ObjectiveKind,
@@ -26,6 +27,7 @@ from src.core.strategic import (
 from src.engine.building_services import no_bed_in_reach
 from src.engine.known_places import _building_place, with_known_places
 from src.engine.rest_tile import (
+    harmless_tile_near,
     may_rest_at,
     on_a_door,
     rest_tile_for,
@@ -61,6 +63,47 @@ def _walking_to(body, tile):
     objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target=REST_SPOT_TARGET_ID, target_position=(float(tile[0]), float(tile[1])), status=ObjectiveStatus.ACTIVE)
     project = ProjectState(id="p1", kind=GoalKind.FATIGUE, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
     return replace(body, strategic=replace(body.strategic, projects={"p1": project}, current_project_id="p1", current_objective_id="o1"))
+
+
+def _way_off(body, **extra):
+    state = _state(body, **extra)
+    return harmless_tile_near(state, _knowing(body, state))
+
+
+def test_the_way_off_harmful_land_is_the_nearest_harmless_tile():
+    assert _way_off(_body(at=(5, 25)), regions=_regions(0.0, 0.5)) == (5.0, 18.0)
+    assert _way_off(_body(at=(5, 25))) is None  # harmless land: nothing to leave
+
+
+def test_with_no_harmless_tile_or_known_place_in_reach_there_is_no_way_off():
+    assert _way_off(_body(at=(5, 25)), regions=_regions(0.5, 0.5)) is None
+
+
+def test_the_way_off_never_ends_on_a_door_tile():
+    body = _body(at=(5, 20))
+    buildings = {INN: BuildingState(id=INN, kind="inn", position=(5.0, 17.0), beds=1)}
+    state = AuthoritativeState(tick=500, seed=1, entities={body.id: body}, buildings=buildings, regions=_regions(0.0, 0.5))
+    x, y = harmless_tile_near(state, _knowing(body, state))
+
+    assert y <= 18.0 and abs(x - 5.0) + abs(y - 17.0) > SLEEP_DEBT.door_clearance
+
+
+def test_the_way_off_it_walks_to_is_kept():
+    body = _walking_to(_body(at=(5, 25)), (6, 17))
+    project = body.strategic.projects["p1"]
+    objective = replace(project.objectives[0], target=LEAVE_SPOT_TARGET_ID)
+    leaving = replace(project, kind="leave_land", objectives=[objective])
+    body = replace(body, strategic=replace(body.strategic, projects={"p1": leaving}))
+
+    assert _way_off(body, regions=_regions(0.0, 0.5)) == (6.0, 17.0)
+
+
+def test_with_no_harmless_tile_in_reach_the_way_off_is_a_known_place():
+    body = _body(at=HARMED_AT)
+    body = replace(body, navigation=replace(body.navigation, home_position=(5.0, 45.0)))
+    regions = {"n": RegionState(id="n", name="n", bounds=(0, 0, 80, 39), hazard_level=0.5), "s": RegionState(id="s", name="s", bounds=(0, 40, 80, 80))}
+
+    assert harmless_tile_near(AuthoritativeState(tick=500, seed=1, entities={body.id: body}, regions=regions), body) == (5.0, 45.0)
 
 
 def test_the_own_tile_comes_first_when_it_is_allowed():
@@ -103,8 +146,8 @@ def _regions(north, south):
 
 
 def _enduring(body):
-    """The same body in a faction that endures ``NATURAL_TERRAIN``."""
-    return replace(body, identity=replace(body.identity, properties={**body.identity.properties, "faction_id": "wild_beast_pack"}))
+    """The same body as a kind that is at home on ``NATURAL_TERRAIN``."""
+    return replace(body, kind="goblin")
 
 
 def test_it_does_not_walk_onto_land_that_harms_it():
