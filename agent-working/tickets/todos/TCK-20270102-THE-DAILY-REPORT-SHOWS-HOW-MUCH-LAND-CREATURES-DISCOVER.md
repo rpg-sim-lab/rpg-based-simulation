@@ -1,0 +1,88 @@
+---
+status: active
+layer: testing
+authority: P1
+audience: agent
+ticket_id: TCK-20270102-THE-DAILY-REPORT-SHOWS-HOW-MUCH-LAND-CREATURES-DISCOVER
+phase: open
+date: 2027-01-02
+tags: [testing, observability]
+---
+
+# TCK-20270102-THE-DAILY-REPORT-SHOWS-HOW-MUCH-LAND-CREATURES-DISCOVER
+
+## Title
+The daily report shows how much land creatures discover
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Route
+R1
+
+## Estimate
+files 6; src none; layers 1
+
+## Request Summary
+Source: owner decision rpg-private#2 8298051562; definitions by rpg-designer. Status: open, behind urgent work. The daily world report gets a block "Exploring and making"; this ticket is its first half.
+
+## Scope
+- Cut each map into squares of 10 x 10 tiles that hold at least one walkable tile. A square is visited when a living creature stood in it; the square where a creature began or was born does not count for that creature.
+- All creatures together: share of the squares visited, per day and at the end.
+- Per kind: the same share, and squares per creature (middle and highest). Kinds whose drive profile holds a curiosity drive stand apart from the others ("moved about"); this is read from data, never from a list of names.
+- How many squares were entered for the first time by a creature that held a curiosity goal.
+- Share of named places (buildings, food and material places) that somebody ever stood on or next to.
+
+## Out of Scope
+- A score, a limit or a red result. New state or events in the game. What is harvested or made (TCK-20270102-THE-DAILY-REPORT-SHOWS-WHAT-CREATURES-HARVEST-CRAFT-FIND-AND-BUY).
+
+## Acceptance Criteria
+- A test with a small hand-made record gives the expected squares, including the starting square, a creature born during the run, a dead creature and a square without walkable tiles.
+- A kind is moved between the two groups by changing its data only (test).
+- A run without the block, or a damaged record, leaves the block out and breaks nothing.
+- The numbers of one real run from batch 53211483095 are recounted by a separate script and agree.
+
+## Related Tickets
+- TCK-20270102-THE-DAILY-REPORT-SHOWS-WHAT-CREATURES-HARVEST-CRAFT-FIND-AND-BUY (second half)
+
+## Related Docs
+- docs/observability/review_record.md
+
+## Related Stored Artifacts
+None yet; standard tier: plan, investigation and test plan are written when work starts.
+
+## Related Code Areas
+- tools/test_architecture/ (the nightly_batch and daily_report modules)
+
+## Assumptions / Open Questions
+- Settled by rpg-designer: 10 x 10 squares; no score.
+- To check at the start: which terrain names count as walkable for the squares; read them from data.
+
+## Durable state, lifecycle and clocks
+None in the game. The run summary that the daily batch uploads gains one block; older summaries do not have it.
+
+## Problem
+The report says how far creatures walk, but not whether they see anything new.
+
+## Approach
+Count from the review record, which already holds every change of position with the goal held at that time, and the map, buildings and resource nodes in its header (checked on batch 53211483095: 76,571 position changes in one run). No new observer and no game change.
+
+## Revert Path
+Revert the commit. The report then leaves the block out; no game state or stored run depends on it.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
