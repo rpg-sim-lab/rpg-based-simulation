@@ -26,7 +26,7 @@ new domain-refined semantic constraints — none is a bare restatement of an ear
 so **all four (SURV-01–04) remain Domain Rules; nothing was reclassified.** SURV-04 was
 specifically flagged for review per the normalization instruction: its target semantic
 principle ("unconsumed need-adjacent state is inert") is kept as the Rule; the specific
-repository fact (`last_meal_tick`/`last_sleep_tick` are unread) is separated below as a
+repository fact (`last_sleep_tick` is unread) is separated below as a
 Repository Finding, not treated as the Rule's own content.
 
 ---
@@ -245,7 +245,7 @@ Rule's own text.** The batch instruction explicitly required identifying causall
 bookkeeping — the honest answer is that the needs *themselves* are all live (SURV-02/SURV-03),
 but two closely-adjacent timestamp fields are not. Passes the admission test as a standing
 constraint (a general standard future need-adjacent fields must be checked against); the
-"last_meal_tick/last_sleep_tick are unread" fact is repository-specific and does not belong in
+"last_sleep_tick is unread" fact is repository-specific and does not belong in
 the Rule statement itself.
 
 **Repository Finding: MISSING (inert), confirmed directly.** `BiologicalComponent.

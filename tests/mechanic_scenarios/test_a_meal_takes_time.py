@@ -100,10 +100,20 @@ def test_a_meal_at_a_carcass_lowers_hunger_only_after_the_last_tick(who):
     assert next(hunger for tick, _, hunger, _ in run.trace if tick > until) < HUNGRY - 10 and _meat_left(run.final_state) == 0
 
 
+def _with_a_ration(state, body):
+    return replace(state, entities={body.id: replace(body, inventory=replace(body.inventory, items=[ItemStack("travel_ration", 1)]))})
+
+
+def _food_left(state, body_id: int, source: str) -> int:
+    return _meat_left(state) if source == "carcass" else sum(stack.quantity for stack in state.entities[body_id].inventory.items)
+
+
+@pytest.mark.parametrize("source", ("carcass", "bag"))
 @pytest.mark.parametrize("who", KINDS)
-def test_a_hard_hit_before_the_end_of_a_meal_leaves_the_hunger_and_the_food(who):
+def test_a_hard_hit_before_the_end_of_a_meal_leaves_the_hunger_and_the_food(who, source):
     body_id = _subject(who)
-    started = _run(who, _alone(who, extra=_with_corpse), until=lambda s: s.entities[body_id].action is not None)
+    extra = _with_corpse if source == "carcass" else _with_a_ration
+    started = _run(who, _alone(who, extra=extra), until=lambda s: s.entities[body_id].action is not None)
     mid = started.final_state
     body = mid.entities[body_id]
     assert body.action is not None and body.action.action == "eat"
@@ -124,7 +134,7 @@ def test_a_hard_hit_before_the_end_of_a_meal_leaves_the_hunger_and_the_food(who)
 
     after = hit.observed.entities[body_id]
     assert hit.first_tick is not None and after.combat.alive and after.combat.hp < 200
-    assert after.biological.hunger >= HUNGRY and _meat_left(hit.observed) == 1
+    assert after.biological.hunger >= HUNGRY and _food_left(hit.observed, body_id, source) == 1
 
 
 def _worn_out(state, body):

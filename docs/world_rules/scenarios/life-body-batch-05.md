@@ -119,8 +119,8 @@ A tracked need-adjacent field exists that nothing ever consumes or reacts to.
 - **Result: revealed gap — the probe's literal target (hunger itself) turned out to be live,
   not inert; investigation found the real counter-example one level over.** `hunger` and
   `sleep_debt` are both heavily consumed (SURV-02) — they are not the inert case this
-  counter-scenario is looking for. `last_meal_tick`/`last_sleep_tick`, however, are written on
-  every meal/sleep action and read nowhere — confirmed directly, and confirmed as a genuine
+  counter-scenario is looking for. `last_sleep_tick`, however, is written on
+  every sleep action and read nowhere (its twin for meals was removed) — confirmed directly, and confirmed as a genuine
   contrast against `well_rested_until` (a similarly-shaped field that *is* read by
   `EvolutionSystem`).
 
