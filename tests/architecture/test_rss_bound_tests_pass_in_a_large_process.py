@@ -4,8 +4,9 @@ TCK-20261023-FOUR-TESTS-FAIL-ONLY-IN-A-WIDE-SCOPED-RUN-ORDER-DEPENDENT. The caus
 fixture: a wide scoped run grows the pytest process past 512 MB, and these tests built a profile with
 ``max_ram_mb=512`` that the engine compares with the live process RSS, so the kernel went CONSTRAINED
 and the certification harness reported ``failed_envelope``. Each of the four is about something other
-than RAM, so its ceiling must never bind. This guard re-runs them in a fresh process that first holds
-1200 MB, which is what a wide run looks like to them.
+than RAM, so its ceiling must never bind. This guard re-runs them in a fresh process that reports
+1200 MB, which is what a wide run looks like to them. It only reports that size: holding it for real
+pushed large check jobs over their memory limit.
 """
 from __future__ import annotations
 
@@ -23,17 +24,39 @@ FOUR = (
 )
 
 _RUNNER = """
-import sys, pytest
-ballast = bytearray(1200 * 1024 * 1024)
-for i in range(0, len(ballast), 4096):
-    ballast[i] = 1
+import sys, psutil, pytest
+LARGE = 1200 * 1024 * 1024
+real = psutil.Process.memory_info
+psutil.Process.memory_info = lambda self: real(self)._replace(rss=LARGE)  # the engine's collector reads its size here
 sys.exit(pytest.main(["-q", "-p", "no:cacheprovider", *sys.argv[1:]]))
 """
 
+_SIZE_SEEN_BY_THE_ENGINE = """
+from src.engine.observability import SignalCollector
 
-def test_the_four_pass_in_a_process_already_holding_1200_mb():
+
+def test_size():
+    collector = SignalCollector("probe", 1)
+    collector.collect_platform_signals(0)
+    assert collector._cached_rss_mb == 1200
+"""
+
+
+def _run_in_a_large_process(*tests: str) -> None:
     done = subprocess.run(
-        [sys.executable, "-c", _RUNNER, *FOUR],
+        [sys.executable, "-c", _RUNNER, *tests],
         cwd=REPO_ROOT, capture_output=True, text=True, timeout=50,  # under the medium budget's 60 s SIGALRM, which would otherwise fire first
     )
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-1000:]
+
+
+def test_the_engine_sees_the_reported_size(tmp_path: Path):
+    """Without this the guard below would pass when the engine reads its size in another way."""
+    probe = tmp_path / "test_probe.py"
+    probe.write_text(_SIZE_SEEN_BY_THE_ENGINE, encoding="utf-8")
+    _run_in_a_large_process(str(probe))
+
+
+def test_the_four_pass_in_a_process_of_1200_mb():
+    """A ceiling that binds at this size turns one of the four red."""
+    _run_in_a_large_process(*FOUR)
