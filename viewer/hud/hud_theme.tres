@@ -1,0 +1,70 @@
+[gd_resource type="Theme" load_steps=6 format=3]
+
+[sub_resource type="StyleBoxFlat" id="panel_box"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+bg_color = Color(0.09, 0.1, 0.12, 0.94)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="bar_back"]
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.22, 0.24, 0.28, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="bar_fill"]
+bg_color = Color(0.36, 0.7, 0.4, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxEmpty" id="bare"]
+
+[sub_resource type="StyleBoxFlat" id="link_over"]
+bg_color = Color(0.2, 0.24, 0.32, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[resource]
+default_font_size = 18
+panel/base_type = &"PanelContainer"
+panel/styles/panel = SubResource("panel_box")
+panel/constants/width = 360
+title/base_type = &"Label"
+title/font_sizes/font_size = 24
+title/colors/font_color = Color(0.97, 0.95, 0.88, 1)
+value/base_type = &"Label"
+value/colors/font_color = Color(0.93, 0.94, 0.96, 1)
+quiet/base_type = &"Label"
+quiet/colors/font_color = Color(0.66, 0.69, 0.75, 1)
+quiet/constants/column = 96
+missing/base_type = &"Label"
+missing/colors/font_color = Color(0.82, 0.66, 0.42, 1)
+bar_good/base_type = &"ProgressBar"
+bar_good/styles/background = SubResource("bar_back")
+bar_good/styles/fill = SubResource("bar_fill")
+link/base_type = &"Button"
+link/constants/rows_shown = 8
+link/colors/font_color = Color(0.56, 0.76, 1, 1)
+link/colors/font_hover_color = Color(0.78, 0.88, 1, 1)
+link/colors/font_pressed_color = Color(0.97, 0.95, 0.88, 1)
+link/colors/font_focus_color = Color(0.78, 0.88, 1, 1)
+link/colors/font_hover_pressed_color = Color(0.97, 0.95, 0.88, 1)
+link/colors/font_disabled_color = Color(0.93, 0.94, 0.96, 1)
+link/styles/normal = SubResource("bare")
+link/styles/disabled = SubResource("bare")
+link/styles/focus = SubResource("bare")
+link/styles/hover = SubResource("link_over")
+link/styles/pressed = SubResource("link_over")
+link/styles/hover_pressed = SubResource("link_over")

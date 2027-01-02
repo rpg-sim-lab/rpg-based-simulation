@@ -1,0 +1,154 @@
+class_name HudLists
+extends RefCounted
+## The six lists of the HUD, read and checked. `errors` holds a sentence per fault; what is good is used.
+
+const FOLDER: String = "res://hud/lists"
+const FILES: Array[String] = ["words", "facts", "pages", "kinds", "events", "places"]
+const LEAVE_OUT: Array[String] = ["missing", "null", "never"]
+
+var words: HudWords = HudWords.new()
+## All by name, in the order of the file.
+var kinds: Dictionary = {}
+var pages: Dictionary = {}
+var facts: Dictionary = {}
+var events: Dictionary = {}
+var places: Dictionary = {}
+var errors: Array[String] = []
+
+var _reader: ListReader = ListReader.new()
+var _texts: Dictionary = {}
+
+
+static func read(folder: String = FOLDER) -> HudLists:
+	var texts: Dictionary = {}
+	for list: String in FILES:
+		var path: String = folder.path_join(list + ".json")
+		if FileAccess.file_exists(path):
+			texts[list] = FileAccess.get_file_as_string(path)
+	return from_texts(texts)
+
+
+## `texts`: list name -> the text of its file.
+static func from_texts(texts: Dictionary) -> HudLists:
+	var out: HudLists = HudLists.new()
+	out._texts = texts
+	# Each list is checked against the ones read before it.
+	out._read_words()
+	out._read_facts()
+	out._read_pages()
+	out._read_kinds()
+	out._read_events()
+	out._read_places()
+	out.errors = out._reader.errors
+	return out
+
+
+func _rows(list: String, fields: Dictionary, required: Array[String]) -> Array[Dictionary]:
+	if not _texts.has(list):
+		_reader.errors.append("%s.json: is not there" % list)
+		return []
+	var all: Dictionary = {"name": ListReader.Type.TEXT}
+	all.merge(fields)
+	var needed: Array[String] = ["name"]
+	needed.append_array(required)
+	return _reader.rows(list + ".json", _texts[list], all, needed)
+
+
+func _read_words() -> void:
+	for row: Dictionary in _rows("words", {"text": ListReader.Type.TEXT}, ["text"]):
+		words.add(row["name"], row["text"])
+
+
+func _read_facts() -> void:
+	var fields: Dictionary = {}
+	for field: String in ["value", "form", "of", "word", "sentence", "picture", "leave_out"]:
+		fields[field] = ListReader.Type.TEXT
+	for row: Dictionary in _rows("facts", fields, ["value", "form"]):
+		var fact: HudRows.Fact = HudRows.Fact.new()
+		_fill(fact, row)
+		if not HudForms.SCENES.has(fact.form):
+			_fault(row, "form", "no form \"%s\"" % fact.form)
+			continue
+		if fact.form in HudForms.NEEDING_OF and fact.of == "":
+			_fault(row, "of", "is not there, the form \"%s\" needs it" % fact.form)
+			continue
+		if not fact.leave_out in LEAVE_OUT:
+			_fault(row, "leave_out", "not one of %s" % ", ".join(LEAVE_OUT))
+			fact.leave_out = "never"
+		_check_word(row, "word", fact.word)
+		_check_word(row, "sentence", fact.sentence)
+		facts[fact.name] = fact
+
+
+func _read_pages() -> void:
+	var fields: Dictionary = {
+		"title": ListReader.Type.TEXT, "picture": ListReader.Type.TEXT, "facts": ListReader.Type.TEXTS
+	}
+	for row: Dictionary in _rows("pages", fields, ["title", "facts"]):
+		var page: HudRows.Page = HudRows.Page.new()
+		_fill(page, row)
+		_check_word(row, "title", page.title)
+		page.facts = _known(row, "facts", facts, "fact")
+		pages[page.name] = page
+
+
+func _read_kinds() -> void:
+	var fields: Dictionary = {
+		"picture": ListReader.Type.TEXT, "pages": ListReader.Type.TEXTS, "title_value": ListReader.Type.TEXT
+	}
+	for row: Dictionary in _rows("kinds", fields, ["pages"]):
+		var kind: HudRows.Kind = HudRows.Kind.new()
+		_fill(kind, row)
+		kind.pages = _known(row, "pages", pages, "page")
+		kinds[kind.name] = kind
+
+
+func _read_events() -> void:
+	var fields: Dictionary = {
+		"picture": ListReader.Type.TEXT, "sentence": ListReader.Type.TEXT,
+		"weight": ListReader.Type.TEXT, "links": ListReader.Type.TEXTS
+	}
+	for row: Dictionary in _rows("events", fields, ["sentence", "weight"]):
+		var event: HudRows.Event = HudRows.Event.new()
+		_fill(event, row)
+		_check_word(row, "sentence", event.sentence)
+		events[event.name] = event
+
+
+func _read_places() -> void:
+	var fields: Dictionary = {"wide": ListReader.Type.TEXT, "narrow": ListReader.Type.TEXT}
+	for row: Dictionary in _rows("places", fields, ["wide", "narrow"]):
+		var place: HudRows.Place = HudRows.Place.new()
+		_fill(place, row)
+		places[place.name] = place
+
+
+## Every field of the row into the member of the same name.
+func _fill(into: RefCounted, row: Dictionary) -> void:
+	for field: String in row:
+		if field == ListReader.WHERE:
+			continue
+		if row[field] is Array:
+			(into.get(field) as Array).assign(row[field])
+		else:
+			into.set(field, row[field])
+
+
+## The names of a field that the other list has; each other one is a fault.
+func _known(row: Dictionary, field: String, there: Dictionary, what: String) -> Array[String]:
+	var out: Array[String] = []
+	for name: String in row[field]:
+		if there.has(name):
+			out.append(name)
+		else:
+			_fault(row, field, "no %s \"%s\"" % [what, name])
+	return out
+
+
+func _check_word(row: Dictionary, field: String, key: String) -> void:
+	if key != "" and not words.has(key):
+		_fault(row, field, "no word \"%s\"" % key)
+
+
+func _fault(row: Dictionary, field: String, what: String) -> void:
+	_reader.errors.append("%s: field \"%s\": %s" % [row[ListReader.WHERE], field, what])

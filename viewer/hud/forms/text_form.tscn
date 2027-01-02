@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://hud/forms/text_form.gd" id="1"]
+
+[node name="TextForm" type="HBoxContainer"]
+script = ExtResource("1")
+
+[node name="Word" type="Label" parent="."]
+theme_type_variation = &"quiet"
+
+[node name="Status" type="Label" parent="."]
+theme_type_variation = &"missing"
+
+[node name="Shown" type="Label" parent="."]
+theme_type_variation = &"value"

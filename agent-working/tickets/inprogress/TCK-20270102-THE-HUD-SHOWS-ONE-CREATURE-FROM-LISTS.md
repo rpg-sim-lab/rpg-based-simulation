@@ -84,8 +84,20 @@ Revert the commit. The viewer is a program of its own: no simulation code reads 
 
 ## Implementation Notes
 
+Step 1 of 3 (lists, forms, theme, one panel) is built; steps 2 and 3 are open.
+- The six lists are JSON arrays in `viewer/hud/lists/`; all are empty except the two words the forms need. `HudLists.read()` gives typed rows (`HudRows`) and `errors`, one sentence each with file, row and field. Showing the errors at program start is step 2.
+- `HudForms` is the one table from form name to scene. Forms get values (`FormValues`), never the source.
+- `ThingPanel.show_thing(thing, source, lists)`, `refresh()`, signal `open_asked`. It draws one page at a time. The source is a `PanelSource` (a `Source` at its shown tick).
+- A link's value is a `Thing`; the kind row's `title_value` names a thing.
+- `leave_out`: `missing` leaves out what is not recorded, `null` what is known to be empty, `never` (default) nothing.
+- The places list is read with `name`, `wide`, `narrow`; step 2 adds what it needs, such as the narrow limit.
+
 ## Test Summary
+Godot tests, whole viewer project: 142 of 142 pass, among them the new `viewer/test/hud/`: proofs 1, 2, 7, 9 and 10 for the panel, the first half of 6 with invented facts. Proofs 4 and 8 belong to step 2. Looked at with `viewer/tools/save_panel_picture.gd` at 1280x720; other window sizes belong to steps 2 and 3. No measurements.
 
 ## Files Changed
+- `viewer/hud/**` (new)
+- `viewer/test/hud/**` (new)
+- `viewer/tools/save_panel_picture.gd` (new)
 
 ## Completion Summary
