@@ -331,6 +331,7 @@ class ConcurrentExecutionAdapter:
                         clans=state.clans,
                         guilds=state.guilds,
                         global_resources=state.global_resources,
+                        information_providers=state.information_providers,
                     )
                     packets.append(packet)
                     source_meta[packet_id] = (item, packet)

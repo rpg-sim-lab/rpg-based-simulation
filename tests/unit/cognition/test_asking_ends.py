@@ -97,13 +97,14 @@ def test_after_any_end_the_body_asks_again_only_when_the_quiet_spell_is_over(end
     assert InformationNeedDetector.detect_and_generate(body, _state(body, tick=TICK + BLOCKER_QUIET_SPELL_TICKS)) is not None
 
 
-@pytest.mark.parametrize("certainty,learned,noted,asks", [
-    (LeadCertainty.APPROXIMATE, 20, 10, False),
-    (LeadCertainty.EXHAUSTED, 20, 10, True),   # the answer failed
-    (LeadCertainty.APPROXIMATE, 20, 30, True),  # the question was noted again after the answer
+@pytest.mark.parametrize("certainty,outcome,learned,noted,asks", [
+    (LeadCertainty.APPROXIMATE, None, 20, 10, False),
+    (LeadCertainty.EXHAUSTED, None, 20, 10, False),       # grown old, not wrong
+    (LeadCertainty.EXHAUSTED, "FAILURE", 20, 10, True),   # the answer proved wrong
+    (LeadCertainty.APPROXIMATE, None, 20, 30, True),  # the question was noted again after the answer
 ])
-def test_a_question_with_an_answer_is_not_asked_and_paid_again(certainty: LeadCertainty, learned: int, noted: int, asks: bool) -> None:
-    lead = LeadState(id="lead_info_1", kind="information", subject=SUBJECT, certainty=certainty, source_entity_id=2, discovered_tick=learned)
+def test_a_question_with_an_answer_is_not_asked_and_paid_again(certainty: LeadCertainty, outcome: str | None, learned: int, noted: int, asks: bool) -> None:
+    lead = LeadState(id="lead_info_1", kind="information", subject=SUBJECT, certainty=certainty, source_entity_id=2, discovered_tick=learned, test_outcome=outcome)
     question = UnknownFact(subject=SUBJECT, reason="lead_contradicted", recorded_tick=noted, priority=0.7)
     body = dataclasses.replace(_body(), self_model=SelfModelBundle(knowledge=KnowledgeModelComponent(unknowns={SUBJECT: question})))
     body = with_strategic(body, leads={lead.id: lead})
@@ -148,6 +149,21 @@ def test_a_project_this_tick_already_ended_is_not_paid_for() -> None:
     again = PaidInformationTransactionSystem.enforce(_state(body), StateUpdate(entity_updates={1: staged}))
 
     assert not again.entity_updates[1].resource_transfers
+
+
+def test_one_answer_ends_every_asking_about_the_same_thing() -> None:
+    body = _body(projects=(_asking(), _asking(project_id="info_seek_2"), _asking(subject="iron", project_id="info_seek_3")))
+    update = PaidInformationTransactionSystem.enforce(_state(body), StateUpdate())
+
+    (bought,) = update.entity_updates[1].resource_transfers
+    assert [(p.id, p.ended_by) for p in bought.strategic_upd.projects_add_or_update] == [("info_seek_1", ProjectEnd.ANSWERED), ("info_seek_2", ProjectEnd.ANSWERED)]
+
+
+def test_an_asking_whose_time_is_up_is_not_paid_for() -> None:
+    """The expiry pass ends it in the same tick; a payment beside that would write a second end."""
+    body = _body(projects=(_asking(created=TICK - SUSPENSION_TTL_TICKS),))
+
+    assert 1 not in PaidInformationTransactionSystem.enforce(_state(body), StateUpdate()).entity_updates
 
 
 def _old_dump(monkeypatch, state):

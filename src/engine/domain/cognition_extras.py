@@ -23,7 +23,6 @@ from typing import TYPE_CHECKING, Optional, Set
 from src.core.creature_cards import people_to_ask
 from src.core.strategic import (
     BLOCKER_QUIET_SPELL_TICKS,
-    LeadCertainty,
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
@@ -51,10 +50,10 @@ def _asked_or_resting(entity: "EntityState", tick: int) -> Set[str]:
 
 
 def _is_answered(entity: "EntityState", question: "UnknownFact") -> bool:
-    """Whether somebody gave this body a lead on ``question`` after it noted it, and that lead has not failed since."""
+    """Whether somebody gave this body a lead on ``question`` after it noted it, and that lead has not proved wrong since (growing old is not wrong)."""
     return any(
         lead.source_entity_id is not None and lead.subject == question.subject
-        and lead.certainty != LeadCertainty.EXHAUSTED and lead.discovered_tick > question.recorded_tick
+        and lead.test_outcome != "FAILURE" and lead.discovered_tick > question.recorded_tick
         for lead in entity.strategic.leads.values()
     )
 

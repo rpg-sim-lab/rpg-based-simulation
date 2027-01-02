@@ -2728,7 +2728,7 @@
     goal choice/arbitration remains exclusively StrategicIntelligenceSystem.fused_strategic_pass()''s
     job. A project starts only when the body holds a creature card of a living, active
     information provider, has no asking project about the same subject (live, or ended
-    within the quiet spell) and holds no unfailed answer newer than the question. It
+    within the quiet spell) and holds no answer newer than the question that has not proved wrong. It
     ends ANSWERED, REFUSED, NOBODY_TO_ASK or TIME_SPENT.'
   status: verified
   priority: P1

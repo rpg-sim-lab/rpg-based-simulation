@@ -186,8 +186,8 @@ An `UnknownFact` with a priority above 0.5 is an open question. It starts an `IN
 
 *   **Somebody to ask.** The body itself knows (holds a creature card of) a registered information provider that is alive and active (`people_to_ask`, `src/core/creature_cards.py`). Without such a person the question stays noted and takes no project place. The world's list of providers is never searched for strangers.
 *   **Once at a time.** One asking project about the same thing at most, read from the body's own projects. After any end the body waits `BLOCKER_QUIET_SPELL_TICKS` before it asks about it again.
-*   **Not after an answer.** A lead that somebody gave after the question was noted, and that has not failed, answers it. A failed lead, or the same question noted again later, opens it again.
-*   **It always ends.** `ANSWERED` (COMPLETED) when the answer is paid for; `REFUSED` when the person asked does not accept; `NOBODY_TO_ASK` when nobody it knows is left to ask; `TIME_SPENT` after `SUSPENSION_TTL_TICKS`. The last two are checked at every strategic decision, so stuck projects of an old save end at the next one.
+*   **Not after an answer.** A lead that somebody gave after the question was noted, and that has not proved wrong, answers it, also when it has grown old. A lead that proved wrong, or the same question noted again later, opens it again.
+*   **It always ends.** `ANSWERED` (COMPLETED) when the answer is given; `REFUSED` when the person asked does not accept; `NOBODY_TO_ASK` when nobody it knows is left to ask; `TIME_SPENT` after `SUSPENSION_TTL_TICKS`. The last two are checked at every strategic decision, so stuck projects of an old save end at the next one.
 
 No shipped world registers an information provider yet, so today every open question stays noted.
 

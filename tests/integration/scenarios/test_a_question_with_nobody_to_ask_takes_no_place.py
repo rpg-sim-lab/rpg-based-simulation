@@ -20,10 +20,11 @@ from src.domains.information.providers import (
     InformationProviderArchetype,
     InformationProviderState,
 )
+from src.engine.executor import LocalSequentialExecutor
 from src.engine.known_places import building_sign, with_known_places
 from src.engine.service_prices import EAT_PRICE_GOLD
 from tests.helpers.entities import with_social
-from tests.helpers.scenario import scenario_kernel
+from tests.helpers.scenario import ExecutorFactory, scenario_kernel
 
 SUBJECT = "material.moon_resin.source"
 SEEKER, INFORMANT, INN = 1, 2, 100
@@ -47,9 +48,9 @@ def _state(kind: str, question: bool, knows_informant: bool) -> AuthoritativeSta
     return replace(state, entities={**state.entities, SEEKER: with_known_places(body, [place], 8)})
 
 
-def _run(kind: str, question: bool, knows_informant: bool) -> Tuple[Optional[int], Dict[str, ProjectState]]:
+def _run(kind: str, question: bool, knows_informant: bool, executor: Optional[ExecutorFactory] = LocalSequentialExecutor) -> Tuple[Optional[int], Dict[str, ProjectState]]:
     """The first tick the seeker's hunger fell, and every asking project it held during the run, by id."""
-    kernel = scenario_kernel(_state(kind, question, knows_informant))
+    kernel = scenario_kernel(_state(kind, question, knows_informant), executor=executor)
     asked: Dict[str, ProjectState] = {}
     fed: Optional[int] = None
     try:
@@ -75,9 +76,10 @@ def test_a_question_with_nobody_to_ask_takes_no_place_and_delays_no_meal(kind: s
     assert control is not None and fed == control
 
 
+@pytest.mark.parametrize("executor", [LocalSequentialExecutor, None], ids=["sequential", "the profile's own"])
 @pytest.mark.parametrize("kind", ["human", "goblin"])
-def test_with_a_known_informant_the_body_asks_once_and_gets_its_answer(kind: str) -> None:
-    _, asked = _run(kind, question=True, knows_informant=True)
+def test_with_a_known_informant_the_body_asks_once_and_gets_its_answer(kind: str, executor: Optional[ExecutorFactory]) -> None:
+    _, asked = _run(kind, question=True, knows_informant=True, executor=executor)
 
     (project,) = asked.values()
     assert (project.status, project.ended_by) == (ProjectStatus.COMPLETED, ProjectEnd.ANSWERED)

@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING
 
 from src.core.creature_cards import people_to_ask
 from src.core.strategic import (
+    SUSPENSION_TTL_TICKS,
     ContractKind,
     ContractState,
     ContractStatus,
@@ -71,10 +72,12 @@ def _transaction_cost(reliability: float) -> int:
 
 
 def _ending_update(entity: "EntityState", project: ProjectState, status: ProjectStatus, ended_by: ProjectEnd, tick: int) -> StrategicUpdate:
-    """``project`` ended with its typed end; the current project and objective are cleared when it is the current one."""
-    cleared = "" if entity.strategic.current_project_id == project.id else None
+    """``project`` and every other live asking project about the same thing ended with this typed end; the current project and objective are cleared when it is one of them."""
+    ending = [p for p in entity.strategic.projects.values()
+              if p.id == project.id or (p.kind == ProjectKind.INFORMATION_SEEKING and is_live_project(p) and asked_subject(p) == asked_subject(project))]
+    cleared = "" if entity.strategic.current_project_id in {p.id for p in ending} else None
     return StrategicUpdate(
-        projects_add_or_update=[end_record(project, status, ended_by, tick)],
+        projects_add_or_update=[end_record(p, status, ended_by, tick) for p in ending],
         current_project_id_set=cleared,
         current_objective_id_set=cleared,
     )
@@ -123,6 +126,7 @@ class PaidInformationTransactionSystem:
                     proj.kind == ProjectKind.INFORMATION_SEEKING
                     and proj.status == ProjectStatus.ACTIVE
                     and proj.id not in closed
+                    and state.tick - proj.created_tick < SUSPENSION_TTL_TICKS  # an older one is the expiry pass's to end
                 ):
                     seeking_project = proj
                     break
