@@ -30,6 +30,7 @@ from src.core.updates import (
 from src.engine.apply import ApplyPath
 from src.engine.pipeline_phases import body_actions
 from src.engine.pipeline_phases.body_actions import BodyActionPhase
+from src.engine.tactical_rest import UNDER_BLOWS_KEY
 from src.progression.leveling import LevelingService
 
 BODY, SMITH, FOE, TICK = 1, 9, 2, 100
@@ -211,7 +212,7 @@ def test_it_does_not_start_under_blows(ask):
     out = _run(_state(body, others=(foe,)), task=ask)
 
     assert out.entity_updates[BODY].action is None and out.entity_updates[BODY].task.payload_set == {}
-    assert out.rejections_delta == {body_actions.UNDER_BLOWS_KEY: 1}
+    assert out.rejections_delta == {UNDER_BLOWS_KEY: 1}
 
 
 def test_a_foe_out_of_its_reach_does_not_keep_it_from_starting():

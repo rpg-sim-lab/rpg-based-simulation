@@ -45,7 +45,7 @@ def test_the_blow_row_and_the_defaults_of_the_other_rows() -> None:
     assert (blow.sort, blow.ticks, blow.share, blow.bar, blow.stopped_by, blow.paid, blow.hit_share) == ("strike", "from_bar", 0.5, "fills", [], "at_start", None)
     for name in ("harvest_heavy", "harvest_light", "pick_up", "loot", "paid_shift"):
         row = action_row(name)
-        assert (row.share, row.stopped_by, row.paid) == (None, ["target_leaves", "own_choice"], "at_end")
+        assert (row.share, row.stopped_by, row.paid) == (None, ["target_leaves", "own_choice", "new_plan"], "at_end")
 
 
 @pytest.mark.parametrize("changes", [

@@ -86,7 +86,12 @@ archetype, and its reach and readiness speed are worked out again once, as a cha
 
 **Putting on carried gear.** A worn slot is a reference to an item in the bag, so wearing adds and removes no item. A body with nothing to
 compare (no danger, no chosen fight in view) and no meal at hand puts on the one carried weapon or armour that gains most over what is worn
-there, one item per turn, at the cost of a turn (reflex `EQUIP_CARRIED`; no goal bids on it). Who can is the body model's `equipment_slots`;
+there, one item per act (reflex `EQUIP_CARRIED`; no goal bids on it). It takes time (divergence 2.369): the row its item names
+(`put_on_weapon` 5 ticks, `put_on_armour` 20, quicker with agility, `data/content/actions/action_rows.yaml`), the piece is worn after the last
+tick, a hit of 10 points or over 5% of health stops it with nothing lost, it does not begin under blows (a skill's longer range and a wall
+between are not looked at), and it neither needs nor empties the readiness bar. By the words of its row a new plan does not stop it
+(`stopped_by` leaves out `new_plan`), a call for help does, and it is not begun on land that takes health (`not_begun: harmful_land`); the
+body also begins nothing while it answers a danger report. Stamina comes back meanwhile. Who can is the body model's `equipment_slots`;
 the gain must exceed its `wear_min_gain` (`data/content/living/body_models.yaml`). An empty slot scores 0, so equal items never trade places.
 A broken slot takes nothing, because durability belongs to the slot. The change is applied only if the item is in the bag at apply, and a slot
 is cleared when the last unit of its item leaves the bag.
@@ -188,7 +193,7 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 *   **Blow Cost**: 5 a plain blow, 10 an area blow (`data/content/combat/blow_settings.yaml`); a skill's cost is on its own row.
 *   **Work Cost**: heavy harvest and the paid shift cost 0.2 a tick, every other action 0 (`stamina_per_tick`, `data/content/actions/action_rows.yaml`). Nothing comes back while a priced action runs. A body that cannot pay the whole length does not start it. The load stops when the smallest full pool cannot pay a row over its longest length, or when a price is above 0 and below the change the update compactor drops (0.1).
 *   **Regeneration**: `min(rate, headroom)`, 2.0 per tick, 8.0 when resting, and holding a tile counts as resting (`stamina_return_per_tick`, `stamina_return_at_rest_per_tick`, `data/content/actions/action_settings.yaml`); half while weakened by hunger or sleep debt.
-*   **When nothing comes back**: while a priced action runs, and, for a body with no action that keeps the bar standing, while the readiness bar is not full (the time between two blows; ch02 section 7, divergence 2.367). A sleeping body gets it back although sleep takes the bar.
+*   **When nothing comes back**: while a priced action runs, and, for a body with no act but a strike, while the readiness bar is not full (the time between two blows; ch02 section 7, divergence 2.367). A sleeping body gets it back although sleep takes the bar.
 *   **Movement**: walking costs 1 a tile and never tires a rested body (bar full), because a body takes at most one tile a tick and the weakest wins back 1 a tick. While the bar is short of full nothing comes back, so a step walked then is not won back. Running costs 6 a tile.
 
 ---

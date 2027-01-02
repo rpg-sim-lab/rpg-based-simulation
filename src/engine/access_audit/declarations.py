@@ -58,7 +58,7 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("danger_reports", "src.engine.danger_reports:DangerReportPhase.apply", ('entities',), ('eu:cognition_bundle_set',), "first_pass", True)),
     _d(("agreed_tasks", "src.engine.agreed_task_phase:AgreedTaskPhase.apply", ('entities',), ('eu:strategic',), "first_pass", True)),
     # Reads are derived from the entry function alone; its helpers also read `buildings`, `chests`, `corpses`, `ground_items` and `resource_nodes`.
-    _d(("interaction_routing", "src.engine.pipeline_phases.body_actions:BodyActionPhase.run", ('entities', 'tick'),('eu:action', 'eu:task', 'eu:resource_transfers', 'eu:stamina_update', 'su:chest_updates'), "phase_graph", True)),
+    _d(("interaction_routing", "src.engine.pipeline_phases.body_actions:BodyActionPhase.run", ('entities', 'tick'),('eu:action', 'eu:task', 'eu:resource_transfers', 'eu:equipment', 'eu:stamina_update', 'su:chest_updates'), "phase_graph", True)),
     _d(("building_sabotage", "src.engine.sabotage:BuildingSabotageSystem.resolve", ('entities',), ('su:building_updates', 'eu:social'), "phase_graph", False)),
     _d(("town_resolution", "src.engine.town_resolution:TownResolutionSystem.resolve", ('recent_world_events', 'regions', 'town_tiles'), ('su:metric_counters',), "phase_graph", True)),
     _d(("town_upkeep", "src.engine.town_upkeep:TownUpkeepSystem.resolve", ('buildings', 'entities', 'global_resources', 'owed', 'regions', 'tick', 'town_tiles'), ('su:world_updates', 'eu:inventory'), "phase_graph", True)),
