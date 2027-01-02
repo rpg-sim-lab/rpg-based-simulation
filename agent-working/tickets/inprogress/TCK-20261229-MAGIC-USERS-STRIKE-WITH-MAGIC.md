@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Mages cast, guards slash: the first special attacks
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -69,7 +69,7 @@ Special attacks of the other kinds and classes (next ticket). Learning one from 
 docs/plans/systemic_world/character_building_design.md; docs/mechanics/02_combat_laws.md; docs/core/attributes_and_classes.md
 
 ## Related Stored Artifacts
-agent-working/stored_artifacts/TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC/ (investigation, plan, test plan; written before the work by rpg-designer)
+agent-working/stored_artifacts/TCK-20261229-MAGIC/
 
 ## Related Code Areas
 data/content/entities/ (combat, stat and skill profiles, archetypes); data/content/progression/skills.yaml; src/content/schema.py; src/engine/blow_numbers.py; src/engine/blow_choice.py; src/engine/combat.py; src/progression/leveling.py; src/domains/combat_engagement/power.py
@@ -106,15 +106,117 @@ Run 2 (rulings of rpg-planner): the mage profiles' physical attack is 8, so a ma
 - Area and splash blows stay physical.
 
 ## Test Summary
-Repairs after the review. q1574 (commit c50345e017: unit content, engine, core, entities, tools, progression, architecture, static, sixteen scene files, mypy on changed src): 8844 passed, 2 failed, 3 skipped, 1 mypy error. q1577 (commit 061e259d1b, after the mypy line and a missing test import; three files): 41 passed, 1 failed, mypy clean. The red left is `test_a_hunter_knows_where_its_blow_killed_and_eats_there[spider-4]` (the spider does not eat within 60 ticks); it came into the branch with the chase merge or the delivery, cause not looked into.
-A restored body with no known archetype and no own reach gets reach 1, or its weapon's, with the reach and speed worked out.
-
-q1566 (commit b3f018f442, touched units, integration content, architecture, static, mypy on changed src, two scene files): mypy clean; 14 failed, 8599 passed, 3 skipped, one of them a temporary diagnosis since removed. q1561 (all mechanic scenarios, commit bb569398b6): 7 failed, 1186 passed. Fixes made after q1566 (the compiled worlds' mage attack, two test assertions) are not run.
-Settled by rpg-planner after run 2: the ordinary blow table takes in the 13 lines this ticket wants (nine archetypes, two classes and two roles of the mage profile; no other line moved). The late first swing was the staging: the bodies started with an empty readiness bar, and a rested body has a full one. The spirit met a wolf it has no reason to fight; it now meets a farmer. The checked-in worlds are generated again once at the end of the delivery.
-Earlier:
-q1553 (unit domains and architecture, commit e091dea514): mypy clean; 8 failed, 8129 passed, 3 skipped. q1554 (all mechanic scenarios and integration content): 8 failed, 1369 passed. Fixes made after those runs are not run.
+- On the finished code of the delivery (82e724750f): every scene, architecture and static test, 1,922 passed, 1 expected failure, mypy clean. Every unit test: 20,183 passed; one list of known gate failures named a closed ticket (mended), and the picture tests at the end of that long job ran out of time (not related).
+- The integration list ran on the code before main with the stamina change was taken in: 2,650 passed, 1 known slow failure. The PR's CI runs unit, integration and scene lanes on the final head.
+- Twelve worlds with four seeds each before and after; the table is in the PR.
 
 ## Files Changed
-data/content (archetypes, normal attacks, stat profiles, skills); src/content (schema, skills, skill_checks); the three places that make a body from an archetype; the tests beside them.
+- data/content/combat/blow_settings.yaml
+- data/content/entities/combat_profiles.yaml
+- data/content/entities/entity_archetypes.yaml
+- data/content/entities/normal_attacks.yaml
+- data/content/entities/stat_profiles.yaml
+- data/content/entities/weapon_types.yaml
+- data/content/foundation/traits.yaml
+- data/content/living/species.yaml
+- data/content/progression/skills.yaml
+- data/content/world/items.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/attribute_progression_contract.md
+- docs/mechanics/content_usage_matrix.md
+- docs/observability/cause_record.md
+- docs/observability/review_record.md
+- docs/world_rules/foundations/capacity.md
+- src/content/blow_settings.py
+- src/content/matrix.py
+- src/content/normal_attack_checks.py
+- src/content/profile_lookups.py
+- src/content/reference_graph.py
+- src/content/repository.py
+- src/content/resolver.py
+- src/content/schema.py
+- src/content/skill_checks.py
+- src/content/skills.py
+- src/content/validator.py
+- src/core/action_record.py
+- src/core/builder.py
+- src/core/equipment.py
+- src/core/update_models/combat.py
+- src/domains/campaigns/survivor_rebuild.py
+- src/domains/combat_engagement/power.py
+- src/engine/apply.py
+- src/engine/blow_choice.py
+- src/engine/blow_numbers.py
+- src/engine/checkpoint_fields.py
+- src/engine/combat.py
+- src/engine/domain/combat_actions.py
+- src/engine/engagement_hold.py
+- src/engine/evolution.py
+- src/engine/gear_offer.py
+- src/engine/pipeline_phases/actions.py
+- src/engine/pipeline_phases/kind_experience.py
+- src/engine/power_judgement.py
+- src/engine/rpg_depth.py
+- src/engine/swing.py
+- src/engine/wear.py
+- src/entities/archetype_factory.py
+- src/entities/checked_builder.py
+- src/observability/cause_record.py
+- src/observability/review_record.py
+- src/observability/shapers/combat.py
+- src/observability/tick_facts.py
+- src/progression/leveling.py
+- src/systems/world_systems/generator.py
+- src/worldassembly/entity_spawner.py
+- src/worldassembly/models.py
+- src/worldassembly/resolver.py
+- src/worldbuilding/compiler.py
+- src/worldbuilding/founder_content.py
+- tests/integration/content/test_a_kind_declared_only_in_content_perceives_eats_and_fights.py
+- tests/integration/observability/test_starving_wounded_merchant_eats_through_the_real_kernel.py
+- tests/mechanic_scenarios/test_a_founder_mage_learns_fireball_and_a_farmer_does_not.py
+- tests/mechanic_scenarios/test_a_staff_keeps_a_casters_reach.py
+- tests/mechanic_scenarios/test_a_wolf_and_an_orc_strike_in_their_own_way.py
+- tests/mechanic_scenarios/test_a_wounded_archer_keeps_its_reach.py
+- tests/mechanic_scenarios/test_an_apprentice_casts_before_the_wolf_reaches_it.py
+- tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
+- tests/mechanic_scenarios/test_magic_meets_spirit_not_armour_through_the_real_tick.py
+- tests/mechanic_scenarios/test_the_event_file_names_the_attacker.py
+- tests/mechanic_scenarios/test_the_weapon_in_the_hand_decides_the_normal_attack_through_kernel.py
+- tests/unit/combat/test_magic_attack_and_defence.py
+- tests/unit/combat/test_natural_strikes.py
+- tests/unit/combat/test_ordinary_blow_row.py
+- tests/unit/combat/test_own_magic.py
+- tests/unit/content/normal_attack_table.txt
+- tests/unit/content/test_layered_catalog.py
+- tests/unit/content/test_normal_attack_gear_choice.py
+- tests/unit/content/test_normal_attack_of.py
+- tests/unit/content/test_normal_attack_rows.py
+- tests/unit/content/test_normal_attack_table.py
+- tests/unit/content/test_resolvers.py
+- tests/unit/content/test_skill_requirements.py
+- tests/unit/content/test_skills.py
+- tests/unit/content/test_special_attack_rows.py
+- tests/unit/core/test_catalog_fallback.py
+- tests/unit/core/test_registry_bridge.py
+- tests/unit/engine/test_combat_actions_learning_wiring.py
+- tests/unit/engine/test_power_judgement_normal_attack.py
+- tests/unit/entities/test_bodies_begin_with_their_kinds_skills.py
+- tests/unit/observability/test_cause_record.py
+- tests/unit/progression/test_learning_offered_skills.py
+- tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py
+- tests/unit/tactical/test_surv07_hunt_project_grid.py
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
+- tests/unit/world/test_every_created_body_has_a_start_of_life.py
+- tests/unit/worldassembly/test_archetype_preservation.py
+- tests/unit/worldassembly/test_assembly.py
+- tests/unit/worldbuilding/test_founders_carry_their_archetypes_traits.py
+- tools/generate_content_inventory.py
+- tools/test_architecture/rpg_gate_known.yaml
+- data/worlds: 118 files of the rebuilt worlds
 
 ## Completion Summary
+Eight callings strike with an attack of their own while they hold the right weapon: mages, druids, shamans and spirits with magic, guards and heroes with a slash. The estimate of a foe reads the same attack. Divergence 2.366. Seen in whole worlds: 491 slashes and 16 sparks by apprentices; nobody with a magic attack of its own struck with the staff as a club.

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The type of the weapon in the hand decides the normal attack: a basic one for everybody, one special one for each class or kind
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -61,7 +61,7 @@ Any special attack in the shipped data. Learning one from a teacher. The gear pa
 docs/plans/systemic_world/character_building_design.md; docs/mechanics/01_entity_anatomy.md; docs/mechanics/02_combat_laws.md
 
 ## Related Stored Artifacts
-agent-working/stored_artifacts/TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK/ (investigation, plan, test plan; written before the work by rpg-designer)
+agent-working/stored_artifacts/TCK-20261229-THE-WEAPON/
 
 ## Related Code Areas
 data/content/entities/ (combat and stat profiles, archetypes); data/content/world/items.yaml; src/content/schema.py; src/engine/blow_numbers.py; src/engine/combat.py; src/progression/leveling.py; src/core/items.py; src/core/equipment.py
@@ -116,31 +116,118 @@ Speed: `readiness_gain(attributes, pace)`; the engagement hold reckons with the 
 **Limits:** area blows strike with the plain physical attack and name no row. `should_replace` and `auto_equip` have no caller in `src` and weigh the item alone.
 
 ## Test Summary
-
-So far (the ticket stays in progress). Run 1's queued check q1462: 6676 passed, 5 failed (mended in run 2), mypy clean, the table of ordinary blows green. Run 2: ruff clean on the new test, code health 0 new and 0 worse, import contracts 17 kept. Queued check q1466 on ba8ca59fcf (the unit, integration, scene and architecture folders, mypy on the changed `src` files): result not yet known.
-
-Run 3: q1498 on 9c1aa35c09: 9521 passed, 5 failed, 1 mypy line; q1499 (scenes): 114 passed, 7 failed. Mended after: the mypy line, my new broken-weapon test, the `species` key in `test_assembly`, the magic-number test (a body of an archetype takes its profile's `own_magic`), the old-rule control of the wounded archer. Queued: q1514 on 21a081e584 (the mends) and q1515 on a1c28763c3 (the base, to tell which reds were there before: `test_lifecycle` near-death, `test_rpg_advancement` XP with full inventory, the swing file's two wolf rows, the goblin archer's own-reach shot).
-
-Run 4: q1514 on 21a081e584: 145 passed, 6 failed, mypy clean. q1517 on d3dc23e51e (unit folders, `tests/integration/content`, architecture): 10597 passed, 7 failed, mypy clean on the changed `src` files. q1518 on d3dc23e51e (17 scene files): 144 passed, 5 failed. The table of ordinary blows and of the weapon choice is unchanged. Reds left:
-- Known, from the swing branch: near-death hardening, XP with a full bag, the two wolf rows of the swing scene, the goblin archer's own-reach shot.
-- Mine, mended after q1517 and not run since: `test_assembly` profile preservation (the archetype added in run 2 replaced the profile override).
-- Not in the known list, not run on the base: `test_combat_reward_via_intent` (the attack only starts a swing); the hunting grid's two wolf rows and the shopkeeper orc (they order a skill where the test expects `ATTACK`); the two fireball rows of the magic scene (a cast is told apart by its cooldown rising on the tick of the hit).
-
-Last checks, on e20b79500a: q1534 (units) 10211 passed, mypy clean; q1535 (scenes) 149 passed, 3 failed, all in the weapon scene (the shipped attack row where the scene's test row was expected). Mended in 5fd8edc2f4: the scene holds the catalog its rows are added to, because a kernel installs a fresh one. Not run since.
-
-Acceptance, the two open points: the state hashes of two daily worlds are not measured; the PR body's SimQ coverage line is written with the PR.
+- On the finished code of the delivery (82e724750f): every scene, architecture and static test, 1,922 passed, 1 expected failure, mypy clean. Every unit test: 20,183 passed; one list of known gate failures named a closed ticket (mended), and the picture tests at the end of that long job ran out of time (not related).
+- The integration list ran on the code before main with the stamina change was taken in: 2,650 passed, 1 known slow failure. The PR's CI runs unit, integration and scene lanes on the final head.
+- Twelve worlds with four seeds each before and after; the table is in the PR.
 
 ## Files Changed
-
-Run 5 adds: `core/update_models/combat.py`, `engine/combat.py`, `observability/{tick_facts, review_record, cause_record}.py`; docs `mechanics/{01_entity_anatomy, 02_combat_laws}.md`, `observability/{cause_record, review_record}.md`, `guidelines/intentional_divergences.md`; tests `mechanic_scenarios/test_the_weapon_in_the_hand_decides_the_normal_attack_through_kernel.py`, `unit/combat/test_ordinary_blow_row.py`, `unit/observability/test_cause_record.py`.
-
-Run 4 adds: `content/{blow_settings, schema, skills}.py`, `core/equipment.py`, `engine/{blow_choice, blow_numbers, combat, engagement_hold, gear_offer, swing, wear}.py`, `engine/domain/combat_actions.py`, `engine/pipeline_phases/actions.py`, `observability/shapers/combat.py`; tests `unit/combat/test_ordinary_blow_row.py`, `unit/content/test_normal_attack_gear_choice.py`.
-
-So far, resolved worlds aside (`data/worlds/*/resolved/`, made again with the world resolve command):
-- data: `combat/blow_settings.yaml`, `entities/{combat_profiles (removed), normal_attacks, weapon_types, entity_archetypes, stat_profiles}.yaml`, `world/items.yaml`, `progression/skills.yaml`
-- src: `content/{blow_settings, matrix, normal_attack_checks, profile_lookups, reference_graph, repository, resolver, schema, validator}.py`, `engine/blow_numbers.py`, `worldassembly/{models, resolver}.py`
-- tests: `unit/content/{test_normal_attack_table, test_normal_attack_rows, test_layered_catalog, test_resolvers}.py` and `normal_attack_table.txt`, `unit/combat/test_own_magic.py`, `unit/core/{test_registry_bridge, test_catalog_fallback}.py`, `unit/worldassembly/{test_assembly, test_archetype_preservation}.py`, `unit/tools/test_mechanism_registry_completeness_check.py`
-- docs: `mechanics/{01_entity_anatomy, attribute_progression_contract, content_usage_matrix}.md`
-- tools: `generate_content_inventory.py`
+- data/content/combat/blow_settings.yaml
+- data/content/entities/combat_profiles.yaml
+- data/content/entities/entity_archetypes.yaml
+- data/content/entities/normal_attacks.yaml
+- data/content/entities/stat_profiles.yaml
+- data/content/entities/weapon_types.yaml
+- data/content/foundation/traits.yaml
+- data/content/living/species.yaml
+- data/content/progression/skills.yaml
+- data/content/world/items.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/attribute_progression_contract.md
+- docs/mechanics/content_usage_matrix.md
+- docs/observability/cause_record.md
+- docs/observability/review_record.md
+- docs/world_rules/foundations/capacity.md
+- src/content/blow_settings.py
+- src/content/matrix.py
+- src/content/normal_attack_checks.py
+- src/content/profile_lookups.py
+- src/content/reference_graph.py
+- src/content/repository.py
+- src/content/resolver.py
+- src/content/schema.py
+- src/content/skill_checks.py
+- src/content/skills.py
+- src/content/validator.py
+- src/core/action_record.py
+- src/core/builder.py
+- src/core/equipment.py
+- src/core/update_models/combat.py
+- src/domains/campaigns/survivor_rebuild.py
+- src/domains/combat_engagement/power.py
+- src/engine/apply.py
+- src/engine/blow_choice.py
+- src/engine/blow_numbers.py
+- src/engine/checkpoint_fields.py
+- src/engine/combat.py
+- src/engine/domain/combat_actions.py
+- src/engine/engagement_hold.py
+- src/engine/evolution.py
+- src/engine/gear_offer.py
+- src/engine/pipeline_phases/actions.py
+- src/engine/pipeline_phases/kind_experience.py
+- src/engine/power_judgement.py
+- src/engine/rpg_depth.py
+- src/engine/swing.py
+- src/engine/wear.py
+- src/entities/archetype_factory.py
+- src/entities/checked_builder.py
+- src/observability/cause_record.py
+- src/observability/review_record.py
+- src/observability/shapers/combat.py
+- src/observability/tick_facts.py
+- src/progression/leveling.py
+- src/systems/world_systems/generator.py
+- src/worldassembly/entity_spawner.py
+- src/worldassembly/models.py
+- src/worldassembly/resolver.py
+- src/worldbuilding/compiler.py
+- src/worldbuilding/founder_content.py
+- tests/integration/content/test_a_kind_declared_only_in_content_perceives_eats_and_fights.py
+- tests/integration/observability/test_starving_wounded_merchant_eats_through_the_real_kernel.py
+- tests/mechanic_scenarios/test_a_founder_mage_learns_fireball_and_a_farmer_does_not.py
+- tests/mechanic_scenarios/test_a_staff_keeps_a_casters_reach.py
+- tests/mechanic_scenarios/test_a_wolf_and_an_orc_strike_in_their_own_way.py
+- tests/mechanic_scenarios/test_a_wounded_archer_keeps_its_reach.py
+- tests/mechanic_scenarios/test_an_apprentice_casts_before_the_wolf_reaches_it.py
+- tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
+- tests/mechanic_scenarios/test_magic_meets_spirit_not_armour_through_the_real_tick.py
+- tests/mechanic_scenarios/test_the_event_file_names_the_attacker.py
+- tests/mechanic_scenarios/test_the_weapon_in_the_hand_decides_the_normal_attack_through_kernel.py
+- tests/unit/combat/test_magic_attack_and_defence.py
+- tests/unit/combat/test_natural_strikes.py
+- tests/unit/combat/test_ordinary_blow_row.py
+- tests/unit/combat/test_own_magic.py
+- tests/unit/content/normal_attack_table.txt
+- tests/unit/content/test_layered_catalog.py
+- tests/unit/content/test_normal_attack_gear_choice.py
+- tests/unit/content/test_normal_attack_of.py
+- tests/unit/content/test_normal_attack_rows.py
+- tests/unit/content/test_normal_attack_table.py
+- tests/unit/content/test_resolvers.py
+- tests/unit/content/test_skill_requirements.py
+- tests/unit/content/test_skills.py
+- tests/unit/content/test_special_attack_rows.py
+- tests/unit/core/test_catalog_fallback.py
+- tests/unit/core/test_registry_bridge.py
+- tests/unit/engine/test_combat_actions_learning_wiring.py
+- tests/unit/engine/test_power_judgement_normal_attack.py
+- tests/unit/entities/test_bodies_begin_with_their_kinds_skills.py
+- tests/unit/observability/test_cause_record.py
+- tests/unit/progression/test_learning_offered_skills.py
+- tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py
+- tests/unit/tactical/test_surv07_hunt_project_grid.py
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
+- tests/unit/world/test_every_created_body_has_a_start_of_life.py
+- tests/unit/worldassembly/test_archetype_preservation.py
+- tests/unit/worldassembly/test_assembly.py
+- tests/unit/worldbuilding/test_founders_carry_their_archetypes_traits.py
+- tools/generate_content_inventory.py
+- tools/test_architecture/rpg_gate_known.yaml
+- data/worlds: 118 files of the rebuilt worlds
 
 ## Completion Summary
+The normal attack comes from the weapon in the hand: one row per weapon type with strength, reach and pace, and at most one special attack named by an archetype that counts only with the weapon types it lists. The blow, the swing, the choice of a blow, the worth of a weapon and the restored body read the same row. Divergence 2.364. Limit: blows on an area stay physical.
+Acceptance, state hashes of daily worlds: they move by the name of the running blow only; the before and after worlds of the whole delivery stand in the PR.

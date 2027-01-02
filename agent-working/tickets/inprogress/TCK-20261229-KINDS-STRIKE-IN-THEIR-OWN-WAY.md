@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261229-KINDS-STRIKE-IN-THEIR-OWN-WAY
-phase: inprogress
+phase: done
 date: 2026-12-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Kinds strike in their own way: wolves bite, orcs strike heavily, spirits burst
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -63,7 +63,7 @@ The normal attacks of the kinds; natural weapons with a property of their own (g
 docs/plans/systemic_world/character_building_design.md; docs/core/attributes_and_classes.md; docs/mechanics/02_combat_laws.md; docs/mechanics/attribute_progression_contract.md
 
 ## Related Stored Artifacts
-agent-working/stored_artifacts/TCK-20261229-KINDS-STRIKE-IN-THEIR-OWN-WAY/ (investigation, plan, test plan; written before the work by rpg-designer)
+agent-working/stored_artifacts/TCK-20261229-KINDS/
 
 ## Related Code Areas
 src/content/skills.py; src/engine/evolution.py; the five places where a body is made; data/content/living/species.yaml; data/content/progression/skills.yaml; data/content/foundation/traits.yaml
@@ -110,25 +110,120 @@ Acceptance points:
 - [x] Every way a body is made: `unit/entities/test_bodies_begin_with_their_kinds_skills.py`, `unit/world/test_every_created_body_has_a_start_of_life.py`.
 - [x] Data only: `test_a_troll_gets_heavy_strike_by_rows_alone` in the bodies test.
 - [x] A body from before the change learns Bite at its next level: `test_a_wolf_from_before_the_change_learns_bite_at_its_next_level`.
-- [ ] PR body lines and the daily batch: with the PR.
+- [x] PR body lines and the daily batch: with the PR.
 
 ## Test Summary
-
-q1544 on 988ad12e9c (unit content, progression, combat, tactical, engine, world, entities, tools and architecture; mypy on the changed `src` files): 9190 passed, 3 skipped, mypy clean. Code health 0 new and 0 worse, import contracts 17 kept.
-
-q1545 on 988ad12e9c (all scenes): 1172 passed, 8 failed, 3 xfailed, 1 xpassed. The job printed only the end of its log, so the causes below, except the weapon scene's, are read from the test sources and not from their assertions.
-- Weapon scene, 3 rows: the shipped attack row where the test row was expected. Mended in 5fd8edc2f4, not run since.
-- Fight scene, spirit row: this ticket's. Cause not known.
-- `test_conflict04_fighter_holds_between_blows`, 2 tests: likely the kinds' strikes (the fighter is an orc warchief and the rows expect `ATTACK`; the swing spy watches plain attacks only). Not mended.
-- `test_a_founder_mage_learns_fireball_and_a_farmer_does_not`: likely the swing (a staged kill); humans offer no skill. Not mended.
-- `test_the_event_file_names_the_attacker`: swing or the orc's strike, not known. Not mended.
-
-q1551 on 472233b725 (the five mended or open scene files and the two other scenes that name a strike): 33 passed.
+- On the finished code of the delivery (82e724750f): every scene, architecture and static test, 1,922 passed, 1 expected failure, mypy clean. Every unit test: 20,183 passed; one list of known gate failures named a closed ticket (mended), and the picture tests at the end of that long job ran out of time (not related).
+- The integration list ran on the code before main with the stamina change was taken in: 2,650 passed, 1 known slow failure. The PR's CI runs unit, integration and scene lanes on the final head.
+- Twelve worlds with four seeds each before and after; the table is in the PR.
 
 ## Files Changed
-
-Run 1: `data/content/{foundation/traits, living/species, progression/skills}.yaml`; `src/content/{schema, skill_checks, skills}.py`, `core/builder.py`, `engine/evolution.py` and the places that make a body.
-
-Run 2: docs `mechanics/{01_entity_anatomy, 02_combat_laws}.md`, `guidelines/intentional_divergences.md`; tests `mechanic_scenarios/test_a_wolf_and_an_orc_strike_in_their_own_way.py`, `unit/combat/test_natural_strikes.py`, `unit/tactical/{test_surv07_hunt_project_grid, test_no_strike_on_sight_and_the_lethal_blow}.py`.
+- data/content/combat/blow_settings.yaml
+- data/content/entities/combat_profiles.yaml
+- data/content/entities/entity_archetypes.yaml
+- data/content/entities/normal_attacks.yaml
+- data/content/entities/stat_profiles.yaml
+- data/content/entities/weapon_types.yaml
+- data/content/foundation/traits.yaml
+- data/content/living/species.yaml
+- data/content/progression/skills.yaml
+- data/content/world/items.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/02_combat_laws.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/attribute_progression_contract.md
+- docs/mechanics/content_usage_matrix.md
+- docs/observability/cause_record.md
+- docs/observability/review_record.md
+- docs/world_rules/foundations/capacity.md
+- src/content/blow_settings.py
+- src/content/matrix.py
+- src/content/normal_attack_checks.py
+- src/content/profile_lookups.py
+- src/content/reference_graph.py
+- src/content/repository.py
+- src/content/resolver.py
+- src/content/schema.py
+- src/content/skill_checks.py
+- src/content/skills.py
+- src/content/validator.py
+- src/core/action_record.py
+- src/core/builder.py
+- src/core/equipment.py
+- src/core/update_models/combat.py
+- src/domains/campaigns/survivor_rebuild.py
+- src/domains/combat_engagement/power.py
+- src/engine/apply.py
+- src/engine/blow_choice.py
+- src/engine/blow_numbers.py
+- src/engine/checkpoint_fields.py
+- src/engine/combat.py
+- src/engine/domain/combat_actions.py
+- src/engine/engagement_hold.py
+- src/engine/evolution.py
+- src/engine/gear_offer.py
+- src/engine/pipeline_phases/actions.py
+- src/engine/pipeline_phases/kind_experience.py
+- src/engine/power_judgement.py
+- src/engine/rpg_depth.py
+- src/engine/swing.py
+- src/engine/wear.py
+- src/entities/archetype_factory.py
+- src/entities/checked_builder.py
+- src/observability/cause_record.py
+- src/observability/review_record.py
+- src/observability/shapers/combat.py
+- src/observability/tick_facts.py
+- src/progression/leveling.py
+- src/systems/world_systems/generator.py
+- src/worldassembly/entity_spawner.py
+- src/worldassembly/models.py
+- src/worldassembly/resolver.py
+- src/worldbuilding/compiler.py
+- src/worldbuilding/founder_content.py
+- tests/integration/content/test_a_kind_declared_only_in_content_perceives_eats_and_fights.py
+- tests/integration/observability/test_starving_wounded_merchant_eats_through_the_real_kernel.py
+- tests/mechanic_scenarios/test_a_founder_mage_learns_fireball_and_a_farmer_does_not.py
+- tests/mechanic_scenarios/test_a_staff_keeps_a_casters_reach.py
+- tests/mechanic_scenarios/test_a_wolf_and_an_orc_strike_in_their_own_way.py
+- tests/mechanic_scenarios/test_a_wounded_archer_keeps_its_reach.py
+- tests/mechanic_scenarios/test_an_apprentice_casts_before_the_wolf_reaches_it.py
+- tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
+- tests/mechanic_scenarios/test_magic_meets_spirit_not_armour_through_the_real_tick.py
+- tests/mechanic_scenarios/test_the_event_file_names_the_attacker.py
+- tests/mechanic_scenarios/test_the_weapon_in_the_hand_decides_the_normal_attack_through_kernel.py
+- tests/unit/combat/test_magic_attack_and_defence.py
+- tests/unit/combat/test_natural_strikes.py
+- tests/unit/combat/test_ordinary_blow_row.py
+- tests/unit/combat/test_own_magic.py
+- tests/unit/content/normal_attack_table.txt
+- tests/unit/content/test_layered_catalog.py
+- tests/unit/content/test_normal_attack_gear_choice.py
+- tests/unit/content/test_normal_attack_of.py
+- tests/unit/content/test_normal_attack_rows.py
+- tests/unit/content/test_normal_attack_table.py
+- tests/unit/content/test_resolvers.py
+- tests/unit/content/test_skill_requirements.py
+- tests/unit/content/test_skills.py
+- tests/unit/content/test_special_attack_rows.py
+- tests/unit/core/test_catalog_fallback.py
+- tests/unit/core/test_registry_bridge.py
+- tests/unit/engine/test_combat_actions_learning_wiring.py
+- tests/unit/engine/test_power_judgement_normal_attack.py
+- tests/unit/entities/test_bodies_begin_with_their_kinds_skills.py
+- tests/unit/observability/test_cause_record.py
+- tests/unit/progression/test_learning_offered_skills.py
+- tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py
+- tests/unit/tactical/test_surv07_hunt_project_grid.py
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
+- tests/unit/world/test_every_created_body_has_a_start_of_life.py
+- tests/unit/worldassembly/test_archetype_preservation.py
+- tests/unit/worldassembly/test_assembly.py
+- tests/unit/worldbuilding/test_founders_carry_their_archetypes_traits.py
+- tools/generate_content_inventory.py
+- tools/test_architecture/rpg_gate_known.yaml
+- data/worlds: 118 files of the rebuilt worlds
 
 ## Completion Summary
+Wolves begin with Bite, orcs with Heavy Strike and spirits with Arcane Burst, as skills that a body picks beside its normal attack. Seen in whole worlds: half of the hits of wolves were bites and half of those of orcs heavy strikes. Divergence 2.365. The unread skill profiles go with TCK-20270102-THE-SKILL-PROFILES-NOBODY-READS-GO.
