@@ -20,6 +20,7 @@ from src.core.action_record import TargetSort
 from src.core.busy import eating
 from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState
+from src.engine.appraisal import edible_stacks
 from src.engine.body_verdicts import refuses_body_kind, source_identity
 from src.engine.carcass import RAW_MEAT_ITEM, corpse_take
 from src.engine.known_places import (
@@ -34,7 +35,7 @@ from src.engine.known_places import (
     remembered_places_of,
     with_known_places,
 )
-from src.engine.meals import EAT_AT_CORPSE_REACH, corpse_meal, edible_stacks
+from src.engine.meals import EAT_AT_CORPSE_REACH, corpse_meal
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.tile_offer import first_takeable
@@ -85,7 +86,7 @@ def open_ways(entity: EntityState, state: AuthoritativeState) -> List[str]:
 
 def true_food(entity: EntityState, state: AuthoritativeState) -> Tuple[List[str], List[KnownPlace]]:
     """The TRUE ways and places to eat, for a body that knows every standing place. Observer only: no scorer ever reads it."""
-    places = every_standing_place(state)
+    places = every_standing_place(state, entity)
     spatial = replace(entity.cognition.memory.spatial, known_places={})
     blank = replace(entity, cognition=replace(entity.cognition, memory=replace(entity.cognition.memory, spatial=spatial)))
     knows_all = with_known_places(blank, places, len(places))

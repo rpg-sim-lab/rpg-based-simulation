@@ -152,7 +152,7 @@ def test_ways_in_reach_and_the_eat_scorer_agree_with_the_service_on_the_inn_meal
     ent = _sighted_inn(ent, state)
     inn_open = WayKind.INN_MEAL in ways_in_reach(ent, state)
     on_the_inn_tile = replace(ent, navigation=replace(ent.navigation, position=(5.0, 5.0)))
-    assert inn_open is admits(ent, "EAT") is (service_delta(state, on_the_inn_tile, "EAT", 1) is not None)
+    assert inn_open is admits(ent, "EAT") is (service_delta(state, on_the_inn_tile, "EAT") is not None)
     score = EatScorer().score(ent, state)
     assert (score.target_id == "10") is inn_open
 
@@ -165,7 +165,7 @@ def test_a_broke_tired_subject_is_offered_the_inn_bed_iff_rest_would_deliver_it(
     ent = _sighted_inn(ent, state)
     score = SleepScorer().score(ent, state)
     on_the_inn_tile = replace(ent, navigation=replace(ent.navigation, position=(5.0, 5.0)))
-    assert (score.target_id == "10") is walks is (service_delta(state, on_the_inn_tile, "REST", 1) is not None)
+    assert (score.target_id == "10") is walks is (service_delta(state, on_the_inn_tile, "REST") is not None)
     if not walks:  # no way to the bed: it chooses to rest where it stands
         assert score.target_id == REST_HERE_TARGET_ID and score.target_pos == ent.navigation.position
 

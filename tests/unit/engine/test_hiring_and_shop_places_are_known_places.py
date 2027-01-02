@@ -284,20 +284,23 @@ def test_a_body_with_nothing_to_spare_does_not_walk_to_a_known_shop():
 
 
 def test_the_checkpoint_refusal_row_reaches_a_known_place_of_every_class():
-    """The ``refusals`` checkpoint row reads the known places through ``known_places_of``, one pass per place class, so no class is dropped from the checkpoint (a building, a node and a carcass here)."""
+    """The ``refusals`` checkpoint row reads the known places through ``known_places_of``, one pass per place class, so no class is dropped from the checkpoint (a building, a node, a carcass and a prey sighting here)."""
     from src.core.cognition import (
         CLASS_BUILDING,
         CLASS_CARCASS,
         CLASS_NODE,
+        CLASS_SIGHTING,
         PLACE_ID_PREFIX,
+        PREY_SIGHTING_ID,
     )
     from src.engine.checkpoint_fields import FIELD_RULES
     row = next(r for r in FIELD_RULES if r.name == "refusals")
-    places = [_place(7, 6, 5, work_offered=True), KnownPlace("node:3", "berry_thicket", (1.0, 1.0), 1, _sign()), KnownPlace("carcass:9", "wolf", (2.0, 2.0), 1, _sign())]
+    places = [_place(7, 6, 5, work_offered=True), KnownPlace("node:3", "berry_thicket", (1.0, 1.0), 1, _sign()), KnownPlace("carcass:9", "wolf", (2.0, 2.0), 1, _sign()),
+              KnownPlace(PREY_SIGHTING_ID, PREY_SIGHTING_ID, (3.0, 3.0), 1, _sign())]
     body = _human(*places)
     reached = {label.split(" ", 2)[2] for label, _owner in row.records(_state([body], tick=500))}
-    assert reached == {"building:7", "node:3", "carcass:9"}
-    assert {CLASS_BUILDING, CLASS_NODE, CLASS_CARCASS} == set(PLACE_ID_PREFIX), "a new place class must be reached by the checkpoint row too"
+    assert reached == {"building:7", "node:3", "carcass:9", PREY_SIGHTING_ID}
+    assert {CLASS_BUILDING, CLASS_NODE, CLASS_CARCASS, CLASS_SIGHTING} == set(PLACE_ID_PREFIX),"a new place class must be reached by the checkpoint row too"
 
 
 def test_a_body_with_no_goods_at_a_hiring_shop_that_can_pay_is_not_refused_and_one_that_cannot_pay_is():

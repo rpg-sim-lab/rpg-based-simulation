@@ -13,10 +13,11 @@ from src.core.cognition import RefusalPurpose
 from src.core.lodging_rules import REST_AWAKE
 from src.core.strategic import ProjectEnd, ProjectStatus, end_record
 from src.core.updates import EntityUpdate, StrategicUpdate, TaskUpdate
+from src.engine.appraisal import edible_stacks
 from src.engine.building_services import offers_work
 from src.engine.door_answer import DoorAnswer, door_answer, visit_answers
 from src.engine.lodging import lodges
-from src.engine.meals import completed_project, edible_stacks
+from src.engine.meals import completed_project
 from src.engine.service_admission import admits
 from src.engine.work_shift import inn_in_reach, meal_in_reach, repoint_to_consume
 

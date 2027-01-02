@@ -39,7 +39,7 @@ def test_counts_by_family_are_the_approved_5_5_3_3_6():
 
 def test_the_key_set_keys_are_unchanged_and_no_v2_key_collides_with_them():
     registry = load_registry()
-    key_set = sorted(k for k in registry.keys if k.startswith("icon.") and k not in v2.SIZES and k not in af.OBJECT_KEYS and k not in af.ENTITY_KEYS)  # the 18 object markers are their own set (`object-markers-v1`)
+    key_set = sorted(k for k in registry.keys if k.startswith("icon.") and k not in v2.SIZES and k not in af.OBJECT_KEYS and k not in af.ENTITY_KEYS and k not in af.LATER_KEYS)  # the 18 object markers are their own set (`object-markers-v1`)
     assert [k.replace(".", "_") for k in key_set] == af.ICON_SOURCES and len(key_set) == 14
 
 
@@ -55,7 +55,7 @@ def test_every_v2_key_is_adopted_once_by_the_owners_set_adoption_is_built_and_si
     candidates = config.CATALOG_ROOT / "manifests" / "candidates" / "pilot"
     for path in sorted(candidates.glob("rc-*.json")):
         held = {e["visual_key"] for e in json.loads(path.read_text())["entries"]}
-        if path.name in ("rc-0008.json", "rc-0009.json", "rc-0010.json", "rc-0011.json", "rc-0012.json"):  # rc-0009 to rc-0012 keep rc-0008's entries
+        if path.name >= "rc-0008.json":  # every later one keeps rc-0008's entries
             assert set(v2.KEYS) <= held, path.name
         else:
             assert not held & set(v2.KEYS), path.name

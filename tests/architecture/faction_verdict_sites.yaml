@@ -13,8 +13,8 @@
 # An attribute (call or read) is matched by its name alone, so a generic name (relation, attack_allowed) on an unrelated object over-reports. Such a row goes in `excluded` with a
 # reason; the matcher is never narrowed. An `excluded` entry that matches no site fails as stale.
 rows:
-- file: src/ai/goals/opening_steps.py
-  symbol: _hunt_step
+- file: src/engine/huntable_prey.py
+  symbol: huntable_prey
   callee: relation
   kind: call
   count: 1

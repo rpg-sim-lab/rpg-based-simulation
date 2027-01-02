@@ -48,7 +48,7 @@ from src.core.updates import (
     StaminaUpdate,
     TaskUpdate,
 )
-from src.engine.appraisal import can_gather_item
+from src.engine.appraisal import can_gather_item, carries_food
 from src.engine.carcass import corpse_offer
 from src.engine.domain.core_actions import interact_target_unavailable
 from src.engine.interaction import (
@@ -57,7 +57,7 @@ from src.engine.interaction import (
     note_unknown_item,
 )
 from src.engine.killed_this_tick import killed_this_tick
-from src.engine.meals import carries_food, meal_offer
+from src.engine.meals import meal_offer
 from src.engine.mending import (
     MEND_ACTION,
     carried_kit,

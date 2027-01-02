@@ -4,28 +4,39 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.content.blow_settings import full_readiness
+from src.content.pursuit_settings import pursuit_settings
 from src.core.act_table import ACTION_REQUESTS
+from src.core.busy import ENDED_ACTION_KEY
+from src.core.calendar import is_night
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction
-from src.core.busy import ENDED_ACTION_KEY
 from src.core.lodging_rules import awake_rest_is_where_its_goal_is, is_resting_awake
-from src.core.calendar import is_night
 from src.core.state import AuthoritativeState
 from src.core.work import WorkClass, WorkItem
 from src.engine.action_wake import action_woken
-from src.engine.meals import carries_food
+from src.engine.appraisal import carries_food
 from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.danger_reports import report_wants_brain
-from src.engine.interruption import fight_was_started, hit_wakes, swing_is_over, swing_seen_wakes, wakes_now, woke_last_tick
-from src.engine.observed_acts import swings_begun_last_tick
-from src.engine.tactical_hold import in_swing_reach, just_left_swing_reach, swing_target_left
+from src.engine.interruption import (
+    fight_was_started,
+    hit_wakes,
+    swing_is_over,
+    swing_seen_wakes,
+    wakes_now,
+    woke_last_tick,
+)
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
-from src.content.pursuit_settings import pursuit_settings
+from src.engine.observed_acts import swings_begun_last_tick
 from src.engine.sleep_debt import is_asleep
+from src.engine.tactical_hold import (
+    in_swing_reach,
+    just_left_swing_reach,
+    swing_target_left,
+)
 from src.engine.work_wake import held_work_is_threatened
 
 # Ticks between the brain wakes of an entity beside an unengaged hostile (decision 32); the decision comes within this bound.

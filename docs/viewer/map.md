@@ -14,7 +14,8 @@ What the watcher sees is decided in `docs/viewer/live_map_design.md`; what the m
 ## Parts (`viewer/`)
 | File | Does |
 |---|---|
-| `main.tscn`, `main.gd` | opens the record, feeds the clock, turns mouse and keys into calls, writes the window title and the sentences on the screen |
+| `main.tscn`, `main.gd` | opens a record (command line, file window, dropped file), feeds the clock, turns mouse and keys into calls, writes the window title and the sentences on the screen |
+| `start/` | the command line words; what lies beside the built program and where the pictures are; the button and the file window; source, map and camera of one record; the check of the build |
 | `map/record_tail.gd` | opens a file and reads what is added to it, once a second; a `.gz` file does not grow |
 | `map/map_view.gd` | the map of one source: ground, things on the ground, bodies |
 | `map/map_camera.gd` | drag, whole zoom steps around a point; always keeps a part of the world in view |

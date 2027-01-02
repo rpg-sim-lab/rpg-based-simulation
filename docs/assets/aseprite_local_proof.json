@@ -82,7 +82,7 @@
     },
     {
       "path": "tests/visual_assets/test_release_byte_reproducibility.py",
-      "sha256": "sha256:3f7a0df955e1662c3c711f38929ed8e69197cb504a843ebfd38164866d7e88c9"
+      "sha256": "sha256:079533cad56328f905c762fb6bec64542aa3b44084feda6239e5f41138b5652c"
     },
     {
       "path": "tests/visual_assets/test_strict_aseprite.py",
@@ -469,17 +469,17 @@
       "sha256": "sha256:273e79ef546f44ef25d9cc94980b1b620aac3cd1b1e35ebff334529e92b8d3b5"
     }
   ],
-  "guarded_hash": "sha256:18afe96223c900bbdb0ee7c50ff490eb5547083f95f4c501b723454301c2383b",
+  "guarded_hash": "sha256:6326bc530feb16e76129e6eb3569ce5e5fa93c33300d02a0ff0c46633c7b0cbd",
   "make_target": "visual-assets-aseprite-local",
   "record_type": "aseprite_local_proof",
   "release_rebuild": {
     "bytes_differ_pixels_match": 0,
-    "entries": 116,
-    "identical": 116,
-    "release": "pilot/rc-0012"
+    "entries": 122,
+    "identical": 122,
+    "release": "pilot/rc-0013"
   },
-  "run_at_utc": "2027-01-02T10:46:21Z",
-  "run_commit": "ae7d188840d11e2c2cbcb025ecb79f70de157e5d",
+  "run_at_utc": "2027-01-02T12:39:00Z",
+  "run_commit": "7c550e7ae082cfe745f5fd73d7785f7a557d02f2",
   "schema_version": 1,
   "strict": true
 }

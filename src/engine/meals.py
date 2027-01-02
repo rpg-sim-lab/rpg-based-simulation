@@ -23,8 +23,8 @@ from src.core.strategic import (
 )
 from src.core.updates import BiologicalUpdate, ResourceTransferIntent, StrategicUpdate
 from src.engine.appraisal import (
-    can_eat_item,
     can_use_inn_meal,
+    first_meal,
     refuses_body,
     refuses_body_kind,
     species_of,
@@ -40,23 +40,12 @@ if TYPE_CHECKING:
 EAT_AT_CORPSE_REACH = 2.0
 
 
-def edible_stacks(eater: "EntityState", stacks: Iterable[Any]) -> List[Any]:
-    """The stacks of ``stacks`` that hold food the eater's diet can eat, in their order."""
-    return [s for s in stacks if getattr(s, "quantity", 1) > 0 and food_hunger_recovery(s.item_id) > 0.0 and can_eat_item(eater, s.item_id)]
-
-
-def carries_food(entity: "EntityState") -> bool:
-    """True when the body carries food it can eat. It eats that once hungry enough, so earning is then no way to food. Read by the sale half, the shift half, the earn step, the SEARCH blocker, a waiting
-    body's choice of another place and the scheduler's wake, so they cannot disagree."""
-    return bool(edible_stacks(entity, entity.inventory.items))
-
-
 def _unit_of(eater: "EntityState", stacks: Iterable[Any], source_id: int, source_kind: str) -> List[ResourceTransferIntent]:
     """One transfer that uses up a unit of the first edible stack and applies its hunger recovery, or none when none is edible."""
-    found = edible_stacks(eater, stacks)
-    if not found:
+    found = first_meal(eater, stacks)
+    if found is None:
         return []
-    item_id = found[0].item_id
+    item_id = found.item_id
     return [ResourceTransferIntent(
         source_id=source_id, source_kind=source_kind, transfer_kind="EAT", is_group_required=False,
         items_remove=[ItemStack(item_id=item_id, quantity=1)],
@@ -86,7 +75,7 @@ def corpse_beside(state: "AuthoritativeState", entity: "EntityState") -> Optiona
     for corpse_id in sorted(state.corpses or {}):
         corpse = state.corpses[corpse_id]
         distance = abs(px - corpse.position[0]) + abs(py - corpse.position[1])
-        if distance > EAT_AT_CORPSE_REACH or not edible_stacks(entity, corpse.items):
+        if distance > EAT_AT_CORPSE_REACH or first_meal(entity, corpse.items) is None:
             continue
         dead = state.entities.get(corpse.original_entity_id)
         if dead is not None and refuses_body(entity, dead):

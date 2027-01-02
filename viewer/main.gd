@@ -1,13 +1,18 @@
 extends Node2D
-## The program: opens the record named on the command line, hands real time to its source, turns mouse and keys
-## into calls of the camera and the clock, and writes the tick into the window title. It draws no map itself.
+## The program: opens a record (command line, file window, dropped file), hands real time to its source, turns
+## mouse and keys into calls of the camera and the clock, and writes the tick into the window title. It draws no
+## map itself.
 
-const USAGE: String = "-- --record <path to a .jsonl or .jsonl.gz review record>"
 ## Seconds between two looks for more of a growing file.
 const READ_EVERY: float = 1.0
 
-## The words after `--` of the command line; a test sets its own before the scene is added.
+## The words after `--` of the command line; a test sets its own before the scene is added, and the two below.
 var words: PackedStringArray = OS.get_cmdline_user_args()
+## The folder of the program: the example record and the pictures may lie there.
+var beside: String = BesideProgram.folder()
+## Where the pictures are; empty for `BesideProgram` to decide.
+var art_folder: String = ""
+var screen: OpenScreen = null
 var source: Source = null
 var view: MapView = null
 var camera: MapCamera = null
@@ -15,7 +20,8 @@ var camera: MapCamera = null
 var notice: String = ""
 
 var _tail: RecordTail = null
-var _label: Label = null
+## Why the last file asked for was not opened, while another record stays shown.
+var _refused: String = ""
 var _keys: Dictionary = {}
 ## Move actions whose key is down.
 var _held: Dictionary = {}
@@ -29,45 +35,79 @@ const MOVES: Dictionary = {
 
 func _ready() -> void:
 	_keys = KeyList.read()
-	var layer: CanvasLayer = CanvasLayer.new()
-	add_child(layer)
-	_label = Label.new()
-	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_label.add_theme_constant_override("outline_size", 6)
-	_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(_label)
+	screen = OpenScreen.new()
+	add_child(screen)
+	screen.chosen.connect(open)
+	get_window().files_dropped.connect(_on_files_dropped)
 	get_viewport().size_changed.connect(_on_size_changed)
-	var at: int = words.find("--record")
-	if at < 0 or at + 1 >= words.size():
-		_say("No record was named. Start the program with: %s" % USAGE)
+	var asked: LaunchWords = LaunchWords.read(words)
+	var path: String = asked.record if not words.is_empty() else BesideProgram.example(beside)
+	if not asked.refusal.is_empty():
+		_say("%s Or drop a record file on this window." % asked.refusal)
+	elif path.is_empty():
+		_say("No record is open. Drop a record file on this window, or press the button below.")
+	else:
+		open(path, asked.tick)
+	if asked.check:
+		_end_with_check()
+
+
+## The one way in: the command line, the file window and a dropped file all end here. A refused file changes
+## nothing that is shown. `tick` is a whole number to jump to, or null.
+func open(path: String, tick: Variant = null) -> void:
+	var tail: RecordTail = RecordTail.new(path)
+	if tail.record == null:
+		_refused = "%s Choose another record: press O or drop it on this window." % tail.refusal
+		if source == null:
+			_say(_refused)
+		else:
+			_tell_problems()
 		return
-	open(words[at + 1])
+	_close()
+	_tail = tail
+	show_record(tail.record, tick)
 
 
-func open(path: String) -> void:
-	_tail = RecordTail.new(path)
-	if _tail.record == null:
-		_say("%s Start the program again with another record: %s" % [_tail.refusal, USAGE])
-		return
-	show_record(_tail.record)
-
-
-func show_record(record: RunRecord) -> void:
-	source = Source.new(record)
-	view = MapView.new()
-	view.setup(source, SharedState.new(source.clock))
+func show_record(record: RunRecord, tick: Variant = null) -> void:
+	var pictures: String = BesideProgram.art_folder(beside) if art_folder.is_empty() else art_folder
+	var parts: RunParts = RunParts.of(record, tick, pictures, get_viewport_rect().size)
+	source = parts.source
+	view = parts.view
+	camera = parts.camera
 	add_child(view)
+	screen.button.hide()
 	_move_speed = float(view.looks["move_pixels_per_second"])
-	var tile: int = view.tile_pixels
-	var world: Vector2 = Vector2(record.static_world.width, record.static_world.height) * tile
-	camera = MapCamera.new(view.looks, world, get_viewport_rect().size)
-	camera.center_on(_middle_of_bodies(world, tile))
 	_apply()
 	view.paint_view(camera.area())
 	_tell_problems()
 	_title()
+
+
+## Nothing of the shown record stays: not its view, source, camera, reading or held keys.
+func _close() -> void:
+	if view != null:
+		remove_child(view)
+		view.queue_free()
+	view = null
+	source = null
+	camera = null
+	_tail = null
+	_held.clear()
+	_since_read = 0.0
+	_refused = ""
+
+
+func _on_files_dropped(files: PackedStringArray) -> void:
+	if not files.is_empty():
+		open(files[0])
+
+
+## For the build: after one drawn frame, one line and the program ends.
+func _end_with_check() -> void:
+	await get_tree().process_frame
+	var result: RecordCheck = RecordCheck.of(source, view, notice)
+	print(result.line)
+	get_tree().quit(result.code)
 
 
 func _process(delta: float) -> void:
@@ -89,6 +129,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and _open_key(event):
+		return
 	if source == null:
 		return
 	if event is InputEventKey:
@@ -125,6 +167,22 @@ func _button(event: InputEventMouseButton) -> void:
 			if event.pressed:
 				camera.zoom_by(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1, event.position)
 				_apply()
+
+
+## The keys that work with and without a record. True when the key was one of them.
+func _open_key(event: InputEventKey) -> bool:
+	var found: Variant = _keys.find_key(event.keycode)
+	if found == "open_record":
+		if event.pressed and not event.echo:
+			# The file window takes the keyboard: the release of a held key would not be seen.
+			_held.clear()
+			screen.choose()
+		return true
+	if found == "close" and event.pressed and source != null and not _refused.is_empty():
+		_refused = ""
+		_tell_problems()
+		return true
+	return false
 
 
 func _key(event: InputEventKey) -> void:
@@ -165,19 +223,6 @@ func _key(event: InputEventKey) -> void:
 	_title()
 
 
-## The middle of all bodies of the shown tick; the middle of the world when there is none.
-func _middle_of_bodies(world: Vector2, tile: int) -> Vector2:
-	var sum: Vector2 = Vector2.ZERO
-	var count: int = 0
-	var picture: WorldPicture = source.picture()
-	for id: int in picture.ids():
-		var position: Variant = picture.fields(id).get("position")
-		if position is Array:
-			sum += (Vector2(position[0], position[1]) + Vector2(0.5, 0.5)) * tile
-			count += 1
-	return world / 2.0 if count == 0 else sum / count
-
-
 func _apply() -> void:
 	view.position = camera.position
 	if int(view.scale.x) != camera.zoom or view.objects.zoom != camera.zoom:
@@ -193,6 +238,8 @@ func _on_size_changed() -> void:
 
 func _tell_problems() -> void:
 	var said: PackedStringArray = []
+	if not _refused.is_empty():
+		said.append(_refused)
 	if not view.art_problem.is_empty():
 		said.append("%s Stand-ins are drawn." % view.art_problem)
 	var problems: PackedStringArray = source.record.problems()
@@ -205,7 +252,7 @@ func _tell_problems() -> void:
 
 func _say(sentence: String) -> void:
 	notice = sentence
-	_label.text = sentence
+	screen.label.text = sentence
 
 
 func _title() -> void:

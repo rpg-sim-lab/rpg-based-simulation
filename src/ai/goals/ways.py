@@ -23,12 +23,12 @@ from src.ai.goals.opening_steps import (
 )
 from src.core.cognition import KnownPlace, known_place
 from src.core.state import AuthoritativeState, BuildingState, EntityState
+from src.engine.appraisal import carries_food
 from src.engine.known_places import (
     every_standing_place,
     known_rest_place,
     with_known_places,
 )
-from src.engine.meals import carries_food
 from src.engine.service_admission import admits
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.way_in_range import way_in_range
@@ -88,7 +88,7 @@ def ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKi
 def true_ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKind, ...]:
     """Every food way that is truly open, by the same ``ways_in_reach`` run on a copy of the subject that knows every standing place and no
     refusal (HUNT stays what it perceives). For the observer's record only: the copy is read and dropped, nothing is written and no RNG drawn."""
-    places = every_standing_place(state)
+    places = every_standing_place(state, entity)
     spatial = replace(entity.cognition.memory.spatial, known_places={})
     blank = replace(entity, cognition=replace(entity.cognition, memory=replace(entity.cognition.memory, spatial=spatial)))
     return ways_in_reach(with_known_places(blank, places, len(places)), state)

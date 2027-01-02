@@ -1,6 +1,6 @@
 # The viewer in Godot: a recorded run can be watched (P1)
 
-Epic: TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT. Tickets 1 and 2 are open for building (rpg-private#2 8303924550) and go out as one PR; the later ones wait until the owner has seen the moving map. One after the other, one commit per ticket:
+Epic: TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT. Tickets 1 and 2 are done (#1567). Ticket 3 is done, for Windows (rpg-private#2 8307454578); the later ones wait for the owner's word. One after the other, one commit per ticket:
 
 | # | Ticket | Part | Then one can see |
 |---|---|---|---|
@@ -15,3 +15,5 @@ Epic: TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT. Tickets 1 and 2 
 | 9 | TCK-20270102-THE-HUD-SHOWS-EVERYTHING-KNOWN-ABOUT-A-CREATURE | HUD | everything about a creature |
 
 8 waits for TCK-20270102-THE-REVIEW-RECORD-SHOWS-NEEDS-AND-THE-RUNNING-ACTION; 9 in parts for it and for TCK-20270102-THE-REVIEW-RECORD-SHOWS-GEAR-STATS-SKILLS-WOUNDS-AND-STAMINA (both RPG side). They move forward when the fields are there. Nothing waits for art.
+
+Added 2027-01-02: TCK-20270102-THE-MAP-STAYS-SMOOTH-ON-A-MUCH-BIGGER-WORLD. It must be done before the bigger map (rpg-private#2 8306991428) is in the recorded runs; best right after 3, before more is drawn on the map.

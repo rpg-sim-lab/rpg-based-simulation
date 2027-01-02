@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b3e116149f034d14489f8be89a45af4b124260b6",
+  "close_ts": "2027-01-02T12:46:06Z",
+  "closure_id": "TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE",
+    "claude-TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE-1798893963101"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "0acf9671-392f-4550-b9ed-7cdb8c537ac4": "asset-planner"
+  },
+  "session_ids": [
+    "0acf9671-392f-4550-b9ed-7cdb8c537ac4"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE",
+  "tier": "standard",
+  "writer": "hand"
+}

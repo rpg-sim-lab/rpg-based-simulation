@@ -3,6 +3,8 @@ name: Viewer
 # TCK-20270102-THE-VIEWER-KNOWS-EVERY-TICK-OF-A-RECORDED-RUN: the Godot tests of viewer/. A failing test fails the run.
 # The engine ends with 0 on a script error and when no test ran, so the log is checked for both. Kept out of test.yml,
 # which testing-planner owns.
+# TCK-20270102-THE-VIEWER-RUNS-ON-A-NORMAL-COMPUTER: after the tests it builds the Windows program with its art and an
+# example record (upload `viewer-windows`), and starts it once on Windows.
 on:
   pull_request:
     paths:
@@ -21,8 +23,11 @@ permissions:
   contents: read
 
 env:
+  # The one place of the engine's version, where it comes from and its sums.
   GODOT_VERSION: 4.8-stable
+  GODOT_URL: https://github.com/godotengine/godot-builds/releases/download
   GODOT_SHA512: 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+  GODOT_TEMPLATES_SHA512: 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
 
 jobs:
   godot-tests:
@@ -34,7 +39,7 @@ jobs:
       - name: Get the engine and check it
         run: |
           cd "$RUNNER_TEMP"
-          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL -o godot.zip "${GODOT_URL}/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
           echo "${GODOT_SHA512}  godot.zip" | sha512sum -c -
           unzip -q godot.zip -d engine
           echo "GODOT=$RUNNER_TEMP/engine/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
@@ -63,3 +68,136 @@ jobs:
             echo "::error::no test ran"
             exit 1
           fi
+
+  build-windows:
+    name: "Viewer · build for Windows"
+    needs: godot-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read # to fetch the example record of a nightly run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
+      - run: uv sync --locked --no-install-project --no-group lint
+      - name: Get the engine and check it
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o godot.zip "${GODOT_URL}/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          echo "${GODOT_SHA512}  godot.zip" | sha512sum -c -
+          unzip -q godot.zip -d engine
+          echo "GODOT=$RUNNER_TEMP/engine/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Get the Windows template and check it
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o templates.tpz "${GODOT_URL}/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          echo "${GODOT_TEMPLATES_SHA512}  templates.tpz" | sha512sum -c -
+          unzip -q -j templates.tpz templates/windows_release_x86_64.exe templates/version.txt -d templates
+          rm templates.tpz
+          folder="$HOME/.local/share/godot/export_templates/$(tr -d '\r\n' < templates/version.txt)"
+          mkdir -p "$folder"
+          mv templates/* "$folder/"
+      - name: Get the pictures
+        run: python viewer/tools/get_art.py
+      - name: Build the program
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          "$GODOT" --headless --path viewer --import </dev/null 2>&1 | tee "$RUNNER_TEMP/import.log"
+          "$GODOT" --headless --path viewer --export-release "Windows" "$RUNNER_TEMP/out/viewer.exe" </dev/null 2>&1 \
+            | tee "$RUNNER_TEMP/export.log"
+          if grep -qE "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/import.log" "$RUNNER_TEMP/export.log"; then
+            echo "::error::script error in the build"
+            exit 1
+          fi
+          # The engine can print errors and still end with 0.
+          if [ ! -f "$RUNNER_TEMP/out/viewer.exe" ] || [ "$(stat -c %s "$RUNNER_TEMP/out/viewer.exe")" -lt 52428800 ]; then
+            echo "::error::viewer.exe is missing or smaller than 50 MB"
+            exit 1
+          fi
+      - name: Put the pictures, the words and the licence beside it
+        run: |
+          out="$RUNNER_TEMP/out"
+          cp -r viewer/art/export "$out/art"
+          rm -f "$out/art/.gdignore"
+          printf '%s\r\n' \
+            'Unpack the whole zip first, then start viewer.exe. It opens the example run.' \
+            'Windows may warn about an unknown program: press "More info", then "Run anyway".' \
+            'Another run: drop its record file (.jsonl or .jsonl.gz) on the window, or press O.' \
+            'Space plays or pauses. Left and Right: one tick. Minus and Equal: slower and faster.' \
+            'Drag with the mouse to move, turn the wheel to zoom. Home and End: first and last tick.' \
+            > "$out/READ ME FIRST.txt"
+          printf '%s\n' \
+            'extends SceneTree' \
+            'func _init() -> void:' \
+            '    var file: FileAccess = FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.WRITE)' \
+            '    file.store_string(Engine.get_license_text())' \
+            '    file.close()' \
+            '    quit()' \
+            > "$RUNNER_TEMP/licence.gd"
+          "$GODOT" --headless --path viewer -s "$RUNNER_TEMP/licence.gd" -- "$out/GODOT-LICENCE.txt" </dev/null
+          grep -q "Permission is hereby granted" "$out/GODOT-LICENCE.txt"
+      - name: Put an example record beside it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          example="$RUNNER_TEMP/out/example.review_record.jsonl.gz"
+          from_nightly() {
+            runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-batch.yml --branch main --status success \
+              --limit 10 --json databaseId --jq '.[].databaseId')" || return 1
+            for run in $runs; do
+              rm -rf "$RUNNER_TEMP/nightly"
+              gh run download "$run" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/nightly" \
+                --name nightly-batch-review-records-frontier_living_world || continue
+              first="$(find "$RUNNER_TEMP/nightly" -type f -name '*.jsonl.gz' | LC_ALL=C sort | head -n 1)"
+              if [ -n "$first" ]; then
+                cp "$first" "$example"
+                return
+              fi
+            done
+            return 1
+          }
+          if ! from_nightly; then
+            echo "::notice::no nightly record to be had: the example is the test fixture"
+            gzip -n -c tests/fixtures/review_record/frontier_living_world_42.jsonl > "$example"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: viewer-windows
+          path: ${{ runner.temp }}/out/
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+
+  check-windows:
+    name: "Viewer · starts on Windows"
+    needs: build-windows
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: viewer-windows
+          path: ${{ runner.temp }}/viewer
+      - name: Start the program and open the example
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'viewer'
+          $record = Join-Path $folder 'example.review_record.jsonl.gz'
+          $printed = Join-Path $env:RUNNER_TEMP 'check.txt'
+          $errors = Join-Path $env:RUNNER_TEMP 'check_errors.txt'
+          # A windowed program: wait for it, and take what it prints from files.
+          $program = Start-Process -FilePath (Join-Path $folder 'viewer.exe') -Wait -PassThru `
+            -ArgumentList @('--headless', '--', '--check', '--record', "`"$record`"") `
+            -RedirectStandardOutput $printed -RedirectStandardError $errors
+          Get-Content $printed, $errors
+          if ($program.ExitCode -ne 0) {
+            Write-Host "::error::viewer.exe ended with $($program.ExitCode)"
+            exit 1
+          }
+          if (-not (Select-String -Path $printed -Pattern '^check: ' -Quiet)) {
+            Write-Host "::error::viewer.exe printed no check line"
+            exit 1
+          }

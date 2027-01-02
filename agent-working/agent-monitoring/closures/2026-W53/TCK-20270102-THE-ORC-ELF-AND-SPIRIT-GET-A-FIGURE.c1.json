@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "dc51f05190c7545dc88ef4b41aa056a33ed59107",
+  "close_ts": "2027-01-02T14:07:13Z",
+  "closure_id": "TCK-20270102-THE-ORC-ELF-AND-SPIRIT-GET-A-FIGURE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-THE-ORC-ELF-AND-SPIRIT-GET-A-FIGURE",
+    "claude-TCK-20270102-THE-ORC-ELF-AND-SPIRIT-GET-A-FIGURE-1798898831588"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "0acf9671-392f-4550-b9ed-7cdb8c537ac4": "asset-planner"
+  },
+  "session_ids": [
+    "0acf9671-392f-4550-b9ed-7cdb8c537ac4"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-THE-ORC-ELF-AND-SPIRIT-GET-A-FIGURE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

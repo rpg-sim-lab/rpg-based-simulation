@@ -25,6 +25,7 @@ from visual_assets.store.intake import aseprite
 from visual_assets.store.intake.service import intake
 
 REAL = config.CATALOG_ROOT
+SLICED = {*af.PROOF_SOURCES, *(source for source in af.LATER_SOURCES if source.startswith("figure_"))}  # a figure carries its foot point in a slice (`test_newer_releases.py`)
 
 
 def record_args(**over) -> dict:
@@ -228,24 +229,24 @@ def test_the_worst_case_slice_json_fits_a_source_record():
 
 # ---- every committed record is byte-identical ----
 
-def test_every_committed_source_record_round_trips_byte_for_byte_and_only_the_proof_sources_carry_slices():
+def test_every_committed_source_record_round_trips_byte_for_byte_and_only_the_proof_sources_and_the_figures_carry_slices():
     files = sorted((REAL / "sources").glob("*/r*.source.json"))
     assert len(files) == af.REVISION_COUNT
     for path in files:
         data = path.read_bytes()
         record = parse_record(SourceRecord, data)
-        sliced = path.parent.name in af.PROOF_SOURCES  # only the three real-art proof sources carry a slice
+        sliced = path.parent.name in SLICED
         assert (record.slices is not None) == sliced and canonical_json(record) == data, path
         assert (b"slices" in data) == sliced, path
-        if sliced:  # exactly one slice with one key (the proof sources): name, bounds, 9-slice centre and pivot
+        if path.parent.name in af.PROOF_SLICES:  # exactly one slice with one key (the proof sources): name, bounds, 9-slice centre and pivot
             assert [(x.name, [(k.bounds.x, k.bounds.y, k.bounds.w, k.bounds.h, k.center is not None, k.pivot is not None) for k in x.keys]) for x in record.slices] == af.PROOF_SLICES[path.parent.name], path
 
 
-def test_every_committed_source_reads_with_no_new_finding_and_only_the_proof_sources_derive_slices():
+def test_every_committed_source_reads_with_no_new_finding_and_only_the_proof_sources_and_the_figures_derive_slices():
     for path in sorted((REAL / "sources").glob("*/r*.aseprite")):
         source = path.read_bytes()
         assert not some(source), path
-        assert (slices.slices_from_source(source) is not None) == (path.parent.name in af.PROOF_SOURCES), path
+        assert (slices.slices_from_source(source) is not None) == (path.parent.name in SLICED), path
 
 
 # ---- intake -> adoption -> SourceRecord ----

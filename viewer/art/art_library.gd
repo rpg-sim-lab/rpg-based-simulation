@@ -68,6 +68,11 @@ func variant(key: String, detail: String) -> Image:
 	return _image(slots[detail]) if slots.has(detail) else null
 
 
+## How many picture files have been read so far.
+func loaded_count() -> int:
+	return _images.values().filter(func(image: Variant) -> bool: return image != null).size()
+
+
 func report_missing(what: String) -> void:
 	if not missing.has(what):
 		missing[what] = true

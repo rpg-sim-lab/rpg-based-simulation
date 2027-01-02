@@ -144,7 +144,7 @@ def test_nothing_is_offered_or_started_on_a_corpse_the_body_would_refuse() -> No
     assert first_takeable(state, state.entities[1], TILE) is None
     assert _requesting(state) is None
 
-    place = KnownPlace(f"carcass:{CORPSE_ID}", "carcass:orc", TILE, 5, replace(known_places.carcass_sign(known_places.perception_settings(), state.corpses[CORPSE_ID]), food_visible=True))
+    place = KnownPlace(f"carcass:{CORPSE_ID}", "carcass:orc", TILE, 5, replace(known_places.carcass_sign(known_places.perception_settings(), state.corpses[CORPSE_ID], state.entities[1]), food_visible=True))
     assert known_places._usable_carcass(state.entities[1], place) is False
 
 

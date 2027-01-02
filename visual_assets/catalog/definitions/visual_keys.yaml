@@ -15,6 +15,8 @@ keys:
     detail: {values: [plain, bush, tree], default: plain}
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.forest
+    label: "Forest"
   - key: terrain.floor
     family: terrain
     description: Live Map Floor terrain cell (tile code 0), one 16x16 tile at scale x1; the colour fill #1a1d27 is its fallback
@@ -22,6 +24,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.floor
+    label: "Floor"
   - key: terrain.wall
     family: terrain
     description: Live Map Wall terrain cell (tile code 1), one 16x16 tile at scale x1; the colour fill #555b73 is its fallback
@@ -29,6 +33,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.wall
+    label: "Wall"
   - key: terrain.water
     family: terrain
     description: Live Map Water terrain cell (tile code 2), one 16x16 tile at scale x1; the colour fill #1e3a5f is its fallback
@@ -36,6 +42,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.water
+    label: "Water"
   - key: terrain.town
     family: terrain
     description: Live Map Town terrain cell (tile code 3), one 16x16 tile at scale x1; the colour fill #2d4a3e is its fallback
@@ -43,6 +51,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.town
+    label: "Town"
   - key: terrain.camp
     family: terrain
     description: Live Map Camp terrain cell (tile code 4), one 16x16 tile at scale x1; the colour fill #4a2d2d is its fallback
@@ -50,6 +60,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.camp
+    label: "Camp"
   - key: terrain.sanctuary
     family: terrain
     description: Live Map Sanctuary terrain cell (tile code 5), one 16x16 tile at scale x1; the colour fill #2d3a4a is its fallback
@@ -57,6 +69,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.sanctuary
+    label: "Sanctuary"
   - key: terrain.desert
     family: terrain
     description: Live Map Desert terrain cell (tile code 7), one 16x16 tile at scale x1; the colour fill #3a3420 is its fallback
@@ -64,6 +78,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.desert
+    label: "Desert"
   - key: terrain.swamp
     family: terrain
     description: Live Map Swamp terrain cell (tile code 8), one 16x16 tile at scale x1; the colour fill #2a2a3a is its fallback
@@ -72,6 +88,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.swamp
+    label: "Swamp"
   - key: terrain.mountain
     family: terrain
     description: Live Map Mountain terrain cell (tile code 9), one 16x16 tile at scale x1; the colour fill #3a3a3a is its fallback
@@ -80,6 +98,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.mountain
+    label: "Mountain"
   - key: terrain.road
     family: terrain
     description: Live Map Road terrain cell (tile code 10), one 16x16 tile at scale x1; the colour fill #5a5040 is its fallback
@@ -87,6 +107,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.road
+    label: "Road"
   - key: terrain.bridge
     family: terrain
     description: Live Map Bridge terrain cell (tile code 11), one 16x16 tile at scale x1; the colour fill #4a6050 is its fallback
@@ -94,6 +116,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.bridge
+    label: "Bridge"
   - key: terrain.ruins
     family: terrain
     description: Live Map Ruins terrain cell (tile code 12), one 16x16 tile at scale x1; the colour fill #4a4035 is its fallback
@@ -102,6 +126,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.ruins
+    label: "Ruins"
   - key: terrain.dungeon_entrance
     family: terrain
     description: Live Map Dungeon Entrance terrain cell (tile code 13), one 16x16 tile at scale x1; the colour fill #6a3040 is its fallback
@@ -109,6 +135,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.dungeon_entrance
+    label: "Dungeon entrance"
   - key: terrain.lava
     family: terrain
     description: Live Map Lava terrain cell (tile code 14), one 16x16 tile at scale x1; the colour fill #8a3000 is its fallback
@@ -116,6 +144,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.lava
+    label: "Lava"
   - key: terrain.grassland
     family: terrain
     description: Live Map Grassland terrain cell (tile code 15), one 16x16 tile at scale x1; the colour fill #4a6030 is its fallback
@@ -124,6 +154,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.grassland
+    label: "Grassland"
   - key: terrain.snow
     family: terrain
     description: Live Map Snow terrain cell (tile code 16), one 16x16 tile at scale x1; the colour fill #c8d8e8 is its fallback
@@ -131,6 +163,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.snow
+    label: "Snow"
   - key: terrain.jungle
     family: terrain
     description: Live Map Jungle terrain cell (tile code 17), one 16x16 tile at scale x1; the colour fill #0a4a0a is its fallback
@@ -138,6 +172,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.jungle
+    label: "Jungle"
   - key: terrain.shallow_water
     family: terrain
     description: Live Map Shallow Water terrain cell (tile code 18), one 16x16 tile at scale x1; the colour fill #2a5070 is its fallback
@@ -146,6 +182,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.shallow_water
+    label: "Shallow water"
   - key: terrain.farmland
     family: terrain
     description: Live Map Farmland terrain cell (tile code 19), one 16x16 tile at scale x1; the colour fill #6a7a40 is its fallback
@@ -153,6 +191,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.farmland
+    label: "Farmland"
   - key: terrain.cave
     family: terrain
     description: Live Map Cave terrain cell (tile code 20), one 16x16 tile at scale x1; the colour fill #3a3040 is its fallback
@@ -161,6 +201,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.cave
+    label: "Cave"
   - key: terrain.volcanic
     family: terrain
     description: Live Map Volcanic terrain cell (tile code 21), one 16x16 tile at scale x1; the colour fill #5a2a1a is its fallback
@@ -168,6 +210,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.volcanic
+    label: "Volcanic"
   - key: terrain.graveyard
     family: terrain
     description: Live Map Graveyard terrain cell (tile code 22), one 16x16 tile at scale x1; the colour fill #4a4050 is its fallback
@@ -175,6 +219,8 @@ keys:
     optional: true
     safety_class: identifying
     fallback: {kind: "flat_fill", text: "the terrain name as hover text"}
+    label_key: label.terrain.graveyard
+    label: "Graveyard"
   # Terrain border masks (TCK-20261006-VISUAL-ASSETS-TERRAIN-BORDER-CONTRACT, D19): shared 16x16 shapes, authored for ONE orientation and rotated by the client in 90-degree steps; the
   # alpha channel is the shape (1-bit), the fringe shows the higher neighbour's own tile pixels where it is opaque. Decorative; a missing mask means today's hard edge.
   - key: border.edge
@@ -810,16 +856,99 @@ keys:
     fallback: {kind: "glyph_and_text", glyph: "grey circle (#888888) with the state ring", text: "the entity kind name as text"}
     label_key: label.icon.entity.wild_creature
     label: "Wild creature"
+# The `figure.*` family (TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE, rpg-private#2 8305883974, 8306357419): one key per species, named like the species id in a run record.
+  - key: figure.human
+    family: figure
+    description: Map figure of the human species, a plain villager; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.human
+    label: "Human"
+  - key: figure.goblin
+    family: figure
+    description: Map figure of the goblin species, pointed ears and a toothy grin; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.goblin
+    label: "Goblin"
+  - key: figure.wolf
+    family: figure
+    description: Map figure of the wolf species, seen from the side; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.wolf
+    label: "Wolf"
+  - key: figure.spider
+    family: figure
+    description: Map figure of the spider species, seen from above, head down; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.spider
+    label: "Spider"
+  - key: figure.undead
+    family: figure
+    description: Map figure of the undead species, a skeleton; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.undead
+    label: "Undead"
+  - key: figure.small_plant_eater
+    family: figure
+    description: Map figure of the small_plant_eater species, a sitting hare; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.small_plant_eater
+    label: "Small plant eater"
+  - key: figure.orc
+    family: figure
+    description: Map figure of the orc species, green, with tusks and a topknot; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.orc
+    label: "Orc"
+  - key: figure.elf
+    family: figure
+    description: Map figure of the elf species, long hair and pointed ears; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.elf
+    label: "Elf"
+  - key: figure.spirit
+    family: figure
+    description: Map figure of the spirit species, a pale floating ghost; one 16x24 image at scale x1, one tile wide, still, one facing (mirrored by the client), foot point as the pivot of its slice; the job is a separate mark and never part of the figure
+    variant_axes: []
+    optional: true
+    safety_class: identifying
+    fallback: {kind: "glyph_and_text", glyph: "a neutral stand-in body", text: "the species name as text"}
+    label_key: label.figure.spirit
+    label: "Spirit"
 # Aliases (TCK-20261012-VISUAL-ASSETS-V2-TERRAIN-ALIASES, owner answer on #523, 2026-10-12): V2 terrain names are canonical and their art is reused through these aliases.
 # The name -> key rule is lower case with spaces to underscores, so `PLAIN` and `plain` both resolve through `terrain.plain` (a key cannot be upper case, `identities.py`); whether
-# `PLAIN` and `plain` stay two names is rpg's to dedupe (#523: no two V2 terrain names may differ only by case). REGISTRY-ONLY: no release, runtime export or client carries an alias
-# (the only consumer is `review key-usage`), so a runtime consumer is needed at activation; see `docs/assets/store_contract.md`, Known gaps.
+# `PLAIN` and `plain` stay two names is rpg's to dedupe (#523: no two V2 terrain names may differ only by case). No release carries an alias; the
+# runtime export carries them on request, in `names.json` (`export-runtime --names`, ADR D26).
 aliases:
   - {alias: terrain.plain, target: terrain.grassland}
   - {alias: terrain.ruin, target: terrain.ruins}
   - {alias: terrain.river, target: terrain.shallow_water}
-# Object-marker aliases (TCK-20261013-VISUAL-ASSETS-OBJECT-MARKER-DRAFTS, owner answers 2026-10-13, all REGISTRY-ONLY like the terrain aliases: no release, runtime export or client carries them, a runtime consumer is a Known gap): V2 place and building names reuse existing art. CITY has no key, alias or glyph (owner: the location plate alone).
+# Object-marker aliases (TCK-20261013-VISUAL-ASSETS-OBJECT-MARKER-DRAFTS, owner answers 2026-10-13, exported like the terrain aliases): V2 place and building names reuse existing art. CITY has no key, alias or glyph (owner: the location plate alone).
   - {alias: icon.building.shop, target: icon.building.store}
+  - {alias: icon.building.guild_hall, target: icon.building.guild}
   - {alias: icon.marker.camp, target: icon.marker.enemy_camp}
   - {alias: icon.marker.ruin, target: icon.marker.ruins}
   - {alias: icon.marker.dungeon, target: icon.marker.dungeon_entrance}

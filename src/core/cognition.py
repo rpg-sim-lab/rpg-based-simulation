@@ -8,17 +8,23 @@ nested hierarchy under EntityState.cognition. No services or business logic.
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Tuple, TYPE_CHECKING, runtime_checkable
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    Mapping,
+    Optional,
+    Protocol,
+    Tuple,
+    runtime_checkable,
+)
 
 from src.core.navigation_experience import NavigationExperienceMemory
-
-from src.core.self_model import (
-    KnowledgeModelComponent,
-    KnowledgeFact,
-    UnknownFact
-)
+from src.core.self_model import KnowledgeFact, KnowledgeModelComponent, UnknownFact
 
 if TYPE_CHECKING:
     from src.domains.combat_engagement.schema import OpponentModel
@@ -277,7 +283,9 @@ class SpatialMemory:
 CLASS_BUILDING = "building"
 CLASS_NODE = "resource_node"
 CLASS_CARCASS = "carcass"
-PLACE_ID_PREFIX = {CLASS_BUILDING: "building:", CLASS_NODE: "node:", CLASS_CARCASS: "carcass:"}
+CLASS_SIGHTING = "prey_sighting"   # where the subject last saw game: no thing that stands there, so readers of standing places leave it out
+PLACE_ID_PREFIX = {CLASS_BUILDING: "building:", CLASS_NODE: "node:", CLASS_CARCASS: "carcass:", CLASS_SIGHTING: "sighting:"}
+PREY_SIGHTING_ID = "sighting:prey"   # one per subject, its place_id and place_kind: the newest sighting overwrites it
 
 
 @runtime_checkable

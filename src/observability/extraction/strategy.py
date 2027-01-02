@@ -10,6 +10,7 @@ from src.core.cognition import PLACE_ID_PREFIX, known_place, known_places_of
 from src.core.strategic import (
     ErrandAct,
     GoalKind,
+    ObjectiveStatus,
     ProjectEnd,
     ProjectStatus,
     is_live_project,
@@ -125,7 +126,7 @@ def belief_events(ctx: ExtractContext, eid: int, e_upd_ext: Any) -> list[Simulat
 def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = None, prior_state: Any = None) -> list[SimulationEvent]:
     """The COGNITION events one entity update carries, in this order: blocker_removed (divergence 2.214),
     one per blocker removed with a typed reason (``blockers_removed_for``, ordered by blocker id; the reason
-    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle, then the search events, the errand events, the told-fact events and the unserved visits."""
+    lives on the event only, never in state), then self_model_updated when the update sets a self-model bundle, then the search events, the errand events, the hunt events, the told-fact events and the unserved visits."""
     removed = getattr(getattr(e_upd, "strategic", None), "blockers_removed_for", None) or {}
     events = [
         SimulationEvent(
@@ -146,6 +147,7 @@ def cognition_update_events(eid: int, e_upd: Any, tick: int, prior_ent: Any = No
     events.extend(_search_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
     events.extend(_gear_errand_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
     events.extend(_strength_errand_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
+    events.extend(_hunt_events(eid, prior_ent, getattr(e_upd, "strategic", None), prior_state, tick))
     events.extend(_fact_events(eid, prior_ent, getattr(e_upd, "cognition_bundle_set", None), tick))
     events.extend(_unserved_visit_events(eid, prior_ent, e_upd, prior_state, tick))
     events.extend(_left_land_events(eid, prior_ent, getattr(e_upd, "strategic", None), tick))
@@ -222,15 +224,20 @@ def _unserved_visit_events(eid: int, prior_ent: Any, e_upd: Any, prior_state: An
 _SEARCH_ENDS: dict[object, str] = {ProjectEnd.ARRIVED: "found", ProjectEnd.TIME_SPENT: "exhausted", ProjectEnd.PLACE_GONE: "exhausted"}
 
 
+def _before_and_after(prior_ent: Any, strategic_upd: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The projects before the tick, and those the update writes (None for a removed one), by id."""
+    after: dict[str, Any] = {p.id: p for p in (getattr(strategic_upd, "projects_add_or_update", None) or [])}
+    after.update(dict.fromkeys(getattr(strategic_upd, "projects_remove", None) or ()))
+    return getattr(getattr(prior_ent, "strategic", None), "projects", None) or {}, after
+
+
 def _searching(project: Any) -> bool:
     return project is not None and is_live_project(project) and any(o.errand_act == ErrandAct.EXPLORE.value for o in project.objectives)
 
 
 def _search_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: int) -> list[SimulationEvent]:
     """search_started and search_ended, only when a walk over unseen cells becomes live or stops being live (a suspended one is live). Compared from the records; nothing is stored."""
-    prior_projects = getattr(getattr(prior_ent, "strategic", None), "projects", None) or {}
-    after = {p.id: p for p in (getattr(strategic_upd, "projects_add_or_update", None) or [])}
-    after.update(dict.fromkeys(getattr(strategic_upd, "projects_remove", None) or ()))
+    prior_projects, after = _before_and_after(prior_ent, strategic_upd)
     events: list[SimulationEvent] = []
     for pid, project in after.items():
         was, now = _searching(prior_projects.get(pid)), _searching(project)
@@ -265,9 +272,7 @@ def _errand_act(project: Any) -> Optional[str]:
 
 def _errand_turns(prior_ent: Any, strategic_upd: Any, goal: GoalKind) -> list[tuple[str, Any, bool, Any]]:
     """(project id, record after or None, now live, record before) for each project of ``goal`` that becomes live or stops being live. Compared from the records; nothing is stored."""
-    prior_projects = getattr(getattr(prior_ent, "strategic", None), "projects", None) or {}
-    after = {p.id: p for p in (getattr(strategic_upd, "projects_add_or_update", None) or [])}
-    after.update(dict.fromkeys(getattr(strategic_upd, "projects_remove", None) or ()))
+    prior_projects, after = _before_and_after(prior_ent, strategic_upd)
 
     def live(project: Any) -> bool:
         return project is not None and is_live_project(project) and getattr(project.kind, "value", project.kind) == goal.value
@@ -321,6 +326,57 @@ def _strength_errand_events(eid: int, prior_ent: Any, strategic_upd: Any, tick: 
             source_system="event_shapers", message="",
             payload={**payload, **_end_payload(project, prior)},
         ))
+    return events
+
+
+def _quarry_of(project: Any) -> Optional[int]:
+    """The body a live hunger project goes after, or None: of its steps only a hunt names a body."""
+    if project is None or not is_live_project(project) or getattr(project.kind, "value", project.kind) != GoalKind.HUNGER.value:
+        return None
+    return next((o.target_entity_id for o in project.objectives if o.id == project.active_objective_id), None)
+
+
+def _hunt_end(project: Any, quarry: int, next_quarry: Optional[int]) -> str:
+    if next_quarry is not None:
+        return "switched"
+    if getattr(project, "ended_by", None) is ProjectEnd.DEATH:
+        return "died"
+    resolved = any(o.target_entity_id == quarry and o.status is ObjectiveStatus.RESOLVED for o in getattr(project, "objectives", ()))
+    return "prey_dead" if resolved else "given_up"
+
+
+def _tiles_between(hunter: Any, quarry: Any) -> Optional[int]:
+    """Steps between the tiles the two stand on; None when one is missing."""
+    if hunter is None or quarry is None:
+        return None
+    (hx, hy), (qx, qy) = hunter.navigation.position, quarry.navigation.position
+    return abs(int(hx) - int(qx)) + abs(int(hy) - int(qy))
+
+
+def _hunt_events(eid: int, prior_ent: Any, strategic_upd: Any, prior_state: Any, tick: int) -> list[SimulationEvent]:
+    """hunt_started and hunt_ended, only when the body a hunger project goes after changes; a switch is the end of one hunt and the start of the next.
+    ``distance`` is the tiles between the two before the tick, None when the quarry is not in that state. Compared from the records; nothing is stored."""
+    prior_projects, after = _before_and_after(prior_ent, strategic_upd)
+    bodies = getattr(prior_state, "entities", None) or {}
+    events: list[SimulationEvent] = []
+    for pid, project in after.items():
+        was, now = _quarry_of(prior_projects.get(pid)), _quarry_of(project)
+        if was == now:
+            continue
+        payload = {"entity_id": eid, "project_id": pid, "tick": tick}
+        if was is not None:  # two literal calls: the emitted-event scan reads the names
+            events.append(SimulationEvent(
+                event_type="hunt_ended", event_category="strategy",
+                tick=tick, entity_id=eid, severity="INFO",
+                source_system="event_shapers", message="",
+                payload={**payload, "quarry_id": was, "reason": _hunt_end(project, was, now)},
+            ))
+        if now is not None:
+            events.append(SimulationEvent(
+                event_type="hunt_started", event_category="strategy",
+                tick=tick, entity_id=eid, severity="INFO",
+                source_system="event_shapers", message="", payload={**payload, "quarry_id": now, "distance": _tiles_between(prior_ent, bodies.get(now))},
+            ))
     return events
 
 

@@ -15,6 +15,7 @@ from src.config.profiles import PROD_SMALL
 from src.core.calendar import is_night
 from src.core.models.inventory import ItemStack
 from src.core.movement_modes import MovementMode
+from src.core.region_resolution import world_extent
 from src.core.species import species_of
 from src.core.state import AuthoritativeState, TaskComponent
 from src.core.strategic import (
@@ -101,6 +102,15 @@ def _stage(prey_species: str, seed: int, scene: Scene) -> Stage:
     return staged, prey.id, wolf.id
 
 
+def _no_ground_behind(prey: tuple[float, float], wolf: tuple[float, float], extent: tuple[float, float, float, float] | None) -> bool:
+    """The step straight away from the wolf, along the longer side of the gap, leaves the world: a cornered body may turn on its pursuer (ch04, "a run into a dead end is none")."""
+    if extent is None:
+        return False
+    axis = 0 if abs(prey[0] - wolf[0]) >= abs(prey[1] - wolf[1]) else 1
+    step = prey[axis] + math.copysign(1.0, prey[axis] - wolf[axis])
+    return step < extent[axis] or step > extent[axis + 2]  # the extent is inclusive
+
+
 def _run(stage: Stage, seed: int, ticks: int = 50, *, pin_wolf: bool = False) -> list[Row]:
     state, prey_id, wolf_id = stage
     pinned = state.entities[wolf_id]
@@ -130,6 +140,7 @@ def _run(stage: Stage, seed: int, ticks: int = 50, *, pin_wolf: bool = False) ->
                 # ch04: the pursuer this decision perceives took a recent step closer, at any distance.
                 "pursued": (perceives(before[prey_id], before[wolf_id], night=is_night(seen_at.world_time), tick=seen_at.tick)
                             and closed_the_distance(before[wolf_id], before[prey_id], seen_at.tick, within=math.inf)),
+                "at_the_edge": _no_ground_behind(was, was_wolf, world_extent(seen_at)),
             })
     finally:
         kernel.shutdown()
@@ -166,12 +177,12 @@ def _breaks(rows: list[Row]) -> list[tuple[int, str]]:
 
 
 def _ends_while_pursued(rows: list[Row]) -> list[tuple[int, str]]:
-    """Ticks where a flight ended although the pursuer had taken a recent step closer: ch04's hold, whether or not flight later resumes."""
+    """Ticks where a flight ended although the pursuer had taken a recent step closer: ch04's hold, whether or not flight later resumes. An end with the world's edge behind the prey is no break."""
     ends: list[tuple[int, str]] = []
     flying = False
     for r in rows:
         in_flight = r["reason"] in FLIGHT or (flying and r["reason"] == "KEEP_DISTANCE")
-        if flying and not in_flight and r["pursued"]:
+        if flying and not in_flight and r["pursued"] and not r["at_the_edge"]:
             ends.append((r["tick"], r["reason"] or r["action"]))
         flying = in_flight
     return ends

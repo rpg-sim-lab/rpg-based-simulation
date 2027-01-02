@@ -27,6 +27,12 @@ MOVING_WINDOW = 3  # provisional, rpg-designer 2026-11-18: a body that took a su
 _GATE_KEY = {"life": "life_signal", "magic": "magic_signal"}  # body-model signal key -> the gate's signal key
 
 
+def body_presence_signals(activity: str = STILL_ACTIVITY_LEVEL, alive: bool = True) -> Dict[str, str]:
+    """What a body gives off besides its look: noise and vibration by what it is doing, scent and life while it lives. The defaults are a still living body."""
+    living = LIVING_SCENT_LEVEL if alive else "none"
+    return {"noise": activity, "vibration": activity, "scent": living, "life_signal": living}
+
+
 def emitted_signals(entity: Any, body: Optional[Any], tick: Optional[int] = None, size_visibility: Optional[Mapping[str, str]] = None) -> Dict[str, str]:
     """The gate's signal levels for `entity`, whose body model is `body` (None when its species is not in content), at the caller's `tick`.
     A caller that has no tick gets a body that reads still (no step can be dated)."""
@@ -39,11 +45,8 @@ def emitted_signals(entity: Any, body: Optional[Any], tick: Optional[int] = None
     sizes = size_visibility if size_visibility is not None else perception_settings().size_visibility  # a caller without the gate's settings reads the warmed catalog
     signals = {
         "visibility": sizes.get(size, sizes["medium"]),  # an undeclared size gives off the medium entry (one value, in data)
-        "noise": activity,
-        "scent": LIVING_SCENT_LEVEL if alive else "none",
+        **body_presence_signals(activity, alive),
         "magic_signal": "none",
-        "life_signal": LIVING_SCENT_LEVEL if alive else "none",
-        "vibration": activity,
         "social_signal": "none",
     }
     declared = getattr(body, "signals", None) or {}

@@ -14,5 +14,6 @@
 	"move_right": "D",
 	"back": "Backspace",
 	"close": "Escape",
+	"open_record": "O",
 	"hide_hud": "H"
 }

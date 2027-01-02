@@ -31,10 +31,11 @@ from src.core.strategic import (
     is_rest_here,
 )
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
+from src.engine.appraisal import edible_stacks
 from src.engine.biological_needs import need_rates
 from src.engine.building_services import SERVICE_KINDS
 from src.engine.decision.threat_reading import read_threats
-from src.engine.meals import corpse_beside, edible_stacks
+from src.engine.meals import corpse_beside
 from src.engine.need_pull import SLEEP_LINE, arrival_fraction
 from src.engine.observed_acts import distance_to
 from src.engine.rest_tile import land_harms, may_rest_at

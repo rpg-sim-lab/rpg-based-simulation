@@ -58,6 +58,17 @@ Plate and glyph are **separate keys**, both on 16x16 canvases, composited by the
 (planner ruling, 2026-10-06). The plate fills the full 16x16, so `touches_edge` is allowed for plates and frames only. The
 key names are in `visual_assets/catalog/definitions/visual_keys.yaml` (`icon.plate.location`, `icon.marker.enemy_camp`, ...).
 
+### Figures (`figure.<species>`)
+
+A figure is the body of one species on the map, 16x24 pixels: one ground tile wide, the head above the tile. Key = `figure.` + the species id of the run record.
+
+- Still, one facing; the client mirrors it. The dark outline may touch the canvas edge. A low body leaves the top empty.
+- The feet stand on pixel row 22, the outline below them on row 23. The slice `figure` covers the canvas; its pivot (8, 23) is the foot point.
+- The figure shows the species only. The job is a separate mark (`icon.entity.<role>`), never a tool in the hand.
+- Recognisable without colour: two fresh readers name it from a grey picture without a label.
+- Colours come from `icons-v1`, plus one skin colour `#dba67c` for the human and the elf.
+- First set `figures-v1`: human, goblin, wolf, spider, undead (a skeleton), small_plant_eater (a hare). Spider and wolf are hard to tell at real size; they read well when enlarged.
+
 ## One set of conventions
 
 - **Light** comes from the top-left, always (`craft §2`, "one light direction").
@@ -291,7 +302,7 @@ entries describe the adopted art as it is (nothing adopted changes). The source 
 
 <!-- icon-specs-table:end -->
 
-The entity markers (`icon.entity.<kind>`, 11 role kinds, 16x16 bare objects, owner decision 2026-10-19) are adopted as set `entity-markers-v1` and NOT built: no release candidate carries them yet. The owner accepted that 7 of the 11 read as an item or a resource on a map crop (blind check, two agents); the table is in `TCK-20261013-VISUAL-ASSETS-ENTITY-MARKER-DRAFTS`.
+The entity markers (`icon.entity.<kind>`, 11 role kinds, 16x16 bare objects, owner decision 2026-10-19) are adopted as set `entity-markers-v1` and released since rc-0012. The owner accepted that 7 of the 11 read as an item or a resource on a map crop (blind check, two agents); the table is in `TCK-20261013-VISUAL-ASSETS-ENTITY-MARKER-DRAFTS`.
 
 
 **Reference study (D20: reference only, nothing traced or copied).** Looked at on 2026-10-08, to fix conventions before the redraw:

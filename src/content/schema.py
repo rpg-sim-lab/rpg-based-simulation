@@ -2,14 +2,23 @@
 from __future__ import annotations
 
 import math
-from typing import Optional, Any, Dict, List, Literal, Tuple
 from enum import Enum
-from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator, ValidationInfo
+from typing import Any, Dict, List, Literal, Optional, Tuple
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
+
+from src.content.life_stage_factors import LifeStageFactors
+from src.content.wear_fields import WearFields
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.enums import ReasonCode
 from src.core.food_taboos import validate_taboos
-from src.content.wear_fields import WearFields
-from src.content.life_stage_factors import LifeStageFactors
 
 
 class CatalogBaseDefinition(BaseModel):
@@ -716,6 +725,7 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
     search_night_reach_tiles: float = Field(..., gt=0, description="the distance at which every searchable class must be perceived at night for that reduced search; at most search_cell_tiles + search_mark_tiles (checked at gate construction)")
     search_night_utility_factor: float = Field(..., gt=0, le=1.0, description="a night search scores raw hunger + this x (escalated pull - raw hunger), so rest can beat it while it still beats ordinary goals")
     search_night_mark_forget_ticks: int = Field(..., ge=1, strict=True, description="a mark written under a night search expires after this many ticks; checked against search_cell_forget_ticks at gate construction")
+    prey_sighting_ticks: int = Field(..., ge=1, strict=True, description="How long a body goes on remembering where it last saw game")
     place_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S2b-i: a place whose last arrival refused it (no hire or sale, or no bed; KnownPlace.refusals) is not chosen again for that purpose for this many ticks; must be at least twice known_place_refresh_ticks")
     lead_search_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: the ticks, counted only inside the told region and headed where the search says, that mark it searched")
     lead_search_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: how long a searched mark stands before that lead is taken up again")
@@ -789,6 +799,7 @@ class PursuitSettingsDefinition(CatalogBaseDefinition):
     press_on_max: float = Field(..., ge=0.0, le=1.0, description="Upper bound of the chance to press on")
     stalemate_no_gain_limit: int = Field(..., ge=1, strict=True, description="A chase breaks off when its count of decisions without a new nearest distance exceeds this")
     stalemate_back_and_forth_weight: int = Field(..., ge=0, strict=True, description="What a decision counts on top of 1 when the subject stepped back onto a tile of its last four")
+    hunt_switch_travel_share: float = Field(..., gt=0.0, le=1.0, description="A hunt leaves its quarry only for prey whose way takes less than this share of the way to the quarry")
 
     @model_validator(mode="after")
     def validate_bounds(self) -> "PursuitSettingsDefinition":
