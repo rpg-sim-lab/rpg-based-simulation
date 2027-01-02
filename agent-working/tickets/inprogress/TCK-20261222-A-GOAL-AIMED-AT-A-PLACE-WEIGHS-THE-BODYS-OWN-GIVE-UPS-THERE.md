@@ -15,7 +15,7 @@ tags: [cognition]
 A goal aimed at a place weighs the body's own give-ups there
 
 ## Status
-BLOCKED
+OPEN
 
 ## Tier
 standard
