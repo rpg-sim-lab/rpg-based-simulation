@@ -298,7 +298,7 @@
     },
     {
       "path": "visual_assets/store/cli.py",
-      "sha256": "sha256:3deb6c6e754ac80788fd27370137550bf65bd8911aff116d4e99825129aaf92c"
+      "sha256": "sha256:57e7015256a3a7f29415e87aa8746f857acecff80aba07ea9d767c67018e6ed4"
     },
     {
       "path": "visual_assets/store/config.py",
@@ -347,6 +347,10 @@
     {
       "path": "visual_assets/store/contracts/intake.py",
       "sha256": "sha256:e48ec78f5426023f91a257600170ba1b9511ba7e5b052da7292591954f25b98c"
+    },
+    {
+      "path": "visual_assets/store/contracts/names.py",
+      "sha256": "sha256:e7d558c02d8a50c0b6c8d411ef871b9a8e84246193a65570e3fda74fd24fa92d"
     },
     {
       "path": "visual_assets/store/contracts/release.py",
@@ -417,6 +421,10 @@
       "sha256": "sha256:54bd97f054e0c3e1df9492791e01c11fb43c85f427fb08429686a291ede010ee"
     },
     {
+      "path": "visual_assets/store/names.py",
+      "sha256": "sha256:0bfc20604a589e102ba2e828bee56d3397ef97489ea51aa6d32835e4e1cd94e4"
+    },
+    {
       "path": "visual_assets/store/pixels.py",
       "sha256": "sha256:a9571d8c896e5990bb3df69c0018f544abb33767402048293c828514ed04468b"
     },
@@ -446,7 +454,7 @@
     },
     {
       "path": "visual_assets/store/runtime_export.py",
-      "sha256": "sha256:5fbba49d9e92bd6f0d88802597464e27f2aef17bcf4cd6d10ffcb0a346b1c13d"
+      "sha256": "sha256:d69ec928ba7a4937ef5df4df4d6ce9a18b0d65067167a413d9231fb4f98f1e07"
     },
     {
       "path": "visual_assets/store/setadoption.py",
@@ -461,7 +469,7 @@
       "sha256": "sha256:273e79ef546f44ef25d9cc94980b1b620aac3cd1b1e35ebff334529e92b8d3b5"
     }
   ],
-  "guarded_hash": "sha256:8df2b3f5bec1aac91ca29dedd952eb7be2443cf030ed9744a90a7859cf1283d0",
+  "guarded_hash": "sha256:18afe96223c900bbdb0ee7c50ff490eb5547083f95f4c501b723454301c2383b",
   "make_target": "visual-assets-aseprite-local",
   "record_type": "aseprite_local_proof",
   "release_rebuild": {
@@ -470,8 +478,8 @@
     "identical": 116,
     "release": "pilot/rc-0012"
   },
-  "run_at_utc": "2026-10-19T13:53:40Z",
-  "run_commit": "08e58856500070791d91e6b0cef74b600fac9044",
+  "run_at_utc": "2027-01-02T10:46:21Z",
+  "run_commit": "ae7d188840d11e2c2cbcb025ecb79f70de157e5d",
   "schema_version": 1,
   "strict": true
 }

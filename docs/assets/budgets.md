@@ -196,6 +196,10 @@ A real key costs 543 B in the registry (as measured on 2026-10-13); the 18 keys 
 
 The committed sample-map crops, regenerated on rc-0012 (`python -m tools.visual_assets_sample_map evidence`): 5 files, 120,273 B, 45.9 % of the 262,144 B cap, byte-identical to rc-0011's (entities are counted in the data, not drawn).
 
+## `names.json` (2027-01-02)
+
+`export-runtime --names` writes `names.json` (record `runtime_names`, `TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES`). It holds a part of the registry, so its bound is the registry's own, `MAX_REGISTRY_BYTES` 458,752; no new constant and no bound changed. A writer over the bound refuses and writes nothing. Measured on rc-0012 (94 keys, 8 aliases): 17,831 B, 3.9 % of the bound.
+
 ## Registry re-measurement for the map-markers batch (2026-10-13)
 
 `TCK-20261013-VISUAL-ASSETS-MARKER-BUDGET-AND-KEY-DESIGN`, the review the standing rule asks for before the key set grows. No bound is changed and no committed registry file is edited by this step. Measured with the real `load_registry` on a scratch registry in a temporary directory: the committed `visual_keys.yaml` (65 keys, 3 aliases, 6 detail axes) plus new keys of the real shape (a description of about 200 characters, `safety_class`, a structured `glyph_and_text` fallback, `label_key`, `label`) and 5 new aliases, median of 5 loads.
