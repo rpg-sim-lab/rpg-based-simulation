@@ -4,7 +4,7 @@ layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-VIEWER-RUNS-ON-A-NORMAL-COMPUTER
-phase: open
+phase: inprogress
 date: 2027-01-02
 tags: [live-map]
 ---
@@ -15,7 +15,7 @@ tags: [live-map]
 The viewer runs on a normal computer
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -57,13 +57,13 @@ Installers, signing, updates, a store, a live connection.
 - docs/observability/review_record.md
 
 ## Related Stored Artifacts
-none yet
+agent-working/stored_artifacts/TCK-20270102-THE-VIEWER-RUNS-ON-A-NORMAL-COMPUTER/ (investigation, plan, test_plan)
 
 ## Related Code Areas
 viewer/ (new); to follow: frontend/src/lib/reviewRecord/, frontend/src/visualAssets/
 
 ## Assumptions / Open Questions
-Open with the owner, asked when this ticket starts: which system (Windows, Linux, Mac). A build for Mac needs signing and may have to wait.
+Opened by the owner, for Windows (rpg-private#2 8307454578). Built on GitHub, not on the seats' host (investigation.md).
 
 ## Durable state, lifecycle and clocks
 none: the viewer reads a file and saves nothing of the world.

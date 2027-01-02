@@ -1,6 +1,6 @@
 # The viewer in Godot: a recorded run can be watched (P1)
 
-Epic: TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT. Tickets 1 and 2 are open for building (rpg-private#2 8303924550) and go out as one PR; the later ones wait until the owner has seen the moving map. One after the other, one commit per ticket:
+Epic: TCK-20270102-EPIC-A-RECORDED-RUN-CAN-BE-WATCHED-IN-GODOT. Tickets 1 and 2 are done (#1567). Ticket 3 is open for building, for Windows (rpg-private#2 8307454578); the later ones wait for the owner's word. One after the other, one commit per ticket:
 
 | # | Ticket | Part | Then one can see |
 |---|---|---|---|
