@@ -28,7 +28,7 @@ STEP_OFF_DOOR = "STEP_OFF_DOOR"
 
 def steps_off_door(entity: Any) -> bool:
     """True while ``entity`` holds the walk off a door tile."""
-    return entity.task.work_kind == "ENTITY_MOVE" and entity.task.payload.get("reason") == STEP_OFF_DOOR
+    return bool(entity.task.work_kind == "ENTITY_MOVE" and entity.task.payload.get("reason") == STEP_OFF_DOOR)
 
 
 #: What a ``take`` action takes from.
