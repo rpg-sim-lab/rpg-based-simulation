@@ -15,7 +15,7 @@ tags: [live-map]
 The map marks fights and deaths, and a click selects
 
 ## Status
-INPROGRESS
+IN_PROGRESS
 
 ## Tier
 standard
@@ -61,7 +61,7 @@ Cards, news list, following.
 - docs/observability/review_record.md
 
 ## Related Stored Artifacts
-none yet
+agent-working/stored_artifacts/TCK-20270102-THE-MAP-MARKS-FIGHTS-AND-DEATHS-AND-SELECTS-BY-CLICK/
 
 ## Related Code Areas
 viewer/ (new); to follow: frontend/src/lib/reviewRecord/, frontend/src/visualAssets/
