@@ -11,10 +11,18 @@ from math import floor
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from src.content.action_schema import OWN_CHOICE, TARGET_LEAVES
-from src.content.actions import action_row, action_ticks, harvest_action_for
+from src.content.actions import (
+    action_row,
+    action_ticks,
+    harvest_action_for,
+    request_of,
+    wear_row_of,
+)
+from src.core.act_table import ACT_TABLE
 from src.core.action_record import (
     ActionClearReason,
     ActionRecord,
+    ActionRequest,
     ActionTarget,
     ActionUpdate,
     TargetSort,
@@ -26,17 +34,20 @@ from src.core.busy import (
     STOP_ACTION_KEY,
     last_working_tick,
 )
-from src.core.inventory import InventoryService
-from src.core.state import ItemStack
+from src.core.enums import ReasonCode
+from src.core.inventory import InventoryService, remove_stacks
+from src.core.state import EquipSlot, ItemStack
 from src.core.updates import (
     ChestUpdate,
     EntityUpdate,
+    EquipmentUpdate,
     ResourceTransferIntent,
     StaminaUpdate,
     TaskUpdate,
 )
 from src.engine.appraisal import can_gather_item
 from src.engine.carcass import corpse_offer
+from src.engine.domain.core_actions import interact_target_unavailable
 from src.engine.interaction import (
     CANNOT_GATHER_REJECTION_KEY,
     note_unknown_corpse_item,
@@ -51,10 +62,10 @@ from src.engine.mending import (
     mend_transfer,
     smith_serves,
 )
-from src.engine.observed_acts import distance_to
 from src.engine.pipeline_phases.actor_validity import acts_refused
 from src.engine.sleep_debt import SLEEP_ACTIONS, must_collapse
-from src.engine.tactical_threat import perceived_threats, strike_reach, under_blows
+from src.engine.tactical_rest import may_not_begin
+from src.engine.wear import wear_choice, wearable_now
 from src.engine.work_shift import (
     SHIFT_ACTION,
     shift_offered,
@@ -73,8 +84,6 @@ _ROW_OF = {TargetSort.GROUND_ITEM: "pick_up", TargetSort.CORPSE: "loot", TargetS
 
 #: Key in ``rejections_delta`` counting work broken off by a hit, a move or another choice.
 INTERACTION_RESET_KEY = "INTERACTION_RESET"
-#: Key in ``rejections_delta`` counting a start refused because blows fall on the body.
-UNDER_BLOWS_KEY = "ACTION_UNDER_BLOWS"
 
 
 def pending_task(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Tuple[Optional[str], Mapping]:
@@ -87,39 +96,28 @@ def pending_task(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Tuple[
     return work_kind, payload
 
 
-@dataclass(frozen=True, slots=True)
-class ActionRequest:
-    """What a body asks to do: the sort of action, at what, and ``what`` of it. Two requests are the same only when all three are equal."""
-
-    sort: str  # a key of ``_SORTS``; a running action's is its row's
-    target: ActionTarget
-    what: str = ""
-
-
-def _request_of(record: ActionRecord) -> ActionRequest:
-    """The request the running action answers."""
-    return ActionRequest(action_row(record.action).sort, record.target, record.what)
-
-
 def requested_action(state: AuthoritativeState, entity: EntityState, ent_upd: Optional[EntityUpdate]) -> Optional[ActionRequest]:
-    """The taking, work or repair the body's task asks for, or None. A request the router refused asks for nothing. A repair that names no target is one with a kit."""
+    """The act the body's task asks for (a row of ``ACT_TABLE``), or None. A request the router refused asks for nothing. A repair that names no target is one with a kit."""
     work_kind, payload = pending_task(entity, ent_upd)
-    act = payload.get("action")
-    if work_kind != "ENTITY_ACT" or act not in ACTION_REQUESTS or payload.get("outcome") == "FAILURE":
+    act = ACT_TABLE.get(payload.get("action", ""))
+    if work_kind != "ENTITY_ACT" or act is None or payload.get("outcome") == "FAILURE":
         return None
-    number, what = payload.get("target_id"), payload.get("what", "")
-    if act == "REPAIR" and number is None:
-        return ActionRequest("mend", ActionTarget(TargetSort.SELF, entity.id), what)
-    if not isinstance(number, int):
-        return None
-    if act in ("WORK", "REPAIR"):
-        sort_name = "work" if act == "WORK" else "mend"
-        return ActionRequest(sort_name, ActionTarget(TargetSort.BUILDING, number), what) if number in state.buildings else None
-    for sort, things in ((TargetSort.NODE, state.resource_nodes), (TargetSort.GROUND_ITEM, state.ground_items),
-                         (TargetSort.CORPSE, state.corpses), (TargetSort.CHEST, state.chests)):
-        if number in things:
-            return ActionRequest("take", ActionTarget(sort, number), what)
-    return None
+    what = payload.get("what", "")
+    if act.sort == "wear" and not what:  # a saved request from before the item was named: the one worth wearing now
+        what = (wear_choice(entity) or (None, ""))[1]
+    things: Dict[TargetSort, Mapping] = {  # where the number of a target of each sort the act table looks up is found
+        TargetSort.NODE: state.resource_nodes, TargetSort.GROUND_ITEM: state.ground_items, TargetSort.CORPSE: state.corpses,
+        TargetSort.CHEST: state.chests, TargetSort.BUILDING: state.buildings,
+    }
+    for key, sorts in act.keys:
+        number = payload.get(key)
+        if number is None:
+            continue
+        if not isinstance(number, int):
+            return None
+        target = next((ActionTarget(sort, number) for sort in sorts if number in things[sort]), None)
+        return None if target is None else ActionRequest(act.sort, target, what)
+    return None if act.keyless is None else ActionRequest(act.sort, ActionTarget(act.keyless, entity.id), what)
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,11 +125,16 @@ class _Thing:
     """What stands at the target of an action now."""
 
     position: tuple
-    open: bool  # it gives this body something
+    reason: Optional[ReasonCode]  # why it is not open; None: it is there and serves this body
     fits: bool = True  # and the body can carry it
     source_kind: str = ""
     items: Tuple[ItemStack, ...] = ()
     building: Optional[Any] = None
+
+    @property
+    def open(self) -> bool:
+        """It gives this body something."""
+        return self.reason is None
 
 
 @dataclass
@@ -142,15 +145,30 @@ class _Turn:
     answered: bool  # its task's request is taken up: the task is emptied
     may_start: bool = True
     change: ActionUpdate = ActionUpdate()
-    transfers: List[ResourceTransferIntent] = field(default_factory=list)
-    price: float = 0.0
     chest: Optional[ChestUpdate] = None
-    taken: Optional[ActionTarget] = None  # the thing this body took from: a later body finds that much less
+    taken: Optional[Tuple[ActionTarget, Counter[str]]] = None  # what this body took from a thing: a later body finds that much less
     ended: Optional[str] = None  # the wake event the body is left with in its task: its action ended, or its target went
+    out: EntityUpdate = field(init=False)  # everything else the turn writes on the body
+
+    def __post_init__(self) -> None:
+        self.out = EntityUpdate(entity_id=self.entity.id)
+
+    def transfer(self, intent: ResourceTransferIntent) -> None:
+        """One more transfer of this body."""
+        self.out = self.out.merge(EntityUpdate(entity_id=self.entity.id, resource_transfers=[intent]))
+
+    def put_on(self, slot: EquipSlot, item_id: str) -> None:
+        """``item_id`` goes into ``slot``."""
+        self.out = self.out.merge(EntityUpdate(entity_id=self.entity.id, equipment=EquipmentUpdate(wear={slot: item_id})))
+
+    def pay(self, price: float) -> None:
+        """``price`` of stamina, when the row has one."""
+        if price:
+            self.out = self.out.merge(EntityUpdate(entity_id=self.entity.id, stamina_update=StaminaUpdate(current_delta=-price)))
 
     def applied_to(self, ent_upd: Optional[EntityUpdate], e_id: int) -> Optional[EntityUpdate]:
         """``ent_upd`` with this turn staged on it, or None when the turn changes nothing."""
-        if self.change.is_noop() and not (self.answered or self.price or self.transfers):
+        if self.change.is_noop() and not self.answered and self.out.is_noop():
             return None
         staged = ent_upd or EntityUpdate(entity_id=e_id)
         if not self.change.is_noop():
@@ -158,36 +176,40 @@ class _Turn:
         if self.answered or self.ended:  # the record, not the task, says the body is at work
             payload = {} if self.ended is None else {ENDED_ACTION_KEY: self.ended}
             staged = replace(staged, task=replace(staged.task or TaskUpdate(), work_kind_set="ENTITY_ACT", payload_set=payload))
-        if self.transfers:
-            staged = replace(staged, resource_transfers=[*staged.resource_transfers, *self.transfers])
-        if self.price:
-            staged = staged.merge(EntityUpdate(entity_id=e_id, stamina_update=StaminaUpdate(current_delta=-self.price)))
-        return staged
+        return staged.merge(self.out)
 
 
 # -------------------------------------------------------------------------------------------------- the ``take`` sort: nodes, ground items, corpses, chests
 _Offer = Optional[Tuple[tuple, Optional[List[ItemStack]]]]  # (position, what this body would get; None: nothing for it), or None: gone
+_Taken = Optional[Mapping[str, int]]  # the goods earlier bodies took from the thing this tick, by item id; None: nobody took from it
 
 
-def _node_offer(state: AuthoritativeState, update: StateUpdate, entity: EntityState, number: int, taken: int) -> _Offer:
+def _node_offer(state: AuthoritativeState, update: StateUpdate, entity: EntityState, number: int, taken: _Taken) -> _Offer:
     node = state.resource_nodes.get(number)
     if node is None:
         return None
-    open_to_it = node.remaining_charges > taken and can_gather_item(entity, node.yields_item)
+    charges = node.remaining_charges - sum((taken or {}).values())
+    open_to_it = charges > 0 and can_gather_item(entity, node.yields_item)
     return node.position, [ItemStack(node.yields_item, 1)] if open_to_it else None
 
 
-def _item_offer(state: AuthoritativeState, update: StateUpdate, entity: EntityState, number: int, taken: int) -> _Offer:
+def _item_offer(state: AuthoritativeState, update: StateUpdate, entity: EntityState, number: int, taken: _Taken) -> _Offer:
     item = state.ground_items.get(number)
-    return None if item is None else (item.position, None if taken else item.stack())
+    return None if item is None else (item.position, None if taken is not None else item.stack())
 
 
-def _corpse_offered(state: AuthoritativeState, update: StateUpdate, entity: EntityState, number: int, taken: int) -> _Offer:
+def _corpse_offered(state: AuthoritativeState, update: StateUpdate, entity: EntityState, number: int, taken: _Taken) -> _Offer:
     corpse = state.corpses.get(number)
-    return None if corpse is None else (corpse.position, None if taken else corpse_offer(entity, state, corpse))
+    if corpse is None:
+        return None
+    if taken is None:
+        return corpse.position, corpse_offer(entity, state, corpse)
+    # Of the takers of one tick the coin goes to the lowest id (the resolver works in id order and moves all of it at once); what is left of the goods is offered.
+    left = replace(corpse, items=remove_stacks(list(corpse.items), [ItemStack(item_id, quantity) for item_id, quantity in taken.items()]), gold=0)
+    return corpse.position, corpse_offer(entity, state, left) or None
 
 
-def _chest_offer(state: AuthoritativeState, update: StateUpdate, entity: EntityState, number: int, taken: int) -> _Offer:
+def _chest_offer(state: AuthoritativeState, update: StateUpdate, entity: EntityState, number: int, taken: _Taken) -> _Offer:
     chest = state.chests.get(number)
     if chest is None:
         return None
@@ -198,16 +220,18 @@ def _chest_offer(state: AuthoritativeState, update: StateUpdate, entity: EntityS
 _OFFERS = {TargetSort.NODE: _node_offer, TargetSort.GROUND_ITEM: _item_offer, TargetSort.CORPSE: _corpse_offered, TargetSort.CHEST: _chest_offer}
 
 
-def _find_take(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, taken: Mapping[ActionTarget, int]) -> Optional[_Thing]:
-    """The thing asked for and what ``entity`` would get from it, or None when it is gone. ``taken`` counts what earlier bodies took this tick."""
+def _find_take(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest,
+               taken: Mapping[ActionTarget, Counter[str]]) -> Optional[_Thing]:
+    """The thing asked for and what ``entity`` would get from it, or None when it is gone. ``taken`` holds what earlier bodies took this tick."""
     target = request.target
-    offer = _OFFERS[target.sort](state, update, entity, target.number, taken.get(target, 0))
+    offer = _OFFERS[target.sort](state, update, entity, target.number, taken.get(target))
     if offer is None:
         return None
     position, items = offer
     if items is None:
-        return _Thing(position, False, source_kind=target.sort.value)
-    return _Thing(position, True, InventoryService.can_add_items(entity.inventory, items), target.sort.value, tuple(items))
+        reason = interact_target_unavailable(state, entity, target.number) if target.sort is TargetSort.NODE else None  # None: others of this tick took the rest
+        return _Thing(position, reason or ReasonCode.SOURCE_DEPLETED, source_kind=target.sort.value)
+    return _Thing(position, None, InventoryService.can_add_items(entity.inventory, items), target.sort.value, tuple(items))
 
 
 def _refuse_take(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, thing: _Thing) -> Optional[StateUpdate]:
@@ -215,7 +239,7 @@ def _refuse_take(state: AuthoritativeState, update: StateUpdate, entity: EntityS
     target = request.target
     if not thing.open:
         node = state.resource_nodes.get(target.number)
-        if node is not None and node.remaining_charges > 0:  # it yields, but not to this body
+        if node is not None and node.remaining_charges > 0 and not can_gather_item(entity, node.yields_item):  # it yields, but not to this body
             return _counted(update, CANNOT_GATHER_REJECTION_KEY)
         return _name_unknown(state, update, entity, target)
     if thing.fits:
@@ -242,18 +266,24 @@ def _end_take(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: Act
     if share is not None and not items:
         return
     target = record.target
-    turn.transfers.append(ResourceTransferIntent(source_id=target.number, source_kind=thing.source_kind, items_add=items, transfer_kind="AUTO"))
-    turn.taken = target
+    turn.transfer(ResourceTransferIntent(source_id=target.number, source_kind=thing.source_kind, items_add=items, transfer_kind="AUTO"))
+    goods: Counter[str] = Counter()
+    for stack in items:
+        goods[stack.item_id] += stack.quantity
+    turn.taken = target, goods
     if target.sort is TargetSort.CHEST:
         chest = state.chests[target.number]
         turn.chest = ChestUpdate(chest_id=chest.id, items_set=[], cooldown_set=chest.respawn_tick or 100)
 
 
 # -------------------------------------------------------------------------------------------------- the ``work`` sort: a paid shift at a building
-def _find_work(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, taken: Mapping[ActionTarget, int]) -> Optional[_Thing]:
+def _find_work(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest,
+               taken: Mapping[ActionTarget, Counter[str]]) -> Optional[_Thing]:
     """The building worked at, open while it still offers work and serves this body; None when it is gone."""
     building = state.buildings.get(request.target.number)
-    return None if building is None else _Thing(building.position, shift_offered(state, entity, building), building=building)
+    if building is None:
+        return None
+    return _Thing(building.position, None if shift_offered(state, entity, building) else ReasonCode.PLACE_CLOSED, building=building)
 
 
 def _refuse_work(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, thing: _Thing) -> Optional[StateUpdate]:
@@ -270,16 +300,19 @@ def _end_work(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: Act
     """The wage: whole, or ``share`` of it."""
     wage = shift_wage(state, turn.entity, thing.building, record.since_tick, share)
     if wage is not None:
-        turn.transfers.append(wage)
+        turn.transfer(wage)
 
 
 # -------------------------------------------------------------------------------------------------- the ``mend`` sort: worn gear, at a smith or with a carried kit
-def _find_mend(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, taken: Mapping[ActionTarget, int]) -> Optional[_Thing]:
+def _find_mend(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest,
+               taken: Mapping[ActionTarget, Counter[str]]) -> Optional[_Thing]:
     """The body's own kit, open while it is carried, or the smith, open while it serves this body; None when the building is gone."""
     if request.target.sort is TargetSort.SELF:
-        return _Thing(entity.navigation.position, carried_kit(entity) is not None)
+        return _Thing(entity.navigation.position, None if carried_kit(entity) is not None else ReasonCode.SOURCE_MISSING)
     building = state.buildings.get(request.target.number)
-    return None if building is None else _Thing(building.position, smith_serves(entity, building), building=building)
+    if building is None:
+        return None
+    return _Thing(building.position, None if smith_serves(entity, building) else ReasonCode.PLACE_CLOSED, building=building)
 
 
 def _refuse_mend(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, thing: _Thing) -> Optional[StateUpdate]:
@@ -301,8 +334,37 @@ def _end_mend(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: Act
     mend, reason = mend_offer(turn.entity, with_kit)
     if mend is None:
         return reason
-    turn.transfers.append(mend_transfer(turn.entity, record.target, record.since_tick, mend, carried_kit(turn.entity) if with_kit else None))
+    turn.transfer(mend_transfer(turn.entity, record.target, record.since_tick, mend, carried_kit(turn.entity) if with_kit else None))
     return None
+
+
+# -------------------------------------------------------------------------------------------------- the ``wear`` sort: a carried weapon or armour put on
+def _find_wear(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest,
+               taken: Mapping[ActionTarget, Counter[str]]) -> Optional[_Thing]:
+    """The item named, open while it is carried and still worth wearing."""
+    reason = None
+    if wearable_now(entity, request.what) is None:
+        carried = any(stack.item_id == request.what and stack.quantity > 0 for stack in entity.inventory.items)
+        reason = ReasonCode.ITEM_NOT_WORTH_WEARING if carried else ReasonCode.SOURCE_MISSING
+    return _Thing(entity.navigation.position, reason)
+
+
+def _refuse_wear(state: AuthoritativeState, update: StateUpdate, entity: EntityState, request: ActionRequest, thing: _Thing) -> Optional[StateUpdate]:
+    """``update`` when the item may not be put on, None when it may."""
+    return None if thing.open else update
+
+
+def _plan_wear(state: AuthoritativeState, entity: EntityState, request: ActionRequest) -> Tuple[str, int]:
+    """The row the item is put on by and its length for this body."""
+    action_id = wear_row_of(request.what)
+    return action_id, action_ticks(action_id, entity.attributes)
+
+
+def _end_wear(state: AuthoritativeState, turn: _Turn, thing: _Thing, record: ActionRecord, share: Optional[float]) -> None:
+    """The item goes on. The apply step leaves the slot as it is when the item has left the bag in the same tick."""
+    slot = wearable_now(turn.entity, record.what)
+    if slot is not None:
+        turn.put_on(slot, record.what)
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,6 +382,7 @@ _SORTS: Dict[str, _Sort] = {
     "take": _Sort(_find_take, _refuse_take, _plan_take, _end_take, False),
     "work": _Sort(_find_work, _refuse_work, _plan_work, _end_work, True),
     "mend": _Sort(_find_mend, _refuse_mend, _plan_mend, _end_mend, True),
+    "wear": _Sort(_find_wear, _refuse_wear, _plan_wear, _end_wear, True),
 }
 
 
@@ -332,13 +395,6 @@ def _counted(update: StateUpdate, key: str) -> StateUpdate:
 def _noted(update: StateUpdate, reason: Optional[str]) -> StateUpdate:
     """``update`` with the reason a sort's end returned counted, when it returned one."""
     return update if reason is None else _counted(update, reason)
-
-
-def _under_blows(state: AuthoritativeState, entity: EntityState) -> bool:
-    """`tactical_threat.under_blows` over the hostile bodies near enough to strike."""
-    near = [other for e_id, other in state.entities.items()
-            if e_id != entity.id and distance_to(entity, other.navigation.position) <= strike_reach(other)]
-    return bool(near) and under_blows(entity, perceived_threats(entity, near, state), state.tick)
 
 
 # -------------------------------------------------------------------------------------------------- the common order: stop, end, start
@@ -370,7 +426,7 @@ def _chose_other(state: AuthoritativeState, entity: EntityState, ent_upd: Option
     payload = pending_task(entity, ent_upd)[1]
     if not (written or payload):
         return None
-    if requested_action(state, entity, ent_upd) == _request_of(record):
+    if requested_action(state, entity, ent_upd) == request_of(record):
         return None
     if payload.get("action") in SLEEP_ACTIONS and must_collapse(entity.biological.sleep_debt):
         return ActionClearReason.COLLAPSED
@@ -445,13 +501,15 @@ def _may_work(entity: EntityState, ent_upd: Optional[EntityUpdate], tick: int) -
             and tick >= entity.navigation.step_ready_tick)
 
 
-def _start(state: AuthoritativeState, update: StateUpdate, entity: EntityState, ent_upd: Optional[EntityUpdate], turn: _Turn) -> StateUpdate:
+def _start(state: AuthoritativeState, update: StateUpdate, ent_upd: Optional[EntityUpdate], turn: _Turn,
+           taken: Mapping[ActionTarget, Counter[str]]) -> StateUpdate:
     """Starts what the task asks for when the body may, and puts the new record on ``turn``. A request that cannot start is taken up, so the body decides anew."""
+    entity = turn.entity
     request = requested_action(state, entity, ent_upd)
     if request is None or not _may_work(entity, ent_upd, state.tick):
         return update
     sort = _SORTS[request.sort]
-    thing = sort.find(state, update, entity, request, {})
+    thing = sort.find(state, update, entity, request, taken)
     if thing is None or not has_arrived(_position(entity, ent_upd), thing.position):
         turn.answered = turn.answered or sort.taken_up_out_of_reach
         return update
@@ -461,14 +519,15 @@ def _start(state: AuthoritativeState, update: StateUpdate, entity: EntityState, 
         return refused
     action_id, length = sort.plan(state, entity, request)
     row = action_row(action_id)
-    if "under_blows" in row.not_begun and _under_blows(state, entity):
+    if (barred := may_not_begin(state, entity, row)) is not None:
         turn.answered = True
-        return _counted(update, UNDER_BLOWS_KEY)
+        return _counted(update, barred)
     if entity.stamina.current < row.stamina_per_tick * length:
         turn.answered = True  # it cannot pay for the whole: the request is taken up and the body decides anew
         return update
     record = ActionRecord(action=action_id, target=request.target, since_tick=state.tick, until_tick=last_working_tick(state.tick, length), what=request.what)
-    turn.price, turn.answered = row.stamina_per_tick, True
+    turn.answered = True
+    turn.pay(row.stamina_per_tick)
     if record.until_tick <= state.tick:  # an action of one tick ends in the tick it starts
         update = _noted(update, sort.end(state, turn, thing, record, None))
         turn.ended = "action_ended"
@@ -484,7 +543,7 @@ def _part_done(state: AuthoritativeState, record: ActionRecord, row: ActionRowDe
 
 
 def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityState, ent_upd: Optional[EntityUpdate],
-                 taken: Mapping[ActionTarget, int]) -> Tuple[StateUpdate, _Turn]:
+                 taken: Mapping[ActionTarget, Counter[str]]) -> Tuple[StateUpdate, _Turn]:
     """The first two steps: the running action stops, ends or goes on. A body with none may start."""
     asked = STOP_ACTION_KEY in pending_task(entity, ent_upd)[1]
     record = entity.action
@@ -494,18 +553,21 @@ def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityS
     if row.sort == "strike":
         return update, _swing_turn(state, entity, ent_upd, record, row)
     sort = _SORTS[row.sort]
-    thing = sort.find(state, update, entity, _request_of(record), taken)
+    thing = sort.find(state, update, entity, request_of(record), taken)
     reason = _stop_reason(state, entity, ent_upd, record, thing)
     if reason is not None:
         if reason is ActionClearReason.TARGET_GONE:
             update = _name_unknown(state, update, entity, record.target)
+            if thing is not None and thing.reason is not None:  # it is there and says why it gives nothing
+                update = _counted(update, f"ACTION_{thing.reason.name}")
         turn = _Turn(entity, answered=asked, may_start=reason is ActionClearReason.CHOSE_OTHER and not asked,
                      change=ActionUpdate(clear=True, clear_reason=reason),
                      ended="target_gone" if reason is ActionClearReason.TARGET_GONE else _ASKED_TO_STOP if asked else None)
         if row.when_stopped == "part" and reason is not ActionClearReason.DIED and thing is not None:  # a thing that is gone pays nothing
             update = _noted(update, sort.end(state, turn, thing, record, _part_done(state, record, row)))
         return update, turn
-    turn = _Turn(entity, answered=requested_action(state, entity, ent_upd) == _request_of(record), may_start=False, price=row.stamina_per_tick)
+    turn = _Turn(entity, answered=requested_action(state, entity, ent_upd) == request_of(record), may_start=False)
+    turn.pay(row.stamina_per_tick)
     if state.tick >= record.until_tick and thing is not None:
         turn.change = ActionUpdate(clear=True, clear_reason=ActionClearReason.FINISHED)
         update = _noted(update, sort.end(state, turn, thing, record, None))
@@ -515,14 +577,14 @@ def _stop_or_end(state: AuthoritativeState, update: StateUpdate, entity: EntityS
 
 
 def _take_turn(state: AuthoritativeState, update: StateUpdate, entity: EntityState, ent_upd: Optional[EntityUpdate],
-               taken: Mapping[ActionTarget, int]) -> Optional[Tuple[StateUpdate, _Turn]]:
+               taken: Mapping[ActionTarget, Counter[str]]) -> Optional[Tuple[StateUpdate, _Turn]]:
     """One body's stop, end and start, or None when it has no action and asks for none."""
     payload = pending_task(entity, ent_upd)[1]
     if not (entity.action is not None or STOP_ACTION_KEY in payload or payload.get("action") in ACTION_REQUESTS):
         return None
     update, turn = _stop_or_end(state, update, entity, ent_upd, taken)
     if turn.may_start:
-        update = _start(state, update, entity, ent_upd, turn)
+        update = _start(state, update, ent_upd, turn, taken)
     if turn.chest is not None:
         update = replace(update, chest_updates={**update.chest_updates, turn.chest.chest_id: turn.chest})
     return update, turn
@@ -535,7 +597,7 @@ class BodyActionPhase:
     def run(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
         """``update`` with each body's record change, the paid stamina, what an ended or stopped action gives and the emptied task of a taken request."""
         refined = dict(update.entity_updates)
-        taken: Counter[ActionTarget] = Counter()
+        taken: Dict[ActionTarget, Counter[str]] = {}
         resets = 0
         order = sorted((state.tick if e.action is None else e.action.since_tick, e_id) for e_id, e in state.entities.items())
         for _, e_id in order:
@@ -545,7 +607,8 @@ class BodyActionPhase:
                 continue
             update, turn = done
             if turn.taken is not None:
-                taken[turn.taken] += 1
+                target, goods = turn.taken
+                taken.setdefault(target, Counter()).update(goods)
             if turn.change.clear_reason in _BROKEN_OFF:
                 resets += 1
             staged = turn.applied_to(ent_upd, e_id)

@@ -8,15 +8,15 @@ import pytest
 from src.content.attribute_uses import attribute_uses
 from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
-from src.core.enums import Faction, ReasonCode
+from src.core.enums import Faction
 from src.core.items import ItemRegistry
 from src.core.models.inventory import EquipSlot, ItemStack
-from src.core.state import AuthoritativeState, EntityState
+from src.core.state import AuthoritativeState, EntityState, TaskComponent
 from src.core.updates import EntityUpdate, EquipmentUpdate, InventoryUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import comparison_due
-from src.engine.domain.action_router import ActionRouter
+from src.engine.pipeline_phases.body_actions import BodyActionPhase
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.wear import wear_choice
 from src.progression.leveling import LevelingService
@@ -45,10 +45,20 @@ def _apply(body: EntityState, **parts: object) -> EntityState:
     return ApplyPath.apply_generation(state, update, 2, 2).entities[BODY]
 
 
+def _asking(body: EntityState, tick: int = 1, **payload: str) -> AuthoritativeState:
+    task = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "EQUIP", **payload})
+    return AuthoritativeState(tick=tick, seed=1, entities={BODY: replace(body, task=task)})
+
+
+def _stepped(state: AuthoritativeState) -> AuthoritativeState:
+    return ApplyPath.apply_generation(state, BodyActionPhase.run(state, StateUpdate()), 2, 2)
+
+
 def _act(body: EntityState) -> EntityState:
-    update = ActionRouter.execute_action(body, {"action": "EQUIP", "reason": "EQUIP_CARRIED"}, 1)[BODY]
-    state = AuthoritativeState(tick=1, seed=1, entities={BODY: body})
-    return ApplyPath.apply_generation(state, StateUpdate(entity_updates={BODY: update}), 2, 2).entities[BODY]
+    """The whole act: asked for, started, and its last tick."""
+    started = _stepped(_asking(body, what=wear_choice(body)[1]))
+    record = started.entities[BODY].action
+    return _stepped(replace(started, tick=record.until_tick)).entities[BODY]
 
 
 def _bag(body: EntityState) -> list[tuple[str, int]]:
@@ -97,8 +107,8 @@ def test_a_body_with_no_place_for_it_wears_nothing(kind: str) -> None:
     assert wear_choice(_body(BETTER, ARMOR, kind=kind)) is None
 
 
-def test_one_item_goes_on_per_turn_and_no_item_appears_or_vanishes() -> None:
-    body = _body(BETTER, ARMOR)
+def test_one_item_goes_on_per_act_and_no_item_appears_or_vanishes() -> None:
+    body = _body(BETTER, ARMOR, readiness=0.0)
 
     first = _act(body)
     second = _act(first)
@@ -106,14 +116,27 @@ def test_one_item_goes_on_per_turn_and_no_item_appears_or_vanishes() -> None:
     assert len(first.equipment.slots) == 1
     assert dict(second.equipment.slots) == {HAND: BETTER, TORSO: ARMOR}
     assert _bag(second) == _bag(body)
-    assert first.combat.readiness < body.combat.readiness
     assert wear_choice(second) is None
 
 
-def test_the_action_with_nothing_worth_wearing_fails_and_changes_nothing() -> None:
-    update = ActionRouter.execute_action(_body(WORSE, worn={HAND: BETTER}), {"action": "EQUIP"}, 1)[BODY]
+def test_it_begins_with_an_empty_bar_and_takes_nothing_from_it() -> None:
+    state = _asking(_body(BETTER, readiness=0.0), what=BETTER)
+    turn = BodyActionPhase.run(state, StateUpdate()).entity_updates[BODY]
 
-    assert update.equipment is None and update.navigation.failure_reason == ReasonCode.SOURCE_MISSING
+    assert turn.action.set_record.what == BETTER and turn.equipment is None and turn.readiness_delta == 0.0
+
+
+@pytest.mark.parametrize("payload", [{}, {"what": WORSE}], ids=["nothing_named", "a_worse_item_named"])
+def test_a_request_for_nothing_worth_wearing_is_taken_up_and_begins_nothing(payload: dict) -> None:
+    turn = BodyActionPhase.run(_asking(_body(WORSE, worn={HAND: BETTER}), **payload), StateUpdate()).entity_updates[BODY]
+
+    assert turn.action is None and turn.equipment is None and turn.task.payload_set == {}
+
+
+def test_a_saved_request_that_names_no_item_is_for_the_one_worth_wearing() -> None:
+    turn = BodyActionPhase.run(_asking(_body(WORSE, BETTER)), StateUpdate()).entity_updates[BODY]
+
+    assert (turn.action.set_record.action, turn.action.set_record.what) == ("put_on_weapon", BETTER)
 
 
 def test_apply_refuses_a_wear_of_an_item_the_body_does_not_hold() -> None:

@@ -34,10 +34,12 @@ def costs_stamina(record: Optional[ActionRecord]) -> bool:
 
 def stamina_comes_back(record: Optional[ActionRecord], readiness: float, asleep: bool) -> bool:
     """Does stamina return to this body now; ``readiness`` is its bar after what this tick takes from it. Not while a priced action runs, and not while the bar, filling,
-    is short of full: the whole time between two blows. A running action whose row keeps the bar standing is no such time, and neither is sleep (which takes the bar)."""
+    is short of full: the whole time between two blows. An unpriced running action that is no strike is no such time, whatever the bar does, and neither is sleep
+    (which takes the bar)."""
     if costs_stamina(record):
         return False
-    return asleep or bar_waits(record) or readiness >= full_readiness() or blow_settings().stamina_between_blows == "returns"
+    at_an_act = record is not None and action_row(record.action).sort != "strike"
+    return asleep or at_an_act or readiness >= full_readiness() or blow_settings().stamina_between_blows == "returns"
 
 
 def idle_unknown_actions(state: Any, catalog: Optional[Any] = None) -> None:

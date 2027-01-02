@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c6793a280954bd1f243e25dec5f8a4499fb30603",
+  "close_ts": "2027-01-02T10:21:51Z",
+  "closure_id": "TCK-20270102-CHANGING-GEAR-TAKES-TIME#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20270102-CHANGING-GEAR-TAKES-TIME",
+    "claude-TCK-20270102-CHANGING-GEAR-TAKES-TIME-1798885304658"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20270102-CHANGING-GEAR-TAKES-TIME",
+  "tier": "standard",
+  "writer": "hand"
+}
