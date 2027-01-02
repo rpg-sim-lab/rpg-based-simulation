@@ -63,7 +63,7 @@ class World:
         origin, self.main = tmp / "origin.git", (tmp / "main").resolve()
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
         subprocess.run(["git", "init", "-q", "-b", "main", str(self.main)], check=True)
-        _write(self.main, ".gitignore", "__pycache__/\ntmp/*\nreports/*\ndata/runs/\n.claude/worktrees/\nvisual_assets/catalog/.store.lock*\n")
+        _write(self.main, ".gitignore", "__pycache__/\n*.log\ntmp/*\nreports/*\ndata/runs/\n.claude/worktrees/\nvisual_assets/catalog/.store.lock*\n")
         (self.main / "registries").mkdir()
         shutil.copy(_REPO_ROOT / ROLES_FILE, self.main / ROLES_FILE)
         _write(self.main, AUTHORITY_REL_PATH, grant)
@@ -205,6 +205,7 @@ def test_an_unknown_ignored_file_is_refused(make):
 RUN = "run_1798293360_5169_2365419_ae3b6b20"
 RESTORED = "restored_f2_roundtrip_2419395_6da52da0"
 HASHSEED = "replay_hashseed_plain_2419395"
+SCORED = "crowded_frontier_42_600_2419395_6da52da0"
 STATUS = "workers/live-worker-6da52da0.json"
 
 
@@ -236,7 +237,21 @@ def test_what_an_ordinary_test_run_leaves_goes_even_when_a_text_names_a_fixed_fo
     assert (done.output.files, done.output.runs) == (5, (HASHSEED, STATUS, "workers/worker-ae3b6b20.json"))
 
 
+def test_what_the_wide_tests_leave_goes_too(make):
+    """The leftovers that kept the folders of merged workers: fixed names of tests, a server log and a scored run."""
+    world = _with_run(make, SCORED)
+    rels = ["uvicorn.log", "reports/test_timeout/r.md", "reports/test_wipe/r.md"] + [f"data/runs/{name}/m.json" for name in (
+        "run-observer-test", "simq-wire-test", "broker-config-test", "disabled-inprocess", "disabled-broker",
+        "kernel-shutdown-ordering-hazard-test")]
+    for rel in rels:
+        _write(world.wt, rel, "x")
+    done = world.end()
+    assert (done.output.files, done.output.runs) == (len(rels) + 1, (SCORED,))
+
+
 @pytest.mark.parametrize("rel,named", [
+    ("data/runs/crowded_frontier_42_600/m.json", "data/runs/crowded_frontier_42_600 (not"),
+    ("data/runs/disabled-study/m.json", "data/runs/disabled-study (not"), ("logs/uvicorn.log", "logs/uvicorn.log"),
     ("data/runs/workers/w-1.json", "data/runs/workers/w-1.json (not"),
     ("data/runs/workers/sub/worker-ae3b6b20.json", "data/runs/workers/sub/worker-ae3b6b20.json (not"),
     ("data/runs/fieldparity_300/m.json", "data/runs/fieldparity_300 (not"),
@@ -269,6 +284,7 @@ def test_a_run_older_than_the_workers_first_run_is_refused(make):
 
 
 @pytest.mark.parametrize("run_id,text", [(RUN, "see run_1798293360"), (RESTORED, RESTORED), (HASHSEED, HASHSEED),
+                                         (SCORED, "crowded_frontier_42_600_2419395"),
                                          (STATUS, "live-worker-6da52da0")])
 @pytest.mark.parametrize("place", ["main", "open branch", "pr", "report", "handover"])
 def test_a_cited_run_is_refused(make, monkeypatch, run_id, text, place):
