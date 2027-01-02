@@ -17,7 +17,7 @@ New: `tests/unit/tools/test_nightly_batch_explore.py`, `tests/unit/tools/test_da
 - A body born during the run has its own start square. A dead body visits nothing more, and a body's death tick is not a visit.
 - A square whose tiles have no terrain is not in `squares`; a visit to it counts nowhere.
 - First entry: curious goal counts, any other goal and no goal do not; two bodies on one tick: the lower id wins.
-- Days: a visit on tick 2,400 is day 1, on tick 2,401 day 2; the numbers are cumulative and never fall.
+- Curve: a visit on tick 300 counts for 3 hours, one on tick 301 does not; the numbers are cumulative and never fall; a short run has no later numbers.
 - Places: on the tile and beside it count; diagonal does not; a body that only stands there from the start and never moves does not reach it.
 - `per_body` has a 0 for a body that stayed in its start square.
 - Explorers: changing only the two data files (copies under `tmp_path`) moves a kind between the groups; unreadable data leaves `explorers` out and keeps the rest.
