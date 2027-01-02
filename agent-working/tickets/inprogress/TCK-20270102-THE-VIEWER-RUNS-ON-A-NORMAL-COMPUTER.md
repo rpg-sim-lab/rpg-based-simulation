@@ -78,9 +78,17 @@ Godot's own export; the engine version stays pinned.
 Revert the commit. The viewer is a program of its own: no simulation code reads it.
 
 ## Implementation Notes
+Step 1 of 2 (opening a record) is done; step 2 (export preset, workflow, page) is not.
+- `viewer/start/` holds the words, what lies beside the program, the button and file window, the parts of one run and the check. The command line, the file window and a dropped file all end in `open()` of `main.gd`.
+- `--check` and `--tick` need `--record`. Started without words, `example.review_record.jsonl.gz` beside the program is opened.
+- Added beyond the plan: Escape (`close`) puts away the sentence about a refused file while another record stays shown.
+- For step 2: the preset must leave `art/export` out of the pack. Its JSON files without the pictures would make the program take the pictures to be inside it and not in `art/` beside it.
 
 ## Test Summary
+gdUnit4, by folder, all passed: map 47, core 65, art 8, every script loads 1. After the last move of code, `opening_test.gd`, `main_test.gd` and the script test were run again and passed. The printing and ending of the program under `--check` is not run by a test (it would end the test runner).
 
 ## Files Changed
+- New: `viewer/start/{launch_words,beside_program,run_parts,record_check,open_screen}.gd`, `viewer/test/map/opening_test.gd` (with their `.uid` files)
+- Changed: `viewer/main.gd`, `viewer/map/map_view.gd`, `viewer/art/art_library.gd`, `viewer/core/data/keys.json`, `viewer/test/map/main_test.gd`, `viewer/README.md`, `docs/viewer/map.md`
 
 ## Completion Summary
