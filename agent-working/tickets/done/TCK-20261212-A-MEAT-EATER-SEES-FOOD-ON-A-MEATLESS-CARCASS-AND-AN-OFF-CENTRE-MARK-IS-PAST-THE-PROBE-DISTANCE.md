@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE
-phase: open
+phase: done
 date: 2026-12-12
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A meat-only eater sees food on a carcass that holds no meat, and an off-centre search mark's far corner is past the probe's distance
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard

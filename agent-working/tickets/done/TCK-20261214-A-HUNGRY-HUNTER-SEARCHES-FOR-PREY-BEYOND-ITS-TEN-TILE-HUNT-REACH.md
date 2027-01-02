@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH
-phase: open
+phase: done
 date: 2026-12-14
 tags: [strategy, cognition]
 ---
@@ -15,7 +15,7 @@ tags: [strategy, cognition]
 A hungry hunter searches for prey beyond its 10-tile hunt reach instead of giving up the hunt when no prey is within HUNT_RADIUS
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -176,6 +176,11 @@ Moved pins: none seen. Changed old tests, each with plan section 6:
 Test results: `tests/unit/ai`, `strategic`, `engine`, `content` and 16 hunt, hungry, search and carcass scenarios: 6790 passed, 3 skipped, 1 xpassed. mypy: no new errors. Import contracts: 18 kept. Code health: 0 new, 0 worse.
 
 ## Test Summary
+
+- Events `hunt_started` and `hunt_ended` (added after the second reading): `tests/unit/observability` with the hunt scenes, 1691 passed, 1 skipped. In 2,000 ticks of frontier_marches 8 hunts started, two of them at 11 tiles and one at 16; 2 ended with the prey dead, 6 given up.
+- After the review findings (aa5e4d23d, main with wounds in): `tests/unit/ai`, `strategic`, `engine`, `content` and 16 hunt, hungry, search and carcass scenarios: 6790 passed, 3 skipped, 1 xpassed. Run 4: `tests/tools` 10001 passed, `tests/architecture` 406 passed.
+- Three worlds, 4,000 ticks, one run each on main b3e116149 and on aa5e4d23d. Hunts that ended in a kill: frontier_marches 7 and 6, wilderness_survival 1 and 2, crowded_frontier none and none. Alive at the end: 34 and 33 of 68, 9 and 8 of 17, 26 and 26 of 38. Mean hunger of the spiders 30.8 and 22.0, of the wolves 31.0 and 30.1 in frontier_marches, 37.5 and 40.5 in wilderness_survival. So the worlds as a whole hardly change: they hold little game.
+- Processor time per tick: 152 and 160 ms, 26.2 and 26.5 ms, 74 and 78 ms, on a shared machine. A hunter rewrites its sighting 12 to 28 times in 1,000 ticks.
 
 - `tests/unit/engine`: 4035 passed, 3 skipped.
 - `tests/unit/ai`, `strategic`, `content`, `tools`, `observability`, `tests/architecture`: 6682 passed, 2 skipped.
