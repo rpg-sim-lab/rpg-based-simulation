@@ -89,14 +89,16 @@ Revert the commit. The viewer is a program of its own: no simulation code reads 
 - A death by a fight takes the fight's blows and damage; the fight is hidden from the death's tick, so each death is one row.
 - Arrivals go by the mark's `how.kind`: `birth`, `risen` (`who` the new body, `whom` its `original_body`), else `arrived`.
 - Ids are `kind/tick/bodies`. Weight rules are handed to `Source.event_rules` as data and only raise small to normal.
+- The lists say how an event is told: `events.json` (sentence, sentence alone, weight, normal kinds, picture), its words, a word per raw cause. `HudTelling` makes the sentence as text and link parts; `Hud` hands the weight rules to the source. No panel yet.
 
 ## Test Summary
-- `test/core/events_test.gd` 14 of 14, `test/map` 82 of 82, `test/hud` 43 of 43, every script loads 1 of 1.
+- `test/core/events_test.gd` 14 of 14, `test/map` 82 of 82, `test/hud` 48 of 48, every script loads 1 of 1.
 - Nightly record: 198 events; 41 deaths (25 ended a fight), 116 fights, 13 births, 1 risen, 0 arrived, 25 level ups, 2 peoples gone.
 
 ## Files Changed
 - `viewer/core/derived/{events,world_event,tally}.gd` (new), `fight.gd`, `fights.gd`; `viewer/core/{clock,record,source}.gd`.
 - `viewer/map/{map_view,opened_places}.gd`; `viewer/test/core/events_test.gd` (new), `viewer/test/map/opened_test.gd`.
-- `docs/viewer/viewer_core.md`; this ticket's `test_plan.md` and `investigation.md`.
+- `viewer/hud/hud_telling.gd` (new), `hud.gd`, `hud_lists.gd`, `list_rows.gd`, `thing_panel.gd`, `lists/{events,words}.json`; `viewer/test/hud/{telling_test,hud_lists_test}.gd`.
+- `docs/viewer/{viewer_core,hud}.md`; this ticket's `test_plan.md` and `investigation.md`.
 
 ## Completion Summary

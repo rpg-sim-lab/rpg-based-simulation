@@ -61,21 +61,8 @@ func _kind() -> HudRows.Kind:
 	return null if thing == null or _lists == null else _lists.kinds.get(thing.kind)
 
 
-## The value that names the thing's kind, else the kind and the id.
 func _name_of(named: Thing) -> String:
-	var kind: HudRows.Kind = _lists.kinds.get(named.kind)
-	if kind != null and kind.title_value != "":
-		var title: FactValue = _source.value(named, kind.title_value)
-		if title.is_known() and title.data is ThingName:
-			var made: ThingName = title.data
-			return "%s %d" % [_lists.words.text(made.kind), made.number]
-		if title.is_known() and title.data != null:
-			return _lists.words.text(str(title.data))
-	# The only thing of its kind has no id.
-	if named.id == null:
-		return _lists.words.text(named.kind)
-	var id: String = str(int(named.id)) if named.id is float else str(named.id)
-	return "%s %s" % [_lists.words.text(named.kind), id]
+	return HudTelling.name_of(named, _source, _lists)
 
 
 ## One button a page, when there is more than one.

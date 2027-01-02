@@ -48,6 +48,7 @@ func setup(of: Source, state: SharedState, with: HudLists) -> void:
 	shared = state
 	lists = with
 	_asks = PanelSource.new(of)
+	source.event_rules = lists.event_rules()
 	_make_panels()
 	source.picture_changed.connect(mark)
 	shared.opened_changed.connect(mark)

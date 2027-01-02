@@ -154,6 +154,8 @@ func _of_event(id: String, name: String, tick: int) -> FactValue:
 			return FactValue.known(null if event.who == null else Thing.new(of, event.who))
 		"whom":
 			return FactValue.known(null if event.whom == null else Thing.new(Thing.CREATURE, event.whom))
+		"bodies":
+			return FactValue.known(event.bodies.map(func(body: int) -> Thing: return Thing.new(Thing.CREATURE, body)))
 		"tick":
 			return FactValue.known(DayTick.new(event.tick, ticks_per_day))
 		"place":

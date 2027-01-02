@@ -20,7 +20,9 @@ Lists say **what** is shown, forms say **how**, the core works the values out. T
 | `kinds` | which pages a kind of thing has | `pages`, `title_value` (what names one thing) |
 | `words` | the text for a key or a raw name of the record | `text` |
 | `places` | where a panel sits | `wide`, `narrow`; a panel of one figure also `kind`, `fact` |
-| `events` | empty so far | |
+| `events` | how each kind of event is told | `sentence` and `sentence_alone` (keys of `words`), `weight` (`big`, `normal`, `small`), `normal_kinds` (kinds that raise small to normal), `picture` |
+
+A `{name}` in an event's sentence is a value of the event (`who`, `whom`, `cause`, `level`). `sentence_alone` is told when one of them is missing, as when nobody did it. `HudTelling` makes the sentence as parts, so that a name in it can be opened; a kind without a row is told by its plain name and its bodies. No panel shows them yet.
 
 `leave_out`: `missing` hides the line when the value is not recorded, `null` when it is known to be empty, `both` in either case, `never` (default) shows it always.
 

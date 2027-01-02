@@ -35,12 +35,17 @@ class Fact:
 	var leave_out: String = "never"
 
 
+## How one kind of event is told.
 class Event:
 	var name: String = ""
 	var picture: String = ""
+	## Keys of the words list; a {name} in the text is a value of the event. `sentence_alone` is told when one of
+	## them is missing, as when nobody did it.
 	var sentence: String = ""
+	var sentence_alone: String = ""
+	## The weight of the kind, raised from small to normal when one of its bodies is of a normal kind.
 	var weight: String = ""
-	var links: Array[String] = []
+	var normal_kinds: Array[String] = []
 
 
 ## Which panel sits where, in a wide and in a narrow window. The row `window` holds the limit between them.

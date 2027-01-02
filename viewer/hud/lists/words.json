@@ -66,5 +66,23 @@
 	{"name": "COMBAT", "text": "A fight"},
 	{"name": "DEFEAT", "text": "A defeat"},
 	{"name": "HAZARD", "text": "A danger of the land"},
-	{"name": "UNDEAD_CORRUPTION", "text": "Undead corruption"}
+	{"name": "UNDEAD_CORRUPTION", "text": "Undead corruption"},
+	{"name": "STARVATION", "text": "Hunger"},
+	{"name": "SLEEP_DEPRIVATION", "text": "Lack of sleep"},
+	{"name": "OLD_AGE", "text": "Old age"},
+	{"name": "UNKNOWN", "text": "Something unknown"},
+	{"name": "REMOVED", "text": "Being taken from the world"},
+	{"name": "PHYSICAL", "text": "A danger of the land"},
+	{"name": "NATURAL_TERRAIN", "text": "The land itself"},
+	{"name": "TOXIC_GAS", "text": "Poison gas"},
+
+	{"name": "ev_death", "text": "{who} killed {whom}"},
+	{"name": "ev_death_alone", "text": "{whom} died: {cause}"},
+	{"name": "ev_fight", "text": "{who} and {whom} fight"},
+	{"name": "ev_birth", "text": "{who} was born"},
+	{"name": "ev_risen", "text": "{who} rose from the dead, once {whom}"},
+	{"name": "ev_risen_alone", "text": "{who} rose from the dead"},
+	{"name": "ev_arrived", "text": "{who} arrived"},
+	{"name": "ev_level_up", "text": "{who} reached level {level}"},
+	{"name": "ev_people_gone", "text": "{who} died out"}
 ]

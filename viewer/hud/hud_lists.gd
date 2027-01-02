@@ -8,6 +8,7 @@ const LEAVE_OUT: Array[String] = ["missing", "null", "both", "never"]
 ## The panels a row of places can put somewhere, and the parts of the screen it can name.
 const PANELS: Array[String] = ["opened", "number", "time", "news"]
 const PARTS: Array[String] = ["left", "right", "top", "bottom"]
+const WEIGHTS: Array[String] = [Events.WEIGHT_BIG, Events.WEIGHT_NORMAL, Events.WEIGHT_SMALL]
 
 var words: HudWords = HudWords.new()
 ## All by name, in the order of the file.
@@ -107,15 +108,26 @@ func _read_kinds() -> void:
 
 
 func _read_events() -> void:
-	var fields: Dictionary = {
-		"picture": ListReader.Type.TEXT, "sentence": ListReader.Type.TEXT,
-		"weight": ListReader.Type.TEXT, "links": ListReader.Type.TEXTS
-	}
+	var fields: Dictionary = {"normal_kinds": ListReader.Type.TEXTS}
+	for field: String in ["picture", "sentence", "sentence_alone", "weight"]:
+		fields[field] = ListReader.Type.TEXT
 	for row: Dictionary in _rows("events", fields, ["sentence", "weight"]):
 		var event: HudRows.Event = HudRows.Event.new()
 		_fill(event, row)
+		if not event.weight in WEIGHTS:
+			_fault(row, "weight", "not one of %s" % ", ".join(WEIGHTS))
+			continue
 		_check_word(row, "sentence", event.sentence)
+		_check_word(row, "sentence_alone", event.sentence_alone)
 		events[event.name] = event
+
+
+## The rules of the weights, as `Events.weight` takes them.
+func event_rules() -> Dictionary:
+	var out: Dictionary = {}
+	for event: HudRows.Event in events.values():
+		out[event.name] = {"weight": event.weight, "normal_kinds": event.normal_kinds}
+	return out
 
 
 func _read_places() -> void:

@@ -35,6 +35,8 @@ func test_each_fault_is_named_with_file_row_and_field() -> void:
 			"facts.json, row 7 \"glim\": field \"name\": there is a row of this name already"],
 		["events", {"name": "e", "sentence": "t_front", "weight": 3},
 			"events.json, row 1 \"e\": field \"weight\": not a text"],
+		["events", {"name": "e", "sentence": "t_front", "weight": "huge"},
+			"events.json, row 1 \"e\": field \"weight\": not one of big, normal, small"],
 		["places", {"name": "x", "wide": "left"}, "places.json, row 1 \"x\": field \"narrow\": is not there"],
 		["places", {"name": "x", "wide": "left", "narrow": "left"},
 			"places.json, row 1 \"x\": field \"name\": no panel \"x\""],

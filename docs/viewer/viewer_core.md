@@ -49,7 +49,7 @@ Code: `viewer/core`. It reads a review record (`docs/observability/review_record
 | people, world | `alive`, `alive_change` (over one day) | whole number |
 | world | `deaths`, `fights` | lists up to the tick |
 | world, creature | `events` | events up to the tick as `Thing`s, in order; of a creature those it takes part in |
-| event | `event_kind`, `tick`, `place` | text, `DayTick`, tile |
+| event | `event_kind`, `tick`, `place`, `bodies` | text, `DayTick`, tile, creatures it is about |
 | event | `who`, `whom` | `Thing` or null (`who` of `people_gone` is the people); `who` is not recorded where a death's mark names no killer field |
 | event | `cause` (death), `level` (level up) | raw text, whole number |
 | event | `blows`, `damage` (with blows) | whole number, attacker id to damage |
