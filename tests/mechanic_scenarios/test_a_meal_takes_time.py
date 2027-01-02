@@ -263,25 +263,39 @@ def _inn_meals(run):
     return [meal for meal in _meals(run) if meal[2] is TargetSort.BUILDING]
 
 
+def _visit_run(who: str, bag: tuple, *, hunger: float):
+    """The run, its inn meals, the hunger project each one began under, and each sum that left the purse."""
+    body_id = _subject(who)
+
+    def watch(s):
+        body = s.entities[body_id]
+        return s.tick, body.action, body.strategic.current_project_id, body.inventory.gold
+
+    run = run_scenario(_compiled(), ticks=200, seed=SEED, stage=_on_a_visit(who, bag, hunger=hunger), observe=lambda s: s, trace=watch)
+    meals = sorted({(a.since_tick, a.until_tick, a.target.sort) for _, a, _, _ in run.trace if a is not None and a.action == "eat"})
+    assert all(earlier[1] < later[0] for earlier, later in zip(meals, meals[1:])), ("never two meals on one tick", meals)
+    under = [next(project for tick, _, project, _ in run.trace if tick == since) for since, _, sort in meals if sort is TargetSort.BUILDING]
+    paid = [before[3] - after[3] for before, after in zip(run.trace, run.trace[1:]) if after[3] < before[3]]
+    return run, meals, under, paid
+
+
 @pytest.mark.parametrize(("who", "bag"), VISITORS)
 def test_a_visit_to_an_inn_is_one_meal(who, bag):
-    run = _run(who, _on_a_visit(who, bag, hunger=83.0), ticks=200)
+    run, meals, under, paid = _visit_run(who, bag, hunger=83.0)
 
-    meals = _meals(run)
-    assert all(earlier[1] < later[0] for earlier, later in zip(meals, meals[1:])), ("never two meals on one tick", meals)
-    assert len(_inn_meals(run)) == 1, meals
-    assert run.final_state.entities[_subject(who)].inventory.gold == inn_meal().price
+    # a body still past the hunger line after its meal may choose hunger again (rpg-designer, 2027-01-02): that is another visit, under another project
+    assert under and under[0] == "visit" and "visit" not in under[1:], (meals, under)
+    assert len(set(under)) == len(under), ("one meal under each project", under)
+    assert paid == [inn_meal().price] * len(under)
     assert run.final_state.entities[_subject(who)].strategic.projects["visit"].status is ProjectStatus.COMPLETED
 
 
-@pytest.mark.parametrize(("who", "bag"), VISITORS)
-def test_a_body_still_hungry_after_its_visit_chooses_again_and_eats_a_second_meal(who, bag):
-    run = _run(who, _on_a_visit(who, bag, hunger=100.0), ticks=200)
+@pytest.mark.parametrize("who", [who for who, _ in VISITORS])
+def test_a_body_still_hungry_after_its_visit_chooses_again_and_eats_a_second_meal(who):
+    _, meals, under, paid = _visit_run(who, (), hunger=100.0)
 
-    meals = _meals(run)
-    assert all(earlier[1] < later[0] for earlier, later in zip(meals, meals[1:])), ("never two meals on one tick", meals)
-    assert len(_inn_meals(run)) == 2, meals
-    assert run.final_state.entities[_subject(who)].inventory.gold == 0
+    assert len(under) == 2 and under[0] == "visit" and under[1] != "visit", (meals, under)
+    assert paid == [inn_meal().price] * 2
 
 
 def _with_rows_changed(monkeypatch, tmp_path: Path) -> None:

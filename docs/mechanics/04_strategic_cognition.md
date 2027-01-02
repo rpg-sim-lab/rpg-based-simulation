@@ -125,6 +125,20 @@ The arrival adjustment runs over the whole step by which a need's way is reached
 
 **Who gets a goal pass under load (STRAT-PERF-001, STRAT-377, divergence 2.284, TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT).** A body with urgent work (a failed action, a blocker, a project transition, a biological emergency, an expiring contract, a dirty record or a give-up record) is served on every strategic pass. The rest share the background sweep, which gets `max(1, budget - urgent)` slots. A body's goal pass is **due** every `step = cadence x ceil(sweep_interval / cadence)` ticks (the goal cadence of the profile, never more often than the sweep interval). Due bodies take the sweep slots first: with N living bodies sharing a due tick, each has a rank among them, and the first rank served moves by one on every due pass of that group. A body that stays eligible therefore gets a goal pass within `max(1, N - s + 1)` of its own due passes, s being the smallest number of sweep slots over those passes, which is at most `N x step` ticks (at cadence 20, one slot and 5 bodies: 100 ticks). A birth or death in the group, or a change of step, restarts the count; a stun or freeze does not. Bodies that are not due get the slots left over, so their other sweep work (concerns, craft or collect completion, clearing a closed target, the capacity cap, returning to town) can wait until their next due pass.
 
+### A Meal Takes Time (TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME, divergence 2.381)
+
+**What a meal is.** One unit of food from the bag, one unit from a carcass within 2 tiles, or the meal an inn sells. It is one action (the `eat` row: 20 ticks). A body has one action, so it eats one meal at a time. Food in the bag is eaten before an inn is paid.
+
+**When it counts.** Hunger falls, the food is used up and the coin is paid only after the last tick, all together. Whether the meal can still be had is asked again then.
+
+**What stops a meal.** A hit of 10 points or over 5% of health, the source being gone (the food, the carcass, an open inn), the eater leaving it, or the eater's own choice of something else. A stopped meal takes nothing and gives nothing. Rising hunger, other food at hand, an ordinary new plan and a reported cry for help do not stop it, and hunger does not wake a body from its meal.
+
+**What forbids a meal from beginning.** An enemy that can strike the body where it stands and is acting on it (a skill's longer range and a wall between are not looked at). A sleep debt that would reach the collapse line before the last tick. A body standing in a doorway walks off it before it begins a meal of carried food; a carcass and an inn meal are eaten where they are.
+
+**Two ticks before a meal.** A meal asked for on one tick begins shortly after. Hunger therefore wakes a sleeper only when it has room for the meal and two ticks more before a collapse.
+
+**One visit to an inn is one meal.** The payment of the inn's meal also completes the hunger project that stands at that inn. Another meal there needs a new hunger project, chosen in the ordinary comparison of goals. Each unit of carried food or of a carcass is its own choice.
+
 ## 2. Interruption Resistance
 To prevent "Goal Flickering" (rapidly switching between two similar goals), entities apply an **Interruption Margin**. For adventure-domain project routing specifically, this law only governs entities whose resolved `CognitionProfileDefinition.supports_adventure_routing` is `True` (`src/content/schema.py:100`) — see `docs/simulation/domains/adventure_contract.md` for the full eligibility gate. (System B's general goal-switching via `GoalRegistry` also uses `Switch_Allowed`/`Interruption_Margin`, independent of this eligibility gate.)
 
