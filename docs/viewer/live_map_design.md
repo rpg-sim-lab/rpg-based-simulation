@@ -40,6 +40,7 @@ Lines marked (proposal) were chosen by the seats and not put to the owner.
 
 ## 4. Seam to the HUD (proposal, agreed by both designers)
 - Selection is shared state owned by neither side: a body or a place. Mouse-over belongs to the map and shares the id.
+- The HUD may have an event or the world open instead. Then nothing is selected on the map; an open event gives the map its place and its moment, and the map marks that place.
 - Clock: the HUD has the controls, the map only reads. Filters: the HUD has the switches, the map decides how a filter looks.
 - Fixed to a place in the world: map. Fixed to the screen: HUD. The HUD lies on top, can fold away, takes clicks and wheel over its panels first, and tells the map which area is free.
 - "Go to" is a request from the HUD to the map. A click on an event goes to its place and its moment; in a live game the HUD then offers "back to now".
