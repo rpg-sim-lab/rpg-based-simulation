@@ -27,7 +27,7 @@ HEAL_TICKS = {"bruise": 12, "cut": 24, "deep_wound": 48}
 STRIKER = 9002  # above every id the world compiles
 HERE, BESIDE = (20.0, 20.0), (21.0, 20.0)
 BLOWS = (("wooden_staff", 0.35), ("iron_sword", 0.35), ("iron_sword", 0.65))
-WHO = {"human": "goblin_warband", "wolf": "bandit_company"}  # the victim's kind -> a faction the attack law lets strike it
+WHO = {"human": "goblin_warband", "wolf": "town_council"}  # the victim's kind -> the faction that strikes it
 
 
 @pytest.fixture(scope="module")
@@ -66,7 +66,9 @@ def _blow(victim: EntityState, tick: int, weapon: str, share: float) -> Authorit
     striker = (V2EntityBuilder(STRIKER).kind("human").location(*BESIDE)
                .identity(faction=get_faction_semantics_service().get_legacy_faction_bucket(faction), properties={"species_id": "human", "faction_id": faction})
                .lifecycle(active=True).inventory(gold=0).combat(hp=500, max_hp=500, atk=atk, attack_range=1, alive=True, readiness=100.0).build())
-    striker = replace(striker, equipment=replace(striker.equipment, slots={EquipSlot.MAIN_HAND: weapon}),
+    # The victim has just hit the striker: a wild creature is judged by what happened between the pair, not by faction (decision 47).
+    struck_by_it = replace(striker.combat, last_attacker_id=victim.id, last_hit_tick=tick - 1, last_hit_damage=1, last_hit_attackers=(victim.id,), last_hit_damages=(1,))
+    striker = replace(striker, combat=struck_by_it, equipment=replace(striker.equipment, slots={EquipSlot.MAIN_HAND: weapon}),
                       inventory=replace(striker.inventory, items=[ItemStack(weapon, 1)]),
                       task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": victim.id}))
     return _world(tick, with_graze_chance(_alone(victim)), striker)
