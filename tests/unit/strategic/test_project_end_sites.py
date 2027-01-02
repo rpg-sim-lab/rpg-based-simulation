@@ -45,6 +45,7 @@ def test_the_files_that_end_a_project_are_the_known_ones():
         "engine/pipeline_phases/quests.py",  # a quest at its deadline (EXPIRED); not a resolve_blocker
         "engine/pipeline_phases/guild_join.py",  # a guild_join project refused at the hall's door (WAY_CLOSED); never a resolve_blocker project
         "engine/pipeline_phases/paid_information.py",  # an asking project answered or refused (TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES); never a resolve_blocker project
+        "ai/goals/live_record_route.py",  # a hunger project whose way to food cannot help this body; never a resolve_blocker
     }
 
 

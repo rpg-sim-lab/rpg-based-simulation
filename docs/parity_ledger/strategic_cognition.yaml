@@ -2720,25 +2720,30 @@
   divergence_note: null
   support_boundary: null
 - id: STRAT-229
-  text: 'UnknownFact entries with priority > 0.5 and no existing seeking_project_id
-    trigger automatic generation of an INFORMATION_SEEKING ProjectState via InformationNeedDetector,
+  text: 'UnknownFact entries with priority > 0.5 trigger automatic generation of an INFORMATION_SEEKING ProjectState via InformationNeedDetector,
     wired into CognitionDomain.execute_brain() between the Emotional Appraisal and
     Tactical Intent steps. The highest-priority candidate is selected deterministically
     (priority desc, subject asc as tiebreaker). Additive only: proposes the project
     via StrategicUpdate.projects_add_or_update (list-concatenated by StrategicUpdate.merge());
     goal choice/arbitration remains exclusively StrategicIntelligenceSystem.fused_strategic_pass()''s
-    job.'
+    job. A project starts only when the body holds a creature card of a living, active
+    information provider, has no asking project about the same subject (live, or ended
+    within the quiet spell) and holds no unfailed answer newer than the question. It
+    ends ANSWERED, REFUSED, NOBODY_TO_ASK or TIME_SPENT.'
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: "src/core/self_model.py \u2014 UnknownFact.priority and seeking_project_id\
-    \ fields; src/core/strategic.py \u2014 ProjectKind.INFORMATION_SEEKING; src/engine/domain/cognition_extras.py\
+  v2_evidence: "src/core/self_model.py \u2014 UnknownFact.priority; src/core/strategic.py \u2014 ProjectKind.INFORMATION_SEEKING; src/engine/domain/cognition_extras.py\
     \ \u2014 InformationNeedDetector.detect_and_generate(); src/engine/domain/cognition.py\
-    \ \u2014 CognitionDomain.execute_brain() call site (TCK-20260824-WIRE-ORPHANED-MECHANISMS)"
+    \ \u2014 CognitionDomain.execute_brain() call site (TCK-20260824-WIRE-ORPHANED-MECHANISMS);\
+    \ src/core/creature_cards.py people_to_ask(), src/core/strategic.py expire_asking()\
+    \ (TCK-20270102-A-QUESTION-NOBODY-CAN-ANSWER-FILLS-A-BODYS-PLACES)"
   proof_type: parity
   test_path: tests/unit/cognition/test_information_seeking.py::TestInformationNeedDetectorNormalFlow::test_unknown_fact_generates_seeking_project
     tests/integration/scenarios/test_information_seeking_wiring.py::test_information_need_detector_fires_from_execute_brain
-  divergence_note: null
+    tests/unit/cognition/test_asking_ends.py::test_a_second_decision_starts_no_second_asking_about_the_same_thing
+    tests/integration/scenarios/test_a_question_with_nobody_to_ask_takes_no_place.py::test_a_question_with_nobody_to_ask_takes_no_place_and_delays_no_meal
+  divergence_note: 'docs/guidelines/intentional_divergences.md 2.379'
   support_boundary: null
 - id: STRAT-230
   text: 'When an entity''s lead destination is inconsistent with world state (depleted
@@ -5043,3 +5048,63 @@
   test_path: tests/unit/engine/test_wait_or_go.py, tests/mechanic_scenarios/test_a_body_kept_from_a_crowded_place_goes_to_another.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.358.
   support_boundary: 'Unit rows and hand-built kernel scenes. No world-scale measurement.'
+- id: STRAT-384
+  text: 'A goal is worth less when its land harms the body (TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT): 80 times the share of the health the body has left that the seen way there and the stay would take comes off the score, once, before the modifiers, never below 0. Every goal kind has a data row, priced or not; a retreat is not priced. In a fight, and when it closes up to its group, a place the body does not need (bracketing, intercept, cover, regroup) is left alone when its land takes more than the land underfoot (TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER, divergence 2.373, tests/unit/engine/test_fighting_place_on_worse_land.py).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/land_cost.py (land_cost, goal_land_rows), src/ai/goals/land_price.py (price_land), data/content/world/hazard_settings.yaml, docs/mechanics/04_strategic_cognition.md (The Price Of Land).'
+  proof_type: regression
+  test_path: tests/unit/engine/test_land_cost.py, tests/unit/ai/test_land_price.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.371.
+  support_boundary: 'Unit rows and hand-built kernel scenes. Unseen land on the way is not priced and the route does not go round harmful land.'
+- id: STRAT-385
+  text: 'A body on land that takes health from it is offered the goal leave_land, the walk to a harmless tile, at exactly the winner floor and in the last place, so it wins when nothing else is worth the harm (TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT). It needs no free project place, one live project of it stands outside the capacity trims, and it ends once the land takes nothing.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/leave_land_scorer.py, src/engine/rest_tile.py (harmless_tile_near, land_harms), src/core/strategic.py (live_projects_in_the_trim), docs/mechanics/04_strategic_cognition.md (Leaving Land That Harms).'
+  proof_type: regression
+  test_path: tests/unit/ai/test_leave_land.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.372.
+  support_boundary: 'Unit rows and hand-built kernel scenes. With no harmless tile or place known the body stays.'
+- id: STRAT-386
+  text: 'A running hunger goal ends, ABANDONED and PLACE_GONE, when the body remembers its plant as not open (TCK-20270101-A-PLANT-EATER-STARVES-BESIDE-A-BARE-PLANT, TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS), or when it is a search and the body cannot see to search or has swept every cell (TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL). A body that can pay and knows no place with meals takes one look at a town through any place it knows there that did not refuse it.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/live_record_route.py (hunger_way_closed), src/ai/goals/opening_steps.py (food_search_probe, _can_help_now), docs/mechanics/04_strategic_cognition.md (A Way To Food That Cannot Help Now Ends).'
+  proof_type: regression
+  test_path: tests/unit/ai/test_hunger_way_closed.py, tests/mechanic_scenarios/test_a_bare_plant_ends_the_visit.py, tests/mechanic_scenarios/test_a_search_in_the_dark_ends_and_the_body_sleeps.py, tests/mechanic_scenarios/test_a_paying_body_looks_at_a_town_and_a_searched_out_search_ends.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.375.
+  support_boundary: 'Unit rows and hand-built kernel scenes. Carcass targets were not examined.'
+- id: STRAT-387
+  text: 'The search of a body that keeps no coin starts from every wild region on its tile and takes the cells a settlement region holds last inside each ring, and no building it remembers is a place it looks for food at (TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST); the search of a body that keeps coin is unchanged.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/search_cells.py (_search_start, _town_cells_last), docs/mechanics/04_strategic_cognition.md (Known places, food readers).'
+  proof_type: regression
+  test_path: tests/unit/engine/test_search_cells.py, tests/mechanic_scenarios/test_grazing_on_plant_cover.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.376.
+  support_boundary: 'Unit rows and one kernel scene in a shipped world.'
+- id: STRAT-388
+  text: 'A paused errand whose own time is over ends TIME_SPENT in the expiry pass, before any goal is scored (TCK-20261227-A-PAUSED-SEARCH-PAST-ITS-TIME-INTERRUPTS-ANOTHER-GOAL-FOR-NOTHING).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/core/strategic.py (expire_suspended), docs/mechanics/04_strategic_cognition.md (A Suspended Project Is Bounded).'
+  proof_type: regression
+  test_path: tests/unit/strategic/test_project_lookup_live_record_first.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.377.
+  support_boundary: 'Unit rows.'
+- id: STRAT-389
+  text: 'The return to town is scored only for a body that keeps coin and only while the town is not held against it (TCK-20261225-A-WILD-BODY-PLACED-ON-TOWN-GROUND-IS-TREATED-AS-A-TOWN-RESIDENT).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/scorers.py (_uses_town), docs/mechanics/04_strategic_cognition.md (A town draws only the bodies it has a use for).'
+  proof_type: regression
+  test_path: tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.378.
+  support_boundary: 'Unit rows.'

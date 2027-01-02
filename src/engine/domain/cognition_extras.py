@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Optional, Set
 from src.core.creature_cards import people_to_ask
 from src.core.strategic import (
     BLOCKER_QUIET_SPELL_TICKS,
+    LeadCertainty,
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
@@ -35,6 +36,7 @@ from src.core.strategic import (
 from src.core.updates import StrategicUpdate
 
 if TYPE_CHECKING:
+    from src.core.self_model import UnknownFact
     from src.core.state import AuthoritativeState, EntityState
 
 
@@ -46,6 +48,15 @@ def _asked_or_resting(entity: "EntityState", tick: int) -> Set[str]:
         and (is_live_project(p) or (p.ended_tick is not None and tick - p.ended_tick < BLOCKER_QUIET_SPELL_TICKS))
         and (subject := asked_subject(p)) is not None
     }
+
+
+def _is_answered(entity: "EntityState", question: "UnknownFact") -> bool:
+    """Whether somebody gave this body a lead on ``question`` after it noted it, and that lead has not failed since."""
+    return any(
+        lead.source_entity_id is not None and lead.subject == question.subject
+        and lead.certainty != LeadCertainty.EXHAUSTED and lead.discovered_tick > question.recorded_tick
+        for lead in entity.strategic.leads.values()
+    )
 
 
 class InformationNeedDetector:
@@ -69,6 +80,7 @@ class InformationNeedDetector:
         A candidate is an UnknownFact where:
           - priority > SEEKING_THRESHOLD (strictly greater)
           - the body is not asking about it, and did not stop within the quiet spell
+          - the body holds no answer to it that is newer than the question
 
         Returns a StrategicUpdate with one INFORMATION_SEEKING ProjectState
         (highest-priority candidate), or None if there is no candidate or nobody to ask.
@@ -84,6 +96,7 @@ class InformationNeedDetector:
             for uf in knowledge.unknowns.values()
             if uf.priority > InformationNeedDetector.SEEKING_THRESHOLD
             and uf.subject not in taken
+            and not _is_answered(entity, uf)
         ]
 
         if not candidates or not people_to_ask(entity, state):

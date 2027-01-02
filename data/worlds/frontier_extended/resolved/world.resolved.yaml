@@ -194,12 +194,12 @@ regions:
 - id: sacred_grove
   type: wilderness
   bounds:
-  - 40
+  - 61
   - 70
   - 80
   - 120
   terrain: forest
-  hazard_level: 1.5
+  hazard_level: 0.0
   hazard_kind: NATURAL_TERRAIN
   tags:
   - forest
@@ -585,16 +585,6 @@ resources:
   region: sacred_grove
   regen_rate: 2
 - id: cover__sacred_grove__1
-  resource_type: cover_patch_medium
-  count: 12
-  region: sacred_grove
-  regen_rate: 2
-- id: cover__sacred_grove__2
-  resource_type: cover_patch_medium
-  count: 12
-  region: sacred_grove
-  regen_rate: 2
-- id: cover__sacred_grove__3
   resource_type: cover_patch_medium
   count: 12
   region: sacred_grove

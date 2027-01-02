@@ -78,6 +78,7 @@ DANGER_BANDS = PROPERTY_BANDS + ("extreme",)  # the four-step power and danger s
 TEMPERAMENTS = ("timid", "steady", "aggressive")
 GROUP_HABITS = ("solitary", "group", "pack")
 HOME_RANGE_BANDS = ("none",) + PROPERTY_BANDS  # a kind's home range: none keeps no home, else the coarse band (the tiles table is Item 6 stage R1)
+HAZARD_KINDS = ("PHYSICAL", "NATURAL_TERRAIN", "UNDEAD_CORRUPTION", "ARCANE_CORRUPTION", "TOXIC_GAS")  # what a region's `hazard_kind` can be, and so what a kind's tolerance can name
 # Decision 44: food classes name what a body can eat (diet) and what its own body feeds (edibility). Behaviour derives
 # hunting, grazing and fleeing from these properties; no module may read a role or trait list for it.
 FOOD_CLASSES = ("plant", "meat", "prepared", "graze")
@@ -272,6 +273,7 @@ class SpeciesDefinition(CatalogBaseDefinition):
     home_range: Optional[str] = Field(None, description="Item 6 stage R1 (slice 0, no reader yet): the home range a kind keeps, none, small, medium or large; a kind that is not none gets a home position at placement (absent = undeclared)")
 
     danger: Optional[str] = Field(None, description="How dangerous the kind is in truth: small, medium, large or extreme (absent = its power band); no reader yet")
+    hazard_tolerance: Dict[str, float] = Field(default_factory=dict, description="Hazard kind -> the share of that hazard's damage a body of this kind takes, 0 to 1 (BODY-08); a hazard not named takes 1. Read through src.content_semantics.land_hazard")
     walk_ticks: float = Field(..., gt=0.0, description="Ticks a body of this kind takes to walk one plain tile (read by src.engine.walking_clock); required, so a kind without it fails at load")
     run_factor: Optional[float] = Field(None, gt=0.0, le=1.0, description="A running tile of this kind takes this many times its walking ticks (absent = the walking settings' run_factor; 1.0 = it never runs)")
     temperament: Optional[str] = Field(None, description="timid, steady or aggressive (absent = undeclared); no reader yet")
@@ -284,6 +286,17 @@ class SpeciesDefinition(CatalogBaseDefinition):
         for attribute, word in v.items():
             if word not in SIGNAL_LEVELS:
                 raise ValueError(f"kind {info.data.get('id')!r}: attribute_tendencies {attribute!r}={word!r} is not one of {SIGNAL_LEVELS}")
+        return v
+
+    @field_validator("hazard_tolerance")
+    @classmethod
+    def validate_hazard_tolerance(cls, v: Dict[str, float], info: ValidationInfo) -> Dict[str, float]:
+        """Refuse a hazard name no land carries and a share outside 0 to 1; either would silently mean the whole damage or a healing hazard."""
+        for hazard, share in v.items():
+            if hazard not in HAZARD_KINDS:
+                raise ValueError(f"kind {info.data.get('id')!r}: hazard_tolerance names {hazard!r}, which is not one of {HAZARD_KINDS}")
+            if not 0.0 <= share <= 1.0:
+                raise ValueError(f"kind {info.data.get('id')!r}: hazard_tolerance {hazard!r}={share} is not between 0 and 1")
         return v
 
     @field_validator("danger", "temperament", "group_habit")
@@ -338,7 +351,6 @@ class FactionDefinition(CatalogBaseDefinition):
     legacy_engine_bucket: str = Field(..., description="Legacy Faction enum name mapping")
     common_species: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
-    hazard_immunities: List[str] = Field(default_factory=list, description="Hazard-kind tags this faction's members endure without harm (e.g. 'NATURAL_TERRAIN', 'CHAOS_CORRUPTION').")
     food_taboos: List[str] = Field(default_factory=list, description="Item 6 stage R2: body relations this faction's members will not eat, added to their species' list (closed vocabulary in src/core/food_taboos.py; people factions declare own_faction and any_people, the latter refusing a body whose kind is a person whatever its faction). STAND-IN for a culture list: no culture content record exists yet, so the faction record carries it (owner #1093 7835620934); a later CultureDefinition changes only engine culture_taboos_of(facts). Body relations only. Limit: own_faction is applied by appraisal and when eating in place, not yet on the scavenge path (a carcass key has no faction, and eat_at_hunger_corpse routes to the EAT action, which checks diet and the kind-only taboos; follow-up TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND)")
 
     @field_validator("food_taboos")
@@ -752,9 +764,18 @@ class PursuitSettingsDefinition(CatalogBaseDefinition):
         return self
 
 
+class GoalLandRow(BaseModel):
+    """What the land costs one goal kind (`src.engine.land_cost`)."""
+    model_config = ConfigDict(extra="forbid")
+    priced: bool = Field(..., strict=True, description="False: the goal's score never carries the price of land")
+    stay_ticks: int = Field(..., ge=0, strict=True, description="Ticks the goal keeps the body at its target, where the scorer sets none")
+
+
 class HazardSettingsDefinition(CatalogBaseDefinition):
-    """Schema for the pace of the terrain hazard drain: a one-record family like `defaults`, so the value is part of the catalog fingerprint (the run's identity)."""
+    """Schema for the pace of the terrain hazard drain: a one-record family like `defaults`, so the value is part of the catalog fingerprint (the run's identity).
+    That every goal kind has a row is checked by `src.engine.land_cost`."""
     full_health_ticks: int = Field(..., gt=0, strict=True, description="Ticks in which a level 1.0 region takes a body's whole max_hp, before healing")
+    goals: Dict[str, GoalLandRow] = Field(..., description="goal kind -> whether the land's price is taken off it, and its default stay")
 
 
 class DecisionSettingsDefinition(CatalogBaseDefinition):

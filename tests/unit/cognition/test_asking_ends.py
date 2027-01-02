@@ -13,6 +13,8 @@ from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import (
     BLOCKER_QUIET_SPELL_TICKS,
     SUSPENSION_TTL_TICKS,
+    LeadCertainty,
+    LeadState,
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
@@ -93,6 +95,20 @@ def test_after_any_end_the_body_asks_again_only_when_the_quiet_spell_is_over(end
 
     assert InformationNeedDetector.detect_and_generate(body, _state(body, tick=TICK + BLOCKER_QUIET_SPELL_TICKS - 1)) is None
     assert InformationNeedDetector.detect_and_generate(body, _state(body, tick=TICK + BLOCKER_QUIET_SPELL_TICKS)) is not None
+
+
+@pytest.mark.parametrize("certainty,learned,noted,asks", [
+    (LeadCertainty.APPROXIMATE, 20, 10, False),
+    (LeadCertainty.EXHAUSTED, 20, 10, True),   # the answer failed
+    (LeadCertainty.APPROXIMATE, 20, 30, True),  # the question was noted again after the answer
+])
+def test_a_question_with_an_answer_is_not_asked_and_paid_again(certainty: LeadCertainty, learned: int, noted: int, asks: bool) -> None:
+    lead = LeadState(id="lead_info_1", kind="information", subject=SUBJECT, certainty=certainty, source_entity_id=2, discovered_tick=learned)
+    question = UnknownFact(subject=SUBJECT, reason="lead_contradicted", recorded_tick=noted, priority=0.7)
+    body = dataclasses.replace(_body(), self_model=SelfModelBundle(knowledge=KnowledgeModelComponent(unknowns={SUBJECT: question})))
+    body = with_strategic(body, leads={lead.id: lead})
+
+    assert (InformationNeedDetector.detect_and_generate(body, _state(body)) is not None) == asks
 
 
 def test_asking_ends_when_nobody_is_left_to_ask() -> None:

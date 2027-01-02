@@ -4,7 +4,7 @@ Rules invoked: ENV-08 (decision 30: settled land and the near edge of the wild a
 lethal ambient danger belongs to deep or cursed land), ENV-02 (endurance unchanged), SURV-06 with decision 29 (wild food in wild
 land outside settlements).
 
-A `town_council` worker (it endures no NATURAL_TERRAIN hazard) at full HP walks a FORCED route (a staged move task, then a staged
+A human worker (its species takes half of NATURAL_TERRAIN's damage) at full HP walks a FORCED route (a staged move task, then a staged
 move home), so the scenario measures the land and not the decision. No hostiles, calamity 0. The arms differ only in the route:
 the MAIN arm goes to the wild-food node in `near_forest`, across the second town (`trading_hometown`), and home; the CONTROL arm goes
 into `deep_forest` and stays; the VISIT arm goes to the same tile and straight home. Deep land kills by staying in it, not on contact. The world is `frontier_extended`, which compiles the home town, the second town, `near_forest` with a thicket,
@@ -20,6 +20,7 @@ from typing import List, Tuple
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.content_semantics.land_hazard import hazard_tolerance_of
 from src.core.arrival import has_arrived
 from src.core.enums import EntityRole
 from src.core.items import food_hunger_recovery
@@ -41,8 +42,9 @@ WORLD = "frontier_extended"
 SEED = 42
 HOME = (35.0, 25.0)  # inside hometown
 DEEP_FOREST_TILE = (2.0, 71.0)  # inside deep_forest, outside every other region's box
-WINDOW = 1000
-STAGED_HUNGER = 40.0  # low enough that starvation does not act inside the window
+WINDOW = 1600  # a human dies of staying in the deep forest in about 1370 ticks
+STAGED_HUNGER = 40.0  # low enough that starvation does not act during a there-and-back walk
+STAYING_HUNGER = 10.0  # the same for the whole window (hunger grows 5 in 100 ticks)
 FOOD_KIND = "berry_thicket"
 
 
@@ -53,7 +55,7 @@ class Walk:
     death_reason: str | None = None
     reached_node: bool = False
     returned_home: bool = False
-    level: float = 0.0  # deep_forest's hazard level
+    level: float = 0.0  # deep_forest's hazard level, as far as the worker's species takes it
 
 
 def _region_id(state: AuthoritativeState, position) -> str | None:
@@ -70,7 +72,7 @@ def _move_to(entity, destination):
                    task=TaskComponent(work_kind="ENTITY_ACT", payload={}))  # a stored target on an idle body, walked to the exact point
 
 
-def _walk(destination_kind: str, turn_round: bool = False) -> Walk:
+def _walk(destination_kind: str, turn_round: bool = False, hunger: float = STAGED_HUNGER) -> Walk:
     state = compile_world(WORLD, SEED)
     node = next(n for n in state.resource_nodes.values()
                 if n.kind == FOOD_KIND and _region_id(state, n.position) == "near_forest")
@@ -78,13 +80,14 @@ def _walk(destination_kind: str, turn_round: bool = False) -> Walk:
     worker = next(e for e in state.entities.values()
                   if e.identity.role == EntityRole.WORKER and species_of(e) == "human")
     assert (worker.identity.properties or {}).get("faction_id") == "town_council"
-    worker = replace(worker, biological=replace(worker.biological, hunger=STAGED_HUNGER),
+    worker = replace(worker, biological=replace(worker.biological, hunger=hunger),
                      inventory=replace(worker.inventory, gold=0, items=[]),
                      navigation=replace(worker.navigation, position=HOME), combat=replace(worker.combat, hp=worker.combat.max_hp))
     worker = _move_to(worker, destination)
     staged = replace(state, entities={worker.id: worker},
                      regions={i: replace(r, calamity_intensity=0.0) for i, r in state.regions.items()})
-    walk = Walk(level=staged.regions["deep_forest"].hazard_level)
+    deep = staged.regions["deep_forest"]
+    walk = Walk(level=deep.hazard_level * hazard_tolerance_of(worker, deep.hazard_kind))
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=staged, rng=DeterministicRNG(SEED),
                     flags={"no_frame_pacing": True}, governor=PinnedNormalGovernor())
     try:
@@ -127,7 +130,7 @@ def main_arm() -> Walk:
 
 @pytest.fixture(scope="module")
 def control_arm() -> Walk:
-    return _walk("deep_forest")
+    return _walk("deep_forest", hunger=STAYING_HUNGER)
 
 
 @pytest.fixture(scope="module")

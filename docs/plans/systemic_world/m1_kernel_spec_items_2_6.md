@@ -150,7 +150,7 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
 > **BODY-08: Each body declares, per hazard kind, whether it endures it (no harm), resists it (reduced harm) or has no protection. A body's tolerance is its own, never its faction's or role's.** (amends BODY-07 / ENV-02's "immunity" check, life-body/body-condition.md)
 
 - **Disposition:** both ACCEPT (RULED), implementing §12.2 "activity period" and "hazard tolerance".
-- **Evidence:** MISSING (activity); CONFLICTING (tolerance is per faction: factions.yaml hazard_immunities).
+- **Evidence:** MISSING (activity); tolerance is per species since divergence 2.370 (was CONFLICTING: per faction).
 
 ### Kernel spec
 1. **Activity period.**
@@ -162,9 +162,9 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
    - No other reader in M1.
    - The dead raw-time paths (intelligence.py:912, :1005-1016; routine boosts keyed on "sleep" / "eating" that never match a GoalKind) are deleted, not wired.
 2. **Hazard tolerance.**
-   - `body_models.hazard_tolerance: {<hazard_kind>: endures | resists | none}`, where an absent key = none.
-   - The drain (environment.py) multiplies by 0 (endures), 0.5 (resists) or 1 (none).
-   - `FactionDefinition.hazard_immunities` is retired, with its readers (environment.py:31, faction.py:153).
+   - BUILT (divergence 2.370) as `species.hazard_tolerance: {<hazard_kind>: share of the damage}`, 0 to 1, an absent key = 1. It stands on the species and not on the body model, since one body model serves kinds that differ (human and elf).
+   - The drain multiplies by it (`hazard_rate`): 0 endures, 0.5 resists.
+   - `FactionDefinition.hazard_immunities` is gone, with its readers.
    - Body values: owner Q6(a), #715 6937049127 (memo row 98).
 3. **A'** (TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED) keeps its own ruling (held_for HUNGER_WAKE, five points). It lands in this run because it reads the same sleep pull.
    - Its own counts stay as written in that ticket.

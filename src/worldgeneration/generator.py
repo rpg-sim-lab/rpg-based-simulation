@@ -5,7 +5,7 @@ import hashlib
 import yaml
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional, Any, Dict, List
+from typing import Optional, Any, Dict, List, Tuple
 
 from src.platform.rng import DeterministicRNG
 from src.core.enums import Domain
@@ -54,6 +54,11 @@ from src.worldbuilding.validator import WorldValidator, ValidationContext
 _TOWN_REFERENCE_AREA = 900       # town_center's own area at target_world_size=(100,100): 30x30
 _WILD_REFERENCE_AREA = 3366      # wilderness_forest's own area at target_world_size=(100,100)
 _WILD_REFERENCE_HAZARD = 1.2     # wilderness_forest.hazard_level at danger_level=1.0 (1.2 * 1.0)
+
+
+def _wilderness(region_id: str, bounds: Tuple[int, int, int, int], terrain: str, hazard_level: float) -> RegionSpec:
+    """A wild region beside the town. Its harm is natural land, which the kinds of the wild endure."""
+    return RegionSpec(id=region_id, type="wilderness", bounds=bounds, terrain=terrain, hazard_level=hazard_level, hazard_kind="NATURAL_TERRAIN")
 
 
 class WorldProceduralGenerator:
@@ -108,20 +113,8 @@ class WorldProceduralGenerator:
         )
         
         # Wilderness Regions (Surrounding)
-        regions["wilderness_forest"] = RegionSpec(
-            id="wilderness_forest",
-            type="wilderness",
-            bounds=(0, 0, town_min_x - 1, height - 1),
-            terrain="forest",
-            hazard_level=1.2 * intent.danger_level
-        )
-        regions["wilderness_hills"] = RegionSpec(
-            id="wilderness_hills",
-            type="wilderness",
-            bounds=(town_max_x + 1, 0, width - 1, height - 1),
-            terrain="grass",
-            hazard_level=1.5 * intent.danger_level
-        )
+        regions["wilderness_forest"] = _wilderness("wilderness_forest", (0, 0, town_min_x - 1, height - 1), "forest", 1.2 * intent.danger_level)
+        regions["wilderness_hills"] = _wilderness("wilderness_hills", (town_max_x + 1, 0, width - 1, height - 1), "grass", 1.5 * intent.danger_level)
 
         for reg_id, reg in regions.items():
             prov_records[reg_id] = ProvenanceRecord(

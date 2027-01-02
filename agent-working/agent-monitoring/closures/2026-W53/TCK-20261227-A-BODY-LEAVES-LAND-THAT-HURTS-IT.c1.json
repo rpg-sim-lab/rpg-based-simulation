@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5612b462ebe9e4488ff96cb91339ccf9639b1a01",
+  "close_ts": "2027-01-01T20:34:34Z",
+  "closure_id": "TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT",
+    "claude-TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT-1798835672536"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81899860-f69c-4da0-a486-bce16580e8ee": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "81899860-f69c-4da0-a486-bce16580e8ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261227-A-BODY-LEAVES-LAND-THAT-HURTS-IT",
+  "tier": "standard",
+  "writer": "hand"
+}

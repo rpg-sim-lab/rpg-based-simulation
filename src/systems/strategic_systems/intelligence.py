@@ -42,20 +42,20 @@ def _trace_goal_choice(entity_id: int, tick: int, scores: tuple[Any, Any], winne
 
 
 def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> List[Any]:
-    """PH9 routine and role boosts, then the score modifiers; returns the candidates sorted best first (utility
-    descending, ties by kind). Moved out of evaluate_strategic_intent unchanged (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP,
+    """PH9 routine and role boosts, the price of the land (`ai.goals.land_price`), then the score modifiers; returns the candidates sorted best first (utility
+    descending, ties by kind), a `last_resort` score after them and untouched by all three. Moved out of evaluate_strategic_intent unchanged (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP,
     to keep that function inside its length ceiling)."""
     # PH9: Routine & Life-Rhythm Biasing
-    all_scores = [
-        replace(s, utility=s.utility + 
+    boosted = [
+        replace(s, utility=s.utility +
                 RoutineService.get_routine_utility_boost(entity, s.kind.lower(), state.world_time) +
                 RoutineService.get_role_utility_boost(entity, s.kind.lower()))
-        for s in all_scores
+        for s in all_scores if not s.last_resort
     ]
 
-    modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, all_scores)
+    modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, price_land(entity, state, boosted))
     modified_scores.sort(key=lambda x: (-x.utility, x.kind))
-    return modified_scores
+    return modified_scores + [s for s in all_scores if s.last_resort]
 
 # Declared score ceiling for System A (AdventureRouteScorer) candidates/currents, used only to
 # normalize the lock-bypass comparison below — not a hard clamp on AdventureRouteScorer's own
@@ -114,6 +114,8 @@ from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
 from src.ai.goals import GoalRegistry
 from src.ai.goals.escalation import escalated_need_wins
+from src.ai.goals.land_price import price_land
+from src.ai.goals.leave_land_scorer import off_harmful_land
 from src.ai.goals.perceived_view import noticing_context_for, perceived_nearby, perceived_nearby_with_ids
 from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
@@ -122,6 +124,7 @@ from src.ai.goals.live_record_route import (
     current_goal_goes_on,
     current_project_serves,
     errand_record_closed,
+    hunger_way_closed,
     needs_a_new_place,
     orphan_switch_candidate,
     route_live_record,
@@ -189,9 +192,11 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
 _SWITCH_ENV = SwitchEnv(_score_scale_max, _GOAL_UTILITY_SCORE_MAX, _INTERRUPTION_URGENCY_FLOOR_PCT, _threat_resolved)
 
 
-def _purpose_is_met(entity: EntityState, project: ProjectState) -> bool:
-    """True when an active project's purpose can be read as met: hunger gone, rested enough, recovered, a job taken (career_change: without this the finished
-    project would hold the project budget for good), or the own-land walk arrived."""
+def _purpose_is_met(entity: EntityState, project: ProjectState, state: AuthoritativeState) -> bool:
+    """True when an active project's purpose can be read as met: hunger gone, rested enough, recovered, off harmful land, a job taken (career_change: without this
+    the finished project would hold the project budget for good), or the own-land walk arrived."""
+    if project.kind == GoalKind.LEAVE_LAND:
+        return off_harmful_land(state, entity)
     if project.kind == "hunger":
         return entity.biological.hunger < 20.0
     if project.kind == "fatigue":
@@ -1141,8 +1146,8 @@ class StrategicIntelligenceSystem:
                     except ValueError:
                         pass
                 
-                # An errand that ends (`strategy.errand`), else a purpose read as met: a fed or rested body, a job taken, a point of the rounds reached
-                ended = errand_record_closed(state, entity, project) or (_completed(project, current_tick) if _purpose_is_met(entity, project) else None)
+                # An errand that ends (`strategy.errand`), else a purpose read as met: a fed or rested body, a job taken, a point of the rounds reached; else a hunger whose own way closed
+                ended = errand_record_closed(state, entity, project) or (_completed(project, current_tick) if _purpose_is_met(entity, project, state) else hunger_way_closed(state, entity, project, current_tick))
                 if ended is not None:
                     return StrategicUpdate(
                         projects_add_or_update=[ended],

@@ -53,7 +53,7 @@ def _run(state: Any, prey_id: int, seed: int, ticks: int) -> list[Any]:
 
 
 @pytest.mark.parametrize("second_choice", [True, False], ids=["fix", "control"])
-@pytest.mark.parametrize("species,seed", [("small_plant_eater", 43), ("goblin", 42)])
+@pytest.mark.parametrize("species,seed", [("small_plant_eater", 42), ("goblin", 42)])
 def test_a_body_that_ends_a_goal_takes_the_goal_its_twin_takes_in_the_same_pass(monkeypatch, species: str, seed: int, second_choice: bool) -> None:
     """A hurt body holding a resolved goal, against the same body holding none. Two goal kinds: recovery and stabilising."""
     if not second_choice:

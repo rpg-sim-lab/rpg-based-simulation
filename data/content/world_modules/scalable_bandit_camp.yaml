@@ -20,7 +20,7 @@ regions:
     type: "wilderness"
     grid_bounds: [50, 30, 85, 60]
     terrain: "forest"
-    hazard_level: 2.0
+    hazard_level: 0.0  # the bandits live here: nobody's home harms him
     hazard_kind: "NATURAL_TERRAIN"
     tags: [forest]
 factions: ["bandit_company"]
