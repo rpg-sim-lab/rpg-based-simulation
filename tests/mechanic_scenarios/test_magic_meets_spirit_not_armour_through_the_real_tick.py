@@ -21,6 +21,8 @@ TICKS = 900
 # mage: (kind, faction, archetype); guard: (kind, faction, archetype)
 MAGES = {"human mage": ("human", "town_council", "adventurer_hero"), "goblin mage": ("goblin", "goblin_warband", "goblin_raider")}
 GUARDS = {"human mage": ("goblin", "goblin_warband", "goblin_raider"), "goblin mage": ("human", "town_council", "village_worker")}
+# The strong control is a body with no slash: a strong hero hits harder with its slash than with its fireball, and so would not cast.
+STRONG_ARCHETYPES = {"adventurer_hero": "village_worker"}
 # The guard's armour is its defence of 60, against which a plain blow does 1. The mage has 600 health so that it ranks the guard below itself; damage reads neither.
 ARMOUR = 60
 # Attack 12 is strength 5; with 50 more strength (+25) and an iron sword (+10) it is 47.
@@ -33,7 +35,10 @@ def _body(i, x, kind, faction, archetype, *, hp, atk, def_stat, **more):
 
 
 def _world(name, *, strong=False, spirit=5):
-    mage = _body(MAGE, 0, *MAGES[name], hp=600, atk=STRONG_ATK if strong else ATK, def_stat=4, strength=55 if strong else 5)
+    kind, faction, archetype = MAGES[name]
+    if strong:
+        archetype = STRONG_ARCHETYPES.get(archetype, archetype)
+    mage = _body(MAGE, 0, kind, faction, archetype, hp=600, atk=STRONG_ATK if strong else ATK, def_stat=4, strength=55 if strong else 5)
     mage = dataclasses.replace(mage, identity=dataclasses.replace(mage.identity, learned_skills=frozenset({"fireball"})),
                                stamina=dataclasses.replace(mage.stamina, current=500.0, max_stamina=500.0))
     if strong:

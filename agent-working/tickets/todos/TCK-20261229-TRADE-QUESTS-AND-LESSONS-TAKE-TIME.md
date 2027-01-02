@@ -36,9 +36,9 @@ files 15; src 60-200; layers 3
 Buying, selling, taking a quest and learning happen at once today. Each becomes a row of the common action record. Owner: way C and its first numbers #1093 8171370268, the wakes 8171585807, a deal is settled at its end 8173992764.
 
 ## Scope
-1. The sorts trade, visit and learn.
+1. The sorts trade and visit.
 2. Goods and price count at the end of the deal: the last loaf may be gone, or the price risen over the buyer's coin; then no deal, and coin and goods stay.
-3. A lesson is shortened by intelligence, by its row.
+3. (Taken out 2027-01-01: the lesson is TCK-20270101-TEACHER-AND-LEARNER-ARE-BUSY-TOGETHER.)
 
 ## Out of Scope
 Handing in a quest (own ticket), holding goods back for a buyer, prices.

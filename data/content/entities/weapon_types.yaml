@@ -1,0 +1,18 @@
+# The types of weapon. Each has exactly one basic normal attack (normal_attacks.yaml); "none" is the body itself, with nothing in its hand.
+- id: "none"
+  display_name: "Bare Body"
+
+- id: "sword"
+  display_name: "Sword"
+
+- id: "dagger"
+  display_name: "Dagger"
+
+- id: "axe"
+  display_name: "Axe"
+
+- id: "bow"
+  display_name: "Bow"
+
+- id: "staff"
+  display_name: "Staff"

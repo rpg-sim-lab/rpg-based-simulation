@@ -20,6 +20,7 @@ from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, CorpseState, EntityState
 from src.core.strategic import ObjectiveKind, ObjectiveState, ProjectState
 from src.core.updates import EntityUpdate, RejectionEvent, StateUpdate
+from src.core.update_models.combat import FightBlow
 from src.engine import behavior_consumers
 from src.engine.carcass import RAW_MEAT_ITEM
 from src.observability.tick_facts import loot_food
@@ -254,6 +255,16 @@ def test_the_attack_rows_count_the_same_as_the_run_ledger(tmp_path):
     finally:
         RunLedger.reset_run_state()
     assert (row["attacker"]["eid"], row["victim"]["eid"], row["outcome"], row["damage"]) == (1, 2, "kill", 7)
+    assert "skills" not in row and "normal_attacks" not in row  # a hit with no blow records names neither
+
+
+def test_the_attack_row_names_the_skill_and_the_normal_attack_of_the_blows_that_landed(tmp_path):
+    attacker, victim = _body(1, "goblin", "goblin_warband"), _body(2)
+    blow = FightBlow(attacker_id=1, defender_id=2, damage=3, tick=11, attacker_level=1, attacker_band=None, defender_level=1, defender_band=None)
+    combat = replace(_hit(attacker_id=1, hp_delta=-6, kind="SURVIVE"), fight_blows=(replace(blow, normal_attack_id="sword_blow"), replace(blow, skill_id="power_strike")))
+    update = StateUpdate(entity_updates={2: EntityUpdate(entity_id=2, combat=combat)})
+    (row,) = _Run(tmp_path).tick(_state(10, [attacker, victim]), _state(11, [attacker, victim]), update).close().of("attack")
+    assert (row["normal_attacks"], row["skills"]) == (["sword_blow"], ["power_strike"])
 
 
 def _hit(attacker_id: int, hp_delta: int, kind: str):

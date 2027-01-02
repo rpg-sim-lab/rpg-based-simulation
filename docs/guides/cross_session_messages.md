@@ -102,6 +102,10 @@ message for it. A question reaches the page when the turn's closing message **en
 with `?`) or holds a `gh pr merge <n>` command. It leaves the page when the owner answers in that terminal, or when
 the PR is merged or closed; a peer message or a task notice does not close it.
 
+A new seat needs no registration of its own: it appears with its first finished turn, once its role is in
+`registries/session_roles.yaml` on `main` and its host has a target (`target.json` in the board folder of the session state root).
+A second seat with the same function in a domain is shown with the first word of its role ("HUD designer").
+
 ## Who handles each state
 
 | State a phase or seat ends in | Handled by | Within | Next step |

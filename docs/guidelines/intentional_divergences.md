@@ -4712,6 +4712,27 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: area spells and the blow around a body stay instant. The decision after a swing reads the last damaging hit only, which counts as an act for 10 ticks, so on a swing longer than that an earlier hit is not weighed. A guard hurt in the middle of a swing weighs its chosen fight against its flight, and may stay. A runner that no longer perceives its pursuer, and was not hit, may end its flight while a swing is still under way: an old limit of the flight.
 - **Verification**: `tests/mechanic_scenarios/test_a_blow_lands_at_the_end_of_its_swing_through_kernel.py`, `tests/mechanic_scenarios/test_a_stranger_that_swings_is_answered_through_kernel.py`, `tests/unit/combat/test_swing_start_and_landing.py`, `tests/unit/combat/test_swing_end_and_order.py`, `tests/unit/engine/decision/test_flight_hold.py`.
 
+### 2.364 The Weapon In The Hand Decides The Normal Attack (ch02 "The ordinary blow", ch01 Derived Combat Stats; owner #1093 8190377175, 8190560943, 8190733119; TCK-20261229-THE-WEAPON-IN-THE-HAND-DECIDES-THE-NORMAL-ATTACK)
+- **Legacy Behavior**: every ordinary blow was the same physical blow, reach came from the stat profile, and the attack names in the data were read by nothing.
+- **New Behavior**: the weapon type in the hand and the archetype's one special attack give the ordinary blow's sort, strength, reach and pace; the gear choice weighs a weapon by what that blow would do; the records name the attack that landed.
+- **Rationale**: **Unified**.
+- **Limits**: the shipped rows of this change kept every reach, damage and time between blows as before, and no special attack differed from the basic blow; 2.366 changed both. Area blows strike with the plain physical attack.
+- **Verification**: `tests/unit/content/test_normal_attack_table.py`, `tests/mechanic_scenarios/test_the_weapon_in_the_hand_decides_the_normal_attack_through_kernel.py`.
+
+### 2.365 A Kind Strikes In Its Own Way (ch01 "Level Up Rewards", ch02 "Skill Blows"; owner #1093 8122652005, 8120809778, 8142743587; TCK-20261229-KINDS-STRIKE-IN-THEIR-OWN-WAY)
+- **Legacy Behavior**: the level list was the only source of skills, no body began with one, and every kind struck the same plain blow.
+- **New Behavior**: a species row offers skills (`natural_skills`); a body of that kind has them from the start and is asked again at each level-up. Wolf, spider and lizardfolk bite (attack x 1.5), orc and undead strike heavily (x 2.0, Heavy Strike now requires heavy arms), a spirit bursts with magic from two tiles. A strike multiplies Attack and adds no weapon number.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: fights with these kinds are harder, listed and not tuned. With a weapon in hand a physical strike uses the weapon's Attack and wears it.
+- **Verification**: `tests/mechanic_scenarios/test_a_wolf_and_an_orc_strike_in_their_own_way.py`, `tests/unit/combat/test_natural_strikes.py`, `tests/unit/entities/test_bodies_begin_with_their_kinds_skills.py`.
+
+### 2.366 Mages Cast And Guards Slash (ch02 "The ordinary blow", ch01 Derived Combat Stats and "Level Up Rewards", ch04 13.2; owner #1093 8190171697, 8190196270, 8190377175, 8190560943, 8190733119; TCK-20261229-MAGIC-USERS-STRIKE-WITH-MAGIC; amends 2.364)
+- **Legacy Behavior**: no mage, shaman, druid or spirit cast; every ordinary blow was physical, a staff reached 3 tiles in any hand, no body started with an archetype's skill, and the estimate of strength read physical attack only.
+- **New Behavior**: magic users have magical special attacks and guard and heroes a slash; a staff without a special attack for it is a club of reach 1; a body's own magic comes from its stat profile; four magic users start with Fireball (reach 4); the estimate of strength reads the normal attack a body really has.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: every pace is 1.0 until eating has left the readiness bar. Fights with and against these bodies shift, listed and not tuned. A save that already holds an own reach keeps it until the body's level, gear or wounds change.
+- **Verification**: `tests/mechanic_scenarios/test_an_apprentice_casts_before_the_wolf_reaches_it.py`, `tests/unit/content/test_special_attack_rows.py`, `tests/unit/engine/test_power_judgement_normal_attack.py`.
+
 ### 2.332 Each Kind Grows At Its Own Pace (ch01, Level Up Rewards; owner #1093 8138986648, 8142743587; TCK-20261229-EACH-KIND-GROWS-AT-ITS-OWN-PACE; amends 2.326, 2.351 and 2.352)
 - **Legacy Behavior**: every body got the same points a level, the sum of the gains (12).
 - **New Behavior**: a species row may say what a level is worth (`points_a_level`): goblin and wolf 11, elf and orc 13, troll 15, dragonkin 20; a row that says nothing has the general number. The body places all of them itself. A number that leaves nothing to place is refused at load. The level_up event names a reason against the usual share of the kind's own points, not of 12.

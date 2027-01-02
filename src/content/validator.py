@@ -426,12 +426,12 @@ class CatalogValidator:
                     target_id=arch_id,
                     filename="entities/entity_archetypes.yaml"
                 ))
-            # Check combat profile
-            if not self.repo.get_combat_profile(arch.combat_profile):
+            # Check the special attack
+            if arch.special_attack not in {None, *self.repo.normal_attacks}:
                 issues.append(ValidationIssue(
                     severity="ERROR",
                     rule_id="CAT-REL-011",
-                    message=f"Archetype '{arch_id}' references non-existent combat profile '{arch.combat_profile}'",
+                    message=f"Archetype '{arch_id}' references non-existent normal attack '{arch.special_attack}'",
                     target_id=arch_id,
                     filename="entities/entity_archetypes.yaml"
                 ))

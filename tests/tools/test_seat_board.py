@@ -374,3 +374,20 @@ def test_a_page_too_long_for_one_comment_goes_without_the_whole_messages() -> No
 
     assert "w" * 2000 in body(2)
     assert "www" not in body(40) and len(body(40)) < sb.PAGE_CHARS and "Done." in body(40)
+
+
+@pytest.mark.parametrize(("domain", "function", "role", "label"), [
+    ("viewer", "designer", "viewer-designer", "Designer"), ("viewer", "designer", "hud-designer", "HUD designer"),
+    ("rpg", "planner", "rpg-planner-ubuntu", "Planner"), ("agent-working", "designer", "agent-working-designer-u24", "Designer"),
+    ("lead", "planner", "lead-planner-u24", "Lead"), ("rpg", "planner", "", "Planner")])
+def test_the_label_keeps_two_designers_of_one_domain_apart(domain, function, role, label):
+    assert sb.role_label(domain, function, role) == label
+
+
+def test_no_two_roster_seats_of_one_host_share_a_line_on_the_page():
+    """Readers key a question by host, domain and label: a shared label would hide one seat's question behind another's."""
+    from tools.sessions.roster import load_roster  # noqa: PLC0415
+
+    roles = [r for r in load_roster().roles if r.function != "implementer"]
+    lines = [(r.domain, sb.role_label(r.domain, r.function, r.role), r.role.endswith("-u24"), r.role.endswith("-ubuntu")) for r in roles]
+    assert len(lines) == len(set(lines))

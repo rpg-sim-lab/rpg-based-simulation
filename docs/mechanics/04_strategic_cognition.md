@@ -1567,7 +1567,10 @@ true power  →  apparent power  →  observation error (power-gap driven)  → 
                         + entity.combat.max_hp * 0.1
   ```
 
-  computed identically for both sides of a comparison. **Evidence, not preference, decided this
+  computed identically for both sides of a comparison. In the judgement, the attack term is that of the
+  body's normal attack (the attack of its sort, times its strength, over its pace), and the defence term
+  is the one against the sort the other strikes with; an unperceived other is not read for it, and the
+  physical defence stands. Skills do not enter. **Evidence, not preference, decided this
   shape**: `OpponentPerceptionService.estimate()`'s current target-power term
   (`target_lvl * 20.0`, from `evolution_level`) was checked against a real sample of 214 entities
   compiled across 5 corpus worlds (`frontier_marches`, `frontier_living_world`,

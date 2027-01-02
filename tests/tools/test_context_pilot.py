@@ -315,6 +315,7 @@ def _bind(repo: Path, seat: str) -> None:
     ("agent-working-implementer-u24-2", ["note", None]), ("lead-planner-u24", ["note", None]),
     ("codebase-planner", ["note", None]), ("codebase-implementer", ["note", None]), ("agent-working-planner", ["note", None]),
     ("platform-planner", ["note", None]), ("lead-planner", ["note", None]),
+    ("viewer-planner", ["note", None]), ("viewer-designer", ["note", None]), ("hud-designer", ["note", None]), ("asset-planner", ["note", None]),
     ("rpg-designer-ubuntu", [None, None]), ("agent-working-implementer-u24-3", [None, None])])
 def test_a_bound_numbered_seat_gets_the_note_line_once(repo: Path, seat: str, expected: list[str | None]) -> None:
     """The real binding lookup: only a listed instance is told to bring its note up to date."""

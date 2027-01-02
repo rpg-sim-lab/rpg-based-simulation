@@ -17,7 +17,7 @@ from src.core.updates import (
 # src.engine.domain.combat_actions -- no circular-import risk, confirmed directly, unlike this
 # file's own src.engine.* imports which stay lazy for that real reason.
 from src.domains.combat_engagement.learning_outcome import with_fight_learning
-from src.engine.blow_numbers import attack_of
+from src.engine.blow_numbers import attack_of, ordinary_blow
 from src.engine.swing import swing_of
 
 if TYPE_CHECKING:
@@ -71,7 +71,8 @@ def wearing_armour(updates: Dict[int, EntityUpdate], target_id: int, combat_up: 
 
 
 def land_swing(attacker: EntityState, target: Optional[EntityState], skill_id: str, context: Any) -> Tuple[SwingEnd, Dict[int, EntityUpdate]]:
-    """The end of a swing, with both bodies as they are now: how it ended and what it does, nothing when it is lost (the price stays paid). ``skill_id`` is empty for the normal attack."""
+    """The end of a swing, with both bodies as they are now: how it ended and what it does, nothing when it is lost (the price stays paid). ``skill_id`` is what the swing's record names:
+    a skill, the row of the normal attack it began with, or nothing."""
     if target is None:
         return SwingEnd.TARGET_GONE, {}
     if not (target.combat.alive and target.lifecycle.active):
@@ -82,7 +83,7 @@ def land_swing(attacker: EntityState, target: Optional[EntityState], skill_id: s
 
     skill = skill_row(skill_id) if skill_id else None
     skill_atk = None if skill is None else attack_of(attacker, skill.category) * skill.power
-    combat_up = CombatResolutionSystem.land_blow(attacker, target, context, skill_atk, skill_id=None if skill is None else skill.id)
+    combat_up = CombatResolutionSystem.land_blow(attacker, target, context, skill_atk, what=skill_id)
     updates = landed_blow(attacker, target, combat_up, context, EntityUpdate(entity_id=attacker.id))
     return SwingEnd.LANDED, updates if skill is None else wearing_armour(updates, target.id, combat_up)
 
@@ -135,7 +136,7 @@ class CombatActions:
             # Paid at the start of the swing; the stamina drain on attack is Checklist Part 6 Section E
             price = EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(),
                                  stamina_update=StaminaUpdate(current_delta=-blow_settings().blow_stamina_cost))
-            record = swing_of(entity, target.id, current_tick)
+            record = swing_of(entity, target.id, current_tick, what=ordinary_blow(entity).row_id)
             if record is not None:
                 return {entity.id: replace(price, action=ActionUpdate(set_record=record))}
 

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Callable, Mapping, cast
 
 from src.content.blow_settings import full_readiness
 from src.content.recover_settings import is_recovered
+from src.content.skills import skill_of_record
 from src.core.action_record import ActionRecord, ActionUpdate, SwingEnd
 from src.core.busy import landing_due, swinging
 from src.core.combat_constants import SINGLE_TARGET_BLOWS
@@ -278,7 +279,8 @@ class _Sliding:
 
 def _after_swing(record: ActionRecord, end: SwingEnd) -> TaskUpdate:
     """The task a body is left with when its swing is over, that of a resolved blow: it wakes the body to decide at once (``interruption.swing_is_over``), also when the blow was lost."""
-    payload: dict[str, Any] = {"action": "SKILL" if record.what else "ATTACK", "target_id": record.target.number, **({"skill_id": record.what} if record.what else {})}
+    skill_id = skill_of_record(record.what)
+    payload: dict[str, Any] = {"action": "SKILL" if skill_id else "ATTACK", "target_id": record.target.number, **({"skill_id": skill_id} if skill_id else {})}
     payload.update({"outcome": "SUCCESS"} if end is SwingEnd.LANDED else {"outcome": "FAILURE", "reason": end.value})
     return TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=payload)
 
@@ -294,7 +296,7 @@ def _swing_turn(state: AuthoritativeState, sliding: _Sliding, entity: EntityStat
         return
     end, landed = land_swing(striker, sliding.working.get(record.target.number), record.what, sliding.state)
     world_events.extend(_combat_loss_events(state, entity.id, landed))
-    kill = _killing_blow("SKILL" if record.what else "ATTACK", "SUCCESS", entity.id, landed)
+    kill = _killing_blow("SKILL" if skill_of_record(record.what) else "ATTACK", "SUCCESS", entity.id, landed)
     own = EntityUpdate(entity_id=entity.id, action=ActionUpdate(swing_end=end), task=None if kill else _after_swing(record, end))  # a kill's task stays empty and the killer holds
     updates = {**landed, entity.id: landed[entity.id].merge(own) if entity.id in landed else own}
     sliding.stage(entity.id, updates, _hold_in_place if kill else lambda merged: merged)

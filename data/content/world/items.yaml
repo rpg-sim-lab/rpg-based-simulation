@@ -1,6 +1,7 @@
 # STATE: LEGACY-EXPORT
 - id: "rusted_sword"
   display_name: "Rusted Sword"
+  weapon_type: "sword"
   categories: ["weapon", "melee"]
   rarity: "COMMON"
   base_value: 10
@@ -9,6 +10,7 @@
 # STATE: LEGACY-EXPORT
 - id: "wooden_staff"
   display_name: "Wooden Staff"
+  weapon_type: "staff"
   categories: ["weapon", "magic"]
   rarity: "COMMON"
   base_value: 10
@@ -17,6 +19,7 @@
 # STATE: LEGACY-EXPORT
 - id: "basic_bow"
   display_name: "Basic Bow"
+  weapon_type: "bow"
   categories: ["weapon", "ranged"]
   rarity: "COMMON"
   base_value: 15
@@ -33,6 +36,7 @@
 # STATE: LEGACY-EXPORT
 - id: "iron_sword"
   display_name: "Iron Sword"
+  weapon_type: "sword"
   categories: ["weapon", "melee"]
   rarity: "UNCOMMON"
   base_value: 80
@@ -41,6 +45,7 @@
 # STATE: LEGACY-EXPORT
 - id: "steel_sword"
   display_name: "Steel Sword"
+  weapon_type: "sword"
   categories: ["weapon", "melee"]
   rarity: "UNCOMMON"
   base_value: 144
@@ -49,6 +54,7 @@
 # STATE: LEGACY-EXPORT
 - id: "hunter_blade"
   display_name: "Hunter Blade"
+  weapon_type: "sword"
   categories: ["weapon", "melee"]
   rarity: "RARE"
   base_value: 120
@@ -57,6 +63,7 @@
 # STATE: LEGACY-EXPORT
 - id: "apprentice_staff"
   display_name: "Apprentice Staff"
+  weapon_type: "staff"
   categories: ["weapon", "magic"]
   rarity: "UNCOMMON"
   base_value: 75
@@ -206,6 +213,7 @@
 # STATE: ADDITIONAL
 - id: "silvered_blade"
   display_name: "Silvered Blade"
+  weapon_type: "sword"
   categories: ["weapon", "melee", "anti_undead"]
   rarity: "RARE"
   base_value: 140
@@ -222,6 +230,7 @@
 # STATE: ADDITIONAL
 - id: "ember_axe"
   display_name: "Ember Axe"
+  weapon_type: "axe"
   categories: ["weapon", "fire"]
   rarity: "RARE"
   base_value: 180
@@ -238,6 +247,7 @@
 # STATE: ADDITIONAL
 - id: "venom_dagger"
   display_name: "Venom Dagger"
+  weapon_type: "dagger"
   categories: ["weapon", "poison"]
   rarity: "UNCOMMON"
   base_value: 90

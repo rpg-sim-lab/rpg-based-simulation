@@ -218,6 +218,7 @@ domains:
       - docs/viewer/**                        # the Godot project's own folder joins when it is created
       - docs/plans/render-and-art/**          # the web-map plans the viewer replaces or corrects
       - docs/plans/render_and_art_program_roadmap.md
+      - docs/plans/hud_delivery_roadmap.md
       - docs/plans/live_map_rendering_and_surface_integration_milestone_plan.md
     owns_not: []
     routes:
@@ -513,12 +514,21 @@ roles:
     capability: {may_write: [".claude/handover/drafts/**", "docs/viewer/**", "docs/brainstorm/**"]}
     placement: {worktree: viewer-designer, max_sessions: 1}
     handover: .claude/handover/viewer-designer.md
-    card_note: "Host ubuntu, no twin."
+    card_note: "Host ubuntu. Your part is the live map; the HUD is hud-designer's."
+  - role: hud-designer   # the HUD half of the viewer; viewer-designer keeps the live map (rpg-private#2 8300644215 and the yes after it)
+    identity: {domain: viewer, function: designer, session_name: hud-designer,
+               legacy_session_name: null, seat_status: staffed}
+    responsibility:
+      accepts_dispatch_from: [user]
+    capability: {may_write: [".claude/handover/drafts/**", "docs/viewer/**", "docs/brainstorm/**", "docs/plans/hud_delivery_roadmap.md"]}
+    placement: {worktree: hud-designer, max_sessions: 1}
+    handover: .claude/handover/hud-designer.md
+    card_note: "Host ubuntu. Your part is the HUD; the live map is viewer-designer's."
   - role: viewer-planner   # setup only until the owner opens the building; its implementer and worker rights come then
     identity: {domain: viewer, function: planner, session_name: viewer-planner,
                legacy_session_name: null, seat_status: staffed}
     responsibility:
-      accepts_dispatch_from: [user, viewer-designer]
+      accepts_dispatch_from: [user, viewer-designer, hud-designer]
     capability: {may_write: [".claude/handover/drafts/**", "docs/viewer/**", "docs/plans/**", "agent-working/tickets/**",
                              "agent-working/staging_artifacts/**", "agent-working/agent-monitoring/**"]}
     placement: {worktree: viewer-planner, max_sessions: 1}
@@ -600,6 +610,7 @@ worktrees:
   platform: {writer: platform-implementer}
   platform-planner: {writer: platform-planner}
   viewer-designer: {writer: viewer-designer}
+  hud-designer: {writer: hud-designer}
   viewer-planner: {writer: viewer-planner}
   platform-u24: {writer: platform-implementer-u24}
   platform-planner-u24: {writer: platform-planner-u24}
