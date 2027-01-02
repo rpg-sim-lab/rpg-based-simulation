@@ -9,7 +9,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Dict, List, Tuple
 
-import pytest
 
 from src.config.profiles import PROD_SMALL
 from src.core.calendar import is_night
@@ -83,12 +82,11 @@ def test_control_without_the_adjacent_hostile_the_walker_waits_for_its_cadence()
     assert first is None or first > ADJACENCY_WAKE_COOLDOWN + 1, f"the control was woken at tick {first}"
 
 
-#: Two seeds of one world with several episodes each, so that a small shift in what bodies do does not empty the question.
+#: Meetings depend on what bodies do, so the seeds are counted together: one of them may hold no episode after a change of behaviour.
 PINNED_RUNS = (("frontier_extended", 43), ("frontier_extended", 44))
 
 
-@pytest.mark.parametrize("world, seed", PINNED_RUNS)
-def test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decision(world, seed):
+def _episodes_and_violations(world, seed):
     state = compile_world(world, seed)
     decisions: Dict[int, set] = {}
     orig = TacticalDecisionSystem.evaluate_entity_intent
@@ -127,5 +125,11 @@ def test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decisi
                 violations.append((eid, start, prev))
             if t is not None:
                 start = prev = t
-    assert episodes, "the pinned run never exercised the wake"
-    assert violations == [], f"{len(violations)} adjacency episode(s) ended without a decision, first {violations[:3]}"
+    return episodes, violations
+
+
+def test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decision():
+    seen = {run: _episodes_and_violations(*run) for run in PINNED_RUNS}
+
+    assert sum(episodes for episodes, _ in seen.values()), "the pinned runs never exercised the wake"
+    assert {run: bad for run, (_, bad) in seen.items() if bad} == {}, "adjacency episode(s) ended without a decision"
