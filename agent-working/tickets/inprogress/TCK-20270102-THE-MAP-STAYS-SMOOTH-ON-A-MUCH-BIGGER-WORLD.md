@@ -4,7 +4,7 @@ layer: viewer
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-MAP-STAYS-SMOOTH-ON-A-MUCH-BIGGER-WORLD
-phase: open
+phase: inprogress
 date: 2027-01-02
 tags: [live-map, performance]
 ---
@@ -15,7 +15,7 @@ tags: [live-map, performance]
 The map stays smooth on a much bigger world
 
 ## Status
-OPEN
+IN_PROGRESS
 
 ## Tier
 standard
@@ -40,7 +40,7 @@ A bigger map with biomes comes after RPG milestone 1 (rpg-private#2 8306991428).
 2. What a body looks like is worked out when the tick or the zoom changes; between two ticks only its position moves.
 3. At high speed a picture is built with work in line with what changed, not with all bodies for each tick passed over.
 4. Ground squares far from the view are let go again; their number has a limit in the settings.
-5. Long records of big worlds: reading in parts instead of refusing above 60 MB (`RecordReader.MAX_PLAIN_BYTES`). Before this step: ask rpg-planner how large such a record gets and what the recorder's own size cap does.
+5. Long records of big worlds: reading in parts instead of refusing above 60 MB (`RecordReader.MAX_PLAIN_BYTES`). The recorder ends a file at 200 MB; that is what must open.
 6. Before own code is made faster: Godot's ways are measured on the same made-up world (one picture atlas, MultiMeshInstance2D, TileMapLayer with larger blocks) and the faster, simpler one is taken (docs/viewer/proven_ways.md, rpg-private#2 8308762646). The result goes into that page.
 
 ## Out of Scope
@@ -63,13 +63,13 @@ A small overview map, new zoom steps, the world itself.
 - docs/observability/review_record.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20270102-THE-MAP-STAYS-SMOOTH-ON-A-MUCH-BIGGER-WORLD/ (investigation, plan, test_plan)
 
 ## Related Code Areas
 viewer/map/, viewer/core/picture_builder.gd, viewer/core/record_reader.gd
 
 ## Assumptions / Open Questions
-800 bodies is the planner's guess (the small world has up to 69 bodies on a fifteenth of the area). Waits for the owner's word to build.
+800 bodies is the planner's guess (the small world has up to 69 bodies on a fifteenth of the area). Opened by the owner with the rest of the epic (rpg-private#2 8308283125).
 
 ## Durable state, lifecycle and clocks
 none: the viewer reads a file and saves nothing of the world.
@@ -78,7 +78,7 @@ none: the viewer reads a file and saves nothing of the world.
 Measured 2027-01-02 on the seats' host (software rendering) with such a record of 400 ticks, 300 bodies moving each tick: it opens (749 ms, 103 MB) and shows right, but plays at 15 to 16 pictures a second, 16 to 19 while dragging, 6 at speed 16. Building one tick costs 9 ms; the longest jump 219 ms. Equal at every zoom step: the cost is all the bodies, not the ones in view.
 
 ## Approach
-Leave out by tile area in `BodyPlaces` and `ObjectLayer`; keep looks between ticks.
+Leave out by tile area; what is in view is a pooled scene per thing, sorted by Godot; ticks are built once and parsed when asked for.
 
 ## Revert Path
 Revert the commit.
