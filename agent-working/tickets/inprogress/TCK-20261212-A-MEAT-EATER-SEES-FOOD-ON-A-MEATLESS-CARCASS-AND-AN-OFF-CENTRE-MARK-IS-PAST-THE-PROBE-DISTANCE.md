@@ -62,8 +62,20 @@ To be settled in the plan (a per-class food sign would be durable).
 
 ## Implementation Notes
 
+Commit `04966a25512e2e640d35195d846bc8c7c261d7a2`.
+
+- Decided: a carcass shows food by the seeing body's diet (`appraisal.first_meal`, the meal the eating action takes), so `carcass_sign` now takes the body. A centred search cell is full only when every corner of the whole cell is within `search_cell_tiles` of the snapped target.
+- Tried and failed: the first off-centre unit test blocked one tile only and the target snapped to a corner-favourable tile; it now blocks a row so the snap is fixed.
+- Left to do: docs (rpg-planner).
+- Moved pins: none seen in the runs listed under Test Summary.
+- Changed old tests, each with its rule: `test_known_places_gone_and_carcass_sign.py` ("any food item counts" is now "what this body's diet takes", PERC-02/SURV-06); `test_hunt_steps.py` and `test_loot_respects_the_food_taboos.py` pass the seeing body to `carcass_sign` (signature only).
+
 ## Test Summary
 
+Scene 6 (two tests) in `test_a_hungry_hunter_goes_after_the_prey_it_senses.py`; unit tests in `test_search_cells.py` and `test_known_places_gone_and_carcass_sign.py`. Counts for the whole batch are in the other ticket of this batch.
+
 ## Files Changed
+
+See the commit.
 
 ## Completion Summary

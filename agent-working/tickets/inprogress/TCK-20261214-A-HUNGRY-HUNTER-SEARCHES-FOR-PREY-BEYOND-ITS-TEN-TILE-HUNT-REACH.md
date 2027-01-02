@@ -91,8 +91,39 @@ One feature commit (or a flag), reverted on its own.
 
 ## Implementation Notes
 
+Commits: `0be8cb1413e6b02966c4b4ed2e49dbb9819b6bd1` (points a to d), `080ba3aeaa0f1120896c15f2332b24c4d98ddbd3` (point e).
+
+Decided:
+- One test for "prey I would hunt" (`src/engine/huntable_prey.py`), read by the hunt step, the early waking and the sighting writer. Its outer bound is `PerceptionGate.sight_bound`.
+- The sighting is one known place, `sighting:prey`, data `prey_sighting_ticks` 2400. No new saved field; a body holding none keeps its digest.
+- "Stands at it and perceives no such prey" is read only while the body's hunger allows a hunt: a fed body perceives nothing as prey, so its standing there says nothing; the age rule still ends the place.
+- "Stands at it" is the same tile. A sighting is searched when its cell's mark is newer than its tick.
+- A still prey refreshes the record only every `known_place_refresh_ticks`, as any known place.
+
+Tried and failed: a first control scene had no region, so no search opened; splitting the prey test into fed and hungry forms was undone, as a fed body has no prey relation.
+
+Left to do: plan section 3 point f, sections 4 and 5; docs (rpg-planner).
+
+Moved pins: none seen in the runs under Test Summary. Time per tick (`frontier_living_world` seed 42, 600 ticks) and how often a sighting is rewritten were not measured: the worker has no measurement form on this host.
+
+Changed old tests, each with its rule:
+- `test_place_id_prefix_contract.py`, `test_hiring_and_shop_places_are_known_places.py`: a fourth place class (ch04, known places); the checkpoint rows reach it.
+- `test_perception_calibration.py`, `test_content_hotpath_guard.py`: the new required data value.
+- `tests/architecture/faction_verdict_sites.yaml`: the one pinned site moved from `_hunt_step` to `huntable_prey` (same reason row).
+- `tests/architecture/tuning_literal_allowlist.yaml`: `HUNT_RADIUS` row removed, the literal is gone. The frozen baseline is not touched.
+- `test_mechanism_registry_completeness_check.py`: unbound files 307 to 308 for `huntable_prey.py` (rpg-planner binds).
+
+Open: `tools/rpg_measure/subject_trace_summary.py` still holds its own `HUNT_RADIUS = 10.0` with a comment pointing at `opening_steps`. A sighting that cannot be reached relies on the give-up mark on its cell or on age; no test covers it.
+
 ## Test Summary
 
+- `tests/unit/engine`: 4035 passed, 3 skipped.
+- `tests/unit/ai`, `strategic`, `content`, `tools`, `observability`, `tests/architecture`: 6682 passed, 2 skipped.
+- `tests/unit/world`, the new sighting unit tests and 16 hunt, hunger, search, carcass and starvation scenarios: 1002 passed, 1 xpassed.
+- mypy: no new errors. Import contracts: 18 kept, 0 broken. Code health: 0 new, 0 worse.
+
 ## Files Changed
+
+See the two commits.
 
 ## Completion Summary
