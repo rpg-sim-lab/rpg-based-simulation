@@ -40,12 +40,12 @@ CHANGED = {
 ADDED = {"id": "chop", "sort": "take", "ticks": 4, "stamina_per_tick": 0.0, "bar": "waits", "when_stopped": "lost"}
 
 
-def _use(monkeypatch, tmp_path: Path, *, default_row: str | None = None) -> None:
+def _use(monkeypatch, tmp_path: Path, *, default_row: str | None = None, changed: dict = CHANGED) -> None:
     """The game reads its action rows from a changed copy of the content."""
     root = tmp_path / "content"
     shutil.copytree(REAL, root)
     rows = yaml.safe_load((REAL / ROWS).read_text(encoding="utf-8"))
-    rows = [{**row, **CHANGED.get(row["id"], {})} for row in rows] + [ADDED]
+    rows = [{**row, **changed.get(row["id"], {})} for row in rows] + [ADDED]
     (root / ROWS).write_text(yaml.safe_dump(rows), encoding="utf-8")
     if default_row is not None:
         settings = yaml.safe_load((REAL / SETTINGS).read_text(encoding="utf-8"))
@@ -77,13 +77,15 @@ def _gathering(kind: str, node_kind: str = "wood_node") -> dict:
 @pytest.mark.parametrize("kind", gather.KINDS)
 def test_the_length_the_price_and_the_bar_follow_the_changed_row(monkeypatch, tmp_path, kind):
     shipped = _gathering(kind)
+    _use(monkeypatch, tmp_path / "free", changed={"harvest_heavy": {"stamina_per_tick": 0.0}})
+    free = _gathering(kind)
     _use(monkeypatch, tmp_path)
     changed = _gathering(kind)
 
     assert (shipped["ticks"], shipped["bar"]) == (gather.TICKS, gather.BAR), "control: the shipped row takes the node's ticks and the bar stands"
     assert changed["ticks"] == 5, "10 ticks, ten points of agility at 5 % each, 50 % at most"
     assert changed["stamina"] == pytest.approx(2.5), "0.5 for each of 5 ticks, and nothing comes back while it lasts"
-    assert shipped["stamina"] < 0, "control: with no price, stamina comes back during the work"
+    assert free["stamina"] < 0, "control: with no price, stamina comes back during the work"
     assert changed["bar"] > gather.BAR, "the bar fills"
 
 

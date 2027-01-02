@@ -5,6 +5,7 @@ import logging
 from typing import Any, Dict, Optional
 
 from src.content.actions import action_row, known_action
+from src.content.blow_settings import blow_settings, full_readiness
 from src.core.action_record import ActionRecord, ActionUpdate
 from src.core.state import EntityState
 
@@ -27,8 +28,16 @@ def bar_waits(record: Optional[ActionRecord]) -> bool:
 
 
 def costs_stamina(record: Optional[ActionRecord]) -> bool:
-    """True when the running action is paid in stamina, so none comes back."""
+    """True when the running action is paid in stamina."""
     return record is not None and action_row(record.action).stamina_per_tick > 0
+
+
+def stamina_comes_back(record: Optional[ActionRecord], readiness: float, asleep: bool) -> bool:
+    """Does stamina return to this body now; ``readiness`` is its bar after what this tick takes from it. Not while a priced action runs, and not while the bar, filling,
+    is short of full: the whole time between two blows. A running action whose row keeps the bar standing is no such time, and neither is sleep (which takes the bar)."""
+    if costs_stamina(record):
+        return False
+    return asleep or bar_waits(record) or readiness >= full_readiness() or blow_settings().stamina_between_blows == "returns"
 
 
 def idle_unknown_actions(state: Any, catalog: Optional[Any] = None) -> None:

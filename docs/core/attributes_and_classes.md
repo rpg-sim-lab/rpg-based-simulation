@@ -132,19 +132,19 @@ Every entity has `stamina` and `max_stamina` fields on `Stats`.
 
 | Action | Cost |
 |--------|------|
-| Attack | 3 |
-| Move | 1 |
-| Harvest | 2 |
+| Plain blow | 5 (10 for an area blow) |
+| Move | 1 a walked tile, 6 a run tile |
+| Heavy harvest, paid shift | 0.2 a tick |
+| Every other action row | 0 |
 
 ### Stamina Regeneration (per tick)
 
 | State | Regen |
 |-------|-------|
-| RESTING_IN_TOWN, IDLE | 5 |
-| VISIT_SHOP, VISIT_BLACKSMITH, VISIT_GUILD, VISIT_CLASS_HALL, VISIT_INN | 4 |
-| All other states | 1 |
+| Resting or holding a tile | 8 |
+| Otherwise | 2 |
 
-Capped at `max_stamina`.
+Capped at `max_stamina`. When nothing comes back, and where these values live: `docs/mechanics/01_entity_anatomy.md` (Stamina Service).
 
 ---
 

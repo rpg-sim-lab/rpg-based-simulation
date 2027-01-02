@@ -23,7 +23,7 @@ def create_mock_state():
         id=2,
         kind="HERO",
         navigation=NavigationComponent(position=(50.0, 50.0)),
-        combat=CombatComponent(hp=50, max_hp=50, alive=True),
+        combat=CombatComponent(hp=50, max_hp=50, alive=True, readiness=100.0), # a full bar: no stamina comes back while it fills
         biological=BiologicalComponent(),
         lifecycle=LifecycleComponent(age_ticks=5, max_age_ticks=1000, active=True),
         stamina=StaminaComponent(current=50.0, max_stamina=100.0), # Stamina regenerating

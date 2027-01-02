@@ -56,7 +56,7 @@ from tests.helpers.chase import nobody_runs
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world, empty_inventories
-from tests.helpers.swing import one_tick_swings
+from tests.helpers.swing import one_tick_swings, stamina_returns_between_blows
 
 WORLD_ID = "frontier_extended"
 SEED = 42
@@ -251,7 +251,9 @@ def test_navigation_target_tracks_a_fleeing_opponents_live_position(caplog, purs
     injured = set()
     # For the human chaser blows land at once: it stands still for a swing while its quarry runs on, so the body falls further behind than
     # MAX_BODY_GAP for a reason that has nothing to do with which position it follows (5 tiles at tick 16 with a real swing).
-    with one_tick_swings() if pursuer == FIRST else nullcontext():
+    # Its stamina returns between blows for the same reason: a chaser that gets no breath back tires and falls behind.
+    human = pursuer == FIRST
+    with one_tick_swings() if human else nullcontext(), stamina_returns_between_blows() if human else nullcontext():
         (samples, *_), _, _ = _chase(pursuer, injured=injured)
 
     if pursuer == SECOND:

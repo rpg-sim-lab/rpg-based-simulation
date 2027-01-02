@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
 
+from src.content.actions import action_settings
 from src.content.body_states import skills_barred
 from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_cost
 from src.core.derived_stats import without_float_noise
@@ -54,18 +55,6 @@ class StaminaService:
     """Authoritative stamina drain and regeneration logic."""
 
     @staticmethod
-    def drain_attack(stamina: StaminaComponent) -> float:
-        """Returns the stamina cost for an attack action."""
-        # VERIFIED v2: stamina_drain_attack
-        return stamina.ATTACK_COST
-
-    @staticmethod
-    def drain_harvest(stamina: StaminaComponent) -> float:
-        """Returns the stamina cost for a harvest tick."""
-        # VERIFIED v2: stamina_drain_harvest
-        return stamina.HARVEST_COST
-
-    @staticmethod
     def drain_skill(stamina: StaminaComponent, skill_cost: int) -> float:
         """Returns the stamina cost for using a skill."""
         # VERIFIED v2: stamina_cost_skill_use
@@ -86,7 +75,8 @@ class StaminaService:
     def tick_regen(stamina: StaminaComponent, is_resting: bool = False) -> float:
         if stamina.current >= stamina.max_stamina:
             return 0.0
-        rate = stamina.rest_regen_rate if is_resting else stamina.regen_rate
+        shared = action_settings()
+        rate = shared.stamina_return_at_rest_per_tick if is_resting else shared.stamina_return_per_tick
         headroom = stamina.max_stamina - stamina.current
         return min(rate, max(0.0, headroom))
 

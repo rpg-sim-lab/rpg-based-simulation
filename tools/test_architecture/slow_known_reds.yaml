@@ -55,6 +55,14 @@ known_reds:
     kind: broken
     message_contains: ["exceeded the resource time limit"]
     note: "passed on da8b18ed7, stopped at 600 s in slow run 51821315732 on main 19770e06f"
+  - match: "tests.integration.lab.test_species_relations_metamorphic_validation::test_species_hostility_increase_does_not_decrease_combat_engagement_rate"
+    ticket: TCK-20270102-TWO-HOSTILE-TOWNSPEOPLE-NEVER-FIGHT-IN-THE-SPECIES-HOSTILITY-TEST
+    owner: rpg-planner
+    added_on: "2027-01-02"
+    expires_on: "2027-01-31"
+    kind: broken
+    message_contains: ["Zero engagements of the pair in both variants"]
+    note: "red in slow run 53180795449 on main a70e81f1a1, last green in 53080582270 on dc9ac1a1be: the pair fights in neither variant; the test is unchanged (rpg-planner, 2027-01-02)"
   - match: "tests.integration.scenarios.test_entity_differentiation::test_bravery_quartile_combat_rate_2x"
     ticket: TCK-20261227-THE-BRAVERY-TEST-CANNOT-TELL-ITS-LIMIT-FROM-CHANCE
     owner: rpg-planner

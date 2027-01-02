@@ -178,10 +178,11 @@ Basis: world rules CAUSE-03, CAUSE-06, LIMIT-04, BODY-07 (`docs/world_rules/`). 
 Every death also writes one durable `LifecycleComponent.death_record` (`DeathRecord`: `cause`, `tick`, `last_attacker_id`, `hazard_kind`), written only by the lifecycle resolver on the tick it records `death_reason` and applied through the authoritative path. `cause` is the typed `DeathCause` reading of `death_reason` (`COMBAT`, `DEFEAT`, `HAZARD`, `STARVATION`, `SLEEP_DEPRIVATION`, `OLD_AGE`; `UNKNOWN` is a catch-all that must stay at zero). `hazard_kind` is the hazard kind of the region the body stood in, set only for a `HAZARD` death. `last_attacker_id` is the most recent hit at any time before death; recency is not recorded: a hazard or starvation death 2000 ticks after a scratch still names that attacker, and a body nothing ever hit names none. The body remembers it in `CombatComponent.last_attacker_id`, written only by a damaging hit (a hazard drain or a hit that took no hp leaves it). Both fields are in the canonical state. Where each lost hp went (hit, hazard drain, starving drain) is an observability record, not state: the starving drain is taken inside the apply path's passive branch and no update carries it (`src/observability/death_ledger.py`). Declared by `TCK-20261014-EVERY-DEATH-CARRIES-A-TYPED-CAUSE-RECORDED-AT-DEATH`.
 
 ### Stamina Service
-*   **Attack Cost**: `stamina.ATTACK_COST` (Base: 8.0)
-*   **Harvest Cost**: `stamina.HARVEST_COST` (Base: 5.0)
-*   **Regeneration**: `min(rate, headroom)` (2.0 per tick, 8.0 when resting: 4.0x faster; half while weakened by hunger or sleep debt)
-*   **Movement**: walking costs 1 a tile and never tires a body, because a body takes at most one tile a tick and the weakest wins back 1 a tick. Running costs 6 a tile.
+*   **Blow Cost**: 5 a plain blow, 10 an area blow (`data/content/combat/blow_settings.yaml`); a skill's cost is on its own row.
+*   **Work Cost**: heavy harvest and the paid shift cost 0.2 a tick, every other action 0 (`stamina_per_tick`, `data/content/actions/action_rows.yaml`). Nothing comes back while a priced action runs. A body that cannot pay the whole length does not start it. The load stops when the smallest full pool cannot pay a row over its longest length, or when a price is above 0 and below the change the update compactor drops (0.1).
+*   **Regeneration**: `min(rate, headroom)`, 2.0 per tick, 8.0 when resting, and holding a tile counts as resting (`stamina_return_per_tick`, `stamina_return_at_rest_per_tick`, `data/content/actions/action_settings.yaml`); half while weakened by hunger or sleep debt.
+*   **When nothing comes back**: while a priced action runs, and, for a body with no action that keeps the bar standing, while the readiness bar is not full (the time between two blows; ch02 section 7, divergence 2.367). A sleeping body gets it back although sleep takes the bar.
+*   **Movement**: walking costs 1 a tile and never tires a rested body (bar full), because a body takes at most one tile a tick and the weakest wins back 1 a tick. While the bar is short of full nothing comes back, so a step walked then is not won back. Running costs 6 a tile.
 
 ---
 

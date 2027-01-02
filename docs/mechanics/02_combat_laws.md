@@ -219,6 +219,12 @@ perceive it. When there is no attack target, a posture and posture target stored
     regeneration active — real corpus re-verification showed this capped the real attack-legal
     rate at ~1.3% even after the fixes below. Removing the double-cost raised it to a real,
     measured 28.5-36.6% on the same live worlds (`dungeon_crawl`/`urban_political`).
+*   **No rest between two blows** (divergence 2.367): no stamina comes back while the readiness bar is filling and is not full, which is the whole
+    time between two blows or skills: the tick that empties the bar, the swing and the wait after it. It is asked before the rate, so holding a tile does not
+    get round it, and no foe is looked for: a meal or a change of gear empties the bar and a refused act takes part of it, and each does the same until it is
+    full again. Sleep is the exception: `SLEEP` takes the whole bar at every execution and is no time between two blows, so a sleeping body (a held `SLEEP`
+    or `REST`) gets its stamina back. A running action whose row keeps the bar standing (`bar: waits`) does not count the bar, so a short free gathering between two blows gives a few points back. Whether the
+    bar counts is `stamina_between_blows` (`none`, or `returns`) in `data/content/combat/blow_settings.yaml`.
 *   **What is left over counts**: below 100 a body gains its whole amount and is not cut at 100; at 100 or
     more it gains nothing, so the tick of a blow brings nothing. A blow takes 100. What is left over is always
     less than one tick's gain, so nobody saves up a second blow. A paid bed fills at most to 100 and takes nothing
