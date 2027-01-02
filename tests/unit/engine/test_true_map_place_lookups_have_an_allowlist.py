@@ -40,7 +40,7 @@ ALLOWLIST = {
     ('src/content/validator.py', 'CatalogValidator._validate_recipe_relations', 'buildings'): 'WORLD_BUILD',
     ('src/core/conservation.py', 'ResourceTransactionResolver.resolve', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/core/conservation.py', 'ResourceTransactionResolver.resolve', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/core/conservation.py', '_corpse_food_result', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/core/conservation.py', '_corpse_now', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/core/conservation.py', '_corpse_result', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/core/conservation.py', '_service_credit', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/core/conservation.py', '_shop_sell_result', 'buildings'): 'ARRIVAL_OR_ACTION',
@@ -82,9 +82,10 @@ ALLOWLIST = {
     ('src/engine/domain/core_actions.py', 'interact_target_unavailable', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/domain/core_actions.py', 'start_refusal', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/domain/core_actions.py', '_thing_at', 'corpses'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', 'requested_action', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', 'requested_action', 'corpses'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/pipeline_phases/body_actions.py', 'requested_action', 'buildings'): 'ARRIVAL_OR_ACTION',   # the building the WORK task names
+    ('src/engine/pipeline_phases/body_actions.py', '_target_of', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_target_of', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/pipeline_phases/body_actions.py', '_target_of', 'buildings'): 'ARRIVAL_OR_ACTION',   # the building the task names, by its number
+    ('src/engine/pipeline_phases/body_actions.py', '_end_take', 'corpses'): 'ARRIVAL_OR_ACTION',   # the coin of the carcass the body is looting
     ('src/engine/pipeline_phases/body_actions.py', '_node_offer', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/pipeline_phases/body_actions.py', '_corpse_offered', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/pipeline_phases/body_actions.py', '_find_work', 'buildings'): 'ARRIVAL_OR_ACTION',   # the building of the running shift, by its number
@@ -128,6 +129,8 @@ ALLOWLIST = {
     ('src/engine/lodging.py', '_is_leaving', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/lodging.py', '_leaving_rest_projects', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/lodging.py', '_settle_building', 'buildings'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/meals.py', '_corpse_offer', 'corpses'): 'ARRIVAL_OR_ACTION',   # the carcass the meal names
+    ('src/engine/meals.py', '_inn_offer', 'buildings'): 'ARRIVAL_OR_ACTION',   # the inn the meal names
     ('src/engine/meals.py', 'corpse_beside', 'corpses'): 'CHOSEN_TARGET',
     ('src/engine/need_paths.py', '_nearest_inn_distance', 'buildings'): 'OFFLINE_TOOL',
     ('src/engine/need_paths.py', 'need_path_report', 'buildings'): 'OFFLINE_TOOL',

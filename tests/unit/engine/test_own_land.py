@@ -24,7 +24,7 @@ from src.core.strategic import OWN_LAND_TARGET_ID, GoalKind, ObjectiveKind, Obje
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine import own_land
-from src.engine.domain.core_actions import carried_meal
+from src.engine.meals import carried_meal
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.patches import NavigationPatch
 from src.strategy.destination_suppression import propose_target

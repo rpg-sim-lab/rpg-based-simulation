@@ -77,12 +77,13 @@ def _meat_left(state) -> int:
 def test_a_meal_at_a_carcass_lowers_hunger_only_after_the_last_tick(who):
     run = _run(who, _alone(who, extra=_with_corpse))
 
-    ((since, until, sort),) = _meals(run)
     body = run.final_state.entities[_subject(who)]
+    assert len(_meals(run)) == 1, _meals(run)
+    ((since, until, sort),) = _meals(run)
     assert sort is TargetSort.CORPSE
     assert until - since + 1 == content_actions.action_ticks("eat", body.attributes)
     assert all(hunger >= HUNGRY for _, record, hunger, _ in run.trace if record is not None and record.action == "eat"), "nothing is eaten while it lasts"
-    assert body.biological.hunger < HUNGRY - 10 and _meat_left(run.final_state) == 0
+    assert body.biological.hunger < HUNGRY - 10 and _meat_left(run.final_state) == 0, (body.biological.hunger, _meat_left(run.final_state), since, until)
 
 
 @pytest.mark.parametrize("who", KINDS)
@@ -93,7 +94,7 @@ def test_a_hard_hit_before_the_end_of_a_meal_leaves_the_hunger_and_the_food(who)
     body = mid.entities[body_id]
     assert body.action is not None and body.action.action == "eat"
     x, y = (int(v) for v in body.navigation.position)
-    bandit = choosing(make_entity(FOE_ID, kind="human", pos=(float(x - 1), float(y)), hp=200, max_hp=200, atk=40, def_stat=2, readiness=100, attack_range=1,
+    bandit = choosing(make_entity(FOE_ID, kind="human", pos=(float(x - 1), float(y)), hp=200, max_hp=200, atk=90, def_stat=2, readiness=100, attack_range=1,
                                   properties={"faction_id": "bandit_company", "archetype_id": "bandit_cutpurse"}), body_id)
 
     def put(state):
@@ -139,9 +140,13 @@ def test_an_inn_meal_is_paid_and_eaten_on_the_same_last_tick(who):
     run = _run(who, stage(_alone(who, gold=50, extra=_at_the_inn), _ask_for_the_inn_meal(who)), ticks=25)
 
     body = run.final_state.entities[_subject(who)]
-    assert _meals(run)[0][2] is TargetSort.BUILDING
-    assert all(gold == 50 and hunger >= HUNGRY for _, record, hunger, gold in run.trace if record is not None and record.action == "eat"), "nothing is paid or eaten while it lasts"
-    assert body.inventory.gold == 50 - inn_meal().price and body.biological.hunger < HUNGRY - 30
+    first = _meals(run)[0]
+    assert first[2] is TargetSort.BUILDING
+    during = [(tick, hunger, gold) for tick, record, hunger, gold in run.trace if record is not None and record.action == "eat" and record.since_tick == first[0]]
+    assert during and all(gold == 50 and hunger >= HUNGRY for _, hunger, gold in during), ("nothing is paid or eaten while it lasts", during[:3], during[-3:])
+    paid = [(tick, hunger, gold) for tick, _, hunger, gold in run.trace if gold != 50]
+    assert paid and paid[0][2] == 50 - inn_meal().price and paid[0][1] < HUNGRY - 30, ("the coin and the meal on one tick", paid[:2])
+    assert body.inventory.gold == 50 - inn_meal().price
 
 
 @pytest.mark.parametrize("who", PEOPLE)

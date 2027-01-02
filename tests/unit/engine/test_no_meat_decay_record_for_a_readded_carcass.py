@@ -20,7 +20,7 @@ from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine import behavior_consumers
 from src.engine.apply import ApplyPath
 from src.engine.carcass import RAW_MEAT_ITEM
-from src.engine.domain.core_actions import corpse_meal
+from src.engine.meals import corpse_meal
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.observability.rpg_gate_metrics import _check_meat_books
