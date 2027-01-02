@@ -1,6 +1,6 @@
 # data/content/actions/action_rows.yaml
 # One row per action (catalog family `action_rows`, schema ActionRowDefinition). In the catalog fingerprint. A wrong name or an impossible number stops the load.
-#   sort             what happens at the end; a name the code knows: take | work | strike | mend | wear
+#   sort             what happens at the end; a name the code knows: take | work | strike | mend | wear | consume
 #   not_begun        what keeps it from starting: under_blows (an enemy that can strike the body where it stands acts on it),
 #                    harmful_land (the land under the body takes health from it); left out = nothing. A row names harmful_land only for an act no goal has priced
 #   ticks            length in ticks, `from_target` (the thing's own row says it) or `from_bar` (a share of the body's own time between two blows; strike only)
@@ -18,6 +18,7 @@
 #   when_stopped     lost | part (the part done counts)
 #   part_worth       only with `part`: how much of the part done counts (1 = all)
 #   head_start       left out = the common value
+#   report_releases  false: a danger report does not pull a body off it; left out = true
 # Gathering from a resource node (world/resources.yaml names each kind's row), picking up, looting and paid work (paid_shift) run on these rows.
 # A stopped shift pays the part done: ticks done / ticks x part_worth of the wage, cut down to whole coins.
 - {id: harvest_heavy, sort: take, ticks: from_target, quicker_with: strength, stamina_per_tick: 0.2, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
@@ -31,7 +32,7 @@
 # `under_blows` does not see a skill's longer range, nor a wall between.
 - {id: put_on_weapon, sort: wear, ticks: 5, quicker_with: agility, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows, harmful_land]}
 - {id: put_on_armour, sort: wear, ticks: 20, quicker_with: agility, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows, harmful_land]}
-# Eating: carried food, a carcass or the inn's meal. The meal lands (and is paid) after the last tick. A danger report does not pull a body off it (report_releases: left out = true).
+# Eating: carried food, a carcass or the inn's meal. The meal lands (and is paid) after the last tick. A danger report does not pull a body off it (report_releases: false).
 - {id: eat, sort: consume, ticks: 20, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, serves_need: hunger, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows], report_releases: false}
 # The swing of a blow, shot or direct spell (ch02): the record keeps the time, combat lands the hit at its end.
 - {id: blow, sort: strike, ticks: from_bar, share: 0.5, stamina_per_tick: 0.0, bar: fills, when_stopped: lost, stopped_by: [], paid: at_start}

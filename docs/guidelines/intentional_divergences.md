@@ -4912,3 +4912,9 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Considered and left out**: letting a collapsed body sleep through hunger until 95. The repeated collapses it was meant for came from asking projects that took all places (2.379); with that gone no body collapsed twice in the three measured worlds.
 - **Rationale**: **Intentional Gameplay Change** (one goal for tiredness) and **Bug Fix**.
 - **Verification**: `tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py`, `tests/unit/engine/test_a_bed_is_chosen_from_known_places.py`, `tests/unit/strategic/test_a_rest_here_project_keeps_its_record_to_the_bed.py`.
+
+### 2.381 A Meal Takes Time (ch01, ch03, ch04; amends 2.266; TCK-20261229-EATING-GEAR-AND-POTIONS-TAKE-TIME)
+- **Legacy Behavior**: every meal (carried food, a carcass, the inn) landed and was paid on the tick it was asked for.
+- **New Behavior**: a meal is an action of the `eat` row (`data/content/actions/action_rows.yaml`, 20 ticks). Hunger falls, food is used up and coin is paid only after the last tick, asked again then of the same meal question (`src/engine/meals.py`). A hard hit, a closed inn or food that is gone stops it with nothing taken and nothing paid; hunger rising, other food at hand and an ordinary new plan do not, and a reported cry does not pull the body off it. It does not begin under blows. Past the starving line (2.266) the meal where the subject stands still yields only to a hostile that acts on it.
+- **Rationale**: **Intentional Gameplay Change** (every action takes time).
+- **Verification**: `tests/mechanic_scenarios/test_a_meal_takes_time.py`.
