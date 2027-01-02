@@ -4,7 +4,7 @@ layer: architecture
 authority: P1
 audience: agent
 ticket_id: TCK-20270102-THE-FIRST-CREATURES-GET-A-FIGURE
-phase: inprogress
+phase: done
 date: 2027-01-02
 tags: [architecture, rendering]
 ---
@@ -15,7 +15,7 @@ tags: [architecture, rendering]
 The first creatures get a figure
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -93,7 +93,7 @@ Keep the older release pinned in the viewer; releases are never deleted.
 ## Test Summary
 - Blind check in grey, two fresh readers per figure: all six named right (table in investigation.md).
 - Strict Aseprite run: 215 of 215 passed, proof record renewed.
-- `tests/visual_assets`, `tests/docs`, `tests/architecture`, `tests/static`: results in the PR.
+- `tests/visual_assets`, `tests/docs`, `tests/architecture`, `tests/static`, after merging main: 3142 passed, 3 skipped, 1 expected failure.
 - New: `test_newer_releases.py` (the rule, with planted faults), `test_approve_set_tool.py`.
 
 ## Files Changed
