@@ -16,7 +16,7 @@ from src.core.updates import EntityUpdate, StrategicUpdate, TaskUpdate
 from src.engine.building_services import offers_work
 from src.engine.door_answer import DoorAnswer, door_answer, visit_answers
 from src.engine.lodging import lodges
-from src.engine.meals import completed_project
+from src.engine.meals import completed_project, edible_stacks
 from src.engine.service_admission import admits
 from src.engine.work_shift import inn_in_reach, meal_in_reach, repoint_to_consume
 
@@ -68,6 +68,9 @@ def _hunger_arrival(state: Any, entity: Any, project: Any, building_id: int) -> 
     if entity.biological.hunger < decision_settings().hunger_need_floor:
         return _end_project(entity, project)  # fed: a meal is bought only for a hunger (no paying to eat when not hungry)
     if answers[RefusalPurpose.MEAL] is DoorAnswer.YES:
+        carried = edible_stacks(entity, entity.inventory.items)
+        if carried:  # food in the bag goes before a paid meal: decided here, where the request is made
+            return EntityUpdate(entity_id=entity.id, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "EAT", "what": carried[0].item_id}))
         return _act(entity, "EAT", building_id)
     if building is not None and offers_work(building) and _meal_in_reach(state, entity):
         inn = cast("BuildingState", inn_in_reach(state, entity))  # not None: `_meal_in_reach` is `admits(EAT) and inn_in_reach(...) is not None` (annotation only)

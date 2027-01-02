@@ -191,7 +191,7 @@ class MovementCandidateSelector:
         if task is not None and task.payload_set:
             return step
         held_action = entity.task.payload.get("action") if entity.task.work_kind == "ENTITY_ACT" else None
-        if task is None and (held_action not in (None, "ATTACK", "SKILL", "EAT") or entity.action is not None):
+        if task is None and (held_action not in (None, "ATTACK", "SKILL") or entity.action is not None):
             return step
         payload = {"target_position": nav.target_set, "reason": CARRY_ON_DECIDED, "weighed_ids": sorted(weighed_ids)}
         return replace(step, task=replace(task or TaskUpdate(), work_kind_set="ENTITY_MOVE", payload_set=payload))

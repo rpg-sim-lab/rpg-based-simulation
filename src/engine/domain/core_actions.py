@@ -11,7 +11,6 @@ from src.core.inventory import InventoryService
 from src.core.lodging_rules import REST_AWAKE
 from src.core.models.inventory import ItemStack
 from src.engine.appraisal import can_gather_item
-from src.engine.meals import carried_meal, corpse_meal
 from src.core.updates import (
     BiologicalUpdate, EntityUpdate, IdentityUpdate,
     NavigationUpdate, StaminaUpdate
@@ -80,27 +79,6 @@ def interact_start(entity: EntityState, state: Any, target_id: Any) -> Dict[int,
     return {entity.id: EntityUpdate(entity_id=entity.id)}
 
 
-def eat_update(entity: EntityState, current_tick: int) -> EntityUpdate:
-    """SURV-06: a subject holding food eats it, and the item is consumed with the meal. With none there is no meal here: the typed failure SOURCE_MISSING ends the action so
-    the brain re-decides (owner decision 73: no free meal, for any kind, under either payment law). This function is inn-blind: a paid inn meal is delivered by
-    `building_services.service_delta`, and `action_router._survival_action` applies this failure only when no service delivers one."""
-    carried = carried_meal(entity, current_tick)
-    if carried:
-        return EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(), resource_transfers=carried)
-    return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.SOURCE_MISSING))
-
-
-def eat_at_corpse_update(entity: EntityState, corpse_id: Any, context: Any, current_tick: int) -> EntityUpdate:
-    """EAT aimed at a corpse: the meal when it can be had, else a typed failure that ends the task so the brain re-decides."""
-    corpse = (getattr(context, "corpses", None) or {}).get(corpse_id)
-    # The kind taboos that selection reads, read again where the meal is taken, whatever route chose the corpse. A dead body no longer in state refuses nothing.
-    dead = (getattr(context, "entities", None) or {}).get(getattr(corpse, "original_entity_id", None))
-    meal = corpse_meal(entity, corpse, current_tick, dead)
-    if not meal:
-        return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.SOURCE_MISSING if corpse is None else ReasonCode.SOURCE_DEPLETED))
-    return EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness(), resource_transfers=meal)
-
-
 class CoreActions:
     """
     Domain action handlers for fundamental RPG actions.
@@ -120,8 +98,6 @@ class CoreActions:
                     last_sleep_tick_set=current_tick
                 )
             )}
-        elif action == "EAT":
-            return {entity.id: eat_update(entity, current_tick)}
         elif action == "SELL":
             # A chosen sale at a shop: the goods change hands in the town resolution (`shop_sale.plan_sale`), so the action itself is a typed
             # no-op that succeeds and ends its task like a survival action.

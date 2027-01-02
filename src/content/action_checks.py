@@ -32,11 +32,14 @@ def _check_item_actions(repo: CatalogRepository) -> None:
     for item_id, item in sorted(repo.items.items()):
         if item.used_by_action is not None and item.used_by_action not in repo.action_rows:
             raise ActionContentError(f"data/content/world/items.yaml: row {item_id!r}: used_by_action {item.used_by_action!r} is no row of {ACTION_ROWS_FILE}")
-        if {"weapon", "armor"}.isdisjoint(item.categories):
-            continue
-        row = repo.action_rows.get(item.used_by_action or "")
-        if row is None or row.sort != "wear":
-            raise ActionContentError(f"data/content/world/items.yaml: row {item_id!r}: a weapon or armour needs used_by_action with a row of sort 'wear'")
+        for needed, sort, what in ((_is_food(item.categories), "consume", "food"), (not {"weapon", "armor"}.isdisjoint(item.categories), "wear", "a weapon or armour")):
+            row = repo.action_rows.get(item.used_by_action or "")
+            if needed and (row is None or row.sort != sort):
+                raise ActionContentError(f"data/content/world/items.yaml: row {item_id!r}: {what} needs used_by_action with a row of sort {sort!r}")
+
+
+def _is_food(categories: list) -> bool:
+    return {"consumable", "food"}.issubset(categories)
 
 
 def _check_harvest_actions(repo: CatalogRepository) -> None:

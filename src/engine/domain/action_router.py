@@ -3,51 +3,29 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from src.content.blow_settings import full_readiness
 from src.core.act_table import ACTION_REQUESTS, ASKS_ONLY
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import REST_AWAKE
-from src.core.service_refusals import ServiceRefusal
 from src.core.updates import EntityUpdate, NavigationUpdate
-from src.engine.appraisal import can_use_inn_meal
 from src.engine.building_services import service_building, with_service
 from src.engine.domain.aoe_actions import AoeActions
 from src.engine.domain.combat_actions import CombatActions
-from src.engine.domain.core_actions import CoreActions, eat_at_corpse_update
+from src.engine.domain.core_actions import CoreActions
 from src.engine.domain.skill_actions import SkillActions
 from src.engine.legality import LegalityServiceV2
 from src.engine.lesson import plan_lesson
-from src.engine.service_admission import refusal_reason
 from src.engine.shop_purchase import plan_purchase
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
 
 #: The acts that need no full readiness bar. The router and the action phase both read this one list.
-ACTS_NEEDING_NO_BAR = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "BUY", "LESSON", *ACTION_REQUESTS)
+ACTS_NEEDING_NO_BAR = ("REST",REST_AWAKE, "SLEEP", "SELL", "BUY", "LESSON", *ACTION_REQUESTS)
 
 
 def _survival_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:
-    """A survival action: eating at a corpse (decision 44, the corpse id rides in the payload) or the action with its building service."""
-    corpse_id = (payload or {}).get("corpse_id")
-    if action == "EAT" and corpse_id is not None:
-        return {entity.id: eat_at_corpse_update(entity, corpse_id, context, current_tick)}
+    """A survival action with its building service. A meal is not one of these: it only asks, and the action step holds it."""
     updates = CoreActions.execute_survival(entity, action, current_tick)
-    own = updates.get(entity.id)
-    if action == "EAT" and own is not None and own.navigation is not None and own.navigation.failure_reason == ReasonCode.SOURCE_MISSING:
-        # Nothing carried (decision 73: no free meal, either payment law). The failure stands unless the building service delivers the paid meal, which then replaces it.
-        meal_base = {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=-full_readiness())}
-        served = with_service(meal_base, entity, action, current_tick, context)
-        if served is not meal_base:
-            return served
-        # No meal was served. When a serving inn WAS found for a diet that eats there and refused the payment, the task carries that typed reason; otherwise (no inn in reach, or a diet
-        # that cannot eat its meal) SOURCE_MISSING stands.
-        serving = service_building(context, entity, "EAT") if context is not None and can_use_inn_meal(entity) else None
-        refused = refusal_reason(entity, "EAT") if serving is not None else None
-        if serving is None or refused is None:
-            return updates
-        # K2 fix B: the typed refusal is also COUNTED as a record naming the building (the payload that held its id is wiped when this reason ends the task), read by `infer_blockers`.
-        return {entity.id: replace(own, navigation=replace(own.navigation, failure_reason=refused, service_refusal_add=ServiceRefusal("EAT", serving.id, int(current_tick), refused.value)))}
     return with_service(updates, entity, action, current_tick, context)
 
 

@@ -35,10 +35,19 @@ def steps_off_door(entity: Any) -> bool:
 _TAKEN_FROM = ACT_TABLE["INTERACT"].keys[0][1]
 
 
+#: The row a meal runs on.
+EAT_ROW = "eat"
+
+
+def eating(entity: Any) -> bool:
+    """True while ``entity`` has a meal under way."""
+    return entity.action is not None and entity.action.action == EAT_ROW
+
+
 def gathering(entity: Any) -> bool:
-    """True when the body's action record is taking from a resource node, a ground item, a corpse or a chest."""
+    """True when the body's action record is taking from a resource node, a ground item, a corpse or a chest (a meal at a corpse is no gathering)."""
     record = entity.action
-    return record is not None and record.target.sort in _TAKEN_FROM
+    return record is not None and record.action != EAT_ROW and record.target.sort in _TAKEN_FROM
 
 
 def ask_stop(entity: Any, ent_upd: "EntityUpdate") -> "EntityUpdate":

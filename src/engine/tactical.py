@@ -41,7 +41,9 @@ from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical_reflex import note_comparison, note_reflex
-from src.core.busy import ENDED_ACTION_KEY, STEP_OFF_DOOR, foe_of, gathering
+from src.core.busy import ENDED_ACTION_KEY, STEP_OFF_DOOR, eating, foe_of, gathering
+from src.core.action_record import TargetSort
+from src.content.actions import request_of
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
@@ -202,10 +204,21 @@ def _carried_on(entity: "EntityState", update: EntityUpdate, under_danger: bool,
     return _leave(entity, update, tick, HeldAction.EAT_HERE, subject)
 
 
+def _meal_under_way(entity: "EntityState") -> Proposal:
+    """The running meal as a thing to do: it asks for exactly its record, so it gets the head start, and it bids at least the floor, whatever the hunger left."""
+    record = entity.action
+    kind = {TargetSort.CORPSE: SubjectKind.CORPSE, TargetSort.BUILDING: SubjectKind.PLACE}.get(record.target.sort)
+    subject = IntentSubject(SubjectKind.ITEM, (record.what,)) if kind is None else IntentSubject(kind, (record.target.number,))
+    proposal = eat_here_proposal(entity, subject)
+    return replace(proposal, bid=max(proposal.bid, decision_settings().floor), request=request_of(record))
+
+
 def _ready_proposals(entity: "EntityState", reading: DangerReading, at_hand: Optional[Meal], arrived: Optional[Meal]) -> Tuple[List[Proposal], Optional[Meal]]:
     """The caller's proposals (eat here, carry on) and the meal the eat-here one stands for. Food at hand comes first. Carry on is not offered
     beside a bid for the meal the hunger project has arrived at: eating is that project's next step."""
     others: List[Proposal] = []
+    if eating(entity):  # the meal under way is the only meal on offer, and going on with it leaves the task alone
+        return [_meal_under_way(entity)], None
     meal = at_hand or arrived
     if meal is not None:
         others.append(eat_here_proposal(entity, meal[0]))
@@ -270,7 +283,7 @@ class TacticalDecisionSystem:
         reading = read_danger(entity, state)
         under_danger = reading.total > 0
         leash = leash_return_update(entity, state.tick)  # Section 8: Mob Leashing (GAP-T08)
-        if leash is not None and not under_danger:  # at no danger the leash stays ahead of a meal and of a chosen fight
+        if leash is not None and not under_danger and not eating(entity):  # at no danger the leash stays ahead of a meal not begun and of a chosen fight
             return _leave(entity, note_reflex(state, entity, ReflexId.LEASH_RETURN, (), leash), state.tick)
         due = comparison_due(entity, reading)
         compare = due or entity.action is not None  # a woken busy body weighs going on against the rest, danger or not
@@ -316,6 +329,8 @@ class TacticalDecisionSystem:
             action = None if winner is None else winner.proposal.action
             if action is HeldAction.EAT_HERE and meal is not None:
                 return _eat(state, entity, meal)
+            if action is HeldAction.EAT_HERE and eating(entity):
+                return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick, action, winner.proposal.subject)
             if winner is not None and (action is HeldAction.FLEE or action is HeldAction.KEEP_AWAY):
                 fled = [t.body for t in decision.reading.threats if t.standing is not ThreatStanding.IN_VIEW]
                 flees = action is HeldAction.FLEE

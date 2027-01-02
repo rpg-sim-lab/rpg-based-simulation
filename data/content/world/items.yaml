@@ -95,6 +95,7 @@
   hunger_recovery: 20.0
   rarity: "COMMON"
   base_value: 0
+  used_by_action: "eat"
 
 # STATE: EXISTING-LOGIC
 # SURV-06 forage path (decision 27): wild food a subject can harvest and eat as carried food. Its own item; herb and flowers stay inedible.
@@ -104,6 +105,7 @@
   food_class: "plant"
   rarity: "COMMON"
   base_value: 2
+  used_by_action: "eat"
 
 # STATE: EXISTING-LOGIC
 # Decision 44: what a kill leaves. Raw flesh is harder to digest than a prepared meal (30), so it fills about two thirds of one (20);
@@ -115,6 +117,7 @@
   hunger_recovery: 20.0
   rarity: "COMMON"
   base_value: 3
+  used_by_action: "eat"
 
 # STATE: LEGACY-EXPORT
 - id: "travel_ration"
@@ -123,6 +126,7 @@
   rarity: "COMMON"
   base_value: 5
   materials: ["herb"]
+  used_by_action: "eat"
 
 # STATE: LEGACY-EXPORT
 - id: "repair_kit"

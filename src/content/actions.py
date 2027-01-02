@@ -51,6 +51,12 @@ def outlives_a_new_plan(action_id: str) -> bool:
     return row.sort != "strike" and NEW_PLAN not in row.stopped_by
 
 
+def sort_releases(sort: str, catalog: Optional[Any] = None) -> bool:
+    """True when every row of ``sort`` lets a danger report pull the body off it: what a request not yet started, which has no row, is asked."""
+    cat = warmed_catalog() if catalog is None else catalog
+    return all(row.report_releases for row in getattr(cat, "action_rows", {}).values() if row.sort == sort)
+
+
 def request_of(record: ActionRecord) -> ActionRequest:
     """The request the running action answers: its row's sort, at its target, ``what`` of it."""
     return ActionRequest(action_row(record.action).sort, record.target, record.what)

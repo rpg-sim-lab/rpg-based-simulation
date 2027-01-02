@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple
 
+from src.content.actions import action_row, sort_releases
 from src.content.danger_settings import DangerSettings, danger_settings
 from src.content_semantics.faction import (
     are_entities_allied,
@@ -63,8 +64,12 @@ if TYPE_CHECKING:
     from src.core.update_models.combat import CombatUpdate
     from src.core.updates import StateUpdate
 
-# Held actions a new report may pull a body off: a shift and a harvest run no brain of their own. A swing, a meal or a sleep is left to end by its own rules.
-_RELEASABLE_ACTIONS = frozenset(act for act, row in ACT_TABLE.items() if row.releasable)
+# Whether a new report may pull a body off its act is the action row's ``report_releases``: a shift and a harvest run no brain of their own; a swing, a meal or a sleep is
+# left to end by its own rules.
+def _releases(payload_action: str) -> bool:
+    """True when a request for the act may be dropped for a report: no row of its sort says no."""
+    act = ACT_TABLE.get(payload_action)
+    return act is not None and sort_releases(act.sort)
 
 
 @dataclass(frozen=True, slots=True)
@@ -366,12 +371,12 @@ def reported_ally_attackers(entity: "EntityState", state: "AuthoritativeState") 
 def _held_task_ignores(entity: "EntityState", objective: "ObjectiveState") -> bool:
     """True when the subject holds a shift, a harvest or a walk (not a flight, not a pursuit) that does not take it to the report's place."""
     if entity.action is not None:
-        return True
+        return action_row(entity.action.action).report_releases
     payload = entity.task.payload
     if not payload:
         return False
     if entity.task.work_kind == "ENTITY_ACT":
-        return payload.get("action") in _RELEASABLE_ACTIONS
+        return _releases(payload.get("action", ""))
     return (entity.task.work_kind == "ENTITY_MOVE" and payload.get("target_id") is None
             and payload.get("reason") not in MovementCandidateSelector.FLIGHT_REASONS
             and payload.get("target_position") != objective.target_position)

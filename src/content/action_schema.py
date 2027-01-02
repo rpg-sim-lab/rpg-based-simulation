@@ -23,7 +23,7 @@ FROM_BAR = "from_bar"
 #: What may end a running action early besides death, collapse and the hit numbers: the target leaves, the body chooses something else, or it takes a new plan.
 TARGET_LEAVES, OWN_CHOICE, NEW_PLAN = "target_leaves", "own_choice", "new_plan"
 #: The rows the code names itself (picking up, the loot of a corpse or a chest, a paid shift, a blow, a repair) and the sort it expects of each. None of them has a thing that says its length.
-ROWS_THE_CODE_NAMES = {"pick_up": "take", "loot": "take", "paid_shift": "work", "blow": "strike", "repair": "mend"}
+ROWS_THE_CODE_NAMES = {"pick_up": "take", "loot": "take", "paid_shift": "work", "blow": "strike", "repair": "mend", "eat": "consume"}
 _BODY_ATTRIBUTES = tuple(f.name for f in fields(AttributeComponent) if f.init)
 
 
@@ -51,7 +51,8 @@ class MendSettingsDefinition(CatalogBaseDefinition):
 
 class ActionRowDefinition(CatalogBaseDefinition):
     """One action. The sorts are the ones the code carries out: a new sort needs code."""
-    sort: Literal["take", "work", "strike", "mend", "wear"]
+    sort: Literal["take", "work", "strike", "mend", "wear", "consume"]
+    report_releases: bool = Field(True, strict=True, description="a danger report may pull a body off it, waiting or running")
     ticks: Union[int, Literal["from_target", "from_bar"]] = Field(..., union_mode="left_to_right", description="length in ticks, from_target or from_bar")
     share: Optional[float] = Field(None, gt=0.0, lt=1.0, strict=True, allow_inf_nan=False, description="from_bar only: share of the time between two blows")
     stopped_by: List[Literal["target_leaves", "own_choice", "new_plan"]] = Field(

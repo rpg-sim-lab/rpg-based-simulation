@@ -16,6 +16,8 @@ from dataclasses import replace
 from typing import Any, List, Optional, Tuple
 
 from src.ai.goals.ways import true_ways_in_reach, ways_in_reach
+from src.core.action_record import TargetSort
+from src.core.busy import eating
 from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState
 from src.engine.body_verdicts import refuses_body_kind, source_identity
@@ -91,7 +93,9 @@ def true_food(entity: EntityState, state: AuthoritativeState) -> Tuple[List[str]
 
 
 def hunger_corpse_target(entity: EntityState, state: AuthoritativeState) -> Optional[Any]:
-    """The corpse the body was eating: the ``corpse_id`` of its held EAT task first, else the corpse its hunger objective names, else None."""
+    """The corpse the body was eating: that of its running meal, else the ``corpse_id`` of its EAT request, else the corpse its hunger objective names, else None."""
+    if eating(entity) and entity.action.target.sort is TargetSort.CORPSE and entity.action.target.number in (state.corpses or {}):
+        return state.corpses[entity.action.target.number]
     payload = entity.task.payload or {}
     if payload.get("action") == "EAT":
         corpse_id = payload.get("corpse_id")

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.core.models.world_records import OwedRecord
 from src.core.treasury import TreasuryTransfer, can_pay
@@ -197,16 +197,28 @@ def _carried_effects(intent: ResourceTransferIntent) -> Dict[str, Any]:
         readiness_update=intent.readiness_delta or None)
 
 
+def _corpse_now(state: Any, corpse_id: int, reservations: Optional[Dict[Any, int]], corpses_pending: Optional[List[Any]]) -> Tuple[Optional[Any], Optional[ReasonCode]]:
+    """The corpse as this tick has left it, or None and why. A body another transfer of this tick ate from or looted in part is read as that left it; one taken whole is locked."""
+    corpse = next((c for c in corpses_pending or () if c.id == corpse_id), None)
+    if corpse is not None:
+        return corpse, None
+    corpse = state.corpses.get(corpse_id)
+    if corpse is None:
+        return None, ReasonCode.SOURCE_MISSING
+    if reservations and reservations.get(("CORPSE", corpse_id), 0) > 0:
+        return None, ReasonCode.TARGET_LOCKED
+    return corpse, None
+
+
 def _corpse_food_result(
-    state: AuthoritativeState, intent: ResourceTransferIntent, reservations: Optional[Dict[Any, int]]
+    state: AuthoritativeState, intent: ResourceTransferIntent, reservations: Optional[Dict[Any, int]],
+    corpses_pending: Optional[List[Any]] = None
 ) -> TransactionResult:
     """Eating AT a corpse (decision 44): the meat leaves the carcass together with the meal, or nothing happens. The corpse id is the
     source id, so every meal is traceable to the body it came from. The corpse stays (possibly empty) until it decays."""
-    corpse = state.corpses.get(int(intent.source_id))
+    corpse, refused = _corpse_now(state, int(intent.source_id), reservations, corpses_pending)
     if corpse is None:
-        return TransactionResult(accepted=False, reason=ReasonCode.SOURCE_MISSING)
-    if reservations and reservations.get(("CORPSE", intent.source_id), 0) > 0:
-        return TransactionResult(accepted=False, reason=ReasonCode.TARGET_LOCKED)
+        return TransactionResult(accepted=False, reason=refused)
     remaining = list(corpse.items)
     for item in intent.items_remove:
         left = item.quantity
@@ -223,11 +235,12 @@ def _corpse_food_result(
 
 
 def _used_up_result(
-    state: AuthoritativeState, intent: ResourceTransferIntent, inventory: InventoryComponent, reservations: Optional[Dict[Any, int]]
+    state: AuthoritativeState, intent: ResourceTransferIntent, inventory: InventoryComponent, reservations: Optional[Dict[Any, int]],
+    corpses_pending: Optional[List[Any]] = None
 ) -> TransactionResult:
     """Something used up for what it gives: food the subject carries, food at a corpse (decision 44), or a carried repair kit, which mends only as it is used up."""
     if intent.source_kind == "CORPSE_FOOD":
-        return _corpse_food_result(state, intent, reservations)
+        return _corpse_food_result(state, intent, reservations, corpses_pending)
     return _carried_food_result(intent, inventory)
 
 
@@ -563,7 +576,7 @@ class ResourceTransactionResolver:
              return _service_result(state, intent, target_inventory)
         
         elif intent.source_kind in ("CARRIED_FOOD", "CORPSE_FOOD", "CARRIED_KIT"):
-             return _used_up_result(state, intent, target_inventory, reservations)
+             return _used_up_result(state, intent, target_inventory, reservations, corpses_pending)
 
         elif intent.source_kind in ("RECRUIT", "CHEST"):
              # P0.1 Refinement: Source-level locks for world sources

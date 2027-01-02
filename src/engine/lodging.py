@@ -13,6 +13,7 @@ from dataclasses import replace
 from functools import lru_cache
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
+from src.core.busy import EAT_ROW, eating
 from src.core.enums import ReasonCode
 from src.core.lodging_rules import (  # noqa: F401  (the stay-or-leave predicates live in core so the decision layers can read them)
     active_recover_project,
@@ -318,7 +319,7 @@ def suppress_stayer_movement(entity: Any, update: Any) -> Any:
     task = update.task
     work_kind = task.work_kind_set if task is not None and task.work_kind_set is not None else entity.task.work_kind
     payload = task.payload_set if task is not None and task.payload_set is not None else entity.task.payload
-    if not keeps_lodging(work_kind, payload):
+    if not (eating(entity) or keeps_lodging(work_kind, payload)):
         return update
     return replace(update, navigation=replace(nav, target_set=None, movement_mode_set=None, path_set=None, haste_set=None))
 
@@ -406,7 +407,11 @@ def _is_leaving(state: Any, entity: Any, upd: Any) -> bool:
     task = upd.task if upd is not None else None
     work_kind = task.work_kind_set if task is not None and task.work_kind_set is not None else entity.task.work_kind
     payload = task.payload_set if task is not None and task.payload_set is not None else entity.task.payload
-    return building is None or not building.functional or not keeps_lodging(work_kind, payload)
+    if building is None or not building.functional:
+        return True
+    # A meal under way, also one that starts or ends this tick, keeps the body in: its task is empty while it runs.
+    starts = upd is not None and upd.action is not None and upd.action.set_record is not None and upd.action.set_record.action == EAT_ROW
+    return not (eating(entity) or starts or keeps_lodging(work_kind, payload))
 
 
 def _step_out(state: Any, update: Any, leavers: List[Tuple[int, Any]]) -> Any:

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional, Tuple
 
+from src.core.busy import ENDED_ACTION_KEY, eating
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
     GoalKind,
@@ -53,6 +54,8 @@ def keeps_lodging(work_kind: Optional[str], payload: Any) -> bool:
     """True when a lodger's resulting task keeps it indoors: it is still resting or sleeping, or it is eating (only EAT was ruled, scope 7). Anything else, including no task at all
     (the held rest ended this tick), means it leaves: a lodger holds a bed only while it uses it, so the bed is free the tick its rest ends and no lodger can be stranded
     awake indoors waiting for a decision (risk R5). The brain then decides from the reach tile, where the building's services are still in reach."""
+    if isinstance(payload, dict) and ENDED_ACTION_KEY in payload:
+        return True  # an action just ended or stopped (a lodger's only one is a meal): the next decision says whether it goes
     action = (payload or {}).get("action") if isinstance(payload, dict) else None
     if not action:
         return False
@@ -62,7 +65,7 @@ def keeps_lodging(work_kind: Optional[str], payload: Any) -> bool:
 def is_lodged_stayer(entity: Any) -> bool:
     """True for a lodger whose held rest or meal goes on: it has no movement intent (F3, divergence 2.155). A decision pass reads this and writes no walk target for it; it never writes `lodged_in`.
     A lodger whose rest has ended is not a stayer: it decides again and leaves through `place_leavers`."""
-    return entity.navigation.lodged_in is not None and keeps_lodging(entity.task.work_kind, entity.task.payload)
+    return entity.navigation.lodged_in is not None and (eating(entity) or keeps_lodging(entity.task.work_kind, entity.task.payload))
 
 
 def is_lodged(entity: Any) -> bool:

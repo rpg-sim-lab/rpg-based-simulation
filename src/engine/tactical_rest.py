@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Sequence, Tuple
 from src.content.actions import action_row, wear_row_of
 from src.content.activity_settings import sleep_numbers
 from src.content.decision_settings import decision_settings
+from src.core.busy import EAT_ROW
 from src.core.danger_report_objective import answering_step
 from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.lodging_rules import REST_AWAKE, is_resting_awake
@@ -133,18 +134,18 @@ def food_at_hand(state: AuthoritativeState, entity: EntityState) -> Optional[Mea
     carcass of its own species. Whether a threat outranks the meal is the scored brain's comparison, not asked here."""
     if entity.biological.hunger < decision_settings().at_hand_food_line:
         return None
-    carried = tuple(sorted({stack.item_id for stack in edible_stacks(entity, entity.inventory.items)}))
-    if carried:
-        return IntentSubject(SubjectKind.ITEM, carried), _act_here_update(entity, {"action": "EAT", "reason": "EAT_CARRIED"})
+    stacks = edible_stacks(entity, entity.inventory.items)
+    if stacks:
+        carried = tuple(sorted({stack.item_id for stack in stacks}))
+        return IntentSubject(SubjectKind.ITEM, carried), _act_here_update(entity, {"action": "EAT", "reason": "EAT_CARRIED", "what": stacks[0].item_id})
     if (corpse_id := corpse_beside(state, entity)) is None:
         return None
     return IntentSubject(SubjectKind.CORPSE, (corpse_id,)), _act_here_update(entity, {"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse_id})
 
 
 def meal_to_begin(state: AuthoritativeState, entity: EntityState, meal: Optional[Meal]) -> Optional[Meal]:
-    """``meal`` when the body may begin it where it stands, else None: no meal begins under blows. A meal has no action row yet; once it has one,
-    this is where its ``not_begun`` is asked (`may_not_begin`)."""
-    return None if meal is None or _under_blows(state, entity) else meal
+    """``meal`` when the body may begin it where it stands (the ``eat`` row's ``not_begun``), else None."""
+    return None if meal is None or may_not_begin(state, entity, action_row(EAT_ROW)) is not None else meal
 
 
 #: Keys in ``rejections_delta`` counting a start refused by a word of the row's ``not_begun``.

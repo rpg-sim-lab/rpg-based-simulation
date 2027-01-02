@@ -5,10 +5,13 @@ A visit to an inn is one meal: the inn's meal carries the end of the hunger proj
 """
 from __future__ import annotations
 
-from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Iterable, List, Optional
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any, Iterable, List, Optional, Tuple
 
 from src.content.service_rows import inn_meal
+from src.core.action_record import ActionTarget, TargetSort
+from src.core.enums import ReasonCode
+from src.core.inventory import remove_stacks
 from src.core.items import food_hunger_recovery
 from src.core.models.inventory import ItemStack
 from src.core.strategic import (
@@ -21,11 +24,13 @@ from src.core.strategic import (
 from src.core.updates import BiologicalUpdate, ResourceTransferIntent, StrategicUpdate
 from src.engine.appraisal import (
     can_eat_item,
+    can_use_inn_meal,
     refuses_body,
     refuses_body_kind,
     species_of,
 )
-from src.engine.service_admission import service_terms
+from src.engine.serves import keeps_coin
+from src.engine.service_admission import refusal_reason, service_terms
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -108,9 +113,58 @@ def _visit_end(entity: "EntityState", building_id: int) -> Optional[StrategicUpd
     return completed_project(project)
 
 
-def inn_meal_offer(entity: "EntityState", building_id: int) -> ResourceTransferIntent:
+def inn_meal_offer(entity: "EntityState", building_id: int, current_tick: int) -> ResourceTransferIntent:
     """The paid meal at the inn: the row's price and relief and the end of the visit in one transfer. The caller has asked `service_admission` whether it is open to the body."""
     return ResourceTransferIntent(
         source_id=building_id, source_kind="TOWN_SERVICE", transfer_kind="EAT", is_group_required=True, **service_terms("EAT"),
-        biological_upd=BiologicalUpdate(hunger_delta=-inn_meal().hunger_relief),  # no last_meal_tick stamp: its own ticket, after #781
+        biological_upd=BiologicalUpdate(hunger_delta=-inn_meal().hunger_relief, last_meal_tick_set=current_tick),
         strategic_upd=_visit_end(entity, building_id))
+
+
+@dataclass(frozen=True, slots=True)
+class MealOffer:
+    """What the meal asked for comes to now: where it is eaten, how close the eater must be, the transfer that is the whole meal, or the typed reason there is none.
+    ``used`` is what it takes from a carcass; ``serves`` is True at an inn, which records a refusal."""
+
+    position: tuple
+    reach: Optional[float] = None  # None: the common reach of an action
+    transfer: Optional[ResourceTransferIntent] = None
+    reason: Optional[ReasonCode] = None
+    used: Tuple[ItemStack, ...] = ()
+    serves: bool = False
+
+
+def _inn_offer(state: "AuthoritativeState", entity: "EntityState", building_id: int) -> Optional[MealOffer]:
+    building = state.buildings.get(building_id)
+    if building is None:
+        return None
+    if not building.functional or building.kind != "inn" or not keeps_coin(entity) or not can_use_inn_meal(entity):
+        return MealOffer(building.position, reason=ReasonCode.PLACE_CLOSED, serves=True)
+    if (refused := refusal_reason(entity, "EAT")) is not None:
+        return MealOffer(building.position, reason=refused, serves=True)
+    return MealOffer(building.position, transfer=inn_meal_offer(entity, building_id, state.tick), serves=True)
+
+
+def _corpse_offer(state: "AuthoritativeState", entity: "EntityState", corpse_id: int, taken: Iterable[ItemStack]) -> Optional[MealOffer]:
+    corpse = (state.corpses or {}).get(corpse_id)
+    if corpse is None:
+        return None
+    left = replace(corpse, items=remove_stacks(list(corpse.items), list(taken)))
+    meal = corpse_meal(entity, left, state.tick, state.entities.get(corpse.original_entity_id))
+    if not meal:
+        return MealOffer(corpse.position, reach=EAT_AT_CORPSE_REACH, reason=ReasonCode.SOURCE_DEPLETED)
+    return MealOffer(corpse.position, reach=EAT_AT_CORPSE_REACH, transfer=meal[0], used=tuple(meal[0].items_remove))
+
+
+def meal_offer(state: "AuthoritativeState", entity: "EntityState", target: ActionTarget, what: str = "",
+               taken: Iterable[ItemStack] = ()) -> Optional[MealOffer]:
+    """The one meal question, asked when a meal would start and again when it ends: from the bag (``target`` the body itself, ``what`` the item, any edible one when it names
+    none), at the carcass or at the inn ``target`` names. ``taken`` is what other bodies took from a carcass this tick. None: the target is gone."""
+    if target.sort is TargetSort.CORPSE:
+        return _corpse_offer(state, entity, target.number, taken)
+    if target.sort is TargetSort.BUILDING:
+        return _inn_offer(state, entity, target.number)
+    stacks = [s for s in entity.inventory.items if not what or s.item_id == what]
+    meal = _unit_of(entity, stacks, entity.id, "CARRIED_FOOD", state.tick)
+    position = entity.navigation.position
+    return MealOffer(position, transfer=meal[0]) if meal else MealOffer(position, reason=ReasonCode.SOURCE_MISSING)

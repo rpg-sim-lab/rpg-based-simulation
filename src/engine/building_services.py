@@ -82,7 +82,7 @@ def service_delta(context: Any, entity: Any, action: str, tick: int) -> Optional
             return lodge_claim(entity, building)  # grant before delivery (F3): the bed service is merged only into a GRANTED claim (`lodging.grant_beds`), never delivered and taken back
         return bed_delta(entity, building, terms=service_terms("REST"))
     if action == "EAT":
-        return EntityUpdate(entity_id=entity.id, resource_transfers=[inn_meal_offer(entity, building.id)])
+        return EntityUpdate(entity_id=entity.id, resource_transfers=[inn_meal_offer(entity, building.id, tick)])
     if action == "BUY":
         return None  # a purchase names its item and transaction, so the router builds it (`action_router._purchase`), never this function
     sale = plan_sale(context, entity, building)

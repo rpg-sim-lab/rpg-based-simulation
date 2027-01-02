@@ -31,5 +31,7 @@
 # `under_blows` does not see a skill's longer range, nor a wall between.
 - {id: put_on_weapon, sort: wear, ticks: 5, quicker_with: agility, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows, harmful_land]}
 - {id: put_on_armour, sort: wear, ticks: 20, quicker_with: agility, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows, harmful_land]}
+# Eating: carried food, a carcass or the inn's meal. The meal lands (and is paid) after the last tick. A danger report does not pull a body off it (report_releases: left out = true).
+- {id: eat, sort: consume, ticks: 20, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, serves_need: hunger, when_stopped: lost, stopped_by: [target_leaves, own_choice], not_begun: [under_blows], report_releases: false}
 # The swing of a blow, shot or direct spell (ch02): the record keeps the time, combat lands the hit at its end.
 - {id: blow, sort: strike, ticks: from_bar, share: 0.5, stamina_per_tick: 0.0, bar: fills, when_stopped: lost, stopped_by: [], paid: at_start}
