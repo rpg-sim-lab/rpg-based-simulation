@@ -223,13 +223,16 @@ func test_the_peoples_switch_gives_every_body_the_dot_of_its_people() -> void:
 	assert_bool(main.hud.shared.filter(SharedState.PEOPLES, false)).is_true()
 	assert_object(_sprites(main, Vector2i(5, 5))[0]["image"]).is_same(peoples.dot("goblin_warband"))
 	assert_object(_sprites(main, Vector2i(16, 5))[0]["image"]).is_same(peoples.dot("moon_cult"))
-	# Beside the feet from the middle step on, right of the figure, twice as large from zoom 4.
-	for zoom: int in [2, 4]:
+	# Beside the feet from the middle step on; from zoom 3 twice as large and a little over the figure.
+	for zoom: int in [2, 3, 4]:
 		main.view.set_zoom(zoom)
 		var sprites: Array = _sprites(main, Vector2i(5, 5))
 		var dot: Dictionary = sprites[-1]
 		assert_object(dot["image"]).is_same(peoples.dot("goblin_warband"))
-		assert_float(dot["scale"] * zoom).is_equal_approx(2.0 if zoom == 4 else 1.0, 0.001)
+		assert_float(dot["scale"] * zoom).is_equal_approx(2.0 if zoom >= 3 else 1.0, 0.001)
+		var figure: Dictionary = sprites[0]
+		var right: float = figure["at"].x + (figure["image"] as Image).get_used_rect().end.x
+		assert_float((right - dot["at"].x) * zoom).is_equal_approx(6.0 if zoom >= 3 else 0.0, 0.001)
 		# The goblins' diamond is 11 pixels high.
 		assert_float(dot["at"].y + 11.0 * dot["scale"]).is_equal_approx(6.0 * 16.0, 0.001)
 		assert_float(dot["at"].x).is_greater(5.5 * 16.0)

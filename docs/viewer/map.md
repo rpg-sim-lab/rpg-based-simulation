@@ -44,7 +44,7 @@ The switch is the filter `peoples` of `SharedState`, off at the start; the key P
 | middle, near | no dot | the dot beside the feet, right of the figure (right of the number on a shared tile) |
 | all | building: its number | the number and the dot of the people most numerous inside; of equal numbers the first by id |
 
-A people that is not in the table, or that the record does not tell, has the grey hollow dot. A dot is drawn one screen pixel for a pixel of its rows, twice that from `dot_double_from_zoom`.
+A people that is not in the table, or that the record does not tell, has the grey hollow dot. A dot is drawn one screen pixel for a pixel of its rows, twice that from `dot_double_from_zoom`; from there a figure's dot lies at its lower right corner and overlaps it a little.
 
 Names of places lie under the figures.
 
@@ -62,7 +62,7 @@ Names of places lie under the figures.
 | edge marks: distance from the free area's edge, most shown | `edge_margin_pixels`, `edge_marks_most` |
 | smallest side a click finds; width of an outline or member line and of its dark edge; strength under the mouse | `click_pixels`, `opened_line_pixels`, `opened_edge_pixels`, `hover_strength` |
 | colour and shape of each people, the unknown and the plain dot | `core/data/peoples_looks.json`, read by `core/peoples_looks.gd` |
-| zoom step from which a dot beside a figure or building is twice as large | `dot_double_from_zoom` |
+| zoom step from which a dot beside a figure or building is twice as large; screen pixels such a dot overlaps its figure | `dot_double_from_zoom`, `dot_overlap_screen_pixels` |
 | width and height of the arrow over the opened creature | `opened_arrow_pixels` |
 | keys | `core/data/keys.json` |
 | recorded family to picture key | `data/key_prefixes.json` |

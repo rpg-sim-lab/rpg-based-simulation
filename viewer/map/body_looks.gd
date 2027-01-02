@@ -100,7 +100,8 @@ static func dot_factor(looks: Dictionary, zoom: int) -> float:
 	return 2.0 if zoom >= int(looks["dot_double_from_zoom"]) else 1.0
 
 
-## Right of the drawn part of the figure, its lower end on the foot line; on a tile with a number, right of that.
+## Right of the drawn part of the figure, its lower end on the foot line; once doubled it overlaps that part a
+## little, at its lower right corner. On a tile with a number, right of the number.
 func _add_dot(out: Dictionary, people: String, zoom: int) -> void:
 	var figure_sprite: Dictionary = out["sprites"][0]
 	var image: Image = figure_sprite["image"]
@@ -109,6 +110,8 @@ func _add_dot(out: Dictionary, people: String, zoom: int) -> void:
 	var dot: Image = peoples.dot(people)
 	var size: float = dot_factor(_looks, zoom) / zoom
 	var x: float = (figure_sprite["at"] as Vector2).x + (_drawn[image] as Rect2i).end.x
+	if dot_factor(_looks, zoom) > 1.0:
+		x -= float(_looks["dot_overlap_screen_pixels"]) / zoom
 	if int(out["count"]) > 1:
 		x = maxf(x, (out["foot"] as Vector2).x + ThingNode.NUMBER_ASIDE + 10.0 / zoom)
 	out["sprites"].append({"image": dot, "at": Vector2(x, (out["foot"] as Vector2).y - dot.get_height() * size),

@@ -100,7 +100,7 @@ Before step 3: `OpenedArrow` above the opened creature outside, over the marks; 
 
 Step 3 of 3 (which peoples live where). The filter `peoples` of `SharedState`, key P; `PeoplesLooks` makes the dots; `BodyLooks` and `ThingNode` place them.
 - A building whose lodged bodies have no recorded people shows the unknown dot.
-- A dot beside a figure is drawn at one screen pixel for a pixel up to zoom 3: small beside a figure.
+- A dot beside a figure is drawn at one screen pixel for a pixel at zoom 2. Changed to the designer's word: twice as large from zoom 3, at the figure's lower right corner and overlapping it by `dot_overlap_screen_pixels`; a building's dot doubles from the same zoom. Pictures: `viewer/reports/peoples/corner_zoom{2,3,4}.png`.
 - No speed measurement: this host's worker run has no form for one.
 
 ## Test Summary
