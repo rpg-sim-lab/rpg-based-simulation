@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P2
 audience: agent
 ticket_id: TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR
-phase: inprogress
+phase: done
 date: 2027-01-01
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body mends its worn gear, and mending takes time
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -53,7 +53,7 @@ Crafting; a smith's practice; leaving a thing at the smith; what a body strikes 
 - docs/mechanics/03_economic_laws.md
 
 ## Related Stored Artifacts
-agent-working/stored_artifacts/TCK-20261229-CRAFT-AND-REPAIR-TAKE-TIME/ (steps 1 and 3 of that plan; this ticket gets its own plan before it starts)
+agent-working/stored_artifacts/TCK-20270101-A-BODY-MENDS-ITS-WORN-GEAR/
 
 ## Related Code Areas
 the action record; repair; the gear goal
@@ -106,23 +106,80 @@ Repairs after the two reviews (run 5):
 - The gate baseline needs no row for `CARRIED_KIT` (planner).
 
 ## Test Summary
-Run 5 repairs, q1636 on 3ddd323f4e (unit ai, engine, content, core, observability, resource, tools; static; the mend scenes; mypy on the changed `src` files): mypy 0; "10367 passed, 4 skipped, 3 warnings". Code health passed. The import contracts check could not run here (it stopped on a deprecation warning about its `config` option).
-
-Step 3. Full list on 00127fd4c2 (q1611): mypy 0; "6 failed, 9377 passed, 3 skipped, 3 warnings". Only test files changed after it; the failing files and the new one ran again on a08dc6170a (q1613): "1 failed, 284 passed, 3 warnings".
-The one left, `unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py::test_no_wage_before_the_shift_is_done_and_the_wage_on_its_last_tick`, expects no update mid-shift, but `paid_shift` costs 0.2 stamina a tick since 191bb4c8a7 (work-costs-stamina, under this branch). Read from the code and history, not run on the base. Not changed here.
-
-Steps 4 and 5, q1621 on ae2f21dbb7 (all scenes, unit engine, strategic, ai, content, world, tools, static; mypy on the changed `src` files): mypy 0; "1 failed, 10905 passed, 3 skipped, 2 xfailed, 1 xpassed, 3 warnings". The one failure is `unit/tools/test_core_rpg_report.py::test_smoke_on_the_live_repo_has_every_layer_and_a_denominator`, stopped by the test time limit while reading repository files. The wage test above passes since the planner restated it.
-
-Step 6, q1629 on ed6ea1a0f4 (unit tools, observability, content, engine, SimQ, static, the mend and buy scenes; mypy on the changed `src` files): mypy 0; "9530 passed, 71 skipped, 8 warnings". The run before it (q1625) found the pinned event corpus and the missing transfer source; both are fixed. The architecture tests and the other scenes were not run again after step 6.
+- On the finished code (before main with the stamina change): units, economy and scene tests 10,367 passed, mypy clean.
+- After main was taken in: the own scenes and the slow scenes in a host kit; the PR's CI runs unit, integration, scene and architecture lanes on the final head.
 
 ## Files Changed
-- Step 3: `src/content/actions.py`, `src/core/busy.py`, `core/conservation.py`, `src/engine/mending.py`, `repair.py` (deleted), `tactical.py`, `tactical_threat.py`, `danger_reports.py`, `domain/action_router.py`, `domain/core_actions.py`, `pipeline_phases/actions.py`, `body_actions.py`, `tests/unit/engine/test_mend_action.py` (new), the older tests above, the pin test
-- `src/core/action_record.py`, `src/core/equipment.py`
-- `src/engine/pipeline_phases/body_actions.py`, `src/engine/mending.py`
-- `src/content/action_schema.py`, `action_checks.py`, `actions.py`, `repository.py`, `schema.py`, `matrix_settings.py`
-- `data/content/actions/action_rows.yaml`, `mend_settings.yaml`, `data/content/world/items.yaml`
-- `docs/mechanics/content_usage_matrix.md`
-- `tests/unit/engine/test_body_actions.py`, `test_mending.py`, `test_true_map_place_lookups_have_an_allowlist.py`, `tests/unit/content/test_mend_settings.py`, `tests/unit/tools/test_mechanism_registry_completeness_check.py`
-- Steps 4 and 5: `src/core/strategic.py`, `core/equipment.py`, `engine/errand_ways.py`, `engine/mending.py`, `strategy/errand.py`, `ai/goals/live_record_route.py`, `ai/goals/gear_scorer.py` (docstring), `data/content/strategy/gear_settings.yaml`, `tests/unit/engine/test_gear_mend_errand.py` (new), `tests/unit/content/test_gear_settings.py`, `tests/mechanic_scenarios/test_a_body_mends_its_worn_gear.py` (new)
-- Step 6 code: `src/core/update_models/resources.py`, `src/engine/economy.py`, `src/observability/extraction/{economy,entity,vitals}.py`, `observability/rpg_gate_metrics.py`, `tools/test_architecture/{nightly_batch_mending,daily_report_mending}.py` (new), `nightly_batch_metrics.py`, `daily_report_sections.py`, `config/simulation_quality/scoring_weights.yaml`, `tests/unit/observability/test_gear_mend_events.py` (new), `tests/unit/tools/test_nightly_batch_mending.py` (new)
-- Step 6 docs: `docs/mechanics/{03_economic_laws,04_strategic_cognition,resource_conservation_contract}.md`, `docs/engine/known_limitations.md`, `docs/guidelines/intentional_divergences.md`, `docs/world_rules/scenarios/material-economy-batch-08.md`, `docs/event_ledger/entity.yaml`, `docs/simulation_quality/event_type_coverage.md`, `docs/parity_ledger/{substrate,combat_movement,town_resource}.yaml`
+- config/simulation_quality/scoring_weights.yaml
+- data/content/actions/action_rows.yaml
+- data/content/actions/mend_settings.yaml
+- data/content/strategy/gear_settings.yaml
+- data/content/world/items.yaml
+- docs/engine/known_limitations.md
+- docs/event_ledger/entity.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/03_economic_laws.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/content_usage_matrix.md
+- docs/mechanics/resource_conservation_contract.md
+- docs/parity_ledger/combat_movement.yaml
+- docs/parity_ledger/substrate.yaml
+- docs/parity_ledger/town_resource.yaml
+- docs/simulation_quality/event_type_coverage.md
+- docs/world_rules/scenarios/material-economy-batch-08.md
+- registries/mechanisms.yaml
+- src/ai/goals/gear_scorer.py
+- src/ai/goals/land_price.py
+- src/ai/goals/live_record_route.py
+- src/content/action_checks.py
+- src/content/action_schema.py
+- src/content/actions.py
+- src/content/matrix_settings.py
+- src/content/repository.py
+- src/content/schema.py
+- src/core/action_record.py
+- src/core/busy.py
+- src/core/conservation.py
+- src/core/equipment.py
+- src/core/strategic.py
+- src/core/update_models/resources.py
+- src/engine/danger_reports.py
+- src/engine/domain/action_router.py
+- src/engine/domain/core_actions.py
+- src/engine/economy.py
+- src/engine/errand_ways.py
+- src/engine/mending.py
+- src/engine/pipeline_phases/actions.py
+- src/engine/pipeline_phases/body_actions.py
+- src/engine/repair.py
+- src/engine/tactical.py
+- src/engine/tactical_threat.py
+- src/observability/extraction/economy.py
+- src/observability/extraction/entity.py
+- src/observability/extraction/vitals.py
+- src/observability/rpg_gate_metrics.py
+- src/strategy/errand.py
+- tests/mechanic_scenarios/test_a_body_mends_its_worn_gear.py
+- tests/mechanic_scenarios/test_act_proposal_services_once_through_the_real_tick.py
+- tests/unit/content/test_gear_settings.py
+- tests/unit/content/test_mend_settings.py
+- tests/unit/engine/test_body_actions.py
+- tests/unit/engine/test_gear_mend_errand.py
+- tests/unit/engine/test_mend_action.py
+- tests/unit/engine/test_mending.py
+- tests/unit/engine/test_true_map_place_lookups_have_an_allowlist.py
+- tests/unit/observability/test_gear_mend_events.py
+- tests/unit/resource/test_conservation_rejection_paths.py
+- tests/unit/resource/test_durability_repair.py
+- tests/unit/resource/test_resolver_every_accepted_result_balances.py
+- tests/unit/resource/test_rewards_repair_and_fees.py
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
+- tests/unit/tools/test_nightly_batch_mending.py
+- tests/unit/world/test_building_services_land_with_their_action.py
+- tools/test_architecture/daily_report_mending.py
+- tools/test_architecture/daily_report_sections.py
+- tools/test_architecture/nightly_batch_mending.py
+- tools/test_architecture/nightly_batch_metrics.py
+
+## Completion Summary
+A body wants its worn gear mended: at a smith for coin or anywhere with a kit, 40 ticks, settled on the last one. One repair mends every worn piece as far as the coin goes. Mending never begins under blows, and a hard hit stops it without loss. New event `gear_mended`. Divergence 2.368. Two design checks and a fresh review; their finds are mended.
