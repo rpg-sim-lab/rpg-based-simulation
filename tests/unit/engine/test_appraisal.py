@@ -12,6 +12,7 @@ import pytest
 from src.content.schema import CommonKnowledgeDefinition
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
+from src.core.need_lines import STARVING_LINE
 from src.core.state import TaskComponent
 from src.engine import appraisal, behavior_consumers
 from src.engine.appraisal import THREAT_RANGE, WARY_DISTANCE, Relation
@@ -91,6 +92,18 @@ def test_overcoming_is_a_strict_comparison_of_own_power_against_the_believed_dan
     assert appraisal.can_overcome(eater("meat_eater_large"), _entity(2, "inedible_large", (10.0, 12.0)), clock()) is False  # extreme is never overcome
     unknown = _entity(2, "plant_eater_unknown", (10.0, 12.0))
     assert appraisal.can_overcome(eater("meat_eater_medium"), unknown, clock()) == appraisal.can_overcome(eater("meat_eater_medium"), equal, clock())  # no belief = medium
+
+
+@pytest.mark.parametrize("species, hunger, takes_it_on", [("meat_eater_medium", STARVING_LINE, True), ("meat_eater_medium", STARVING_LINE - 1.0, False),
+                                                           ("plant_eater_medium", STARVING_LINE, False)],
+                         ids=["starving", "hungry", "starving_plant_eater"])
+def test_a_tie_is_enough_only_for_a_starving_body_that_can_eat_the_other(species, hunger, takes_it_on):
+    eater = _entity(1, species, (10.0, 10.0), hunger=hunger)
+    equal = _entity(2, "plant_eater_medium", (10.0, 12.0))
+
+    assert appraisal.strong_enough_to_start(eater, equal, clock()) is takes_it_on
+    assert (relation(eater, equal) is Relation.PREDATION) is takes_it_on
+    assert appraisal.can_overcome(eater, equal, clock()) is False
 
 
 def test_wary_reads_what_the_other_is_and_never_the_subjects_hunger():

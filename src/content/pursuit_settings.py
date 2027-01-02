@@ -28,6 +28,7 @@ class PursuitSettings:
     press_on_max: float
     stalemate_no_gain_limit: int
     stalemate_back_and_forth_weight: int
+    hunt_switch_travel_share: float
 
 
 _BOUND: Optional[Tuple[object, PursuitSettings]] = None

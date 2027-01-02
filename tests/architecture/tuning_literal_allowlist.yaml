@@ -11,7 +11,6 @@ rows:
 - {file: src/ai/coming_of_age.py, symbol: WEIGHT_FLOOR, value: 0.05, count: 1, class: unruled}
 - {file: src/ai/goals/adventure_scorer.py, symbol: _ADVENTURE_ROUTE_TIER5_COMPETITION_MAX, value: 2.4, count: 1, class: unruled}
 - {file: src/ai/goals/occupation_change_scorer.py, symbol: OccupationChangeGoalScorer.score, value: 5, count: 1, class: unruled}
-- {file: src/ai/goals/opening_steps.py, symbol: HUNT_RADIUS, value: 10.0, count: 1, class: unruled}
 - {file: src/ai/goals/opening_steps.py, symbol: SCAVENGE_RADIUS, value: 20.0, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 0.2, count: 1, class: unruled}
 - {file: src/cognition/need_interpretation.py, symbol: NeedInterpretationService.interpret, value: 0.25, count: 1, class: unruled}

@@ -90,3 +90,6 @@ Revert the fix commit, if there is one; the spy is read-only.
 ## Files Changed
 
 ## Completion Summary
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Cause never proven and the goals changed since. Before building: `crowded_frontier` seeds 43 and 44, the goal that brought each orc that kills on the first day. Read with TCK-20261223-ORCS-AND-HEROES-MEET-EARLIER.

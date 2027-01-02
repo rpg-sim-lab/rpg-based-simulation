@@ -6,7 +6,7 @@ writer produces carries its class's prefix, the map has one entry per class (and
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.content.perception_settings import perception_settings
 from src.core import cognition
-from src.core.cognition import CLASS_BUILDING, CLASS_CARCASS, CLASS_NODE, PLACE_ID_PREFIX, HasCognition, KnownPlace, PlaceSign, known_place, known_places_of
+from src.core.cognition import CLASS_BUILDING, CLASS_CARCASS, CLASS_NODE, CLASS_SIGHTING, PLACE_ID_PREFIX, PREY_SIGHTING_ID, HasCognition, KnownPlace, PlaceSign, known_place, known_places_of
 from src.core.models.world_records import CorpseState
 from src.core.state import ResourceNodeState
 from src.engine import known_places as kp
@@ -14,7 +14,8 @@ from src.engine.known_places import arrival_places, with_known_places
 from tests.unit.engine.test_known_places_writer import _body, _building, _state
 
 SETTINGS = perception_settings()
-ALL_CLASSES = {CLASS_BUILDING, CLASS_NODE, CLASS_CARCASS}
+STANDING_CLASSES = {CLASS_BUILDING, CLASS_NODE, CLASS_CARCASS}   # places a thing stands in: what the sight of places writes
+ALL_CLASSES = STANDING_CLASSES | {CLASS_SIGHTING}
 
 
 def _scene():
@@ -29,7 +30,8 @@ def test_every_id_the_writer_produces_starts_with_its_class_prefix():
     seen = {}
     for place_class, place in kp._candidates(state, subject, SETTINGS):
         seen.setdefault(place_class, []).append(place.place_id)
-    assert set(seen) == ALL_CLASSES, f"the scene must produce a place of every class, got {sorted(seen)}"
+    assert set(seen) == STANDING_CLASSES, f"the scene must produce a place of every standing class, got {sorted(seen)}"
+    assert PREY_SIGHTING_ID.startswith(PLACE_ID_PREFIX[CLASS_SIGHTING])   # the one place no sight of places writes (test_prey_sighting_places holds its writer to this id)
     for place_class, ids in seen.items():
         assert all(i.startswith(PLACE_ID_PREFIX[place_class]) for i in ids), (place_class, ids)
     arrived = {p.place_id for p in arrival_places(state, subject, SETTINGS).places}
@@ -45,7 +47,7 @@ def test_the_prefix_map_has_one_entry_per_class_and_no_prefix_hides_inside_anoth
 
 def test_a_place_of_each_class_is_returned_by_its_own_class_and_by_no_other():
     place = {CLASS_BUILDING: KnownPlace("building:1", "inn", (1.0, 1.0), 1, PlaceSign()), CLASS_NODE: KnownPlace("node:7", "herb", (2.0, 2.0), 1, PlaceSign()),
-             CLASS_CARCASS: KnownPlace("carcass:3", "carcass:wolf", (3.0, 3.0), 1, PlaceSign())}
+             CLASS_CARCASS: KnownPlace("carcass:3", "carcass:wolf", (3.0, 3.0), 1, PlaceSign()), CLASS_SIGHTING: KnownPlace(PREY_SIGHTING_ID, PREY_SIGHTING_ID, (4.0, 4.0), 1, PlaceSign())}
     subject = with_known_places(_body(10, "human", 5, 5), list(place.values()), 8)
     for place_class, expected in place.items():
         assert known_places_of(subject, place_class) == (expected,), place_class

@@ -21,18 +21,23 @@ def _carcass_place(i, x=5.0, y=5.0):
     return KnownPlace(f"carcass:{i}", "carcass:wolf", (x, y), 1, PlaceSign(food_visible=True))
 
 
-def test_a_carcass_shows_food_only_while_an_item_with_quantity_is_left():
-    assert carcass_sign(SETTINGS, _corpse(1, [ItemStack("raw_meat", 2)])).food_visible
-    assert not carcass_sign(SETTINGS, _corpse(2, [])).food_visible
-    assert not carcass_sign(SETTINGS, _corpse(3, [ItemStack("raw_meat", 0)])).food_visible
-    assert carcass_sign(SETTINGS, _corpse(4, [ItemStack("raw_meat", 0), ItemStack("travel_ration", 1)])).food_visible   # any FOOD item left counts, whichever food it is
+HUMAN, WOLF = _body(20, "human", 5, 5), _body(21, "wolf", 5, 5)
+
+
+def test_a_carcass_shows_food_only_while_an_item_the_seeing_body_can_eat_is_left():
+    assert carcass_sign(SETTINGS, _corpse(1, [ItemStack("raw_meat", 2)]), WOLF).food_visible
+    assert not carcass_sign(SETTINGS, _corpse(2, []), WOLF).food_visible
+    assert not carcass_sign(SETTINGS, _corpse(3, [ItemStack("raw_meat", 0)]), WOLF).food_visible
+    ration_only = _corpse(4, [ItemStack("raw_meat", 0), ItemStack("travel_ration", 1)])
+    assert carcass_sign(SETTINGS, ration_only, HUMAN).food_visible
+    assert not carcass_sign(SETTINGS, ration_only, WOLF).food_visible   # the meal's own diet test: a wolf cannot eat a ration
 
 
 def test_a_carcass_with_only_non_food_items_shows_no_food():
     """Review item 2 (TCK-20261211-THE-SEARCH-PROBE-...): corpse_goods turns every non-coin, non-meat stack into a ground item, so a gear-only carcass must not advertise food (the node_sign food check)."""
-    assert not carcass_sign(SETTINGS, _corpse(5, [ItemStack("iron_sword", 1)])).food_visible
-    assert not carcass_sign(SETTINGS, _corpse(6, [ItemStack("iron_sword", 1), ItemStack("raw_meat", 0)])).food_visible
-    assert carcass_sign(SETTINGS, _corpse(7, [ItemStack("iron_sword", 1), ItemStack("raw_meat", 2)])).food_visible
+    assert not carcass_sign(SETTINGS, _corpse(5, [ItemStack("iron_sword", 1)]), WOLF).food_visible
+    assert not carcass_sign(SETTINGS, _corpse(6, [ItemStack("iron_sword", 1), ItemStack("raw_meat", 0)]), WOLF).food_visible
+    assert carcass_sign(SETTINGS, _corpse(7, [ItemStack("iron_sword", 1), ItemStack("raw_meat", 2)]), WOLF).food_visible
 
 
 def test_a_remembered_carcass_that_decayed_is_forgotten_when_the_subject_stands_on_its_tile():

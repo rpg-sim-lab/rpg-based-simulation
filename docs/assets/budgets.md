@@ -200,6 +200,8 @@ The committed sample-map crops, regenerated on rc-0012 (`python -m tools.visual_
 
 Six figures, the English terrain names and one alias: the registry is 52,893 B (100 keys, 9 aliases), 11.5 % of `MAX_REGISTRY_BYTES` 458,752; the candidate manifest is 20,895 B (122 entries), 4.0 % of `MAX_MANIFEST_BYTES` 524,288. No bound changed. The sample-map crops are byte-identical to rc-0012's.
 
+rc-0014, the same day, adds three figures: registry 54,474 B (103 keys), 11.9 %; candidate manifest 21,348 B (125 entries), 4.1 %.
+
 ## `names.json` (2027-01-02)
 
 `export-runtime --names` writes `names.json` (record `runtime_names`, `TCK-20270102-THE-EXPORT-CARRIES-NAMES-AND-ALIASES`). It holds a part of the registry, so its bound is the registry's own, `MAX_REGISTRY_BYTES` 458,752; no new constant and no bound changed. A writer over the bound refuses and writes nothing. Measured on rc-0012 (94 keys, 8 aliases): 17,831 B, 3.9 % of the bound.

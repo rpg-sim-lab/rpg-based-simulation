@@ -166,6 +166,20 @@ def repoint_resting_step(entity: EntityState, existing: ProjectState, best_candi
     return repoint_to_consume(existing, kind, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
 
 
+def repoint_hunt_to_nearer(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
+    """A hunt whose step now names another prey (`opening_steps` decides when): the SAME project goes after it, and the step for the quarry left behind ends FAILED, it was not taken. Otherwise None."""
+    if existing.id != entity.strategic.current_project_id or not same_kind(existing, GoalKind.HUNGER) or best_candidate.opening_step is not OpeningStepKind.HUNT:
+        return None
+    active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
+    if active is None or active.target_entity_id is None:
+        return None
+    kind_str = getattr(best_candidate.kind, "value", best_candidate.kind)
+    update = repoint_to_consume(existing, kind_str, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
+    [repointed] = update.projects_add_or_update
+    objectives = [replace(o, status=ObjectiveStatus.FAILED) if o.id == active.id else o for o in repointed.objectives]   # the one re-point ends a step as met
+    return replace(update, projects_add_or_update=[replace(repointed, objectives=objectives)])
+
+
 def repoint_report_to_seen(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
     """An answer walking to a reported place, when the candidate now names a hostile body the subject sees: the SAME project (same id, no switch check) resolves the report step and takes a DEFEAT_ENEMY
     step on that body, with the candidate's score (else it would keep the lower heard score and lose later switches too easily). Otherwise None."""
@@ -335,7 +349,8 @@ def _route(entity: EntityState, best_candidate: Any, resume: Callable[[EntitySta
                                         or _resting_record_taken_up(entity, existing, best_candidate))
     if existing is not None and not matches:
         update = (repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate)
-                  or repoint_resting_step(entity, existing, best_candidate) or repoint_report_to_seen(entity, existing, best_candidate))
+                  or repoint_resting_step(entity, existing, best_candidate) or repoint_report_to_seen(entity, existing, best_candidate)
+                  or repoint_hunt_to_nearer(entity, existing, best_candidate))
         return LiveRecordRoute(existing, matches, update)
     if existing is None or not matches:
         return LiveRecordRoute(existing, matches)

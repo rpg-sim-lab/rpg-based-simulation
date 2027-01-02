@@ -64,7 +64,7 @@ class SensoryFilter:
             dist = max(1.0, abs(ent.navigation.position[0] - sx) + abs(ent.navigation.position[1] - sy))
             score += 100.0 / dist
             
-            # 2. Hostility
+            # 2. Hostility: the faction verdict on purpose (CONFLICT-05), not ``relation``, which reads the uncapped set this cap feeds. A wild creature gets none and ranks by distance.
             if ent.combat.alive and are_entities_hostile(subject, ent, noticing_context(subject, ent, distance=dist, tick=tick, bodies=bodies)):
                 score += 200.0
                 # Nemesis modifier (Domain 4)
@@ -124,7 +124,7 @@ def _felt_hit(subject: "EntityState", other: "EntityState", tick: int, include_d
 
 
 class UncappedPerceived(Tuple["EntityState", ...]):
-    """The bodies a subject perceives within the default radius now, with no saliency cap (so a count over it does not depend on body order).
+    """The bodies a subject perceives within a radius now (the default one unless the builder is asked for another), with no saliency cap (so a count over it does not depend on body order).
 
     A tuple subtype built only by ``uncapped_perceived``: ``judge_power`` takes this type, so a capped list cannot be passed to it by mistake (a ``NewType`` would be erased at run time).
     ``gate`` keeps the perception gate's answers ``judge_power`` asked about other bodies (by id), so the judgements of one reading ask once per body. It
@@ -144,9 +144,9 @@ class UncappedPerceived(Tuple["EntityState", ...]):
 _BUILDER_TOKEN = object()
 
 
-def uncapped_perceived(subject: "EntityState", state: "JudgementContext") -> UncappedPerceived:
+def uncapped_perceived(subject: "EntityState", state: "JudgementContext", radius: float = DEFAULT_RADIUS) -> UncappedPerceived:
     """``perceived_neighbours`` with no saliency cap: the one way to build an ``UncappedPerceived``."""
-    return UncappedPerceived(perceived_neighbours(subject, state, max_targets=sys.maxsize), _token=_BUILDER_TOKEN)
+    return UncappedPerceived(perceived_neighbours(subject, state, radius, max_targets=sys.maxsize), _token=_BUILDER_TOKEN)
 
 
 def perceived_hostiles(
@@ -156,7 +156,9 @@ def perceived_hostiles(
     *,
     max_targets: int = DEFAULT_MAX_TARGETS,
 ) -> List["EntityState"]:
-    """The live neighbours the subject perceives, within ``radius`` and the saliency cap (by default the target-perception ones), that the catalog calls hostile to `entity`."""
+    """The live neighbours the subject perceives, within ``radius`` and the saliency cap (by default the target-perception ones), that the catalog calls hostile to `entity`.
+
+    The faction verdict only, as the name says: a wild creature gets none, so prey and predators are not listed here (``hostility.relation`` answers for those)."""
     neighbors = perceived_neighbours(entity, state, radius, max_targets=max_targets)
     ex, ey = entity.navigation.position
     return [

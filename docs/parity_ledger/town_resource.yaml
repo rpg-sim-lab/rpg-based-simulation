@@ -2519,7 +2519,7 @@
   text: 'A dead body leaves food (decision 44): at death, whatever the cause, a body whose kind declares meat in `edible_as` leaves `meat_yield`
     units of raw meat on its corpse. An eater eats an item only if its food class (plant, meat, prepared) is in its body diet (an undeclared
     diet eats any food); raw meat fills 20 against 30 for a prepared meal. A hungry subject whose diet includes meat opens a way to eat by
-    scavenging a carcass (eating where it lies, a CORPSE_FOOD transfer keyed by the corpse id) or hunting a creature it appraises as prey. Wild land
+    scavenging a carcass (eating where it lies, a CORPSE_FOOD transfer keyed by the corpse id) or hunting a creature it appraises as prey (how far and which: STRAT-394 to STRAT-397). A carcass shows food only to a body that can eat an item on it (divergence 2.383). Wild land
     carries plant cover (memo row 59): a biome declares a fertility band and cover patches (nodes of a `regrow` kind that wait bare once emptied and regrow
     from zero) that only a diet with the food class `graze` eats.'
   status: divergent

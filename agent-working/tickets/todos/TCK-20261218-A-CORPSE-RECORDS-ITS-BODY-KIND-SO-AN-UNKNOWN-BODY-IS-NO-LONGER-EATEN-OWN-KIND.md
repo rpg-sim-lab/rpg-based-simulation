@@ -67,3 +67,6 @@ None.
 
 ## Completion Summary
 Open.
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Narrower: the own kind is refused while the dead body's record exists. Left: once that record is gone (`apply_plan.py`, `core_actions.py:134-136`, `tactical_rest.py:162-164`, `carcass.py:59-61`) its own kind can eat it.

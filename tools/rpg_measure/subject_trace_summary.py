@@ -8,9 +8,9 @@ Input: the spy cells of ``subject_trace_spy`` (``<arm>__<world>__s<seed>__spy.js
   ways / steps   the open ways and the open food steps as RUNS of identical readings (from, to, values)
   carcasses      the carcasses in reach as runs (id, edible, in way range)
   last_hunt      the last tick the subject hunted (the hunt step's own candidate equals the target of its task or objective), that target, and the evidence of why the hunt ended: prey dead, a refusal at the legality check, the prey
-                 striking back, prey out of the hunt radius, else unknown. ``end`` is the first of those that holds in that order; every flag is listed so a reader can apply another order.
+                 striking back, prey out of the hunt reach, else unknown. ``end`` is the first of those that holds in that order; every flag is listed so a reader can apply another order.
   death          the typed death record the run itself holds (cause, tick, last attacker), first seen at
-Nothing is read from outside the cells and the plan.
+Nothing is read from outside the cells and the plan, but for the hunt reach (the tree's perception settings).
 """
 from __future__ import annotations
 
@@ -18,11 +18,17 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from src.engine.behavior_consumers import get_perception_gate
+
 SAMPLE = 25                     # one curve point per 25 ticks
 HUNT_LOOKAROUND = 20            # ticks either side of the last hunt tick in which a refusal or a blow from the prey counts as its end
-HUNT_RADIUS = 10.0              # src/ai/goals/opening_steps.py HUNT_RADIUS (Manhattan): the radius a hunt is held to
 FRIENDLY_FIRE = "FRIENDLY_FIRE_ILLEGAL"
 ARMS = ("new", "base")
+
+
+def hunt_reach() -> float:
+    """How far a hunt reaches: as far as the hunter notices its prey (``huntable_prey``). The bound of a body with no attributes; sharper senses reach farther, and the cells do not record them."""
+    return get_perception_gate().sight_bound(None)
 
 
 def cell_path(cells: Path, arm: str, world: str, seed: int) -> Path:
@@ -122,14 +128,14 @@ def classify_hunt_end(rows: List[Dict[str, Any]], legality: List[Dict[str, Any]]
     distance = (after_row or {}).get("counterparts", {}).get(str(target), {}).get("manhattan") if after_row else None
     died = next((r["tick"] for r in rows if r["after"].get("alive") is False), None)
     flags = {"prey_dead_tick": dead_tick, "legality_calls_at_target": len(against), "refused": [{"tick": x["tick"], "reason": x["reason"]} for x in refused], "last_call_at_target": (against[-1]["reason"] if against else None),
-             "struck_back": [{"tick": e["tick"], "hp_delta": e.get("hp_delta")} for e in struck], "manhattan_to_prey_next_row": distance, "beyond_hunt_radius": distance is not None and distance > HUNT_RADIUS, "subject_dead_tick": died}
+             "struck_back": [{"tick": e["tick"], "hp_delta": e.get("hp_delta")} for e in struck], "manhattan_to_prey_next_row": distance, "beyond_hunt_reach": distance is not None and distance > hunt_reach(), "subject_dead_tick": died}
     if dead_tick is not None:
         end = "prey_dead"
     elif refused and not against[-1]["legal"]:
         end = "hunt_refused"
     elif struck:
         end = "prey_struck_back"
-    elif flags["beyond_hunt_radius"]:
+    elif flags["beyond_hunt_reach"]:
         end = "out_of_range_or_fled"
     else:
         end = "unknown"
@@ -168,7 +174,7 @@ def summarize(cells: Path, plan: Dict[str, Any], world: str) -> Dict[str, Any]:
             sid = subject["id"]
             subjects[f"s{seed}/{sid}"] = {"seed": seed, "id": sid, "windows": subject["windows"], "new": arm_view(docs[("new", seed)], sid), "base": arm_view(docs[("base", seed)], sid),
                                           "friendly_fire": friendly_fire_new_only(docs[("new", seed)], docs[("base", seed)], sid)}
-    return {"plan_sha256": plan["plan_sha256"], "world": world, "sample_every": SAMPLE, "hunt_lookaround": HUNT_LOOKAROUND, "hunt_radius": HUNT_RADIUS, "subjects": subjects}
+    return {"plan_sha256": plan["plan_sha256"], "world": world, "sample_every": SAMPLE, "hunt_lookaround": HUNT_LOOKAROUND, "hunt_reach": hunt_reach(), "subjects": subjects}
 
 
 def render(document: Dict[str, Any]) -> str:

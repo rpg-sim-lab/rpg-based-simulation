@@ -9,6 +9,7 @@
 # press_on_min / press_on_max: the bounds of the chance, so no temperament always presses on or always waits. In [0, 1], min <= max.
 # stalemate_no_gain_limit: a chase is broken off when its count of decisions without a new nearest distance exceeds this (divergence 2.361). An integer >= 1.
 # stalemate_back_and_forth_weight: what a decision counts on top of 1 when the subject has stepped back onto a tile of its last four. An integer >= 0.
+# hunt_switch_travel_share: a hunt leaves its quarry for another prey only when the way to that one takes less than this share of the way to the quarry. In (0, 1]; a first value, not measured.
 - id: "pursuit_settings"
   display_name: "Pursuit settings"
   description: "The held-pursuit re-decision cadence and the press-on-or-wait weights"
@@ -21,3 +22,4 @@
   press_on_max: 0.8
   stalemate_no_gain_limit: 10
   stalemate_back_and_forth_weight: 5
+  hunt_switch_travel_share: 0.5

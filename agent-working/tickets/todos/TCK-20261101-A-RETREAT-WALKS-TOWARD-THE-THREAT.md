@@ -81,3 +81,6 @@ The designer's lean (not a ruling): flight is "away from the threat"; the step c
     - tiles e9 moved, and why it doesn't reach town_center (blocked path, congestion or re-targeting);
     - the hostile's own goal.
     If e9 barely moves and the hostile barely attacks, link the case to the STALEMATE/WANDER nav family (TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJECT-MOVE-EVERY-TICK). No 5000t base run (designer).
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Changed: under danger the walk is no longer carried on (`decide.py:158-168`). Before building: a wounded body on a calm retreat with a hostile between it and the town.

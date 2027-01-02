@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "50b32cd39306dde3f4911e52afcdede773cbf14a",
+  "close_ts": "2027-01-02T14:05:58Z",
+  "closure_id": "TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT",
+    "claude-TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT-1798898755454"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81899860-f69c-4da0-a486-bce16580e8ee": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "81899860-f69c-4da0-a486-bce16580e8ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT",
+  "tier": "standard",
+  "writer": "hand"
+}
