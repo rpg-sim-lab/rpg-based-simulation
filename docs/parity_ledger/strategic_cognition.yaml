@@ -5108,3 +5108,33 @@
   test_path: tests/unit/ai/goals/test_a_town_return_needs_a_town_that_serves_the_body.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.378.
   support_boundary: 'Unit rows.'
+- id: STRAT-390
+  text: 'A body that got up from its rest still tired (sleep debt 20 or more, `sleep.rest_start_debt`) goes back to a rest after what woke it, and a rest set aside ends COMPLETED at the next decision of a body that is up with less; the return to town does not count sleep debt (TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/strategy/resting_in_place.py (rests_finished_up), src/ai/goals/scorers.py (SleepScorer, TownScorer), docs/mechanics/04_strategic_cognition.md (A Broken Rest Is Taken Up Again).'
+  proof_type: regression
+  test_path: tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.380.
+  support_boundary: 'Real kernel scenes for a human and a goblin, with a body that is up with little debt as control.'
+- id: STRAT-391
+  text: 'A sleeping body that is not rested and that nothing woke chooses no goal; expiry, blockers and concerns go on for it (TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/interruption.py (sleeping_ids), src/systems/strategic_systems/intelligence.py (chooses), docs/mechanics/04_strategic_cognition.md (A Broken Rest Is Taken Up Again).'
+  proof_type: regression
+  test_path: tests/mechanic_scenarios/test_a_broken_rest_is_taken_up_again.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.380.
+  support_boundary: 'Real kernel scenes.'
+- id: STRAT-392
+  text: 'A rest goal finds its bed by the service the sign of a known place shows, an inn and a home alike (TCK-20261225-NO-REST-GOAL-CHOOSES-A-HOME-SO-AN-INTERRUPTED-REST-AT-HOME-IS-DROPPED).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/known_places.py (known_rest_place), src/ai/goals/ways.py (known_bed), docs/mechanics/04_strategic_cognition.md (A Broken Rest Is Taken Up Again).'
+  proof_type: regression
+  test_path: tests/unit/engine/test_a_bed_is_chosen_from_known_places.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.380.
+  support_boundary: 'Unit rows; no shipped world has a home.'

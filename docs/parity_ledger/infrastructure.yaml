@@ -11875,10 +11875,8 @@
   text: 'SemanticEntityIndexes/SemanticEntityIndexService/SemanticEntityQuery (src/engine/semantic_entity_index.py,
     TCK-20260822-SEMANTIC-ENTITY-INDEX) add a non-authoritative, derived, always-rebuildable
     index over 5 entity dimensions -- role+class_id, region_id, faction, entity_needs
-    (hunger/sleep_debt/rest_pressure biological-pressure thresholds sourced from docs/mechanics/01_entity_anatomy.md:
-    HUNGER_NEED_THRESHOLD=95.0, SLEEP_DEBT_NEED_THRESHOLD=98.0; rest_pressure has
-    no Mechanics Bible penalty threshold and reuses the existing forced-rest cutoff
-    of 70.0 already shipped in src/domains/combat_engagement/perception.py and src/systems/world_systems/routine.py),
+    (hunger/sleep_debt biological-pressure thresholds sourced from docs/mechanics/01_entity_anatomy.md:
+    HUNGER_NEED_THRESHOLD=95.0, SLEEP_DEBT_NEED_THRESHOLD=98.0),
     and knowledge_domain -- giving strategic/governance layers O(1)/O(k) lookups instead
     of O(N) entity scans. SemanticEntityIndexService.get_indexes follows WorldIndexService''s
     (src/engine/world_index.py) lazy pull-based, CacheInvalidationPolicy/DirtySet-driven

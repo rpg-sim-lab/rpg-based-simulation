@@ -100,8 +100,8 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=Fals
     assert first.navigation.lodged_in is None and second.navigation.lodged_in is None
     first = replace(first, navigation=replace(first.navigation, position=left_at, target=None, path=[], last_moved_tick=None))
     second = replace(second, navigation=replace(second.navigation, position=right_at, target=None, path=[], last_moved_tick=None))
-    # Setup only, at t0 (nothing is forced per tick): both bodies start with every need the brain reads at zero, so a need does not send either one off the pursuit (hunger, sleep_debt, rest_pressure).
-    first, second = (replace(e, biological=replace(e.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0)) for e in (first, second))
+    # Setup only, at t0 (nothing is forced per tick): both bodies start with every need the brain reads at zero, so a need does not send either one off the pursuit (hunger, sleep_debt).
+    first, second = (replace(e, biological=replace(e.biological, hunger=0.0, sleep_debt=0.0)) for e in (first, second))
     if equal:
         first, second = _brave(first, 1.0), _brave(_with_numbers_of(second, first), 1.0)
     if timid_equal:

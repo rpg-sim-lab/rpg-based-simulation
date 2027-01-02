@@ -7,7 +7,7 @@ reaches the inn ends its fatigue project with the existing typed WAY_CLOSED inst
 from dataclasses import replace
 
 from src.core.strategic import ProjectEnd, ProjectStatus
-from src.core.updates import BiologicalUpdate, EntityUpdate
+from src.core.updates import EntityUpdate
 from src.engine.building_services import no_bed_in_reach, with_service
 from src.engine.lodging import finds_no_bed, is_lodged
 from src.engine.service_admission import PaymentLaw, no_bed_for
@@ -16,7 +16,7 @@ from tests.unit.engine.lodging_kernel import INN_ID, REACH, hero, kernel, run
 
 
 def _rest_update(entity_id):
-    return {entity_id: EntityUpdate(entity_id=entity_id, biological=BiologicalUpdate(rest_pressure_delta=-30.0))}
+    return {entity_id: EntityUpdate(entity_id=entity_id)}
 
 
 def test_the_predicate_is_finds_no_bed_or_the_purse_half_within_finds_no_beds_own_scope():
