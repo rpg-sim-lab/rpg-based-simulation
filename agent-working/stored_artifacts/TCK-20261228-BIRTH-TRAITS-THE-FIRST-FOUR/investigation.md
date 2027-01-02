@@ -47,3 +47,10 @@ Attack, defence and health are whole numbers. With rounding to the nearest (half
 ## The finish line
 
 Five pairs of brothers at level 10: a human has placed 90 points between strength and vitality by then. Splits differ by courage and taste; from about 35:55 to 55:35 full health differs by 40 on about 200, and attack by 10 on about 35. Three pairs in five apart is likely but not certain. The pairs' seeds are fixed before the first run, and never changed to reach the number.
+
+## Checked again on 2027-01-02
+
+- The founders' part is on main (TCK-20270101-FOUNDERS-CARRY-THE-TRAITS-OF-THEIR-ARCHETYPE).
+- Attack and defence hold fractions now, so the section "Whole numbers" above is true of health only.
+- `Quick` moved into the blow settings (`trait_graze_chances`); `Tough` and `Strong` still stand in the derivation. Only tests ever give a body one of the three.
+- A campaign survivor's record carries the birth rank as a word; the trait ids go beside it.

@@ -11,15 +11,16 @@ tags: []
 
 # Plan
 
-A body is born with none to three traits that make it special for life. After `TCK-20261228-BIRTH-TALENT-AND-POINTS-A-LEVEL-PER-KIND`. The last part of the milestone: its scene is the finish line. Two pull requests: the founders' traits first, since that is a mend of its own and can be judged alone. The second takes two worker runs.
+A body is born with none to three traits that make it special for life. The talent rank is on main; the founders' part (step 0) is on main too. What is left is one pull request in two worker runs. Revised 2027-01-02: attack and defence hold fractions now, wounds heal, and the first reader of a plan asks what is shared.
 
-## First pull request: founders get the traits of their archetype
+## What is shared and what is its own
 
-- `with_declared_content` gives the founder the traits of its population's profile, as a spawned body has them. No profile, no traits.
-- Fireball gets its second line, `{trait: "magic_sensitive"}` (one data row). Elves, spirits, dragonkin and the mages, healers, druids and shamans whose archetype has the trait learn it; other humans and goblins no longer do.
-- What a body has learned it keeps.
+- **Builds on:** the birth gift record with its one drawing rule and its one place that sets it; the progression settings as the home of the rows and their load checks; the one derivation of a body's stats (base, attributes, gear, then wounds and scars); the birth event, the body row of the review record and the potential.
+- **Adds to them:** a list of trait ids on the gift, and **one step "shares" in the derivation**, between gear and wounds. A share is a pair of a stat and a part of it. The step knows no trait and no gift, so the gear properties that are planned (rarity rolls) hand it their pairs the same way.
+- **Takes away:** the old second way in which a trait changed a stat: `Tough` (+20 health) and `Strong` (+3 attack) written into the derivation, and `Quick` in the blow settings (`trait_graze_chances`). Nothing in the game ever gives a body one of the three. With them goes the `traits` argument of the derivation and of the graze rule. After this change a trait changes a stat in one way only.
+- **Its own, and why:** the list of birth traits stands apart from the catalogue that says in words what a kind is (person, venomous, four-legged). Those words belong to the kind, are asked by what a skill requires and by who trades, have no numbers and are not handed on. Mixed, one body's gift would read as a fact about its kind.
 
-## Second pull request: the birth traits
+## The change
 
 - **A row is a trait:** a list `birth_traits` in the progression settings, apart from the catalogue that says what a kind is:
 
@@ -35,8 +36,8 @@ A body is born with none to three traits that make it special for life. After `T
 - **The record:** `BirthGift` gets `traits`, a tuple of ids, none by default.
 - **The draw,** in `birth_talent.py`: for each row open to the kind, one draw for appearing and one for each parent that has it. A row that hits is a candidate; candidates are taken in the order of their luckiest draw (draw divided by its chance, smallest first) while their stat is free and there is room. So neither the order of the rows nor thick before thin decides.
 - **The draw numbers:** a trait's own number n stands in its row and is never given to another. Its three draws (appears, from the mother, from the father) use the sub ids 256 x 3n, 256 x (3n+1) and 256 x (3n+2). For n from 7 to 84 they are clear of the level-up's (up to 2,305) and the talent's (4,096 to 4,864) and stay below 65,536. So a new row changes no draw of the others.
-- **The effect in one function:** `with_shares(stats, shares)`, where `shares` are pairs of a stat and a share. It knows no trait and no gift, so gear or a wound can hand it pairs later. `trait_shares(gift)` in `birth_talent.py` supplies the pairs of a body. It multiplies the finished sum (kind, attributes, gear) and rounds to the nearest whole number, half up. Attack and health never fall below 1; defence may be 0 and stays 0. Called
-  - at the end of `recalculate_combat_stats`, before wounds and scars, through a new optional argument `shares` (`traits` there already means the identity's traits);
+- **The effect in one function:** `with_shares(stats, shares)` beside the attribute terms in core. `trait_shares(gift)` in `birth_talent.py` supplies the pairs of a body. It multiplies the finished sum (kind, attributes, gear). Attack and defence keep their fractions (the one rounding against float noise stays the last step); health is rounded to the nearest whole number, half up. Attack and health never fall below 1; defence may be 0 and stays 0. Called
+  - in the derivation after gear and before wounds and scars, through the argument `shares` that takes the place of `traits`;
   - in `with_birth_gift`, on the final values of a new body, whose health is then full. The stored base stays the kind's own, so nothing is counted twice.
 - The shares of one stat never add up: at most one trait a stat. This is line 3 of the design's order of bonuses; say so at the function. The list of lines as data comes with the first gear property, not now.
 - **The potential** adds each trait's score.
@@ -48,17 +49,18 @@ A body is born with none to three traits that make it special for life. After `T
 
 **Every kind** may have each of the four: all of them have attack, defence and health.
 
-## Steps of the second pull request
+## Steps
 
 Run (a), the record:
 1. The seeds and the pair rule of the finish line, committed before any code.
 2. The rows, the refusals, the field with its checkpoint rule (none for older files; it covers the body's gift and the father's on a pregnancy), the draw, the births, the survivors.
 
 Run (b), the effect:
-3. The twin scene, red; the shares in the two places.
-4. Event, row, page, potential.
-5. The finish line, written down in the pull request.
-6. Docs: chapter 01 (stats: the share; "Birth talent": the traits), the core attributes doc, the review record's row.
+3. The old way out: `Tough`, `Strong`, `Quick`, `trait_graze_chances` and the `traits` arguments, with their tests and the lines of the attribute contract. Nothing in a world moves.
+4. The twin scene, red; the shares in the two places.
+5. Event, row, page, potential.
+6. The finish line, written down in the pull request.
+7. Docs: chapter 01 (stats: the share; "Birth talent": the traits), the attribute contract, the review record's row; the entry of the divergences; `docs/core` only where a line becomes wrong.
 
 ## The finish line
 
@@ -71,11 +73,13 @@ Five pairs of brothers, of two kinds or more, born in the kernel, then grown to 
 
 ## Not in this change
 
-More traits; night sight, quick hands and other stats; traits a body believes to see in another; the old `Tough`, `Quick`, `Strong`.
+More traits; night sight, quick hands and other stats; traits a body believes to see in another; gear properties that hand in shares.
 
 ## Hazards
 
-- `recalculate_combat_stats` is called in 11 test files: the new argument is optional and empty by default.
+- `recalculate_combat_stats` is called in many test files: the new argument is optional and empty by default; a call that hands in `traits` is one of the old way.
+- The checkpoint digest gets a new version, since the gift holds one field more: the next free number when the pull request joins main (the eating delivery takes one as well).
+- The level-up choice draws for eight attributes now: prove by a test that its sub ids, the talent's and the traits' never meet.
 - The apply phase is a hot path: a body without traits returns at once.
 - `get_effective_stats` runs after a level-up, gear, a wound: the share must not grow with each run. A row in the tests repeats it.
 - Threat judging reads attack, defence and health of the real body, so a strong brother also looks stronger. That is right.
@@ -84,22 +88,16 @@ More traits; night sight, quick hands and other stats; traits a body believes to
 
 ## What moves
 
-First pull request:
-- Every hash of a compiled world with founders.
-- Who learns Fireball: ordinary human heroes and goblins lose it, however clever they are. Elves, spirits, dragonkin and the mages, healers, druids and shamans keep it.
-- Campaign survivors carry the traits of their archetype from now on. Bodies of a camp still have none.
-- A mage's child does not have `magic_sensitive` unless its kind has it: the trait belongs to the archetype, not to the blood.
-
-Second: every hash of a world with a carrier; about one body in ten carries something at the start, about one in four after many generations. A thin-skinned or thick-hided body of small defence shows no difference until it has grown. Listed, not tuned.
+Every hash of a world with a carrier; about one body in ten carries something at the start, about one in four after many generations. Listed, not tuned.
 
 **Disclosed:**
 - The big frame also raises the lasting health a body has earned by surviving near death, since that is part of the finished sum.
-- The design rounds once, at the very end of a blow. Attack, defence and health are stored as whole numbers, so the share is rounded there and the blow again later. The difference is at most half a point of the stat.
+- Health is a whole number, so a big frame on a very small body (fewer than 4 health) shows nothing.
 
 ## Shared mechanism
 
-A share on a stat, in one function. Users to come: gear properties, wounds, hunger, each on its own line. Design-fit review before code.
+A share on a stat, in one function and at one line of the order of bonuses. Planned second user: gear properties. Design-fit review before code and on the finished change.
 
 ## Revert
 
-Each pull request alone. A checkpoint written after the second is then refused, as with every removed field.
+The pull request alone. A checkpoint written after it is then refused, as with every removed field.

@@ -30,7 +30,7 @@ P1
 R3
 
 ## Estimate
-files 6 + 14; src 20 + 100-200; layers 3; two pull requests, the second in two worker runs
+files 20; src 150-250, minus the old way; layers 3; one pull request, two worker runs
 
 ## Request Summary
 Part 5b of the milestone page "Creatures grow and fight in their own way", approved by the owner on 2026-12-28 (#1093 8142743587). Design v6, T2. The last part: its scene carries the milestone's finish line.
@@ -42,6 +42,8 @@ Part 5b of the milestone page "Creatures grow and fight in their own way", appro
 3. Their own small list, apart from the catalogue that says what a kind is.
 4. The birth names the traits.
 5. The five pairs of brothers grown to level 10, and one pair fighting the same enemy.
+
+6. The old second way in which a trait changed a stat goes (`Tough`, `Strong` in the derivation, `Quick` in the blow settings): no body ever gets one of them, and a stat is changed by a trait in one way only.
 
 ## Out of Scope
 More traits; a trait whose stat has no reader.
