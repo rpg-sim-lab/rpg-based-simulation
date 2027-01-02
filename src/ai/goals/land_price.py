@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import List
 
 from src.ai.goals.base import GoalScore
+from src.core.action_record import names_target
 from src.core.state import AuthoritativeState, EntityState
 from src.engine.land_cost import goal_land_rows, land_cost
 
@@ -16,7 +17,7 @@ def _ticks_still_to_come(entity: EntityState, state: AuthoritativeState, score: 
     if running is None:
         return None
     current = entity.strategic.projects.get(entity.strategic.current_project_id or "")
-    if current is None or current.kind != score.kind or score.target_id != str(running.target.number):
+    if current is None or current.kind != score.kind or not names_target(score.target_id, running.target):
         return None
     return max(0, running.until_tick - state.tick)
 

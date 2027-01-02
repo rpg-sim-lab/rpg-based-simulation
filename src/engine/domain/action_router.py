@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from src.core.state import EntityState
 
 #: The acts that need no full readiness bar. The router and the action phase both read this one list.
-ACTS_NEEDING_NO_BAR = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "INTERACT")
+ACTS_NEEDING_NO_BAR = ("EAT", "REST", REST_AWAKE, "SLEEP", "SELL", "WORK", "EQUIP", "BUY", "LESSON", "INTERACT", "REPAIR")
 
 
 def _survival_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:
@@ -73,7 +73,7 @@ def _lesson(entity: EntityState, payload: Dict[str, Any], context: Any) -> Dict[
 
 def _ungated_action(entity: EntityState, action: str, payload: Optional[Dict[str, Any]], current_tick: int, context: Any) -> Dict[int, EntityUpdate]:
     """An action that needs no combat readiness: work, gathering, a purchase, a lesson, else a survival action."""
-    if action == "WORK":  # it only asks: the action step (`pipeline_phases.body_actions`) starts the shift, holds it and pays it
+    if action in ("WORK", "REPAIR"):  # it only asks: the action step (`pipeline_phases.body_actions`) starts the action, holds it and gives what it gives
         return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}
     if action == "INTERACT":
         return CoreActions.execute_interact(entity, payload, context)
@@ -141,9 +141,6 @@ class ActionRouter:
         if action == "LEAVE_CLAN":
             return CoreActions.execute_leave_clan(entity, payload, current_tick, neighbor_view, context)
 
-        if action == "REPAIR":
-            return CoreActions.execute_repair(entity, current_tick, context)
-            
         if action in ("ATTACK", "SKILL") and ActionRouter._held_intent_forbids(entity, payload):
             return ActionRouter._reported_no_op(entity, ReasonCode.ACTION_NOT_THE_HELD_INTENT)
 

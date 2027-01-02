@@ -1,6 +1,7 @@
 # data/content/actions/action_rows.yaml
 # One row per action (catalog family `action_rows`, schema ActionRowDefinition). In the catalog fingerprint. A wrong name or an impossible number stops the load.
-#   sort             what happens at the end; a name the code knows: take | work | strike
+#   sort             what happens at the end; a name the code knows: take | work | strike | mend
+#   not_begun        what keeps it from starting: under_blows (an enemy that can strike the body where it stands acts on it); left out = nothing
 #   ticks            length in ticks, `from_target` (the thing's own row says it) or `from_bar` (a share of the body's own time between two blows; strike only)
 #   share            only with `from_bar`: that share, above 0 and below 1; a skill row's swing_share replaces it
 #   stopped_by       what ends it early: target_leaves, own_choice; left out = both (death and collapse always do)
@@ -22,5 +23,7 @@
 - {id: pick_up, sort: take, ticks: 10, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
 - {id: loot, sort: take, ticks: 10, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost}
 - {id: paid_shift, sort: work, ticks: 200, stamina_per_tick: 0.2, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: part, part_worth: 1.0}
+# Mending worn gear, at a smith or with a kit (the item row that names this action). Its price and limits: mend_settings.yaml.
+- {id: repair, sort: mend, ticks: 40, stamina_per_tick: 0.0, bar: waits, hit_share: 0.05, hit_points: 10.0, when_stopped: lost, not_begun: [under_blows]}
 # The swing of a blow, shot or direct spell (ch02): the record keeps the time, combat lands the hit at its end.
 - {id: blow, sort: strike, ticks: from_bar, share: 0.5, stamina_per_tick: 0.0, bar: fills, when_stopped: lost, stopped_by: [], paid: at_start}

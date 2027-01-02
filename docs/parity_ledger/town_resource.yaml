@@ -2567,7 +2567,7 @@
   divergence_note: 'Intentional divergence 2.110 (Intentional Gameplay Change, Bug Fix).'
   support_boundary: 'No bounty system exists, so no bounty is posted.'
 - id: TOWN-209
-  text: 'An inheritance moves the dead entity''s items and coin to the heir once, atomically; a repair is charged once to the smith, or uses a carried repair kit away from one; the world has one treasury per region-owner bucket; total coin is conserved over a run.'
+  text: 'An inheritance moves the dead entity''s items and coin to the heir once, atomically; a repair is charged once to the smith at its end, or uses up a carried repair kit; the world has one treasury per region-owner bucket; total coin is conserved over a run.'
   status: verified
   priority: P1
   legacy_evidence: null

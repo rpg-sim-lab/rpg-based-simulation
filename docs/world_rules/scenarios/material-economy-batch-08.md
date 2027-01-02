@@ -452,10 +452,11 @@ because a kill or a quest happened.
 
 ---
 
-## ME-S24 — A repair is paid once to the smith, or uses up a kit away from one (EXCH-02, decision 58) (added 2026-10-09)
+## ME-S24 — A repair is paid once to the smith, or uses up a carried kit (EXCH-02, decision 58) (added 2026-10-09)
 
-A worn item is repaired either by a smith, who is paid once, or in the field with a repair kit
-that is used up. No coin leaves without someone receiving it.
+A worn item is repaired either by a smith, who is paid once, or with a carried repair kit
+that is used up, in the field or beside a smith. The repair takes time, and coin, kit and
+mending change together at its end. No coin leaves without someone receiving it.
 
 - **Rules invoked:** EXCH-02 (every coin moves purse to purse), decision 58.
 - **Kernel spec (`mechanic_scenario`).** Three arms, with every purse known at the start:

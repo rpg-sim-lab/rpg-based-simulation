@@ -105,7 +105,7 @@
   mutation_source: "EntityUpdate.equipment (EquipmentUpdate)"
   status: observed
   evidence: "src/observability/event_extractor.py (item_equipped/item_unequipped/equipment_durability_changed diff blocks); verified via real hand-constructed EquipmentComponent objects — every producer with real narrative weight is gated off corpus-wide (ENABLE_COMBAT_ENGAGEMENT, ENABLE_PROGRESSION_EVOLUTION), and the one live producer (src/engine/evolution.py goblin-evolution gear grant) confirmed unreachable in sandbox_world (zero goblin-kind entities) within a real 1000-tick Kernel.tick_once() loop"
-  event_types: ["item_equipped", "item_unequipped", "equipment_durability_changed"]
+  event_types: ["item_equipped", "item_unequipped", "equipment_durability_changed", "gear_mended"]
   notes: "Fixed by TCK-20260808-ENTITY-EQUIPMENT-OBSERVABILITY-GAP. Emitted (unscored_intentional), not wired to any SimQ pillar (ECONOMY flagged as a plausible future candidate, not decided). Disclosed a durability-scale-mismatch bug in gaps.py/gold_sink.py (0-1 vs real 0-100 scale) while investigating — not fixed, out of scope."
 
 - id: ENTITY-015

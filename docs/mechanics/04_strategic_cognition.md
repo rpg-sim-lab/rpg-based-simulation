@@ -2038,7 +2038,9 @@ A body that agreed to help holds the task it was told (chapter 07 section 12). T
 
 ## 18. Getting Better Gear
 
-The goal `GEAR` ("better_gear") is an errand (section 16) to a known place where one of its ways can get the body a better piece. The ways are option rows of the gear settings record; each names its act, the building kinds it goes to, the action the place's sign must show, and its bid numbers. The one way now is **buy**, at a shop.
+The goal `GEAR` ("better_gear") is an errand (section 16) to a known place where one of its ways can get the body a better piece. The ways are option rows of the gear settings record; each names its act, the building kinds it goes to, the action the place's sign must show, and its bid numbers. There are two ways: **buy**, at a shop, and **mend**, at a blacksmith or with a carried repair kit (below).
+
+- **Mending** (divergence 2.368). The way is offered when a worn piece is at durability 50 or less and what the body can pay, or a carried kit, would lift it above 50. With a kit the body mends where it stands; else it keeps coin, has coin above the kept-back reserve and knows a smith, by the same conditions as a shop. The gain is the piece's worth times its missing share, the largest among the lifted pieces; the bid is `min(40, 20 + gain)`. The errand ends `ARRIVED` when no worn piece is at 50 or less, and `REFUSED` where nothing can be paid or done; either way the place rests. A hit ends the repair, not the errand. The limits below are those of buying.
 
 - **What counts as better.** A weapon or armour of a kind the body wears, scoring more than its `wear_min_gain` above the better of what it wears and what it carries for that slot (ch01 §2, the same score with the same reach loss).
 - **Whether to set out.** The body wears things, keeps coin, has coin above the kept-back reserve, knows a shop whose holder, as last seen, serves it, that is not resting and has not refused it, and SOME catalog item both beats what it holds and costs at most that coin at its list price. This is common knowledge of prices and never of stock.
@@ -2047,7 +2049,7 @@ The goal `GEAR` ("better_gear") is an errand (section 16) to a known place where
 - **Done.** `ARRIVED` once the errand's own transaction id is among the processed ones; a task's outcome is not proof. One item per errand. Every ended errand's shop rests for `rest_ticks`.
 - **Limits.** The reserve is the quests' one (`engine.coin_reserve`): a body with no more coin than that bids nothing. An item no shop stocks can draw a walk that ends refused. No memory of stock: a sold-out shop is visited again after its rest. Shops restock only by what bodies sell them.
 
-**Events.** `gear_errand_started` when the errand becomes live and `gear_errand_ended` when it stops, with `arrived`, `died` (`DEATH`) or `given_up`, the errand's act and the typed end; on changes only. A buy's `shop_transaction` names the item and the coin paid, from the accepted purchase; `item_equipped` names what it replaced.
+**Events.** `gear_errand_started` when the errand becomes live and `gear_errand_ended` when it stops, with `arrived`, `died` (`DEATH`) or `given_up`, the errand's act and the typed end; on changes only. A buy's `shop_transaction` names the item and the coin paid, from the accepted purchase; `item_equipped` names what it replaced. A finished repair is one `gear_mended` event with its pieces, the coin paid and whether a kit paid.
 
 ## 19. Getting Stronger: A Lesson
 

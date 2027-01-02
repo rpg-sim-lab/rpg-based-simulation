@@ -10,6 +10,7 @@ from tools.test_architecture import (
     daily_report_activity,
     daily_report_explore,
     daily_report_growth,
+    daily_report_mending,
     daily_report_power,
     daily_report_stand,
     daily_report_town,
@@ -384,6 +385,7 @@ def glance_section(f: Facts, ref_day: str = "", growth_days: Optional[Sequence[d
                                       f.activity.power.watch_fewest)
     lines += daily_report_stand.lines(picker.cells(f.summary), lambda species: _kind_of(species, f.settings).replace("_", " "),
                                       f.activity.stands.rows_shown)
+    lines += daily_report_mending.lines(picker.cells(f.summary), lambda species: _kind_of(species, f.settings).replace("_", " "))
     return lines + ["### Not measured yet", "", "| Number | When |", "|---|---|",
                     "| Where experience came from | Recorded since #1359, not in this report yet |",
                     "| Share of attacks that miss | Not recorded; only hits are |", "", "</details>"]
