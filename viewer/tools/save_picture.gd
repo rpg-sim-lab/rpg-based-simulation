@@ -41,6 +41,7 @@ func _initialize() -> void:
 	await RenderingServer.frame_post_draw
 	var picture: Image = root.get_texture().get_image()
 	print("screen %s, picture %s, the asked tile is at %s" % [screen, picture.get_size(), view.position + middle * zoom])
+	DirAccess.make_dir_recursive_absolute(words[5].get_base_dir())
 	var error: Error = picture.save_png(words[5])
 	if error != OK:
 		_stop("the picture was not saved: %s" % error_string(error))

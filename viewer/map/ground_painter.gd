@@ -61,12 +61,28 @@ func _paint_tile(out: Image, at: Vector2i, tile: Vector2i, name: String) -> void
 		_library.report_missing("terrain %s" % name)
 		own = _stand_in.picture("terrain")
 	out.blit_rect(own, whole, at)
+	# Most tiles lie within one terrain and can have no piece.
+	if _within_one_terrain(tile):
+		return
 	for piece: Dictionary in _rules.pieces(name_at, tile.x, tile.y, _masks):
 		# The neighbour's tile in the variant picked for this cell.
 		var over: Image = _library.picture(PREFIX + str(piece["neighbour"]), tile)
 		var mask: Image = _cut(piece)
 		if over != null and mask != null:
 			out.blit_rect_mask(over, mask, whole, at)
+
+
+## True when all eight neighbours are in the world and of the tile's own terrain.
+func _within_one_terrain(tile: Vector2i) -> bool:
+	var width: int = _world.width
+	if tile.x < 1 or tile.y < 1 or tile.x >= width - 1 or tile.y >= _world.height - 1:
+		return false
+	var middle: int = tile.y * width + tile.x
+	var own: int = _world.terrain[middle]
+	for row: int in [middle - width, middle, middle + width]:
+		if _world.terrain[row - 1] != own or _world.terrain[row] != own or _world.terrain[row + 1] != own:
+			return false
+	return true
 
 
 func _cut(piece: Dictionary) -> Image:

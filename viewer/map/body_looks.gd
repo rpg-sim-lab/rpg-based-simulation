@@ -31,14 +31,22 @@ func step_of(zoom: int) -> String:
 
 func entries(placed: Array, zoom: int) -> Array:
 	var step: String = step_of(zoom)
+	var taken: Dictionary = {}
+	for body: Dictionary in placed:
+		taken[body["tile"]] = true
 	var out: Array = []
 	for body: Dictionary in placed:
-		out.append(_entry(body, step))
+		out.append(_entry(body, step, _looks["hide_covering_marks"] and _below_another(body["tile"], taken)))
 	out.sort_custom(in_front)
 	return out
 
 
-## The order of drawing: by foot, then by id.
+## A mark above the head would cover a body on one of the two tiles straight above.
+static func _below_another(tile: Vector2i, taken: Dictionary) -> bool:
+	return taken.has(tile + Vector2i(0, -1)) or taken.has(tile + Vector2i(0, -2))
+
+
+## The order of drawing bodies: by foot, then by id.
 static func in_front(a: Dictionary, b: Dictionary) -> bool:
 	return a["foot"].y < b["foot"].y or (a["foot"].y == b["foot"].y and a["id"] < b["id"])
 
@@ -54,7 +62,7 @@ func figure(species: String) -> Image:
 	return _shapes.picture(shape if _shapes.has(shape) else UNKNOWN)
 
 
-func _entry(body: Dictionary, step: String) -> Dictionary:
+func _entry(body: Dictionary, step: String, no_mark: bool) -> Dictionary:
 	var foot: Vector2 = body["foot"]
 	var out: Dictionary = {"id": body["id"], "foot": foot, "sprites": [], "label": "", "count": body["count"]}
 	if step == "far":
@@ -68,7 +76,7 @@ func _entry(body: Dictionary, step: String) -> Dictionary:
 	var at: Vector2 = foot - Vector2(image.get_width() / 2, image.get_height())
 	out["sprites"].append({"image": image, "at": at})
 	out["top"] = at.y
-	if step == "near" and not (body["job"] as String).is_empty():
+	if step == "near" and not no_mark and not (body["job"] as String).is_empty():
 		_add_job(out, body["job"])
 	return out
 

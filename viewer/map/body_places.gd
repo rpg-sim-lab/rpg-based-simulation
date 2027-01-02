@@ -20,7 +20,7 @@ func _init(record: RunRecord, tile_pixels: int = 16) -> void:
 
 ## `before` is `func(id: int, name: String) -> FactValue` for the tick before the picture's; `part` is how much
 ## of the way from there is done, 1 for the recorded tile.
-## Returns {bodies: [{id, foot, mirrored, count, species, job}], inside: {building id: number}}.
+## Returns {bodies: [{id, tile, foot, mirrored, count, species, job}], inside: {building id: number}}.
 func of(picture: WorldPicture, before: Callable, part: float) -> Dictionary:
 	var bodies: Array = []
 	var inside: Dictionary = {}
@@ -45,6 +45,7 @@ func of(picture: WorldPicture, before: Callable, part: float) -> Dictionary:
 		var facts: Dictionary = _record.body_facts(id)
 		bodies.append({
 			"id": id,
+			"tile": tile,
 			"foot": _foot(from).lerp(_foot(tile), clampf(part, 0.0, 1.0)),
 			"mirrored": _left.get(id, false),
 			"count": 1,

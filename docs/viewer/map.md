@@ -1,0 +1,48 @@
+---
+status: active
+layer: architecture
+authority: P2
+audience: agent
+date: 2027-01-02
+tags: [architecture, rendering]
+---
+
+# The viewer's map
+
+What the watcher sees is decided in `docs/viewer/live_map_design.md`; what the map is built on in `docs/viewer/viewer_core.md`. Starting the program: `viewer/README.md`.
+
+## Parts (`viewer/`)
+| File | Does |
+|---|---|
+| `main.tscn`, `main.gd` | opens the record, feeds the clock, turns mouse and keys into calls, writes the window title and the sentences on the screen |
+| `map/record_tail.gd` | opens a file and reads what is added to it, once a second; a `.gz` file does not grow |
+| `map/map_view.gd` | the map of one source: ground, things on the ground, bodies |
+| `map/map_camera.gd` | drag, whole zoom steps around a point; always keeps a part of the world in view |
+| `map/ground_painter.gd` | one image for 32x32 tiles; one square a frame, those in view first |
+| `map/object_places.gd`, `map/body_places.gd` | what stands where; no nodes |
+| `map/body_looks.gd`, `map/object_layer.gd` | what a body looks like at a zoom step; drawing, from back to front |
+| `art/` | the pictures of the export, the ground rules, stand-ins |
+
+## Settings
+| What | Where |
+|---|---|
+| zoom steps, start step, far and near steps | `data/map_looks.json`: `zoom_steps`, `start_zoom`, `far_up_to_zoom`, `near_from_zoom` |
+| smoothing of steps; no job mark under another body | `smoothing`, `hide_covering_marks` |
+| drag threshold, move speed of the keys, world kept in view | `drag_from_pixels`, `move_pixels_per_second`, `keep_in_view_pixels` |
+| places shown without their picture | `held_back` |
+| keys | `core/data/keys.json` |
+| recorded family to picture key | `data/key_prefixes.json` |
+| stand-in shapes | `data/stand_ins.json`, `data/stand_in_shapes.json` |
+| pinned release of the pictures | `art/release.json` |
+
+## Adding
+- **A kind** (terrain, building, resource, place, species, job): no code. The name comes from the record; without a picture it is a stand-in.
+- **A picture**: release it in the asset store under the key `<prefix><name>` (lower case, underscores), pin the release in `art/release.json`, run `tools/get_art.py`.
+- **A zoom step**: a whole number in `zoom_steps`, in order.
+
+## Tools
+- `tools/save_picture.gd`: the map of one tick as a PNG.
+- `tools/measure_map.gd`: pictures a second with 150 bodies, longest frame, time to paint the ground.
+
+## Not there yet
+Selection, marks, bars, a HUD, real figures. At high speed a tick that is not the next one is built again from its key row (`PictureBuilder`), which slows the picture.

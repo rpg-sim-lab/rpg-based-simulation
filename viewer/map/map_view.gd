@@ -12,6 +12,12 @@ var source: Source = null
 var shared: SharedState = null
 var objects: ObjectLayer = null
 var painter: GroundPainter = null
+var tile_pixels: int = 16
+## Why there are no pictures; empty when there are.
+var art_problem: String = ""
+## Squares still to paint, the ones in view first; one a frame.
+var _waiting: Array[Vector2i] = []
+var _area: Rect2 = Rect2()
 
 var _places: BodyPlaces = null
 var _body_looks: BodyLooks = null
@@ -32,6 +38,8 @@ func setup(of: Source, state: SharedState, art_folder: String = ART_FOLDER) -> v
 	var library: ArtLibrary = ArtLibrary.new(art_folder, rules)
 	var stand_in: StandIn = StandIn.new()
 	var world: StaticWorld = source.record.static_world
+	tile_pixels = rules.tile_pixels
+	art_problem = library.problem
 	painter = GroundPainter.new(world, library, rules, stand_in)
 	_square_pixels = GroundPainter.SQUARE_TILES * rules.tile_pixels
 	_ground = Node2D.new()
@@ -71,6 +79,7 @@ func refresh(part: float = -1.0) -> void:
 func _process(_delta: float) -> void:
 	if source != null and _clock_part() != _drawn_part:
 		refresh()
+	paint_next()
 
 
 ## Paused, every body is on its recorded tile.
@@ -87,21 +96,61 @@ func _gap_line(picture: WorldPicture) -> String:
 	return ""
 
 
-## Paints what of `area` (map pixels) is not painted yet; returns how many squares that were.
+## Paints at once all of `area` (map pixels) and around it that is not painted yet; returns how many squares
+## that were.
 func show_area(area: Rect2) -> int:
-	var world: StaticWorld = source.record.static_world
+	look_at_area(area)
 	var painted: int = 0
+	while paint_next():
+		painted += 1
+	return painted
+
+
+## Notes what is on the screen now; the missing squares are painted one a frame.
+func look_at_area(area: Rect2) -> void:
+	if area == _area:
+		return
+	_area = area
+	var world: StaticWorld = source.record.static_world
+	var around: Array[Vector2i] = []
+	_waiting = []
 	for square: Vector2i in squares_for(area, Vector2i(world.width, world.height), _square_pixels):
 		if _squares.has(square):
 			continue
-		var sprite: Sprite2D = Sprite2D.new()
-		sprite.centered = false
-		sprite.position = Vector2(square * _square_pixels)
-		sprite.texture = ImageTexture.create_from_image(painter.paint(square))
-		_ground.add_child(sprite)
-		_squares[square] = sprite
-		painted += 1
-	return painted
+		if _in_view(square):
+			_waiting.append(square)
+		else:
+			around.append(square)
+	_waiting.append_array(around)
+
+
+## For the start: what is on the screen, at once.
+func paint_view(area: Rect2) -> void:
+	look_at_area(area)
+	while not _waiting.is_empty() and _in_view(_waiting[0]):
+		paint_next()
+
+
+## Paints one waiting square; false when none waits.
+func paint_next() -> bool:
+	if _waiting.is_empty():
+		return false
+	var square: Vector2i = _waiting.pop_front()
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.centered = false
+	sprite.position = Vector2(square * _square_pixels)
+	sprite.texture = ImageTexture.create_from_image(painter.paint(square))
+	_ground.add_child(sprite)
+	_squares[square] = sprite
+	return true
+
+
+func painted_squares() -> Array:
+	return _squares.keys()
+
+
+func _in_view(square: Vector2i) -> bool:
+	return _area.intersects(Rect2(Vector2(square * _square_pixels), Vector2(_square_pixels, _square_pixels)))
 
 
 ## The squares in view and one around them, inside a world of `world_tiles`.

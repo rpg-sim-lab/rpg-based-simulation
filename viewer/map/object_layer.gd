@@ -47,12 +47,12 @@ func _draw() -> void:
 		_write(gap_at, gap_line, true)
 
 
-## Two lists from back to front as one.
+## Two lists from back to front as one; on one foot line a body is in front of what stands.
 static func merged(standing: Array, moving: Array) -> Array:
 	var out: Array = []
 	var next: int = 0
 	for entry: Dictionary in standing:
-		while next < moving.size() and BodyLooks.in_front(moving[next], entry):
+		while next < moving.size() and moving[next]["foot"].y < entry["foot"].y:
 			out.append(moving[next])
 			next += 1
 		out.append(entry)

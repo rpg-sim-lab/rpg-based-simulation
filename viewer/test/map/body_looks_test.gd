@@ -17,7 +17,23 @@ func _export() -> ExportForTests:
 
 
 func _body(species: String, job: String = "", id: int = 1, foot: Vector2 = Vector2(40, 64)) -> Dictionary:
-	return {"id": id, "foot": foot, "mirrored": false, "count": 1, "species": species, "job": job}
+	var tile: Vector2i = Vector2i(((foot - Vector2(8, 16)) / 16.0).floor())
+	return {"id": id, "tile": tile, "foot": foot, "mirrored": false, "count": 1, "species": species, "job": job}
+
+
+func test_a_body_below_another_gets_no_job_mark_in_the_near_step() -> void:
+	var export: ExportForTests = _export()
+	export.add("icon.entity.smith", ExportForTests.plain(Color.RED, 12, 12))
+	var looks: BodyLooks = _looks(export)
+	for above: float in [16.0, 32.0, 48.0]:
+		var entries: Array = looks.entries(
+			[_body("human", "smith", 1, Vector2(40, 64)), _body("human", "smith", 2, Vector2(40, 64 - above))], 3)
+		var lower: Dictionary = entries[1]
+		assert_array(lower["sprites"]).has_size(2 if above > 32.0 else 1)
+		assert_array(entries[0]["sprites"]).has_size(2)
+	var beside: Array = looks.entries(
+		[_body("human", "smith", 1, Vector2(40, 64)), _body("human", "smith", 2, Vector2(56, 48))], 3)
+	assert_array(beside[1]["sprites"]).has_size(2)
 
 
 func test_far_is_a_dot_middle_a_figure_and_near_has_the_job_mark_above_the_head() -> void:
@@ -48,13 +64,13 @@ func test_a_species_with_a_figure_picture_uses_it_without_any_code() -> void:
 	assert_that(_looks(export).figure("Sky Whale").get_pixel(0, 0)).is_equal(Color.BLUE)
 
 
-func test_bodies_are_drawn_from_back_to_front_by_foot_then_id_among_what_stands() -> void:
+func test_bodies_are_drawn_from_back_to_front_and_before_what_stands_on_their_line() -> void:
 	var looks: BodyLooks = _looks(_export())
 	var bodies: Array = looks.entries([_body("orc", "", 9, Vector2(8, 48)), _body("elf", "", 5, Vector2(8, 32)),
 		_body("elf", "", 2, Vector2(40, 48))], 2)
 	var standing: Array = [{"id": 4, "foot": Vector2i(8, 48)}, {"id": 1, "foot": Vector2i(8, 64)}]
 	var ids: Array = ObjectLayer.merged(standing, bodies).map(func(entry: Dictionary) -> int: return entry["id"])
-	assert_array(ids).is_equal([5, 2, 4, 9, 1])
+	assert_array(ids).is_equal([5, 4, 2, 9, 1])
 
 
 func test_every_stand_in_figure_is_16_by_24_and_no_two_have_one_outline() -> void:
