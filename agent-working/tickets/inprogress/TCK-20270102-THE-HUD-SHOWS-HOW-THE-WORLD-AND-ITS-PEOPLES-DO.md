@@ -91,14 +91,20 @@ Read as ruled or chosen: "most lost" is the number of deaths within the day; the
 
 Step 2 of 2, on screen (`docs/viewer/hud.md`): the pages Peoples, Deaths and one people; forms for rows, comparison bars, a line and a switch; the sign beside the number alive while the map tells the peoples apart. The HUD looks its places up by path now: a people's row has parts named as the screen's, and the time bar was moved into a row.
 
+Finishing, after the pictures: the words "In the last day" stand once on a line across a people's page; a long list at the end of a page takes the height left, so one scroll bar stands where four rows fit; comparison and people bars have a calm colour of their own; a comparison stops at ten entries and says how many more. The large graph's floor line is transparent in the theme, so that one line parts the page.
+
 ## Test Summary
 Step 1: `viewer/test/core/peoples_test.gd` (10 tests: small records, and a nightly record against a count made from its rows at ticks 1000, 3000 and 7200). All Godot tests: 270, no failure.
 
 Step 2: `viewer/test/hud/forms_test.gd` and `world_pages_test.gd` (new). Proof 5 and the list of 500 names: `viewer/test/hud/thing_panel_test.gd`; 500 rows: `forms_test.gd`; member lines: `viewer/test/map/opened_test.gd`; names, colours and sizes: `viewer/test/hud/hud_code_test.gd`. All Godot tests: 280, no failure. Pictures of a nightly record looked at (`viewer/reports/world`). No speed measurement.
 
+Finishing: new tests for the ten entries and for the growing list at three window heights; the building and people page tests follow the new forms. All Godot tests, `test/art` on release rc-0014 too: 282, no failure. Pictures looked at again: a people at 3000 and at the last tick, Deaths, Peoples at 900x700 and 1280x900.
+
 ## Files Changed
 Step 1: `viewer/core/derived/peoples_values.gd` and `number_line.gd` (new), `viewer/core/derived/tally.gd`, `viewer/core/source.gd`, `viewer/core/fact_value.gd`, `viewer/test/core/peoples_test.gd` (new), `docs/viewer/viewer_core.md`.
 
 Step 2: `viewer/core/` (`tally.gd`, `source.gd`, `peoples_values.gd`), `viewer/hud/` (forms, lists, theme, panels, `seen_rows.gd` new), `viewer/test/`, `viewer/tools/save_picture.gd`, `docs/viewer/{viewer_core,hud,map}.md`.
+
+Finishing: `viewer/hud/` (forms `names_form.tscn`, `name_row.tscn`, `part_form.*` new; `rows_form.*`, `compare_form.*`, `hud_form.gd`, `hud_forms.gd`, theme, lists, `thing_panel.*`, `hud.gd`, `hud_words.gd`), `viewer/test/hud/`, `docs/viewer/hud.md`.
 
 ## Completion Summary

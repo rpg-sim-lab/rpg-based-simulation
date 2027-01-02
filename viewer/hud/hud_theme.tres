@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=11 format=3]
+[gd_resource type="Theme" load_steps=13 format=3]
 
 [sub_resource type="StyleBoxFlat" id="panel_box"]
 content_margin_left = 16.0
@@ -55,6 +55,16 @@ corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="bar_calm_fill"]
+bg_color = Color(0.5, 0.59, 0.74, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxLine" id="part_line_box"]
+color = Color(0.32, 0.35, 0.4, 1)
 
 [sub_resource type="StyleBoxEmpty" id="bare"]
 
@@ -179,6 +189,13 @@ missing/colors/font_color = Color(0.82, 0.66, 0.42, 1)
 bar_good/base_type = &"ProgressBar"
 bar_good/styles/background = SubResource("bar_back")
 bar_good/styles/fill = SubResource("bar_fill")
+bar_calm/base_type = &"ProgressBar"
+bar_calm/styles/background = SubResource("bar_back")
+bar_calm/styles/fill = SubResource("bar_calm_fill")
+part/base_type = &"Label"
+part/colors/font_color = Color(0.97, 0.95, 0.88, 1)
+part_line/base_type = &"HSeparator"
+part_line/styles/separator = SubResource("part_line_box")
 count/base_type = &"Label"
 count/colors/font_color = Color(0.93, 0.94, 0.96, 1)
 count/constants/column = 40
@@ -188,6 +205,7 @@ change/constants/column = 44
 words_line/base_type = &"HFlowContainer"
 words_line/constants/h_separation = 2
 words_line/constants/v_separation = 0
+words_line/constants/entries = 10
 switch/base_type = &"CheckButton"
 switch/colors/font_color = Color(0.93, 0.94, 0.96, 1)
 switch/colors/font_pressed_color = Color(0.97, 0.95, 0.88, 1)
@@ -204,7 +222,9 @@ line_graph/constants/height = 56
 line_graph/constants/stroke = 2
 line_graph/constants/mark = 3
 line_graph/colors/line = Color(0.62, 0.7, 0.82, 1)
-line_graph/colors/floor = Color(0.32, 0.35, 0.4, 1)
+line_graph/colors/floor = Color(0.32, 0.35, 0.4, 0)
+facts/base_type = &"VBoxContainer"
+facts/constants/separation = 2
 row_graph/base_type = &"Control"
 row_graph/constants/height = 22
 row_graph/constants/stroke = 1
@@ -213,6 +233,12 @@ row_graph/colors/line = Color(0.62, 0.7, 0.82, 1)
 row_graph/colors/floor = Color(0.32, 0.35, 0.4, 1)
 list_rows/constants/row_height = 60
 list_rows/constants/rows_shown = 8
+list_rows/constants/rows_least = 4
+name_rows/constants/row_height = 27
+name_rows/constants/rows_shown = 8
+name_rows/constants/rows_least = 4
+name_rows/colors/now = Color(1, 1, 1, 1)
+name_rows/colors/faint = Color(1, 1, 1, 0.45)
 list_rows/constants/picture = 18
 list_rows/colors/now = Color(1, 1, 1, 1)
 list_rows/colors/faint = Color(1, 1, 1, 0.45)

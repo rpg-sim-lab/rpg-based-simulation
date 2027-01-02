@@ -5,6 +5,7 @@ extends RefCounted
 ## The words the forms themselves need.
 const NOT_RECORDED: String = "not_recorded"
 const EMPTY: String = "none"
+const MORE: String = "and_more"
 
 var _texts: Dictionary = {}
 

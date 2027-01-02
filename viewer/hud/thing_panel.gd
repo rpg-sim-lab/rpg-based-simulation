@@ -81,6 +81,15 @@ func refresh() -> void:
 	_show_facts()
 
 
+## How much higher than it must be the page would be with all it has to show.
+func missing_height() -> float:
+	var out: float = 0.0
+	for form: Node in $Body/Facts.get_children():
+		if (form as HudForm).visible:
+			out += (form as HudForm).missing_height()
+	return out
+
+
 func _kind() -> HudRows.Kind:
 	return null if thing == null or _lists == null else _lists.kinds.get(thing.kind)
 
@@ -178,6 +187,10 @@ func _show_facts() -> void:
 			made.open_asked.connect(open_asked.emit)
 			made.switched.connect(_on_switched.bind((_lists.facts[name] as HudRows.Fact).value))
 			box.add_child(made)
+		if not names.is_empty():
+			var last: HudForm = box.get_child(names.size() - 1)
+			last.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			last.grow()
 	for index: int in names.size():
 		var fact: HudRows.Fact = _lists.facts[names[index]]
 		var form: HudForm = box.get_child(index)

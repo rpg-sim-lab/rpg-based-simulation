@@ -14,6 +14,8 @@ const SCENES: Dictionary = {
 	"compare": "res://hud/forms/compare_form.tscn",
 	"rows": "res://hud/forms/rows_form.tscn",
 	"switch": "res://hud/forms/switch_form.tscn",
+	"names": "res://hud/forms/names_form.tscn",
+	"part": "res://hud/forms/part_form.tscn",
 }
 ## Forms that show a value against a second one (`of`).
 const NEEDING_OF: Array[String] = ["bar"]

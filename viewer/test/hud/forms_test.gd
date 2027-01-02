@@ -30,6 +30,24 @@ func test_comparison_bars_none_one_and_equal_numbers() -> void:
 	assert_array(_opened).is_equal([1])
 
 
+func test_comparison_bars_stop_at_the_themes_number_and_say_how_many_more() -> void:
+	var row: HudRows.Fact = _fact({"label": "ate"})
+	var words: HudWords = _words({"ate": "{food}", HudWords.MORE: "and {count} more"})
+	var form: HudForm = _form("compare")
+	var most: int = form.get_theme_constant(&"entries", &"words_line")
+	var entries: Array = []
+	for index: int in most + 3:
+		entries.append({"food": "plum", "count": 100 - index})
+	form.show_value(row, _values(entries), words)
+	assert_array(_bars(form)).has_size(most)
+	assert_bool((form.get_node("More") as Label).visible).is_true()
+	assert_str((form.get_node("More") as Label).text).is_equal("and 3 more")
+	form.show_value(row, _values(entries.slice(0, most)), words)
+	assert_bool((form.get_node("More") as Label).visible).is_false()
+	form.show_value(row, FormValues.new(), words)
+	assert_bool((form.get_node("More") as Label).visible).is_false()
+
+
 func test_a_line_has_steps_leaves_gaps_open_and_keeps_its_scale() -> void:
 	var line: NumberLine = NumberLine.new()
 	line.from = 0

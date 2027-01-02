@@ -61,6 +61,16 @@ func reset() -> void:
 	pass
 
 
+## The form stands at the end of its page: a long list then takes the height that is left.
+func grow() -> void:
+	pass
+
+
+## How much higher the form would be with all it has to show.
+func missing_height() -> float:
+	return 0.0
+
+
 ## The values this form draws.
 func _needed(values: FormValues) -> Array[FactValue]:
 	return [values.value]

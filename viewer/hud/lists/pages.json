@@ -4,6 +4,6 @@
 	{"name": "building_first", "title": "t_building", "facts": ["inside"]},
 	{"name": "world_peoples", "title": "t_peoples", "facts": ["alive", "alive_change", "alive_line", "peoples_switch", "peoples"]},
 	{"name": "world_deaths", "title": "t_deaths", "facts": ["all_causes", "killers"]},
-	{"name": "people_first", "title": "t_people", "facts": ["alive", "alive_change", "alive_line", "born", "joined", "died", "lately", "people_causes", "living"]}
+	{"name": "people_first", "title": "t_people", "facts": ["alive", "alive_change", "alive_line", "day_part", "born", "joined", "died", "lately", "people_causes", "living"]}
 
 ]

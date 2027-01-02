@@ -20,3 +20,5 @@ autowrap_mode = 3
 [node name="Pages" type="HBoxContainer" parent="Body"]
 
 [node name="Facts" type="VBoxContainer" parent="Body"]
+size_flags_vertical = 3
+theme_type_variation = &"facts"
