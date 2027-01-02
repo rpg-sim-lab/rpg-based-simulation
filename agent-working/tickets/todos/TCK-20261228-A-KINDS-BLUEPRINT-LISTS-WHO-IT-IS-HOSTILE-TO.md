@@ -95,3 +95,6 @@ None yet.
 
 ## Completion Summary
 Not started.
+
+## Ruling 2027-01-02 (rpg-designer)
+Two tickets fold in here. TCK-20261225-INVADER-ALIGNMENT-RATES-WILD-FAUNA-AND-NEUTRAL-BODIES-AS-ENEMIES: the guess from a faction's alignment goes for wild animals and neutral bodies; control: goblins still attack the people their list or a row names. TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS: guarding a place as a reason to fight (proposed by rpg-planner-ubuntu, rpg-planner decides).

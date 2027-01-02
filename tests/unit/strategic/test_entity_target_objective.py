@@ -119,6 +119,15 @@ class TestEntityTargetOutcome:
         hero, _, obj = _with_combat_project(hero, 2)
         assert _entity_target_outcome(hero, _state(hero, foe), obj) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
 
+    def test_a_hunt_holds_its_quarry_past_the_radius_while_it_is_perceived_and_no_other_project_does(self):
+        """Noticing is the reach of a hunt (ch02); a fight project keeps the radius."""
+        hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0))
+        foe = _entity(2, Faction.MONSTER_HORDE, (10.0 + ENTITY_TARGET_PERCEPTION_RADIUS + 2.0, 10.0))
+        hero, proj, obj = _with_combat_project(hero, 2)
+        state = _state(hero, foe, world_time=DAY_WORLD_TIME)
+        assert _entity_target_outcome(hero, state, obj, replace(proj, kind="hunger")) is None
+        assert _entity_target_outcome(hero, state, obj, proj) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
+
     def test_target_exactly_at_radius_still_holds(self):
         """By day the gate reaches a still medium body at the radius (PERC-02b: the hold is a perception test, not a radius test alone)."""
         hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0))

@@ -94,3 +94,6 @@ Revert the fix commit.
 ## Files Changed
 
 ## Completion Summary
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. Changed: a hit now wakes a sleeper (`interruption.py:99-101`). Before building: a hungry wolf beside a body that chose to sleep, and beside a collapsed one. Gone for the first and only left for the second is likely.

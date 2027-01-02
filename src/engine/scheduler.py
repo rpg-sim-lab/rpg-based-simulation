@@ -10,11 +10,10 @@ from src.core.held_intent import HeldAction
 from src.core.busy import ENDED_ACTION_KEY
 from src.core.lodging_rules import awake_rest_is_where_its_goal_is, is_resting_awake
 from src.core.calendar import is_night
-from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState
 from src.core.work import WorkClass, WorkItem
 from src.engine.action_wake import action_woken
-from src.engine.appraisal import can_eat_item
+from src.engine.appraisal import first_meal
 from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
@@ -42,7 +41,7 @@ if TYPE_CHECKING:
 
 def _carries_edible_food(ent: "EntityState") -> bool:
     """True when the entity carries food its body can eat (SURV-06 carried food, decision 44 diet gate)."""
-    return any(slot.quantity > 0 and food_hunger_recovery(slot.item_id) > 0.0 and can_eat_item(ent, slot.item_id) for slot in ent.inventory.items)
+    return first_meal(ent, ent.inventory.items) is not None
 
 
 class DeterministicScheduler:

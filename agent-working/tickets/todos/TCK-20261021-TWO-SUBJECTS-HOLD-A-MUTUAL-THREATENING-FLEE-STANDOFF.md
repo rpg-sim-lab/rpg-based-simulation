@@ -83,3 +83,6 @@ The designer's ruling (2026-10-21): it is its own item, after v1, not accepted a
 Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.
 
 **Checked 2026-12-26 on main 19770e06f (rpg-planner): stays open.** The code this was seen in is gone, but nothing shows that two bodies no longer keep each other away for thousands of ticks. The criteria above are replaced by one: a real-kernel scene of two bodies that fear each other ends within a day by a fight, a parting, or each going about its business; if today's brain does that already, the scene is the proof and the ticket closes.
+
+## Age Check 2027-01-02
+Read against main f988ec2a3, nothing run. The rule it names is gone; keeping away is now one choice in the scored brain. Before building: two bodies that fear each other, real kernel, one day.

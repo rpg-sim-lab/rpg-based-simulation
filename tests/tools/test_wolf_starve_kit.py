@@ -336,8 +336,8 @@ def test_hunt_end_prey_struck_back_and_a_blow_outside_the_lookaround_does_not_co
 
 
 def test_hunt_end_out_of_range_or_fled_and_unknown() -> None:
-    assert summary.classify_hunt_end(hunt_rows(counter_after={"present": True, "alive": True, "manhattan": summary.HUNT_RADIUS + 1}), [], [], 47)["end"] == "out_of_range_or_fled"
-    assert summary.classify_hunt_end(hunt_rows(counter_after={"present": True, "alive": True, "manhattan": summary.HUNT_RADIUS}), [], [], 47)["end"] == "unknown"
+    assert summary.classify_hunt_end(hunt_rows(counter_after={"present": True, "alive": True, "manhattan": summary.hunt_reach() + 1}), [], [], 47)["end"] == "out_of_range_or_fled"
+    assert summary.classify_hunt_end(hunt_rows(counter_after={"present": True, "alive": True, "manhattan": summary.hunt_reach()}), [], [], 47)["end"] == "unknown"
 
 
 def test_a_subject_that_never_hunted_has_no_hunt_rows_and_the_last_of_two_hunts_is_the_one_classified() -> None:

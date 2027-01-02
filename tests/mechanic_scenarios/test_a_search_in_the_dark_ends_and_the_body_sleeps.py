@@ -1,5 +1,5 @@
 """TCK-20270101-A-HUNGRY-BODY-WITH-COIN-STANDS-ALL-NIGHT-AT-A-PLACE-THAT-GIVES-NO-MEAL, through the real kernel: a hungry body with coin that knows a shop and no inn starts looking at dusk. A search it cannot
-see to go on with ends, so it does not stand at the shop: it sleeps away from its door, searches again by day, finds the inn and eats. Controls, each differing in one thing: the start is in the morning; the
+see to go on with ends, so it does not stand at the shop: it sleeps away from its door, searches again by day (or, once starving, in the dark), finds the inn and eats. Controls, each differing in one thing: the start is in the morning; the
 body sees at night; the inn is known, and it walks there in the dark."""
 from dataclasses import replace
 
@@ -78,7 +78,8 @@ def test_a_search_that_cannot_see_ends_and_the_body_sleeps_and_eats_in_the_morni
     assert spare_quantity(state.entities[1], "iron_ore") > 0, "it has goods a shop would buy"
     trace = _run(state, 2600)
     assert _ate(trace), f"it never ate: {trace[-1]}"
-    assert not is_night(trace[-1][0]), "it ate by day"
+    # A meat eater at the starving line searches on in the dark by any one food it can make out; below the line it waits for the day.
+    assert not is_night(trace[-1][0]) or trace[-2][3] >= perception_settings().search_night_hunger_line, f"it ate in the night before it was starving: {trace[-2:]}"
     assert _longest_stand(trace) <= 100, f"it stood {_longest_stand(trace)} ticks"
     night = [r for r in trace if is_night(r[0])]
     rested = [r for r in night if r[2]]

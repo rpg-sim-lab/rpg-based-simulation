@@ -86,7 +86,7 @@ def open_ways(entity: EntityState, state: AuthoritativeState) -> List[str]:
 
 def true_food(entity: EntityState, state: AuthoritativeState) -> Tuple[List[str], List[KnownPlace]]:
     """The TRUE ways and places to eat, for a body that knows every standing place. Observer only: no scorer ever reads it."""
-    places = every_standing_place(state)
+    places = every_standing_place(state, entity)
     spatial = replace(entity.cognition.memory.spatial, known_places={})
     blank = replace(entity, cognition=replace(entity.cognition, memory=replace(entity.cognition.memory, spatial=spatial)))
     knows_all = with_known_places(blank, places, len(places))

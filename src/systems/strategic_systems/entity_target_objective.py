@@ -37,6 +37,7 @@ from src.core.strategic import (
     ProjectStatus,
     end_record,
     note_threat_state,
+    same_kind,
 )
 
 if TYPE_CHECKING:
@@ -46,13 +47,15 @@ if TYPE_CHECKING:
 
 
 def entity_target_outcome(
-    hero: "EntityState", state: "AuthoritativeState", objective: "ObjectiveState"
+    hero: "EntityState", state: "AuthoritativeState", objective: "ObjectiveState", project: Optional["ProjectState"] = None
 ) -> Optional[tuple[ObjectiveStatus, ProjectStatus]]:
     """Terminal (objective, project) status for an entity-targeted objective, or None while it holds.
 
       - target gone from state -> FAILED / ABANDONED
-      - target not perceived by the hero now (outside ENTITY_TARGET_PERCEPTION_RADIUS, or no sense reaches it: PERC-02) -> FAILED / ABANDONED
+      - target not perceived by the hero now (no sense reaches it: PERC-02; for all but a hunt, also when outside ENTITY_TARGET_PERCEPTION_RADIUS) -> FAILED / ABANDONED
       - target dead and perceived (a body lying in reach is seen) -> RESOLVED / COMPLETED
+
+    A hunt (``project`` is a hunger project) is held while its quarry is perceived, however far: noticing is the reach of a hunt.
     """
     if objective.target_entity_id is None:
         return None
@@ -61,7 +64,8 @@ def entity_target_outcome(
         return ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
     hx, hy = hero.navigation.position
     tx, ty = target.navigation.position
-    if abs(tx - hx) + abs(ty - hy) > ENTITY_TARGET_PERCEPTION_RADIUS or not held_target_perceived(hero, state, target):
+    hunt = project is not None and same_kind(project, GoalKind.HUNGER)
+    if (not hunt and abs(tx - hx) + abs(ty - hy) > ENTITY_TARGET_PERCEPTION_RADIUS) or not held_target_perceived(hero, state, target):
         return ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
     if not target.combat.alive:
         return ObjectiveStatus.RESOLVED, ProjectStatus.COMPLETED
@@ -154,7 +158,7 @@ def objective_outcome(
     if is_report_objective(project, objective):
         reported = report_outcome(hero, state, objective)
         return None if reported is None else ObjectiveOutcome(*reported)
-    outcome = entity_target_outcome(hero, state, objective) if objective.target_entity_id is not None else contract_objective_outcome(hero, project)
+    outcome = entity_target_outcome(hero, state, objective, project) if objective.target_entity_id is not None else contract_objective_outcome(hero, project)
     if outcome is None and _engagement_not_worth_it(hero, state, project, objective, weighing):
         outcome = ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
     return None if outcome is None else ObjectiveOutcome(*outcome)
@@ -177,7 +181,7 @@ def closing_weighing(
     if project.kind == GoalKind.COMBAT_RETREAT:
         return with_reading(hero, state, weighing)
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    if objective is None or not engagement_is_weighed(hero, state.tick, project, objective, weighing) or entity_target_outcome(hero, state, objective) is not None:
+    if objective is None or not engagement_is_weighed(hero, state.tick, project, objective, weighing) or entity_target_outcome(hero, state, objective, project) is not None:
         return weighing
     return with_reading(hero, state, weighing)
 

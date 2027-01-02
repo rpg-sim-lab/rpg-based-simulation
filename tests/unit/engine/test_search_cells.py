@@ -269,6 +269,15 @@ def test_a_cell_whose_snap_lies_beyond_the_mark_distance_of_its_centre_is_partia
     assert sc.is_partial_mark(state, _body((25.0, 25.0)), S, (2, 2)) is False   # open ground: the snap is the centre
 
 
+def test_a_centred_cell_is_partial_when_a_corner_lies_past_the_probe_distance_from_its_snapped_target():
+    """The snap is one tile east of the centre (within the mark distance): the far corner is past what a body marking from the mark distance was probed for."""
+    state = _state(regions={"r": _region("r", (0, 0, 100, 100))})
+    state.blocked_tiles.update((x, y) for x in range(24, 29) for y in range(24, 32))
+    body = _body((30.0, 25.0))
+    assert sc.cell_target(state, body, S, (3, 3)) == (29, 28)   # one tile from the centre: within the mark distance, 9 tiles from the corner (24,24)
+    assert sc.is_partial_mark(state, body, S, (3, 3)) is True
+
+
 def _food_node(nid, pos):
     return ResourceNodeState(id=nid, kind="berry_thicket", position=pos, yields_item="wild_berries", remaining_charges=4, max_charges=8, required_ticks=8)
 
@@ -579,8 +588,9 @@ def test_with_refusals_reads_the_settings_it_is_given():
     assert kept is spatial
 
 
-def test_a_hungry_body_with_no_searchable_food_looking_in_a_told_region_writes_no_food_search_mark():
-    """The node probe belongs to the lead-search marks: seeing a vein must not make a hunger mark for a body whose diet leaves nothing to search."""
+def test_a_hungry_body_with_no_searchable_food_looking_in_a_told_region_writes_no_food_search_mark(monkeypatch):
+    """The node probe belongs to the lead-search marks: seeing a vein must not make a hunger mark for a body whose diet leaves nothing to search. Living game is searchable food for a meat eater, so it is ruled out here."""
+    monkeypatch.setattr(kp, "_game_searchable", lambda subject, settings: False)
     body = _body((4.0, 4.0), kind="dragonkin")   # stands on a cell centre, outside the told region
     search = AreaSearch(SearchIntentKind.MATERIAL, "iron_ore", "hills", taken_tick=500, sought_tick=500, started_tick=500)
     spatial = replace(body.cognition.memory.spatial, area_searches={area_search_key(SearchIntentKind.MATERIAL, "iron_ore", "hills"): search})

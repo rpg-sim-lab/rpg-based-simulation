@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "50b32cd39306dde3f4911e52afcdede773cbf14a",
+  "close_ts": "2027-01-02T13:34:42Z",
+  "closure_id": "TCK-20261209-A-SEARCH-TARGET-IS-KEPT-UNTIL-REACHED-OR-INVALID#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261209-A-SEARCH-TARGET-IS-KEPT-UNTIL-REACHED-OR-INVALID",
+    "claude-TCK-20261209-A-SEARCH-TARGET-IS-KEPT-UNTIL-REACHED-OR-INVALID-1798896879070"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81899860-f69c-4da0-a486-bce16580e8ee": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "81899860-f69c-4da0-a486-bce16580e8ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261209-A-SEARCH-TARGET-IS-KEPT-UNTIL-REACHED-OR-INVALID",
+  "tier": "standard",
+  "writer": "hand"
+}

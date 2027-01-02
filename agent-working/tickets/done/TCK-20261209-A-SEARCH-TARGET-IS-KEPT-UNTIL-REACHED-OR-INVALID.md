@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-A-SEARCH-TARGET-IS-KEPT-UNTIL-REACHED-OR-INVALID
-phase: open
+phase: done
 date: 2026-12-09
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A search body flips between two look targets and never arrives, and the STUCK check can be blind to it
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -79,7 +79,9 @@ If the committed target outlives a tick, it is typed search state with a lifecyc
 Search re-picks its nearest target every decision, so two near-equal targets make a body walk back and forth without arriving.
 
 ## Approach
-Keep a target until it is reached or invalid; make the STUCK skip rule read SEARCH's closed reason.
+Nothing is built: counted again on main, a search no longer flips between two targets.
+
+The plan before that: Keep a target until it is reached or invalid; make the STUCK skip rule read SEARCH's closed reason.
 
 ## Revert Path
 Revert the commit.
@@ -90,4 +92,11 @@ Revert the commit.
 
 ## Files Changed
 
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+The flip does not show in play any more. Counted on 25f31aec1 over 1,800 ticks: in `frontier_living_world` seed 42 searching bodies changed their target 360 times, 8 of them while the old spot was not searched yet, by seven different bodies; no body went back to the target it had left. In `urban_political` seed 44 14 changes, none of that sort. The case of body 11 came from the night rule that was reverted. The observer part (STUCK) guarded against that same night rule. If a body is seen to alternate again, a new ticket names it.
+
 ## Completion Summary
+Closed by a count; nothing was built.
